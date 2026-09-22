@@ -1,0 +1,14 @@
+{
+  "pickup_steeringwheel": {
+    "center_m": [0, 0, 0],
+    "radius_m": 0.19,
+    "lateral_axis": [1, 0, 0],
+    "normal_axis": [0, 1, 0]
+  },
+  "pickup_steeringwheel_airbag": {
+    "center_m": [0, 0, 0],
+    "radius_m": 0.19,
+    "lateral_axis": [1, 0, 0],
+    "normal_axis": [0, 1, 0]
+  }
+}

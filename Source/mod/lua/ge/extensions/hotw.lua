@@ -1,0 +1,109 @@
+-- HandsOnTheWheels 0.1.0: read-only steering prop marker experiment.
+local M = {}
+local enabled = true
+local allCameras = false
+local failed = false
+local profiles = {}
+local lastStatus = ''
+local version = '0.1.0'
+
+local function status(message)
+  if message ~= lastStatus then
+    lastStatus = message
+    log('I', 'hotw', message)
+  end
+end
+
+local function loadProfiles()
+  profiles = jsonReadFile('/hotw/profiles.json') or {}
+  failed = false
+  status('HandsOnTheWheels ' .. version .. ' loaded; waiting for driver camera.')
+end
+
+local function drawMarkers()
+  if not enabled or failed then return end
+  local vehicle = be:getPlayerVehicle(0)
+  if not vehicle then status('Waiting for player vehicle.'); return end
+  if not allCameras and core_camera.getActiveCamName(0) ~= 'driver' then
+    status('Waiting for driver camera.')
+    return
+  end
+  if settings.getValue('disableSteeringwheel') then
+    status('Steering wheel is hidden in game settings.')
+    return
+  end
+  local bundle = core_vehicle_manager.getVehicleData(vehicle:getID())
+  local data = bundle and bundle.vdata
+  if not data or not data.props then status('Waiting for vehicle props.'); return end
+
+  -- Resolve fresh data each frame: never keep native prop handles across resets.
+  local candidate, profile
+  for _, prop in pairs(data.props) do
+    local name = prop.originalMesh or prop.mesh
+    if prop.func == 'steering' and prop.pid and profiles[name] then
+      if candidate then
+        status('Multiple supported steering props; markers disabled to avoid a wrong match.')
+        return
+      end
+      candidate, profile = prop, profiles[name]
+    end
+  end
+  if not candidate then status('No supported wheel. Test a stock Gavril D-Series steering wheel.'); return end
+  if candidate.disabled or candidate.hidden then status('Steering prop hidden or disabled.'); return end
+  local propObject = vehicle:getProp(candidate.pid)
+  if not propObject then status('Steering prop not available.'); return end
+
+  -- Same transform convention used by the game's live prop/light editor:
+  -- live matrix translation is relative to vehicle position, with world orientation.
+  local matrix = propObject:getLiveTransformWorld()
+  local origin = matrix:getColumn(3) + vehicle:getPosition()
+  local rotation = quat(matrix:toQuatF())
+  local centerLocal = vec3(profile.center_m)
+  local center = origin + rotation * centerLocal
+  local lateral = vec3(profile.lateral_axis)
+  local normal = vec3(profile.normal_axis)
+  local left = origin + rotation * (centerLocal - lateral * profile.radius_m)
+  local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
+
+  -- Depth testing is enabled so dashboard occlusion remains visible during QA.
+  debugDrawer:drawSphere(center, 0.008, ColorF(1, 0.85, 0, 1), false)
+  debugDrawer:drawSphere(left, 0.022, ColorF(0, 0.85, 1, 1), false)
+  debugDrawer:drawSphere(right, 0.022, ColorF(1, 0.2, 0.2, 1), false)
+  debugDrawer:drawLine(left, right, ColorF(0.8, 0.8, 0.8, 1), false)
+  debugDrawer:drawLine(center, center + rotation * normal * 0.09, ColorF(1, 0.85, 0, 1), false)
+  status('Drawing markers: ' .. tostring(candidate.originalMesh or candidate.mesh) .. ' (experimental calibration).')
+end
+
+local function onPreRender()
+  if failed then return end
+  local ok, err = pcall(drawMarkers)
+  if not ok then
+    failed = true
+    log('E', 'hotw', 'Markers stopped after error: ' .. tostring(err) .. '. Use extensions.hotw.reload() after fixing.')
+  end
+end
+
+local function diagnostics()
+  local vehicle = be:getPlayerVehicle(0)
+  local result = {version = version, enabled = enabled, failed = failed, status = lastStatus, wheels = {}}
+  if vehicle then
+    result.vehicleId = vehicle:getID()
+    result.camera = core_camera.getActiveCamName(0)
+    local bundle = core_vehicle_manager.getVehicleData(result.vehicleId)
+    for _, prop in pairs(bundle and bundle.vdata and bundle.vdata.props or {}) do
+      if prop.func == 'steering' then
+        table.insert(result.wheels, {mesh = prop.mesh, originalMesh = prop.originalMesh, pid = prop.pid})
+      end
+    end
+  end
+  dump(result)
+  return result
+end
+
+M.onExtensionLoaded = loadProfiles
+M.onPreRender = onPreRender
+M.reload = loadProfiles
+M.diagnostics = diagnostics
+M.setEnabled = function(value) enabled = value == true end
+M.setAllCameras = function(value) allCameras = value == true end
+return M

@@ -1,0 +1,6 @@
+{
+  "name": "HandsOnTheWheels - Steering Markers",
+  "author": "HandsOnTheWheels",
+  "version": "0.1.0",
+  "description": "Experimental steering wheel markers for stock Gavril D-Series wheels. Driver camera only. No arm meshes yet."
+}

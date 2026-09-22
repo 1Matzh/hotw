@@ -1,0 +1,32 @@
+param([string]$UserFolder)
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$archivePath = Join-Path $projectRoot 'Dist\handsonthewheels.zip'
+if (-not (Test-Path -LiteralPath $archivePath)) { throw 'Run Build.ps1 first.' }
+if (Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue) {
+  throw 'Close BeamNG.drive and its launcher before installing this build.'
+}
+if (-not $UserFolder) {
+  $configPath = Join-Path $env:LOCALAPPDATA 'BeamNG\BeamNG.drive.ini'
+  $configText = Get-Content -LiteralPath $configPath -Raw
+  $match = [regex]::Match($configText, '(?m)^userFolder\s*=\s*(.+)\s*$')
+  if (-not $match.Success) { throw 'Launcher userFolder not found; supply -UserFolder.' }
+  $UserFolder = $match.Groups[1].Value.Trim()
+}
+$userRoot = (Resolve-Path -LiteralPath $UserFolder).Path
+if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
+  $modsRoot = Join-Path $userRoot 'current\mods'
+} elseif (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) {
+  $modsRoot = Join-Path $userRoot 'mods'
+} else { throw "Cannot find an existing mods folder under $userRoot" }
+$destination = Join-Path $modsRoot 'handsonthewheels.zip'
+if (Test-Path -LiteralPath $destination) {
+  $backupRoot = Join-Path $projectRoot 'Source\backups'
+  New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+  Copy-Item -LiteralPath $destination -Destination (Join-Path $backupRoot ('handsonthewheels-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip'))
+}
+Copy-Item -LiteralPath $archivePath -Destination $destination -Force
+if ((Get-FileHash -LiteralPath $archivePath).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+  throw 'Installed archive does not match Dist.'
+}
+Write-Output "Installed and verified: $destination"

@@ -1,0 +1,33 @@
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$modRoot = Join-Path $projectRoot 'Source\mod'
+$distRoot = Join-Path $projectRoot 'Dist'
+$archivePath = Join-Path $distRoot 'handsonthewheels.zip'
+$temporaryPath = Join-Path $distRoot 'handsonthewheels.build.zip'
+New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
+
+# Validate JSON before replacing the previous build.
+Get-ChildItem -LiteralPath $modRoot -Recurse -Filter '*.json' | ForEach-Object {
+  Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
+}
+try {
+  $zip = [IO.Compression.ZipFile]::Open($temporaryPath, [IO.Compression.ZipArchiveMode]::Create)
+  try {
+    foreach ($file in (Get-ChildItem -LiteralPath $modRoot -Recurse -File | Sort-Object FullName)) {
+      $entryName = $file.FullName.Substring($modRoot.Length + 1).Replace('\', '/')
+      [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName) | Out-Null
+    }
+  } finally { $zip.Dispose() }
+  $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
+  try {
+    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json')) {
+      if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
+    }
+    Write-Output "Verified $($check.Entries.Count) package entries."
+  } finally { $check.Dispose() }
+  Move-Item -LiteralPath $temporaryPath -Destination $archivePath -Force
+} finally {
+  if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath }
+}
+Get-FileHash -LiteralPath $archivePath -Algorithm SHA256

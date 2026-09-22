@@ -1,0 +1,7 @@
+Source/tools/vendor/
+Source/backups/
+**/__pycache__/
+Dist/*.build.zip
+Source/assets/ac_sdk/
+Source/experiments/ac_driver/
+*.blend1
