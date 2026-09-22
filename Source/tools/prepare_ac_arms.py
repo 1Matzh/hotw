@@ -32,7 +32,7 @@ for obj in mesh_objects:
     obj.name = 'hotw_ac_' + ('gloves' if 'Gloves' in obj.data.materials[0].name else 'sleeves')
 scene = bpy.context.scene
 assert sum(len(o.data.vertices) for o in scene.objects if o.type=='MESH') > 1000
-scene.frame_set(50)
+scene.frame_set((scene.frame_start+scene.frame_end)//2)
 bpy.ops.object.select_all(action='DESELECT')
 for obj in scene.objects:
     if obj.type in ('MESH','ARMATURE'):
@@ -46,7 +46,7 @@ target = Vector((0,-0.2,0.75))
 camera.rotation_euler = (target-camera.location).to_track_quat('-Z','Y').to_euler()
 camera.data.ortho_scale = 0.95
 bpy.ops.wm.save_as_mainfile(filepath=str(output/'arms_animated.blend'))
-for frame in [1,50,100]:
+for frame in [scene.frame_start,(scene.frame_start+scene.frame_end)//2,scene.frame_end]:
     scene.frame_set(frame)
     scene.render.filepath = str(output/f'arms_{frame:03}.png')
     bpy.ops.render.render(write_still=True)

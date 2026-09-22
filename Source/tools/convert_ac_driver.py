@@ -16,7 +16,7 @@ output = root / 'experiments' / 'ac_driver'
 assets.mkdir(parents=True, exist_ok=True)
 output.mkdir(parents=True, exist_ok=True)
 for source, name in [(sdk/'old_v1.4_driver/driver.kn5', 'driver.kn5'),
-                     (sdk/'cars/formula_k/animations/steer.ksanim', 'steer.ksanim')]:
+                     (Path(r'G:\SteamLibrary\steamapps\common\assettocorsa\content\cars\bmw_1m\animations\steer.ksanim'), 'steer.ksanim')]:
     shutil.copy2(source, assets/name)
 model = read(assets/'driver.kn5')
 reader = Reader(assets/'steer.ksanim')
@@ -29,6 +29,9 @@ for _ in range(count):
 assert reader.offset == len(reader.data)
 frame_count = len(next(iter(animation.values())))
 assert all(len(values) == frame_count for values in animation.values())
+fbx_samples = json.loads((output/'fbx_world_poses.json').read_text()) if '--fbx' in sys.argv else None
+if fbx_samples:
+    frame_count = len(fbx_samples)
 
 def mat(values):
     return Matrix([values[i:i+4] for i in range(0,16,4)]).transposed()
@@ -108,6 +111,16 @@ for node in skin_nodes:
     meshes.append(obj)
 
 def globals_at(frame):
+    if fbx_samples:
+        result = {}
+        for name, values in fbx_samples[frame].items():
+            matrix = Matrix(values)
+            location, rotation, scale = matrix.decompose()
+            assert max(abs(abs(s)-0.01) for s in scale) < 0.0001, (name, scale)
+            matrix = rotation.to_matrix().to_4x4()
+            matrix.translation = location*100
+            result[name] = inverse_conversion @ matrix @ conversion
+        return result
     result = {}
     for n in model['nodes']:
         local = mat(animation[n['name']][frame]) if n['name'] in animation else mat(n['matrix']) if n['kind']==1 else Matrix.Identity(4)
@@ -138,7 +151,7 @@ for frame in range(frame_count):
 scene.frame_set(frame_count//2)
 # Verify deformation is real, finite and changes across sample frames.
 samples = {}
-for frame in [1, frame_count//2, frame_count]:
+for frame in [1, frame_count//4, frame_count//2, frame_count]:
     scene.frame_set(frame)
     depsgraph = bpy.context.evaluated_depsgraph_get()
     samples[frame] = {}
@@ -173,7 +186,7 @@ report['skin_reference_error_m'] = errors
 print('SKIN_REFERENCE_ERROR', errors)
 assert max(errors.values()) < 0.0001, 'Armature differs from original linear skinning'
 for obj in meshes:
-    change = max((Vector(a)-Vector(b)).length for a,b in zip(samples[1][obj.name],samples[frame_count//2][obj.name]))
+    change = max((Vector(a)-Vector(b)).length for f in samples for a,b in zip(samples[1][obj.name],samples[f][obj.name]))
     report['max_vertex_movement_m'][obj.name] = change
 assert max(report['max_vertex_movement_m'].values()) > 0.05
 (output/'conversion.json').write_text(json.dumps(report, indent=2), encoding='utf-8')

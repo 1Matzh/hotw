@@ -1,11 +1,14 @@
--- HandsOnTheWheels 0.1.0: read-only steering prop marker experiment.
+-- HandsOnTheWheels 0.2.0: original AC animation preview and wheel markers.
 local M = {}
+local preview = require('hotw/previewRenderer')
+local armsEnabled = true
+local armsFailed = false
 local enabled = true
 local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.1.0'
+local version = '0.2.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -17,17 +20,17 @@ end
 local function loadProfiles()
   profiles = jsonReadFile('/hotw/profiles.json') or {}
   failed = false
+  local ok, err = pcall(preview.load)
+  armsFailed = not ok
+  if not ok then log('E', 'hotw', 'AC preview unavailable: ' .. tostring(err)) end
   status('HandsOnTheWheels ' .. version .. ' loaded; waiting for driver camera.')
 end
 
 local function drawMarkers()
   if not enabled or failed then return end
   local vehicle = be:getPlayerVehicle(0)
-  if not vehicle then status('Waiting for player vehicle.'); return end
-  if not allCameras and core_camera.getActiveCamName(0) ~= 'driver' then
-    status('Waiting for driver camera.')
-    return
-  end
+  if not vehicle then preview.reset(); status('Waiting for player vehicle.'); return end
+  local visible = allCameras or core_camera.getActiveCamName(0) == 'driver'
   if settings.getValue('disableSteeringwheel') then
     status('Steering wheel is hidden in game settings.')
     return
@@ -65,6 +68,15 @@ local function drawMarkers()
   local left = origin + rotation * (centerLocal - lateral * profile.radius_m)
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
+  if not armsFailed then
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled)
+    if not ok then
+      armsFailed = true
+      log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
+    end
+  end
+  if not visible then status('Waiting for driver camera.'); return end
+
   -- Depth testing is enabled so dashboard occlusion remains visible during QA.
   debugDrawer:drawSphere(center, 0.008, ColorF(1, 0.85, 0, 1), false)
   debugDrawer:drawSphere(left, 0.022, ColorF(0, 0.85, 1, 1), false)
@@ -85,7 +97,7 @@ end
 
 local function diagnostics()
   local vehicle = be:getPlayerVehicle(0)
-  local result = {version = version, enabled = enabled, failed = failed, status = lastStatus, wheels = {}}
+  local result = {version = version, enabled = enabled, failed = failed, armsFailed = armsFailed, preview = preview.diagnostics(), status = lastStatus, wheels = {}}
   if vehicle then
     result.vehicleId = vehicle:getID()
     result.camera = core_camera.getActiveCamName(0)
@@ -102,8 +114,11 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onPreRender = onPreRender
+M.onVehicleResetted = preview.reset
+M.onVehicleSwitched = preview.reset
 M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end
 M.setAllCameras = function(value) allCameras = value == true end
+M.setArmsEnabled = function(value) armsEnabled = value == true end
 return M

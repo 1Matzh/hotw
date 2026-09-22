@@ -1,6 +1,6 @@
 {
-  "name": "HandsOnTheWheels - Steering Markers",
+  "name": "HandsOnTheWheels - AC Animation Preview",
   "author": "HandsOnTheWheels",
-  "version": "0.1.0",
-  "description": "Experimental steering wheel markers for stock Gavril D-Series wheels. Driver camera only. No arm meshes yet."
+  "version": "0.2.0",
+  "description": "Local experimental AC arm animation preview for stock Gavril D-Series wheels. Driver camera, small turns up to 45 degrees. Simplified untextured diagnostic meshes."
 }

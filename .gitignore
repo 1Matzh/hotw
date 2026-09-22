@@ -5,3 +5,5 @@ Dist/*.build.zip
 Source/assets/ac_sdk/
 Source/experiments/ac_driver/
 *.blend1
+Source/mod/hotw/ac_preview.json
+Dist/handsonthewheels.zip
