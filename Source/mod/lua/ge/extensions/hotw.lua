@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.3.0: baked bilateral contact and elbow correction over AC animation.
+-- HandsOnTheWheels 0.3.2: baked bilateral contact and elbow correction over AC animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local armsEnabled = true
@@ -8,7 +8,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.3.0'
+local version = '0.3.2'
 
 local function status(message)
   if message ~= lastStatus then
@@ -114,6 +114,7 @@ local function diagnostics()
 end
 
 M.onExtensionLoaded = loadProfiles
+M.onJbeamLoadingPhase2 = preview.inject
 M.onExtensionUnloaded = preview.clear
 M.onClientEndMission = preview.clear
 M.onPreRender = onPreRender

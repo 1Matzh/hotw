@@ -113,7 +113,7 @@ cache={'schema':1,'source':'Assetto Corsa bmw_1m steer.ksanim frames 38-63',
        'normals':normal_frames,'uvs':uvs,
        'frames':[frames[i] for i in order], 'triangles':triangles,'materials':colors,
        'vertex_count':len(frames[0])//3, 'triangle_count':len(triangles)//3}
-destination=root/'mod/hotw/ac_preview.json'
+destination=root/'experiments/ac_driver/ac_preview.json'
 print('CONTACT_MAX_ERROR_M',max(c['grip_error_m'] for c in contact_checks))
 assert angles.min() <= -calibration['max_angle_deg'] and angles.max() >= calibration['max_angle_deg']
 assert max(c['grip_error_m'] for c in contact_checks if abs(c['angle_deg'])<=calibration['max_angle_deg'])<.001

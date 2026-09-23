@@ -1,84 +1,55 @@
--- Diagnostic triangle backend. Replays baked AC meshes; not final material rendering.
-local playback = require('hotw/posePlayback')
-local native = require('hotw/nativeMesh')
-local M = {}
-local cache
-local vertices = {}
-local previous, total, identity
-local stats = {}
-local colors = {}
-
-function M.load()
-  native.clear()
-  cache = jsonReadFile('/hotw/ac_preview.json')
-  assert(cache and cache.schema == 1 and #cache.frames == #cache.angles_deg, 'Invalid AC preview cache')
-  assert(#cache.triangles == cache.triangle_count * 3, 'Invalid AC preview topology')
-  vertices = {}
-  for i = 1, cache.vertex_count do vertices[i] = vec3() end
-  previous, total, identity = nil, nil, nil
-  stats = {backend = 'baked AC diagnostic mesh', vertexCount = cache.vertex_count, triangleCount = cache.triangle_count}
-  for material = 0, 1 do
-    colors[material] = {}
-    for shade = 0, 15 do
-      local intensity = (material == 0 and 38 or 68) + shade * (material == 0 and 5 or 7)
-      colors[material][shade] = color(intensity, intensity, intensity + 8, 255)
+-- Native vehicle prop: engine follows cabin nodes; Lua controls visibility only.
+local M={}
+local owner,pid
+local stats={backend='vehicle prop',pose='neutral'}
+local meshName='hotw_arms_prop'
+function M.hide()
+  if owner and pid then
+    local vehicle=be:getObjectByID(owner)
+    local prop=vehicle and vehicle:getProp(pid)
+    if prop then prop:setVisible(false) end
+  end
+end
+function M.clear() M.hide(); owner,pid=nil,nil end
+M.reset=M.clear
+function M.load() M.clear() end
+function M.inject(_,objID,vehicle)
+  if not vehicle.props then return end
+  local wheel,nextId=nil,0
+  for key,p in pairs(vehicle.props) do
+    if p.mesh==meshName then return end
+    if type(key)=='number' then nextId=math.max(nextId,key+1) end
+    if p.func=='steering' and (p.mesh=='pickup_steeringwheel' or p.mesh=='pickup_steeringwheel_airbag') then
+      if wheel then return end
+      wheel=p
     end
   end
+  if not wheel then return end
+  local p=deepcopy(wheel)
+  p.mesh=meshName; p.originalMesh=nil; p.pid=nil; p.slotID=nil; p.cid=nextId
+  p.func='hotw_neutral'; p.rotation={x=0,y=0,z=0}
+  p.min=0; p.max=0; p.offset=0; p.multiplier=0
+  vehicle.props[nextId]=p
+  vehicle.directoriesLoaded=vehicle.directoriesLoaded or {}
+  table.insert(vehicle.directoriesLoaded,'/hotw/')
+  loadJsonMaterialsFile('/hotw/main.materials.json')
 end
-
-function M.reset()
-  native.hide()
-  previous, total, identity = nil, nil, nil
-end
-
-function M.draw(vehicle, data, rotation, center, profile, visible)
-  if not cache then return end
-  local started = os.clock()
-  if identity ~= data then
-    M.reset()
-    identity = data
+function M.draw(vehicle,data,rotation,center,profile,visible)
+  local current=vehicle:getID()
+  if current~=owner then M.clear() end
+  owner=current
+  pid=nil
+  for _,p in pairs(data.props or {}) do
+    if (p.originalMesh or p.mesh)==meshName then pid=p.pid; break end
   end
-  local forward = vehicle:getDirectionVector()
-  local vehicleUp = vehicle:getDirectionVectorUp()
-  local normal = rotation * vec3(profile.normal_axis)
-  if normal:dot(forward) > 0 then normal = normal * -1 end
-  normal:normalize()
-  local right = forward:cross(vehicleUp)
-  right = right - normal * right:dot(normal)
-  if right:length() < 0.0001 then return end
-  right:normalize()
-  local up = normal:cross(right)
-  up:normalize()
-  local wheelRight = rotation * vec3(profile.lateral_axis) * -1
-  local angle = math.deg(math.atan2(wheelRight:dot(up), wheelRight:dot(right)))
-  total = playback.unwrap(previous, angle, total)
-  previous = angle
-  stats.angleDeg = total
-  -- First test covers small turns only; never wrap to a wrong arm pose after a full revolution.
-  if not visible or (not cache.periodic and math.abs(total) > (cache.max_angle_deg or 45)) then
-    native.hide()
-    stats.drawing = false
+  if not pid then
+    stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'
     return
   end
-  local a, b, t, ai, bi = playback.sample(cache, total)
-  if not a then stats.drawing = false; return end
-  local scale = profile.radius_m / cache.radius_m
-  local depth = profile.arms_depth_m or 0
-  for i = 1, cache.vertex_count do
-    local k = (i - 1) * 3
-    local x = (a[k+1] + (b[k+1]-a[k+1])*t) * scale
-    local y = (a[k+2] + (b[k+2]-a[k+2])*t) * scale
-    local z = (a[k+3] + (b[k+3]-a[k+3])*t) * scale + depth
-    vertices[i]:set(center.x + right.x*x + up.x*y + normal.x*z,
-                    center.y + right.y*x + up.y*y + normal.y*z,
-                    center.z + right.z*x + up.z*y + normal.z*z)
-  end
-  native.draw(cache,vertices,ai,bi,t,right,up,normal)
-  stats.drawing = true
-  stats.cpuMs = (os.clock() - started) * 1000
+  local prop=vehicle:getProp(pid)
+  if prop then prop:setVisible(visible==true) end
+  stats.drawing=visible==true and prop~=nil
+  stats.status='Attached to cabin nodes'
 end
-
 function M.diagnostics() return stats end
-M.hide = native.hide
-M.clear = native.clear
 return M

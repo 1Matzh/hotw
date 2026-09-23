@@ -21,7 +21,7 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
-    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/ac_preview.json', 'lua/common/hotw/posePlayback.lua', 'lua/common/hotw/previewRenderer.lua')) {
+    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/arms_neutral.dae', 'hotw/model.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
     Write-Output "Verified $($check.Entries.Count) package entries."
