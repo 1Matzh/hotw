@@ -75,9 +75,8 @@ function M.draw(vehicle, data, rotation, center, profile, visible)
     local length = faceNormal:length()
     local shade = length > 0 and math.floor(math.abs(faceNormal:dot(vehicleUp)) / length * 15 + 0.5) or 0
     local tint = colors[cache.materials[(i+2)/3]][math.min(shade,15)]
-    -- Both windings avoid changing the global debug drawer culling state.
+    -- One surface per triangle: opposite coincident faces caused depth fighting.
     debugDrawer:drawTriSolid(p,q,r,tint,false)
-    debugDrawer:drawTriSolid(r,q,p,tint,false)
   end
   stats.drawing = true
   stats.cpuMs = (os.clock() - started) * 1000

@@ -2,11 +2,11 @@
 
 Mod experimental para adicionar braços e mãos acompanhando o volante na câmera interna do BeamNG.drive.
 
-**Estado:** protótipo local 0.2.0 com braços do Assetto Corsa e reprodução de poses pré-calculadas, para giros de até 45° por lado. Malha de diagnóstico simplificada e sem texturas; aguarda teste no jogo. Os marcadores da versão 0.1.0 já foram validados na D-Series padrão.
+**Estado:** protótipo local 0.2.2 com braços do Assetto Corsa, referência do volante original e correção de contato da mão esquerda por IK no processo de geração das poses. Faixa de ±45°. Correção aguardando teste visual; acompanhamento e desempenho da base já confirmados pelo usuário.
 
 Teste: D-Series com volante original, câmera do motorista, volante inicialmente reto. Observe encaixe, sentido do movimento e desempenho. Fora de ±45°, os braços somem e os marcadores continuam. Para desativar apenas os braços no console GE Lua: `extensions.hotw.setArmsEnabled(false)`.
 
-O cache de poses local usa o modelo do SDK e a animação `bmw_1m/animations/steer.ksanim` da instalação do usuário. Não é IK nem reprodução nativa de skinning no BeamNG. A autorização de redistribuição desses assets não foi verificada.
+O cache local usa o modelo do SDK e a animação `bmw_1m/animations/steer.ksanim` da instalação do usuário. O IK esquerdo é pré-calculado com ombro fixo e comprimentos preservados; o BeamNG interpola a malha de diagnóstico, sem skinning nativo. O ponto de pegada ainda precisa de calibração visual. A autorização de redistribuição desses assets não foi verificada.
 
 ## Documentação
 

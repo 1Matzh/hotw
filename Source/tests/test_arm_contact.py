@@ -1,0 +1,23 @@
+"""Check anatomical length/shoulder constraints and reachable/unreachable targets."""
+import sys
+from pathlib import Path
+import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
+from arm_contact_ik import solve
+
+s=np.array([0.,0.,0.])
+e=np.array([.3,0.,0.])
+w=np.array([.3,.25,0.])
+for angle in np.linspace(-.8,.8,101):
+    target=np.array([.28,.22+angle*.07,angle*.05])
+    elbow,wrist=solve(s,e,w,target)
+    assert np.linalg.norm(wrist-target)<1e-8
+    assert abs(np.linalg.norm(elbow-s)-.3)<1e-8
+    assert abs(np.linalg.norm(wrist-elbow)-.25)<1e-8
+    assert np.isfinite(elbow).all()
+for target in ([5,0,0],[0,0,0],[.1,0,0]):
+    elbow,wrist=solve(s,e,w,target)
+    assert np.isfinite(elbow).all() and np.isfinite(wrist).all()
+    assert abs(np.linalg.norm(elbow-s)-.3)<1e-8
+    assert abs(np.linalg.norm(wrist-elbow)-.25)<1e-8
+print('PASS: two-segment contact, fixed shoulder, preserved lengths, reach limits and singular targets.')

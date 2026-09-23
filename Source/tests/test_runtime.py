@@ -11,6 +11,15 @@ lua = LuaRuntime(unpack_returned_tuples=True)
 profiles = json.loads((source / 'mod/hotw/profiles.json').read_text())
 lua.globals().testProfiles = lua.table_from(profiles, recursive=True)
 cache = json.loads((source / 'mod/hotw/ac_preview.json').read_text())
+assert cache['wheel_reference']['node'] == 'STEER_HR'
+assert 0.18 < cache['radius_m'] < 0.20, 'Use rim geometry rather than glove spacing'
+assert cache['angles_deg'][0] < -45 and cache['angles_deg'][-1] > 45
+assert cache['contact_correction']['side'] == 'left'
+for check in cache['contact_correction']['checks']:
+    assert check['shoulder_error_m'] < 1e-5
+    assert check['right_matrix_error'] < 1e-5
+    if abs(check['angle_deg']) <= 45:
+        assert check['grip_error_m'] < .001
 lua.globals().testCache = lua.table_from(cache, recursive=True)
 lua.globals().commonPath = str(source / 'mod/lua/common').replace('\\', '/')
 lua.execute('''
@@ -75,7 +84,7 @@ lua.execute('''
 mod.onExtensionLoaded()
 assert(frame()==3)
 assert(not mod.diagnostics().armsFailed)
-assert(triangles==testCache.triangle_count*2)
+assert(triangles==testCache.triangle_count)
 near(spheres[1].p.x,11); near(spheres[1].p.y,22); near(spheres[1].p.z,33)
 near(spheres[2].p.x,10.81); near(spheres[3].p.x,11.19)
 angle=math.pi/2; assert(frame()==3)

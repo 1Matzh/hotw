@@ -1,12 +1,16 @@
 """Bake original AC animation into a lightweight diagnostic mesh cache for BeamNG.
-No IK is applied. This preview backend is deliberately independent of native skin APIs.
+Left contact is corrected with two-segment IK over the original pose during baking.
 """
 import bpy
 import json
 import math
 import numpy as np
+import sys
 from pathlib import Path
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).parent))
+from ac_wheel_reference import wheel_reference
+from arm_contact_ik import apply_left
 
 root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.open_mainfile(filepath=str(root/'experiments/ac_driver/arms_animated.blend'))
@@ -29,26 +33,14 @@ for frame in sample_frames:
     grips.append([np.mean([mesh.vertices[i].co[:] for i in ids], axis=0) for ids in [left_vertices,right_vertices]])
     evaluated.to_mesh_clear()
 grips = np.asarray(grips)
-# Fit the plane and circle of the original hand trajectory.
-cloud = grips.reshape(-1,3)
-mean = cloud.mean(axis=0)
-_, _, axes = np.linalg.svd(cloud-mean)
-normal = axes[-1]
-right = grips[neutral_index,1]-grips[neutral_index,0]
-right -= normal*np.dot(right,normal)
-right /= np.linalg.norm(right)
-up = np.cross(normal,right)
-if up[2] < 0:
-    normal *= -1
-    up *= -1
-points = np.column_stack(((cloud-mean)@right, (cloud-mean)@up))
-solution = np.linalg.lstsq(np.column_stack((2*points,np.ones(len(points)))), np.sum(points*points,axis=1), rcond=None)[0]
-center = grips[neutral_index].mean(axis=0)
-radius = float(np.linalg.norm(grips[neutral_index,1]-grips[neutral_index,0])/2)
-basis = np.column_stack((right,up,normal))
+# Use source wheel geometry. Glove centroids are not rim contacts and are asymmetric.
+center,basis,radius,reference=wheel_reference()
+right,up,normal=basis[:,0],basis[:,1],basis[:,2]
 angles = np.degrees(np.unwrap(np.arctan2((grips[:,1]-center)@up,(grips[:,1]-center)@right)))
 angles -= angles[neutral_index]
-print('AC_GRIP_FIT', json.dumps({'radius':radius,'center':center.tolist(),'angles':[angles[0],angles[neutral_index],angles[-1]],'max_plane_error':float(np.max(np.abs((cloud-center)@normal)))}))
+print('AC_WHEEL_REFERENCE', json.dumps(reference))
+scene.frame_set(50)
+grip_local=rig.pose.bones['DRIVER:RIG_HAND_L'].matrix.inverted()@Vector(grips[neutral_index,0])
 
 objects = sorted([o for o in scene.objects if o.type=='MESH'],key=lambda o:o.name)
 # Reduce only the preview geometry; retain originals in the Blender source.
@@ -64,8 +56,14 @@ for obj in objects:
 frames=[]
 triangles=[]
 colors=[]
+contact_checks=[]
 for frame in sample_frames:
     scene.frame_set(frame)
+    angle=math.radians(float(angles[sample_frames.index(frame)]))
+    target=center+basis@np.array([-radius*math.cos(angle),-radius*math.sin(angle),0])
+    check=apply_left(rig,grip_local,target)
+    check.update(frame=frame,angle_deg=math.degrees(angle))
+    contact_checks.append(check)
     coords=[]
     for obj in objects:
         evaluated=obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -86,9 +84,21 @@ assert all(math.isfinite(v) for f in frames for v in f)
 order=np.argsort(angles)
 assert np.all(np.diff(angles)>0) or np.all(np.diff(angles)<0), 'Non-monotonic grip trajectory: requires a hand-transfer state machine'
 cache={'schema':1,'source':'Assetto Corsa bmw_1m steer.ksanim frames 38-63',
+       'contact_correction':{'type':'baked two-segment IK','side':'left','checks':contact_checks},
+       'wheel_reference':reference,
        'radius_m':radius,'angles_deg':[round(float(angles[i]),6) for i in order],
        'frames':[frames[i] for i in order], 'triangles':triangles,'materials':colors,
        'vertex_count':len(frames[0])//3, 'triangle_count':len(triangles)//3}
 destination=root/'mod/hotw/ac_preview.json'
+print('LEFT_CONTACT_MAX_ERROR_M',max(c['grip_error_m'] for c in contact_checks))
+assert max(c['grip_error_m'] for c in contact_checks if abs(c['angle_deg'])<=45)<.001
 destination.write_text(json.dumps(cache,separators=(',',':')),encoding='utf-8')
 print('HOTW_BAKE',cache['vertex_count'],cache['triangle_count'],len(frames),'frames',destination.stat().st_size,'bytes')
+if '--render-check' in sys.argv:
+    for frame in [45,50,55]:
+        scene.frame_set(frame)
+        angle=math.radians(float(angles[sample_frames.index(frame)]))
+        target=center+basis@np.array([-radius*math.cos(angle),-radius*math.sin(angle),0])
+        apply_left(rig,grip_local,target)
+        scene.render.filepath=str(root/f'experiments/ac_driver/ik_left_{frame:03}.png')
+        bpy.ops.render.render(write_still=True)

@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.2.0: original AC animation preview and wheel markers.
+-- HandsOnTheWheels 0.2.2: baked left-hand contact correction over AC animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local armsEnabled = true
@@ -8,7 +8,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.2.0'
+local version = '0.2.2'
 
 local function status(message)
   if message ~= lastStatus then
