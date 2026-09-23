@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.2.2: baked left-hand contact correction over AC animation.
+-- HandsOnTheWheels 0.3.0: baked bilateral contact and elbow correction over AC animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local armsEnabled = true
@@ -8,7 +8,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.2.2'
+local version = '0.3.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -27,6 +27,7 @@ local function loadProfiles()
 end
 
 local function drawMarkers()
+  preview.hide()
   if not enabled or failed then return end
   local vehicle = be:getPlayerVehicle(0)
   if not vehicle then preview.reset(); status('Waiting for player vehicle.'); return end
@@ -113,6 +114,8 @@ local function diagnostics()
 end
 
 M.onExtensionLoaded = loadProfiles
+M.onExtensionUnloaded = preview.clear
+M.onClientEndMission = preview.clear
 M.onPreRender = onPreRender
 M.onVehicleResetted = preview.reset
 M.onVehicleSwitched = preview.reset

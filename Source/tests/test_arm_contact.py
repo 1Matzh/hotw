@@ -20,4 +20,16 @@ for target in ([5,0,0],[0,0,0],[.1,0,0]):
     assert np.isfinite(elbow).all() and np.isfinite(wrist).all()
     assert abs(np.linalg.norm(elbow-s)-.3)<1e-8
     assert abs(np.linalg.norm(wrist-elbow)-.25)<1e-8
-print('PASS: two-segment contact, fixed shoulder, preserved lengths, reach limits and singular targets.')
+for sign in (-1, 1):
+    previous = None
+    for angle in np.linspace(-.8,.8,101):
+        target=np.array([angle*.03,.35,0.])
+        elbow,wrist=solve(s,e,w,target,[sign,-.1,-1])
+        assert elbow[0]*sign > 0 and elbow[2] < 0
+        assert np.linalg.norm(wrist-target)<1e-8
+        assert abs(np.linalg.norm(elbow-s)-.3)<1e-8
+        assert abs(np.linalg.norm(wrist-elbow)-.25)<1e-8
+        if previous is not None:
+            assert np.linalg.norm(elbow-previous)<.01, 'Elbow flipped'
+        previous=elbow
+print('PASS: bilateral elbow poles, continuity, contact, preserved lengths and reach limits.')

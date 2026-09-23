@@ -1,6 +1,6 @@
 {
   "name": "HandsOnTheWheels - AC Animation Preview",
   "author": "HandsOnTheWheels",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Local experimental AC arm animation preview for stock Gavril D-Series wheels. Driver camera, small turns up to 45 degrees. Simplified untextured diagnostic meshes."
 }

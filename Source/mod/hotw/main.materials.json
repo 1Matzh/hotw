@@ -1,0 +1,40 @@
+{
+  "hotw_sleeves": {
+    "Stages": [
+      {
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "diffuseMap": "/hotw/textures/SUIT.dds"
+      }
+    ],
+    "class": "Material",
+    "mapTo": "hotw_sleeves",
+    "name": "hotw_sleeves",
+    "translucent": false,
+    "doubleSided": true
+  },
+  "hotw_gloves": {
+    "Stages": [
+      {
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "diffuseMap": "/hotw/textures/DRIVER_Gloves.dds"
+      }
+    ],
+    "class": "Material",
+    "mapTo": "hotw_gloves",
+    "name": "hotw_gloves",
+    "translucent": false,
+    "doubleSided": true
+  }
+}

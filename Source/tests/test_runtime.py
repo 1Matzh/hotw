@@ -11,19 +11,42 @@ lua = LuaRuntime(unpack_returned_tuples=True)
 profiles = json.loads((source / 'mod/hotw/profiles.json').read_text())
 lua.globals().testProfiles = lua.table_from(profiles, recursive=True)
 cache = json.loads((source / 'mod/hotw/ac_preview.json').read_text())
+assert cache['periodic'] and cache['angles_deg'][0]==-180 and cache['angles_deg'][-1]==180
+assert max(abs(a-b) for a,b in zip(cache['frames'][0],cache['frames'][-1]))<.0001
+assert len(cache['uvs'])==len(cache['triangles'])
+assert len(cache['normals'])==len(cache['frames'])
 assert cache['wheel_reference']['node'] == 'STEER_HR'
 assert 0.18 < cache['radius_m'] < 0.20, 'Use rim geometry rather than glove spacing'
 assert cache['angles_deg'][0] < -45 and cache['angles_deg'][-1] > 45
-assert cache['contact_correction']['side'] == 'left'
+assert cache['contact_correction']['side'] == 'both'
+assert {c['side'] for c in cache['contact_correction']['checks']} == {'L', 'R'}
 for check in cache['contact_correction']['checks']:
+    assert check['grip_error_m'] < .02, 'Full-turn reach regression'
     assert check['shoulder_error_m'] < 1e-5
-    assert check['right_matrix_error'] < 1e-5
-    if abs(check['angle_deg']) <= 45:
+    assert check['other_matrix_error'] < 1e-5
+    if abs(check['angle_deg']) <= 60:
         assert check['grip_error_m'] < .001
 lua.globals().testCache = lua.table_from(cache, recursive=True)
 lua.globals().commonPath = str(source / 'mod/lua/common').replace('\\', '/')
 lua.execute('''
 package.path = commonPath .. '/?.lua;' .. package.path
+meshHidden=true
+function loadJsonMaterialsFile(path) end
+scenetree={MissionGroup={add=function() end}}
+function createObject(kind)
+  assert(kind=='ProceduralMesh')
+  return {setPosition=function() end,registerObject=function() end,
+    setHidden=function(_,v) meshHidden=v end,delete=function() meshHidden=true end,
+    createMesh=function(_,lods)
+      if meshFailure then error('simulated mesh failure') end
+      triangles=0
+      for _,mesh in ipairs(lods[1]) do
+        assert(#mesh.normals==testCache.vertex_count)
+        triangles=triangles+#mesh.faces/3
+        for _,f in ipairs(mesh.faces) do assert(f.v>=0 and f.v<#mesh.verts and f.u<#mesh.uvs) end
+      end
+    end}
+end
 local vector = {}
 vector.__index = vector
 function vec3(x,y,z)
@@ -88,7 +111,7 @@ assert(triangles==testCache.triangle_count)
 near(spheres[1].p.x,11); near(spheres[1].p.y,22); near(spheres[1].p.z,33)
 near(spheres[2].p.x,10.81); near(spheres[3].p.x,11.19)
 angle=math.pi/2; assert(frame()==3)
-assert(triangles==0)
+assert(triangles==testCache.triangle_count)
 near(spheres[2].p.x,11); near(spheres[2].p.z,33.19)
 camera='orbit'; assert(frame()==0)
 mod.setAllCameras(true); assert(frame()==3)
@@ -110,21 +133,26 @@ mod.reload(); assert(frame()==3); assert(not mod.diagnostics().failed)
 angle=0; resetProps(); assert(frame()==3); assert(triangles>0)
 mod.setArmsEnabled(false); assert(frame()==3); assert(triangles==0)
 mod.setArmsEnabled(true); assert(frame()==3); assert(triangles>0)
+for _,degrees in ipairs({-60,-50,0,50,60}) do
+  angle=math.rad(degrees); frame(); assert(triangles>0)
+end
+angle=math.rad(61); frame(); assert(triangles>0)
+angle=0; frame(); assert(triangles>0)
 local playback=require('hotw/posePlayback')
 near(playback.unwrap(179,-179,179),181)
 near(playback.unwrap(-179,179,-179),-181)
-assert(playback.sample(testCache,1000)==nil)
+assert(playback.sample(testCache,1000)~=nil)
 local a,b,t=playback.sample(testCache,0)
 assert(a and b and t>=0 and t<=1)
 -- Track steering even outside driver camera; do not wrap full turns to the neutral pose.
 camera='orbit'; angle=math.rad(120); frame(); angle=math.rad(240); frame(); angle=math.rad(360); frame()
-camera='driver'; frame(); assert(triangles==0); near(mod.diagnostics().preview.angleDeg,360)
+camera='driver'; frame(); assert(triangles>0); near(mod.diagnostics().preview.angleDeg,360)
 -- Returning to center restores the original poses.
 angle=math.rad(240); frame(); angle=math.rad(120); frame(); angle=0; frame(); assert(triangles>0)
 local draw=debugDrawer.drawTriSolid
-debugDrawer.drawTriSolid=function() error('simulated renderer failure') end
+meshFailure=true
 assert(frame()==3); assert(mod.diagnostics().armsFailed)
-debugDrawer.drawTriSolid=draw; mod.reload(); assert(frame()==3); assert(triangles>0)
+meshFailure=false; mod.reload(); assert(frame()==3); assert(triangles>0)
 loaded=nil; unloadMode=nil
 extensions={load=function(name) loaded=name end}
 setExtensionUnloadMode=function(name,mode) assert(name=='hotw'); unloadMode=mode end

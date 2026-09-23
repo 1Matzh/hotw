@@ -1,5 +1,5 @@
 """Bake original AC animation into a lightweight diagnostic mesh cache for BeamNG.
-Left contact is corrected with two-segment IK over the original pose during baking.
+Both contacts are corrected with two-segment IK over the original pose during baking.
 """
 import bpy
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).parent))
 from ac_wheel_reference import wheel_reference
-from arm_contact_ik import apply_left
+from arm_contact_ik import apply_arm
 
 root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.open_mainfile(filepath=str(root/'experiments/ac_driver/arms_animated.blend'))
@@ -40,7 +40,19 @@ angles = np.degrees(np.unwrap(np.arctan2((grips[:,1]-center)@up,(grips[:,1]-cent
 angles -= angles[neutral_index]
 print('AC_WHEEL_REFERENCE', json.dumps(reference))
 scene.frame_set(50)
-grip_local=rig.pose.bones['DRIVER:RIG_HAND_L'].matrix.inverted()@Vector(grips[neutral_index,0])
+calibration=json.loads((root/'assets/grip_calibration.json').read_text())
+# Define the actual grip anchor in hand space so its correction follows wrist orientation.
+grip_local={side:rig.pose.bones['DRIVER:RIG_HAND_'+side].matrix.inverted()@Vector(grips[neutral_index,i]+basis@np.array(calibration[side])) for i,side in enumerate(('L','R'))}
+
+def correct_contacts(angle):
+    checks=[]
+    for side,sign in [('L',-1),('R',1)]:
+        target=center+basis@np.array([sign*radius*math.cos(angle),sign*radius*math.sin(angle),0])
+        # Cabin-relative bend preference: outward and down, independent of camera/steer.
+        pole=basis@np.array([sign*.8,-1.,.15])
+        check=apply_arm(rig,grip_local[side],target,side,pole)
+        checks.append(check)
+    return checks
 
 objects = sorted([o for o in scene.objects if o.type=='MESH'],key=lambda o:o.name)
 # Reduce only the preview geometry; retain originals in the Blender source.
@@ -48,23 +60,30 @@ scene.frame_set(50)
 for obj in objects:
     bpy.context.view_layer.objects.active=obj
     modifier = obj.modifiers.new('Preview simplification','DECIMATE')
-    modifier.ratio=.35
+    modifier.ratio=1.0
     # Apply before armature so topology stays constant over the entire clip.
     bpy.ops.object.modifier_move_up(modifier=modifier.name)
     bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 frames=[]
+normal_frames=[]
+uvs=[]
 triangles=[]
 colors=[]
 contact_checks=[]
-for frame in sample_frames:
-    scene.frame_set(frame)
-    angle=math.radians(float(angles[sample_frames.index(frame)]))
-    target=center+basis@np.array([-radius*math.cos(angle),-radius*math.sin(angle),0])
-    check=apply_left(rig,grip_local,target)
-    check.update(frame=frame,angle_deg=math.degrees(angle))
-    contact_checks.append(check)
+output_angles=list(range(-180,181,3))
+for output_angle in output_angles:
+    # Continuous experimental full rotation; original small-turn poses provide the base.
+    source_angle=60*math.sin(math.radians(output_angle))
+    sorted_indices=np.argsort(angles)
+    frame=float(np.interp(source_angle,angles[sorted_indices],np.array(sample_frames)[sorted_indices]))
+    scene.frame_set(int(frame),subframe=frame-int(frame))
+    angle=math.radians(output_angle)
+    for check in correct_contacts(angle):
+        check.update(frame=frame,angle_deg=math.degrees(angle))
+        contact_checks.append(check)
     coords=[]
+    normals=[]
     for obj in objects:
         evaluated=obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mesh=evaluated.to_mesh()
@@ -72,33 +91,38 @@ for frame in sample_frames:
         offset=len(coords)//3
         vertices=(np.array([v.co[:] for v in mesh.vertices])-center)@basis
         coords.extend(round(float(x),6) for x in vertices.flatten())
-        if frame==sample_frames[0]:
+        normals.extend(float(x) for x in (np.array([v.normal[:] for v in mesh.vertices])@basis).flatten())
+        if not frames:
             for triangle in mesh.loop_triangles:
                 triangles.extend(int(i)+offset+1 for i in triangle.vertices)
+                uvs.extend([list(mesh.uv_layers.active.data[i].uv) for i in triangle.loops])
                 colors.append(0 if 'gloves' in obj.name else 1)
         evaluated.to_mesh_clear()
     frames.append(coords)
+    normal_frames.append(normals)
 assert all(len(f)==len(frames[0]) for f in frames)
 assert all(math.isfinite(v) for f in frames for v in f)
 # The source grip angle must be monotonic to drive it from the wheel without ambiguity.
-order=np.argsort(angles)
+order=np.argsort(output_angles)
 assert np.all(np.diff(angles)>0) or np.all(np.diff(angles)<0), 'Non-monotonic grip trajectory: requires a hand-transfer state machine'
 cache={'schema':1,'source':'Assetto Corsa bmw_1m steer.ksanim frames 38-63',
-       'contact_correction':{'type':'baked two-segment IK','side':'left','checks':contact_checks},
+       'max_angle_deg':180,'periodic':True,'grip_calibration':calibration,
+       'contact_correction':{'type':'baked two-segment IK','side':'both','elbow_pole':'outward-down in wheel reference','checks':contact_checks},
        'wheel_reference':reference,
-       'radius_m':radius,'angles_deg':[round(float(angles[i]),6) for i in order],
+       'radius_m':radius,'angles_deg':[output_angles[i] for i in order],
+       'normals':normal_frames,'uvs':uvs,
        'frames':[frames[i] for i in order], 'triangles':triangles,'materials':colors,
        'vertex_count':len(frames[0])//3, 'triangle_count':len(triangles)//3}
 destination=root/'mod/hotw/ac_preview.json'
-print('LEFT_CONTACT_MAX_ERROR_M',max(c['grip_error_m'] for c in contact_checks))
-assert max(c['grip_error_m'] for c in contact_checks if abs(c['angle_deg'])<=45)<.001
+print('CONTACT_MAX_ERROR_M',max(c['grip_error_m'] for c in contact_checks))
+assert angles.min() <= -calibration['max_angle_deg'] and angles.max() >= calibration['max_angle_deg']
+assert max(c['grip_error_m'] for c in contact_checks if abs(c['angle_deg'])<=calibration['max_angle_deg'])<.001
 destination.write_text(json.dumps(cache,separators=(',',':')),encoding='utf-8')
 print('HOTW_BAKE',cache['vertex_count'],cache['triangle_count'],len(frames),'frames',destination.stat().st_size,'bytes')
 if '--render-check' in sys.argv:
     for frame in [45,50,55]:
         scene.frame_set(frame)
         angle=math.radians(float(angles[sample_frames.index(frame)]))
-        target=center+basis@np.array([-radius*math.cos(angle),-radius*math.sin(angle),0])
-        apply_left(rig,grip_local,target)
-        scene.render.filepath=str(root/f'experiments/ac_driver/ik_left_{frame:03}.png')
+        correct_contacts(angle)
+        scene.render.filepath=str(root/f'experiments/ac_driver/ik_both_{frame:03}.png')
         bpy.ops.render.render(write_still=True)

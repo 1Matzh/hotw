@@ -1,5 +1,6 @@
 -- Diagnostic triangle backend. Replays baked AC meshes; not final material rendering.
 local playback = require('hotw/posePlayback')
+local native = require('hotw/nativeMesh')
 local M = {}
 local cache
 local vertices = {}
@@ -8,6 +9,7 @@ local stats = {}
 local colors = {}
 
 function M.load()
+  native.clear()
   cache = jsonReadFile('/hotw/ac_preview.json')
   assert(cache and cache.schema == 1 and #cache.frames == #cache.angles_deg, 'Invalid AC preview cache')
   assert(#cache.triangles == cache.triangle_count * 3, 'Invalid AC preview topology')
@@ -25,6 +27,7 @@ function M.load()
 end
 
 function M.reset()
+  native.hide()
   previous, total, identity = nil, nil, nil
 end
 
@@ -52,11 +55,12 @@ function M.draw(vehicle, data, rotation, center, profile, visible)
   previous = angle
   stats.angleDeg = total
   -- First test covers small turns only; never wrap to a wrong arm pose after a full revolution.
-  if not visible or math.abs(total) > 45 then
+  if not visible or (not cache.periodic and math.abs(total) > (cache.max_angle_deg or 45)) then
+    native.hide()
     stats.drawing = false
     return
   end
-  local a, b, t = playback.sample(cache, total)
+  local a, b, t, ai, bi = playback.sample(cache, total)
   if not a then stats.drawing = false; return end
   local scale = profile.radius_m / cache.radius_m
   local depth = profile.arms_depth_m or 0
@@ -69,18 +73,12 @@ function M.draw(vehicle, data, rotation, center, profile, visible)
                     center.y + right.y*x + up.y*y + normal.y*z,
                     center.z + right.z*x + up.z*y + normal.z*z)
   end
-  for i = 1, #cache.triangles, 3 do
-    local p, q, r = vertices[cache.triangles[i]], vertices[cache.triangles[i+1]], vertices[cache.triangles[i+2]]
-    local faceNormal = (q-p):cross(r-p)
-    local length = faceNormal:length()
-    local shade = length > 0 and math.floor(math.abs(faceNormal:dot(vehicleUp)) / length * 15 + 0.5) or 0
-    local tint = colors[cache.materials[(i+2)/3]][math.min(shade,15)]
-    -- One surface per triangle: opposite coincident faces caused depth fighting.
-    debugDrawer:drawTriSolid(p,q,r,tint,false)
-  end
+  native.draw(cache,vertices,ai,bi,t,right,up,normal)
   stats.drawing = true
   stats.cpuMs = (os.clock() - started) * 1000
 end
 
 function M.diagnostics() return stats end
+M.hide = native.hide
+M.clear = native.clear
 return M
