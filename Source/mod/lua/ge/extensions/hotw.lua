@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.3.3: native skeletal steering animation.
+-- HandsOnTheWheels 0.3.4: native skeletal steering animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local armsEnabled = true
@@ -8,7 +8,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.3.3'
+local version = '0.3.4'
 
 local function status(message)
   if message ~= lastStatus then
@@ -133,7 +133,7 @@ M.onUpdate = function(dt)
   end
 end
 M.onVehicleResetted = preview.reset
-M.onVehicleSwitched = preview.reset
+M.onVehicleSwitched = preview.vehicleSwitched
 M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end

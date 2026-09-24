@@ -15,7 +15,13 @@ function M.hide()
   end
 end
 function M.clear() M.hide(); actor.clear(); owner,pid=nil,nil; actorFailed=false end
-M.reset=M.clear
+function M.reset(vehicleId)
+  if vehicleId==nil or vehicleId==owner then M.clear() end
+end
+function M.vehicleSwitched(oldId,newId,player)
+  if player~=nil and player~=0 then return end
+  if oldId==owner and newId~=owner then M.clear() end
+end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
   if not vehicle.props then return end

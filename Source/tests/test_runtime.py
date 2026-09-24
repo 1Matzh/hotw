@@ -36,7 +36,15 @@ assert(report.prop.lookups.setBoneTransform=='nil')
 assert(not visible and alpha==0)
 mod.hide(); assert(not visible)
 mod.draw(vehicle,data,nil,nil,nil,false); assert(not visible)
-mod.reset(); mod.clear()
+-- Traffic resets must not invalidate the current vehicle binding.
+local clears=0
+local actor=require('hotw/animatedActor')
+local originalClear=actor.clear
+actor.clear=function() clears=clears+1; originalClear() end
+local before=mod.diagnostics().status
+for i=100,200 do mod.reset(i); mod.vehicleSwitched(i,i+1,1) end
+assert(mod.diagnostics().status==before and clears==0)
+mod.reset(42); assert(clears==1); mod.clear()
 local unsupported={props={[0]={mesh='unknown',func='steering'}}}
 mod.inject(nil,43,unsupported); assert(unsupported.props[1]==nil)
 ''')
