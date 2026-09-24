@@ -1,7 +1,8 @@
-param([string]$UserFolder)
+param([string]$UserFolder, [string]$ArchiveName = 'handsonthewheels.zip')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$archivePath = Join-Path $projectRoot 'Dist\handsonthewheels.zip'
+if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
+$archivePath = Join-Path (Join-Path $projectRoot 'Dist') $ArchiveName
 if (-not (Test-Path -LiteralPath $archivePath)) { throw 'Run Build.ps1 first.' }
 if (Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue) {
   throw 'Close BeamNG.drive and its launcher before installing this build.'

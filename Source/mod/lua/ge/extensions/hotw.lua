@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.3.2: baked bilateral contact and elbow correction over AC animation.
+-- HandsOnTheWheels 0.3.3: native skeletal steering animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local armsEnabled = true
@@ -8,7 +8,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.3.2'
+local version = '0.3.3'
 
 local function status(message)
   if message ~= lastStatus then
@@ -27,7 +27,6 @@ local function loadProfiles()
 end
 
 local function drawMarkers()
-  preview.hide()
   if not enabled or failed then return end
   local vehicle = be:getPlayerVehicle(0)
   if not vehicle then preview.reset(); status('Waiting for player vehicle.'); return end
@@ -70,7 +69,7 @@ local function drawMarkers()
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
   if not armsFailed then
-    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled)
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450})
     if not ok then
       armsFailed = true
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
@@ -85,12 +84,15 @@ local function drawMarkers()
   debugDrawer:drawLine(left, right, ColorF(0.8, 0.8, 0.8, 1), false)
   debugDrawer:drawLine(center, center + rotation * normal * 0.09, ColorF(1, 0.85, 0, 1), false)
   status('Drawing markers: ' .. tostring(candidate.originalMesh or candidate.mesh) .. ' (experimental calibration).')
+  return true
 end
 
 local function onPreRender()
   if failed then return end
   local ok, err = pcall(drawMarkers)
+  if ok and err ~= true then preview.hide() end
   if not ok then
+    preview.hide()
     failed = true
     log('E', 'hotw', 'Markers stopped after error: ' .. tostring(err) .. '. Use extensions.hotw.reload() after fixing.')
   end
@@ -118,6 +120,18 @@ M.onJbeamLoadingPhase2 = preview.inject
 M.onExtensionUnloaded = preview.clear
 M.onClientEndMission = preview.clear
 M.onPreRender = onPreRender
+local diagnosticTime=0
+M.onUpdate = function(dt)
+  diagnosticTime=diagnosticTime+(dt or 0)
+  if diagnosticTime<5 then return end
+  diagnosticTime=0
+  local actorState=require('hotw/animatedActor').diagnostics()
+  if actorState.actorAlive then
+    jsonWriteFile('/settings/hotw_render_diagnostics.json',{
+      version=version,status=lastStatus,actor=actorState,preview=preview.diagnostics()
+    },true)
+  end
+end
 M.onVehicleResetted = preview.reset
 M.onVehicleSwitched = preview.reset
 M.reload = loadProfiles

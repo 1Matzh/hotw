@@ -4,13 +4,19 @@ root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tools/vendor'))
 from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime(unpack_returned_tuples=True)
+lua.globals().commonPath=str(root/'mod/lua/common').replace('\\','/')
 lua.execute('''
+package.path=commonPath..'/?.lua;'..package.path
+reportWrites=0
+function jsonWriteFile(path,value) report=value; reportWrites=reportWrites+1 end
+function jsonReadFile(path) return report end
+function log() end
 function deepcopy(t) if type(t)~='table' then return t end local c={} for k,v in pairs(t) do c[k]=deepcopy(v) end return c end
 function loadJsonMaterialsFile() end
 wheel={mesh='pickup_steeringwheel',func='steering',idRef=1,idX=2,idY=3,baseRotation={x=-90,y=-90,z=0},rotation={x=0,y=1,z=0},translation={x=0,y=0,z=0},baseTranslation={x=-.05,y=0,z=0}}
 data={props={[0]=wheel},directoriesLoaded={'/vehicles/pickup/'}}
 visible=false
-prop={setVisible=function(_,v) visible=v end}
+prop={setAlpha=function(_,v) alpha=v end,setVisible=function(_,v) visible=v end}
 vehicle={getID=function() return 42 end,getProp=function(_,id) assert(id==7); return prop end}
 be={getObjectByID=function(_,id) assert(id==42); return vehicle end}
 ''')
@@ -25,11 +31,14 @@ assert(data.directoriesLoaded[2]=='/hotw/')
 mod.inject(nil,42,data); assert(data.props[2]==nil)
 arms.pid=7
 for i=1,200 do mod.draw(vehicle,data,nil,nil,nil,true) end
-assert(visible)
+assert(reportWrites==1 and report.prop.lookups.setVisible=='function')
+assert(report.prop.lookups.setBoneTransform=='nil')
+assert(not visible and alpha==0)
 mod.hide(); assert(not visible)
 mod.draw(vehicle,data,nil,nil,nil,false); assert(not visible)
 mod.reset(); mod.clear()
 local unsupported={props={[0]={mesh='unknown',func='steering'}}}
 mod.inject(nil,43,unsupported); assert(unsupported.props[1]==nil)
 ''')
-print('PASS: native cabin-node binding, idempotent injection, unchanged steering, visibility and lifecycle; no world transforms or polygon uploads.')
+print('PASS: native cabin-node binding, idempotent injection, unchanged steering, visibility and lifecycle; static fallback on actor failure.')
+

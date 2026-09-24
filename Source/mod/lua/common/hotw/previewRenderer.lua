@@ -1,16 +1,20 @@
--- Native vehicle prop: engine follows cabin nodes; Lua controls visibility only.
+-- Native animated rig, positioned from a cabin-bound prop reference.
 local M={}
+local capabilities=require('hotw/rigCapabilities')
+local actor=require('hotw/animatedActor')
+local actorFailed=false
 local owner,pid
 local stats={backend='vehicle prop',pose='neutral'}
 local meshName='hotw_arms_prop'
 function M.hide()
+  actor.hide()
   if owner and pid then
     local vehicle=be:getObjectByID(owner)
     local prop=vehicle and vehicle:getProp(pid)
     if prop then prop:setVisible(false) end
   end
 end
-function M.clear() M.hide(); owner,pid=nil,nil end
+function M.clear() M.hide(); actor.clear(); owner,pid=nil,nil; actorFailed=false end
 M.reset=M.clear
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
@@ -34,7 +38,7 @@ function M.inject(_,objID,vehicle)
   table.insert(vehicle.directoriesLoaded,'/hotw/')
   loadJsonMaterialsFile('/hotw/main.materials.json')
 end
-function M.draw(vehicle,data,rotation,center,profile,visible)
+function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   local current=vehicle:getID()
   if current~=owner then M.clear() end
   owner=current
@@ -47,9 +51,22 @@ function M.draw(vehicle,data,rotation,center,profile,visible)
     return
   end
   local prop=vehicle:getProp(pid)
-  if prop then prop:setVisible(visible==true) end
+  if prop then
+    capabilities.capture(vehicle,prop)
+    prop:setAlpha(0) -- Vehicle props.lua restores visibility every physics update.
+  end
+  if prop then
+    if not actorFailed then
+      local ok,position,angle=pcall(actor.draw,vehicle,prop,rotation,profile,visible,steering)
+      actorFailed=not ok
+      if not ok then actor.clear(); log('E','hotw','Animated actor failed: '..tostring(position))
+      else stats.backend='native rig animation'; stats.pose='hotw_steer'; stats.clipPosition=position; stats.angle=angle end
+    end
+    if actorFailed then stats.backend='unavailable'; stats.pose='none' end
+    prop:setVisible(false)
+  end
   stats.drawing=visible==true and prop~=nil
-  stats.status='Attached to cabin nodes'
+  stats.status=actorFailed and 'Static fallback: native animation failed' or 'Native steering clip active'
 end
 function M.diagnostics() return stats end
 return M

@@ -1,9 +1,11 @@
+param([string]$ArchiveName = 'handsonthewheels.zip')
 $ErrorActionPreference = 'Stop'
+if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $modRoot = Join-Path $projectRoot 'Source\mod'
 $distRoot = Join-Path $projectRoot 'Dist'
-$archivePath = Join-Path $distRoot 'handsonthewheels.zip'
+$archivePath = Join-Path $distRoot $ArchiveName
 $temporaryPath = Join-Path $distRoot 'handsonthewheels.build.zip'
 New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 
@@ -26,7 +28,7 @@ try {
     }
     Write-Output "Verified $($check.Entries.Count) package entries."
   } finally { $check.Dispose() }
-  Move-Item -LiteralPath $temporaryPath -Destination $archivePath -Force
+  [IO.File]::Copy($temporaryPath, $archivePath, $true)
 } finally {
   if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath }
 }
