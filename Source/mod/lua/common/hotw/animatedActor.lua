@@ -2,6 +2,7 @@
 local M={}
 local actor,definition
 local config,lastClip,hidden
+local asset='/hotw/rigged/driver.dae'
 local counters={creates=0,poseUpdates=0,visibilityChanges=0}
 function M.clear()
   if actor then actor:delete(); actor=nil end
@@ -24,7 +25,16 @@ function M.create()
   if actor then return actor end
   local ok,result=pcall(function()
     loadJsonMaterialsFile('/hotw/main.materials.json')
-    TorqueScriptLua.exec('/hotw/rigged/actor.cs')
+    if asset=='/hotw/rigged/driver.dae' then
+      TorqueScriptLua.exec('/hotw/rigged/actor.cs')
+    else
+      assert(asset:match('^/settings/hotw/rig%-cache/driver%-%d+%-%d+%.dae$'),'Unexpected rig path')
+      local declaration='datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..asset..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
+      -- A matching DAE basename is an importer sidecar and would recurse.
+      local script=asset:gsub('%.dae$','_actor.cs')
+      assert(writeFile(script,declaration)~=false and readFile(script)==declaration,'Failed to save actor declaration')
+      TorqueScriptLua.exec(script)
+    end
     definition=scenetree.findObject('hotwRigDefinition')
     actor=scenetree.findObject('hotwRigActor')
     assert(actor and definition,'Native actor declaration failed')
@@ -43,6 +53,13 @@ function M.create()
   end)
   if not ok then M.clear(); error(result) end
   return result
+end
+function M.setAsset(path)
+  if path==asset then return end
+  local previous=asset
+  M.clear(); asset=path
+  local ok,err=pcall(M.create)
+  if not ok then M.clear(); asset=previous; error(err) end
 end
 function M.draw(vehicle,prop,wheelRotation,profile,visible,steering)
   if not visible then M.hide(); return end

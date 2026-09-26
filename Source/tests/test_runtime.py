@@ -45,8 +45,10 @@ local before=mod.diagnostics().status
 for i=100,200 do mod.reset(i); mod.vehicleSwitched(i,i+1,1) end
 assert(mod.diagnostics().status==before and clears==0)
 mod.reset(42); assert(clears==1); mod.clear()
-local unsupported={props={[0]={mesh='unknown',func='steering'}}}
-mod.inject(nil,43,unsupported); assert(unsupported.props[1]==nil)
+local custom={props={[0]={mesh='unknown',func='steering'}}}
+mod.inject(nil,43,custom); assert(custom.props[1].mesh=='hotw_arms_prop')
+local ambiguous={props={[0]=wheel,[1]=deepcopy(wheel)}}
+mod.inject(nil,44,ambiguous); assert(ambiguous.props[2]==nil)
 ''')
 print('PASS: native cabin-node binding, idempotent injection, unchanged steering, visibility and lifecycle; static fallback on actor failure.')
 

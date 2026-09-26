@@ -1,6 +1,7 @@
--- HandsOnTheWheels 0.3.4: native skeletal steering animation.
+-- HandsOnTheWheels 0.4.0: native skeletal animation and per-wheel IK calibration.
 local M = {}
 local preview = require('hotw/previewRenderer')
+local wheelSettings = require('hotw/wheelSettings')
 local armsEnabled = true
 local armsFailed = false
 local enabled = true
@@ -8,7 +9,7 @@ local allCameras = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.3.4'
+local version = '0.4.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -24,6 +25,7 @@ local function loadProfiles()
   armsFailed = not ok
   if not ok then log('E', 'hotw', 'AC preview unavailable: ' .. tostring(err)) end
   status('HandsOnTheWheels ' .. version .. ' loaded; waiting for driver camera.')
+  wheelSettings.register()
 end
 
 local function drawMarkers()
@@ -43,12 +45,12 @@ local function drawMarkers()
   local candidate, profile
   for _, prop in pairs(data.props) do
     local name = prop.originalMesh or prop.mesh
-    if prop.func == 'steering' and prop.pid and profiles[name] then
+    if prop.func == 'steering' and prop.pid then
       if candidate then
         status('Multiple supported steering props; markers disabled to avoid a wrong match.')
         return
       end
-      candidate, profile = prop, profiles[name]
+      candidate, profile = prop, profiles[name] or {center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
     end
   end
   if not candidate then status('No supported wheel. Test a stock Gavril D-Series steering wheel.'); return end
@@ -69,7 +71,7 @@ local function drawMarkers()
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
   if not armsFailed then
-    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450})
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)})
     if not ok then
       armsFailed = true
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
@@ -117,7 +119,7 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = preview.clear
+M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear() end
 M.onClientEndMission = preview.clear
 M.onPreRender = onPreRender
 local diagnosticTime=0
@@ -139,4 +141,7 @@ M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end
 M.setAllCameras = function(value) allCameras = value == true end
 M.setArmsEnabled = function(value) armsEnabled = value == true end
+M.getWheelSettings = wheelSettings.state
+M.applyWheelSettings = wheelSettings.apply
+M.restoreWheelSettings = wheelSettings.restore
 return M

@@ -29,7 +29,7 @@ function M.inject(_,objID,vehicle)
   for key,p in pairs(vehicle.props) do
     if p.mesh==meshName then return end
     if type(key)=='number' then nextId=math.max(nextId,key+1) end
-    if p.func=='steering' and (p.mesh=='pickup_steeringwheel' or p.mesh=='pickup_steeringwheel_airbag') then
+    if p.func=='steering' then
       if wheel then return end
       wheel=p
     end
@@ -63,7 +63,12 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   end
   if prop then
     if not actorFailed then
-      local ok,position,angle=pcall(actor.draw,vehicle,prop,rotation,profile,visible,steering)
+      local ok,position,angle=pcall(function()
+        if steering and steering.wheelKey then
+          actor.setAsset(require('hotw/wheelSettings').activate(steering.wheelKey))
+        end
+        return actor.draw(vehicle,prop,rotation,profile,visible,steering)
+      end)
       actorFailed=not ok
       if not ok then actor.clear(); log('E','hotw','Animated actor failed: '..tostring(position))
       else stats.backend='native rig animation'; stats.pose='hotw_steer'; stats.clipPosition=position; stats.angle=angle end
