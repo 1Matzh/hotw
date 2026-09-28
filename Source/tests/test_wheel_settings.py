@@ -10,25 +10,44 @@ lua.execute(r'''
 function deepcopy(t) if type(t)~='table' then return t end local r={} for k,v in pairs(t) do r[k]=deepcopy(v) end return r end
 local disk={}
 function jsonReadFile(p) return deepcopy(disk[p]) end
-function jsonWriteFile(p,v) disk[p]=deepcopy(v) end
+function jsonWriteFile(p,v)
+ disk[p]=deepcopy(v)
+ local function round(t)
+  if type(t)~='table' then return end
+  for key,value in pairs(t) do
+   if type(value)=='number' then t[key]=tonumber(string.format('%.7g',value)) else round(value) end
+  end
+ end
+ round(disk[p])
+end
 function readFile(p) return disk[p] end
 function writeFile(p,v) disk[p]=v end
-FS={directoryCreate=function() end}
+FS={directoryCreate=function() end,
+ findFiles=function(_,folder) local r={} for p in pairs(disk) do if p:sub(1,#folder)==folder then r[#r+1]=p end end return r end,
+ removeFile=function(_,p) disk[p]=nil end}
 local wheel={func='steering',pid=1,partOrigin='shared_wheel',mesh='wheel_mesh'}
 local vehicle=1
 be={getPlayerVehicle=function() return {getID=function() return vehicle end} end}
 core_vehicle_manager={getVehicleData=function() return {vdata={props={wheel}}} end}
 local builds=0
-package.loaded['hotw/clipIK']={build=function(c) builds=builds+1; return '<dae>'..builds..'</dae>',{maxReachError=0} end}
+package.loaded['hotw/clipIK']={
+ build=function(c) builds=builds+1; return '<dae>'..builds..'</dae>',{maxReachError=0} end,
+ buildEditor=function(c,side,field)
+  builds=builds+1
+  return '<editor>'..builds..'</editor>',{maxReachError=0},{base='hotw_all',steering={name='hotw_steer',start=0,finish=99},clips={{axis=1,min=-.5,max=.5},{axis=2,min=-.5,max=.5},{axis=3,min=-.5,max=.5}},side=side,field=field}
+ end,
+ rotateSettings=function(v) return v end
+}
 local selected
-package.loaded['hotw/animatedActor']={setAsset=function(a) selected=a end}
+package.loaded['hotw/animatedActor']={setAsset=function(a) selected=a end,setPreview=function() end,hasEditor=function() return true end,setEditorValues=function() editorMoves=(editorMoves or 0)+1 end}
+package.loaded['hotw/handGizmo']={hide=function() end,worldAxis=function(axis) local v={0,0,0}; v[axis]=1; return v end}
 local m=require('hotw/wheelSettings')
 local initial=m.state(); assert(initial.available)
 local key=initial.key
-local cfg=deepcopy(initial.values); cfg.L.position[1]=.02; cfg.R.rotation[3]=5
+local cfg=deepcopy(initial.values); cfg.L.position[1]=.02; cfg.R.position[2]=-.07300000000000001; cfg.R.rotation[3]=5
 assert(m.apply(key,cfg,true).success)
 assert(m.state().values.L.position[1]==.02)
-vehicle=99; assert(m.state().key==key,'Identity must not depend on vehicle ID')
+vehicle=99; wheel.partOrigin='another_vehicle_slot'; assert(m.state().key==key,'Identity must not depend on vehicle or its slot ID')
 local b=builds; m.activate(key); m.activate(key); assert(builds==b,'No rebake during render')
 local saved=disk['/settings/hotw/wheels.json']; assert(saved.wheels[key].R.rotation[3]==5)
 wheel.partOrigin='other_wheel'; wheel.mesh='other_mesh'
@@ -39,11 +58,45 @@ assert(not m.apply(other.key,bad,true).success)
 assert(not disk['/settings/hotw/wheels.json'].wheels[other.key])
 assert(m.apply(other.key,cfg,true).success)
 assert(disk['/settings/hotw/wheels.json'].wheels[key],'Keep other wheel profiles')
+-- A drag prepares one clip; pointer updates never bake or save.
+assert(m.beginDrag(other.key,'L','position',1).success)
+local startBuilds=builds
+for i=1,50 do assert(m.moveDrag(other.key,.021+i*.00001).success) end
+assert(builds==startBuilds,'Mouse move must not rebuild the model')
+assert(disk['/settings/hotw/wheels.json'].wheels[other.key].L.position[1]==.02)
+assert(m.endDrag(other.key).success and builds==startBuilds+1)
 -- Simulate extension/session restart, then a different vehicle with the same wheel.
 package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
 wheel.partOrigin='shared_wheel'; wheel.mesh='wheel_mesh'
 assert(m.state().values.L.position[1]==.02,'Restore saved values')
 assert(m.restore(key).success and m.state().values.L.position[1]==0)
 assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[1]==.02,'Preview reset must not overwrite saved profile')
+-- Editor leases and complete three-axis targets (not a locked-axis drag).
+local opened=m.openEditor(); assert(opened.session)
+local live=deepcopy(opened.values); local liveBuilds=builds
+for i=1,50 do live.L.position[1]=i*.0001; m.previewEditor(opened.session,live,'L','position') end
+if builds~=liveBuilds or editorMoves~=50 then error('Menu pointer updates must only scrub native threads: '..tostring(builds)..'/'..tostring(liveBuilds)..' moves='..tostring(editorMoves)) end
+local value=deepcopy(opened.values); value.L.position={.034,.015,-.019}; value.R.rotation={12,-8,21}
+local preview=m.previewEditor(opened.session,value,'L','position')
+assert(preview.values.L.position[1]==.034 and preview.values.L.position[3]==-.019)
+assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[1]==.02)
+local n=builds; m.previewEditor(opened.session,value); assert(builds==n,'Identical targets must not rebuild')
+local aligned=deepcopy(value); aligned.arms.position={.03,-.02,.01}; aligned.arms.rotation={3,-4,7}
+local armBuilds=builds; local armPreview=m.previewArmEditor(opened.session,aligned)
+assert(armPreview.values and builds==armBuilds,'Arm mesh alignment must update without rebuilding the rig')
+aligned.arms.bend=.12; m.previewArmEditor(opened.session,aligned)
+assert(builds==armBuilds+1,'Natural elbow changes must rebuild the IK animation once')
+assert(m.closeEditor(opened.session,false).success)
+assert(not m.previewEditor(opened.session,value).success,'Closed menu rejects delayed callbacks')
+assert(m.state().values.L.position[1]==.02,'Close discards changes')
+local next=m.openEditor(); assert(next.session~=opened.session)
+m.previewEditor(next.session,value)
+m.closeEditor(opened.session,false)
+assert(m.state().values.L.position[1]==.034,'Old unmount cannot discard the new editor')
+assert(m.closeEditor(next.session,true).success)
+assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[3]==-.019)
+local session=m.openEditor(); wheel.mesh='different_wheel'
+assert(not m.previewEditor(session.session,value).success,'Vehicle/wheel changes invalidate writes')
+m.closeEditor(session.session,false)
 ''')
 print('PASS: wheel identity, independent profiles, persistence, stale-menu rejection, numeric limits and no per-frame bake.')

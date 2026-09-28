@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.4.0: native skeletal animation and per-wheel IK calibration.
+-- HandsOnTheWheels 0.5.0: wheel-relative hand placement and native drag previews.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -6,10 +6,11 @@ local armsEnabled = true
 local armsFailed = false
 local enabled = true
 local allCameras = false
+local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.4.0'
+local version = '0.5.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -78,6 +79,10 @@ local function drawMarkers()
     end
   end
   if not visible then status('Waiting for driver camera.'); return end
+  require('hotw/handGizmo').draw()
+  local interface=require('hotw/uiSettings').get()
+  require('hotw/debugRenderer').draw(wheelSettings.currentValues())
+  if not markersEnabled and not (interface.debug.enabled and interface.debug.wheel) then status('Hands active.'); return true end
 
   -- Depth testing is enabled so dashboard occlusion remains visible during QA.
   debugDrawer:drawSphere(center, 0.008, ColorF(1, 0.85, 0, 1), false)
@@ -119,8 +124,8 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear() end
-M.onClientEndMission = preview.clear
+M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
+M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
 M.onPreRender = onPreRender
 local diagnosticTime=0
 M.onUpdate = function(dt)
@@ -140,8 +145,23 @@ M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end
 M.setAllCameras = function(value) allCameras = value == true end
+M.setMarkersEnabled = function(value) markersEnabled = value == true end
 M.setArmsEnabled = function(value) armsEnabled = value == true end
+M.openHandEditor = wheelSettings.openEditor
+M.previewHandEditor = wheelSettings.previewEditor
+M.previewArmEditor = wheelSettings.previewArmEditor
+M.resetHandEditor = wheelSettings.resetEditor
+M.resetArmEditor = wheelSettings.resetArmEditor
+M.closeHandEditor = wheelSettings.closeEditor
+M.getInterfaceSettings = require('hotw/uiSettings').state
+M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getWheelSettings = wheelSettings.state
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore
+M.editHands = wheelSettings.edit
+M.finishEditingHands = wheelSettings.finishEditing
+M.beginHandDrag = wheelSettings.beginDrag
+M.moveHandDrag = wheelSettings.moveDrag
+M.endHandDrag = wheelSettings.endDrag
+M.getHandGizmo = require('hotw/handGizmo').project
 return M

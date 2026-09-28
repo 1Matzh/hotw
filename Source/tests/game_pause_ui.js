@@ -1,0 +1,201 @@
+import { getComponent } from '@/services/modManager/compiler'
+import { useBridge } from '@/bridge'
+
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function until(predicate,message='UI action timed out'){
+  for(let attempt=0;attempt<120;attempt++){
+    if(predicate())return
+    await sleep(200)
+  }
+  throw Error(message)
+}
+async function readUntil(lua,predicate,message){
+  let value
+  for(let attempt=0;attempt<80;attempt++){
+    value=await lua('extensions.hotw.getWheelSettings()')
+    if(predicate(value))return value
+    await sleep(50)
+  }
+  throw Error(message)
+}
+
+const visible=element=>{
+  if(!element)return false
+  const rect=element.getBoundingClientRect()
+  const style=getComputedStyle(element)
+  return rect.width>0 && rect.height>0 && style.display!=='none' && style.visibility!=='hidden'
+}
+const visibleButton=text=>Array.from(document.querySelectorAll('button')).find(button=>visible(button) && button.textContent.trim().startsWith(text))
+const visiblePanel=()=>Array.from(document.querySelectorAll('.hotw-panel')).find(visible)
+
+async function openActualPanel(){
+  await window.bngVue.gotoGameState('pause')
+  await sleep(700)
+  if(visiblePanel())return visiblePanel()
+  const mods=visibleButton('Mods')
+  if(mods){mods.click();await until(()=>visiblePanel()||visibleButton('HandsOnTheWheels'),'Mods page did not open')}
+  if(visiblePanel())return visiblePanel()
+  const hotw=visibleButton('HandsOnTheWheels')
+  if(hotw){hotw.click();await sleep(700)}
+  await until(()=>visiblePanel(),'HandsOnTheWheels was not available in the actual pause menu')
+  return visiblePanel()
+}
+
+export async function onLoad(){
+  const {api,events}=useBridge()
+  const lua=code=>new Promise(resolve=>api.engineLua(code,resolve))
+  const data=await getComponent('/ui/ui-vue/mods/hotw/CalibrationMain.vue')
+  await lua('extensions.hotw.calibrationTestUI('+(!data.error && !!data.component)+')')
+
+  events.on('HotwTestUIStart',async()=>{
+    const result={finished:true}
+    let interfaceBefore
+    const errors=[]
+    const onError=event=>errors.push(event.message || String(event.error || event))
+    const onRejection=event=>errors.push(String(event.reason))
+    const mark=phase=>api.engineLua('extensions.hotw.calibrationTestUI(jsonDecode([=['+JSON.stringify({finished:false,phase})+']=]))')
+    window.addEventListener('error',onError)
+    window.addEventListener('unhandledrejection',onRejection)
+
+    try{
+      mark('opening actual pause menu')
+      const panel=await openActualPanel()
+      interfaceBefore=await lua('extensions.hotw.getInterfaceSettings()')
+      const handsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Hands'))
+      if(!handsTab)throw Error('Hands submenu was not available')
+      handsTab.click()
+      await until(()=>panel.textContent.includes('Hand setup'),'Hands submenu did not open')
+      await until(()=>panel.querySelector('.hotw-grid') && !panel.textContent.includes('Preparing'),'Actual hand editor did not open')
+      for(let element=panel;element;element=element.parentElement)element.scrollTop=0
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_hands','png'); return true end)()")
+      await sleep(400)
+      const before=await lua('extensions.hotw.getWheelSettings()')
+      const actorBefore=await lua("require('hotw/animatedActor').diagnostics()")
+      const grid=panel.querySelector('.hotw-grid')
+      grid.setPointerCapture=()=>{}
+      const rect=grid.getBoundingClientRect()
+      result.gridRect={width:rect.width,height:rect.height}
+      if(rect.width<100 || rect.height<100)throw Error('Actual pause-menu grid did not receive a usable size')
+      const pointer=(type,x,y)=>grid.dispatchEvent(new PointerEvent(type,{pointerId:73,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))
+
+      mark('dragging actual grid')
+      pointer('pointerdown',rect.left+rect.width*.5,rect.top+rect.height*.5)
+      for(let index=1;index<=12;index++){
+        pointer('pointermove',rect.left+rect.width*(.5+.18*index/12),rect.top+rect.height*(.5-.16*index/12))
+        await sleep(24)
+      }
+      pointer('pointerup',rect.left+rect.width*.68,rect.top+rect.height*.34)
+      const afterGrid=await readUntil(lua,value=>value.values.L.position.some((number,index)=>Math.abs(number-before.values.L.position[index])>.01),'Grid preview did not reach the game state')
+      const actorAfterGrid=await lua("require('hotw/animatedActor').diagnostics()")
+      const gridDelta=afterGrid.values.L.position.map((value,index)=>value-before.values.L.position[index])
+      if(gridDelta[0]>=-.01)throw Error('Grid left/right direction is inverted')
+      if(actorAfterGrid.creates!==actorBefore.creates)throw Error('Live grid adjustment recreated the actor')
+      if(actorAfterGrid.poseUpdates<=actorBefore.poseUpdates)throw Error('Live grid adjustment did not scrub the native animation')
+
+      mark('moving actual depth slider')
+      const slider=panel.querySelector('.hotw-slider')
+      const controlTarget=.06
+      slider.value=String(controlTarget)
+      slider.dispatchEvent(new Event('input',{bubbles:true}))
+      slider.dispatchEvent(new Event('change',{bubbles:true}))
+      const afterDepth=await readUntil(lua,value=>Math.abs(value.values.L.position[1]+controlTarget)<.001,'Depth preview did not reach the game state')
+      const actorAfterDepth=await lua("require('hotw/animatedActor').diagnostics()")
+      if(Math.abs(afterDepth.values.L.position[1]+controlTarget)>.001)throw Error('Up on depth did not move the hand forward')
+      if(actorAfterDepth.creates!==actorBefore.creates)throw Error('Live depth adjustment recreated the actor')
+      result.gridDelta=gridDelta
+      result.depthDelta=afterDepth.values.L.position[1]-before.values.L.position[1]
+      result.liveActor={before:actorBefore,afterGrid:actorAfterGrid,afterDepth:actorAfterDepth}
+
+      mark('testing arms submenu')
+      const armsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Arms'))
+      if(!armsTab)throw Error('Arms submenu was not available')
+      armsTab.click()
+      await until(()=>panel.textContent.includes('Arm alignment')&&panel.querySelector('.hotw-grid'),'Arms submenu did not open')
+      for(let element=panel;element;element=element.parentElement)element.scrollTop=0
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_arms','png'); return true end)()")
+      await sleep(400)
+      const armBefore=await lua('extensions.hotw.getWheelSettings()')
+      const armActorBefore=await lua("require('hotw/animatedActor').diagnostics()")
+      const armGrid=panel.querySelector('.hotw-grid'),armRect=armGrid.getBoundingClientRect()
+      const armPointer=(type,x,y)=>armGrid.dispatchEvent(new PointerEvent(type,{pointerId:74,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))
+      armGrid.setPointerCapture=()=>{}
+      armPointer('pointerdown',armRect.left+armRect.width*.5,armRect.top+armRect.height*.5)
+      armPointer('pointermove',armRect.left+armRect.width*.58,armRect.top+armRect.height*.45)
+      armPointer('pointerup',armRect.left+armRect.width*.58,armRect.top+armRect.height*.45)
+      const armAfter=await readUntil(lua,value=>value.values.arms.position.some((number,index)=>Math.abs(number-armBefore.values.arms.position[index])>.01),'Arm alignment did not reach the game state')
+      const armActorAfter=await lua("require('hotw/animatedActor').diagnostics()")
+      if(armActorAfter.creates!==armActorBefore.creates)throw Error('Arm alignment recreated the actor')
+      result.armDelta=armAfter.values.arms.position.map((value,index)=>value-armBefore.values.arms.position[index])
+      result.armActor={before:armActorBefore,after:armActorAfter}
+
+      mark('testing visibility controls')
+      const switches=Array.from(panel.querySelectorAll('.hotw-body .bng-switch'))
+      if(switches.length<2)throw Error('Hand and arm visibility controls were not available')
+      switches[1].click()
+      for(let attempt=0;attempt<40;attempt++){const prefs=await lua('extensions.hotw.getInterfaceSettings()');if(prefs.visibility.arms===false)break;await sleep(50)}
+      await sleep(100)
+      const hiddenArms=await lua("require('hotw/animatedActor').diagnostics()")
+      if(hiddenArms.partVisibility.arms!==false||!hiddenArms.meshVisibilitySupported)throw Error('Arm mesh visibility was not applied by the native actor')
+      switches[1].click()
+      await sleep(100)
+      const resetArms=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Reset arms'))
+      if(resetArms){resetArms.click();await sleep(300)}
+
+      handsTab.click()
+      await until(()=>panel.textContent.includes('Hand setup'),'Hands submenu did not reopen')
+      const resetHands=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Reset hands'))
+      if(resetHands){resetHands.click();await sleep(300)}
+
+      mark('testing debug submenu')
+      const debugTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Debug'))
+      if(!debugTab)throw Error('Debug submenu was not available')
+      debugTab.click()
+      await until(()=>panel.textContent.includes('Debug overlay'),'Debug submenu did not open')
+      const debugSwitch=panel.querySelector('.hotw-body .bng-switch')
+      if(!debugSwitch)throw Error('Debug enable control was not available')
+      if(!debugSwitch.classList.contains('bng-switch-on'))debugSwitch.click()
+      await sleep(250)
+      for(let element=panel;element;element=element.parentElement)element.scrollTop=0
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_debug','png'); return true end)()")
+      await sleep(400)
+      const debugSettings=await lua('extensions.hotw.getInterfaceSettings()')
+      if(!debugSettings.debug.enabled)throw Error('Debug overlay setting did not reach the game')
+      result.debugSettings=debugSettings.debug
+      result.buttonLabels=Array.from(document.querySelectorAll('button')).filter(visible).map(button=>button.textContent.trim()).filter(Boolean)
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_ui','png'); return true end)()")
+
+      mark('closing actual pause menu')
+      await window.bngVue.gotoGameState('play')
+      await sleep(1800)
+      const closed=await lua('extensions.hotw.getWheelSettings()')
+      for(let index=0;index<3;index++){
+        if(Math.abs(closed.values.L.position[index]-before.values.L.position[index])>1e-7)throw Error('Closing the menu did not discard unsaved placement')
+      }
+      if(visiblePanel())throw Error('Hand placement panel remained visible after closing the pause menu')
+      if(errors.length)throw Error('Vue errors after close: '+errors.join(' / '))
+
+      mark('reopening actual pause menu')
+      const reopened=await openActualPanel()
+      await until(()=>reopened.querySelector('.hotw-grid') && !reopened.textContent.includes('Preparing'),'Hand editor did not reopen')
+      await window.bngVue.gotoGameState('play')
+      await sleep(1200)
+      if(errors.length)throw Error('Vue errors after reopen: '+errors.join(' / '))
+      result.success=true
+    }catch(error){
+      result.success=false
+      result.error=String(error)
+      result.hotwDiagnostics=window.__hotwDiagnostics
+      result.panelText=visiblePanel()?.textContent
+      result.vueErrors=errors
+      result.buttonLabels=Array.from(document.querySelectorAll('button')).filter(visible).map(button=>button.textContent.trim()).filter(Boolean)
+      result.route=window.location.hash
+    }finally{
+      window.removeEventListener('error',onError)
+      window.removeEventListener('unhandledrejection',onRejection)
+      try{await window.bngVue.gotoGameState('play')}catch(error){}
+      if(interfaceBefore)try{await lua('extensions.hotw.applyInterfaceSettings(jsonDecode([=['+JSON.stringify(interfaceBefore)+']=]))')}catch(error){}
+    }
+
+    await lua('extensions.hotw.calibrationTestUI(jsonDecode([=['+JSON.stringify(result)+']=]))')
+  })
+}

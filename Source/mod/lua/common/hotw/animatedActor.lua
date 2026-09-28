@@ -1,13 +1,25 @@
 -- One native skinned model and engine animation thread; never uploads vertices.
 local M={}
-local actor,definition
-local config,lastClip,hidden
+local actor,definition,constructor
+local config,lastClip,hidden,editorConfig,editorPositions
+local previewPosition,frame
 local asset='/hotw/rigged/driver.dae'
 local counters={creates=0,poseUpdates=0,visibilityChanges=0}
+local partVisibility={hands=true,arms=true}
+local meshVisibilitySupported=true
+local function applyPartVisibility()
+  if not actor then return end
+  local meshes={hands={'rig_hotw_ac_gloves0'},arms={'rig_hotw_ac_sleeves0'}}
+  for part,names in pairs(meshes) do for _,name in ipairs(names) do
+    local ok=pcall(function() actor:setMeshHidden(name,partVisibility[part]~=true) end)
+    meshVisibilitySupported=meshVisibilitySupported and ok
+  end end
+end
 function M.clear()
   if actor then actor:delete(); actor=nil end
   if definition then definition:delete(); definition=nil end
-  lastClip,hidden=nil,nil
+  if constructor then constructor:delete(); constructor=nil end
+  lastClip,hidden,editorConfig,editorPositions=nil,nil,nil,nil
 end
 local function setHidden(value)
   if actor and hidden~=value then
@@ -16,10 +28,22 @@ local function setHidden(value)
   end
 end
 function M.hide() setHidden(true) end
+function M.setPreview(value) previewPosition=value end
+function M.getFrame() return frame end
+function M.hasEditor() return editorConfig~=nil end
+function M.setPartVisibility(hands,arms)
+  local changed=partVisibility.hands~=(hands==true) or partVisibility.arms~=(arms==true)
+  partVisibility={hands=hands==true,arms=arms==true}
+  if changed then counters.visibilityChanges=counters.visibilityChanges+1 end
+  applyPartVisibility()
+end
 function M.diagnostics()
+  local origin=frame and frame.origin
   return {creates=counters.creates,poseUpdates=counters.poseUpdates,
     visibilityChanges=counters.visibilityChanges,hidden=hidden,clipPosition=lastClip,
-    meshUploads=0,actorAlive=actor~=nil}
+    meshUploads=0,actorAlive=actor~=nil,partVisibility={hands=partVisibility.hands,arms=partVisibility.arms},
+    meshVisibilitySupported=meshVisibilitySupported,
+    frameOrigin=origin and {origin.x,origin.y,origin.z} or nil}
 end
 function M.create()
   if actor then return actor end
@@ -28,8 +52,20 @@ function M.create()
     if asset=='/hotw/rigged/driver.dae' then
       TorqueScriptLua.exec('/hotw/rigged/actor.cs')
     else
-      assert(asset:match('^/settings/hotw/rig%-cache/driver%-%d+%-%d+%.dae$'),'Unexpected rig path')
-      local declaration='datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..asset..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
+      assert(require('hotw/rigCache').owned(asset),'Unexpected rig path')
+      local declaration=''
+      if editorConfig then
+        local objectName='hotwRigConstructor'..asset:gsub('%W','_')
+        declaration='singleton TSShapeConstructor('..objectName..') { baseShape="'..asset..'"; }; function '..objectName..'::onLoad(%this) {'
+        local steering=editorConfig.steering
+        declaration=declaration..'%this.setSequenceCyclic("'..steering.name..'",false);'
+        for _,clip in ipairs(editorConfig.clips) do
+          declaration=declaration..'%this.setSequenceBlend("'..clip.name..'",true,"'..clip.name..'",'..clip.reference..');%this.setSequenceCyclic("'..clip.name..'",false);'
+        end
+        declaration=declaration..'} '
+        editorConfig.constructorName=objectName
+      end
+      declaration=declaration..'datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..asset..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
       -- A matching DAE basename is an importer sidecar and would recurse.
       local script=asset:gsub('%.dae$','_actor.cs')
       assert(writeFile(script,declaration)~=false and readFile(script)==declaration,'Failed to save actor declaration')
@@ -37,16 +73,26 @@ function M.create()
     end
     definition=scenetree.findObject('hotwRigDefinition')
     actor=scenetree.findObject('hotwRigActor')
+    if editorConfig then constructor=scenetree.findObject(editorConfig.constructorName) end
     assert(actor and definition,'Native actor declaration failed')
     actor.canSave=false
     counters.creates=counters.creates+1
     setHidden(true)
+    applyPartVisibility()
     if scenetree.MissionGroup then scenetree.MissionGroup:add(actor.obj) end
     local played=actor:playThread(0,'hotw_steer')
     assert(played==true,'Native actor did not accept hotw_steer: '..tostring(played))
     actor:setThreadTimeScale(0,0)
     actor:setThreadPosition(0,49/99)
     lastClip=49/99
+    if editorConfig then
+      editorPositions={}
+      for slot,clip in ipairs(editorConfig.clips) do
+        local accepted=actor:playThread(slot,clip.name)
+        assert(accepted==true,'Native actor did not accept '..clip.name..': '..tostring(accepted))
+        actor:setThreadTimeScale(slot,0)
+      end
+    end
     config=jsonReadFile('/hotw/rigged/steering.json')
     assert(config and config.degrees_per_frame,'Missing clip calibration')
     return actor
@@ -54,19 +100,51 @@ function M.create()
   if not ok then M.clear(); error(result) end
   return result
 end
-function M.setAsset(path)
-  if path==asset then return end
+function M.setAsset(path,edit)
+  if path==asset and edit==nil then return end
+  if path==asset and editorConfig==edit then return end
   local previous=asset
-  M.clear(); asset=path
+  M.clear(); asset=path; editorConfig=edit
   local ok,err=pcall(M.create)
   if not ok then M.clear(); asset=previous; error(err) end
+  require('hotw/rigCache').clean(asset)
 end
-function M.draw(vehicle,prop,wheelRotation,profile,visible,steering)
+function M.setEditorValues(values)
+  assert(editorConfig and values,'Editor actor is not active')
+  local obj=M.create()
+  local base=editorConfig.values[editorConfig.side][editorConfig.field]
+  local current=values[editorConfig.side][editorConfig.field]
+  for slot,clip in ipairs(editorConfig.clips) do
+    local position=(current[clip.axis]-base[clip.axis]-clip.min)/(clip.max-clip.min)
+    position=math.max(0.00001,math.min(0.99999,position))
+    if not editorPositions[slot] or math.abs(editorPositions[slot]-position)>0.000001 then
+      obj:setThreadPosition(slot,position)
+      editorPositions[slot]=position
+      counters.poseUpdates=counters.poseUpdates+1
+    end
+  end
+end
+function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment)
   if not visible then M.hide(); return end
   local obj=M.create()
+  local preferences=require('hotw/uiSettings').get()
+  M.setPartVisibility(preferences.visibility.hands,preferences.visibility.arms)
+  if not preferences.visibility.hands and not preferences.visibility.arms then M.hide(); return end
   -- Read the native node-bound reference, then set the dynamic actor transform.
   local matrix=prop:getLiveTransformWorld()
-  matrix:setColumn(3,matrix:getColumn(3)+vehicle:getPosition())
+  local baseRotation=quat(matrix:toQuatF())
+  alignment=type(alignment)=='table' and alignment or {}
+  local position=type(alignment.position)=='table' and alignment.position or {0,0,0}
+  matrix:setColumn(3,matrix:getColumn(3)+vehicle:getPosition()+baseRotation*vec3(position[1] or 0,position[2] or 0,position[3] or 0))
+  local rotation=type(alignment.rotation)=='table' and alignment.rotation or {0,0,0}
+  if math.abs(rotation[1] or 0)+math.abs(rotation[2] or 0)+math.abs(rotation[3] or 0)>1e-8 then
+    local offset=MatrixF(true)
+    offset:setFromEuler(vec3(math.rad(rotation[1] or 0),math.rad(rotation[2] or 0),math.rad(rotation[3] or 0)))
+    local origin=matrix:getColumn(3)
+    matrix=matrix:mul(offset)
+    matrix:setColumn(3,origin)
+  end
+  frame={origin=matrix:getColumn(3),rotation=quat(matrix:toQuatF())}
   obj:setTransform(matrix)
   -- Commit the render position after the spatial transform in this render phase.
   obj:setPosition(matrix:getColumn(3))
@@ -78,6 +156,7 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering)
   if angle<0 then fraction=-fraction end
   local neutral=(config.neutral_frame-1)/(config.frame_count-1)
   local position=neutral+fraction*(fraction>=0 and (1-neutral) or neutral)
+  if previewPosition then position=previewPosition end
   -- Do not enter the terminal sequence state when scrubbing a non-cyclic clip.
   position=math.max(0.00001,math.min(0.99999,position))
   if not lastClip or math.abs(position-lastClip)>0.000001 then

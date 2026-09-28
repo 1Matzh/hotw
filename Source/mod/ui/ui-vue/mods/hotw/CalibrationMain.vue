@@ -1,0 +1,136 @@
+<template>
+  <section ref="panel" class="hotw-panel">
+    <header class="hotw-header">
+      <h2>HandsOnTheWheels</h2>
+      <p>Driver hands, arms and steering-wheel alignment.</p>
+    </header>
+
+    <nav class="hotw-tabs" aria-label="HandsOnTheWheels settings">
+      <button v-for="item in tabs" :key="item.value" type="button" :class="{active:tab===item.value}" @click="tab=item.value">
+        <BngIcon :type="item.icon" /><span>{{item.label}}</span>
+      </button>
+    </nav>
+
+    <p v-if="!state.available && tab!=='debug'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
+
+    <div v-if="state.available && tab==='hands'" class="hotw-body">
+      <div class="hotw-section-title"><span>Hand setup</span></div>
+      <fieldset class="hotw-options" :disabled="locked || !session">
+        <SettingRow :icon="icons.steeringWheelCommon" title="Editing hand" description="Select the hand you want to place."><BngSelect v-model="side" :options="handOptions" :config="selectConfig" aria-label="Editing hand" /></SettingRow>
+        <SettingRow :icon="icons.move" title="Edit mode" description="Move the hand or adjust its angle."><BngSelect v-model="mode" :options="modeOptions" :config="selectConfig" aria-label="Edit mode" /></SettingRow>
+        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Choose the two axes shown on the grid."><BngSelect v-model="plane" :options="viewOptions" :config="selectConfig" aria-label="Adjustment view" /></SettingRow>
+        <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Reduce movement for precision." switch-row><BngSwitch v-model="fine" aria-label="Fine adjustment" /></SettingRow>
+      </fieldset>
+      <div class="hotw-section-title"><span>Hand {{activeMode==='position'?'position':'rotation'}}</span></div>
+      <div class="hotw-setting hotw-placement-card">
+        <div class="hotw-setting-copy"><strong>{{activePlaneLabel}} adjustment</strong><span>Drag the grid in any direction. Use the side control for {{activeMode==='position'?'depth':'twist'}}.</span></div>
+        <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy}">
+          <div class="hotw-grid-wrap"><div ref="grid" class="hotw-grid" tabindex="0" role="group" aria-label="Hand placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></div><div class="hotw-readout"><span>Horizontal <b>{{format(activeVector[activeAxes[0]])}}</b></span><span>Vertical <b>{{format(activeVector[activeAxes[1]])}}</b></span></div></div>
+          <div class="hotw-depth"><label for="hotw-hand-depth">{{activeMode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-hand-depth" class="hotw-slider" type="range" :min="-activeExtent" :max="activeExtent" :step="activeStep" :value="depthControlValue" :disabled="!session||actionBusy||dragging" @input="depthInput" @change="flushSoon" aria-label="Depth or twist"></div><output>{{format(activeVector[activeAxes[2]])}}</output></div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="state.available && tab==='arms'" class="hotw-body">
+      <div class="hotw-section-title"><span>Visibility</span></div>
+      <fieldset class="hotw-options">
+        <SettingRow :icon="icons.eyeOutlineOpened" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.eyeOutlineOpened" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
+      </fieldset>
+
+      <div class="hotw-section-title"><span>Arm alignment</span></div>
+      <fieldset class="hotw-options" :disabled="locked || !session">
+        <SettingRow :icon="icons.move" title="Edit mode" description="Move or rotate the complete arm mesh."><BngSelect v-model="armMode" :options="modeOptions" :config="selectConfig" aria-label="Arm edit mode" /></SettingRow>
+        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Choose the two axes shown on the grid."><BngSelect v-model="armPlane" :options="viewOptions" :config="selectConfig" aria-label="Arm adjustment view" /></SettingRow>
+        <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" aria-label="Fine arm adjustment" /></SettingRow>
+        <SettingRow :icon="icons.person" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
+        <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">
+          <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow bend</strong><span>Increase if shoulders or elbows still look stretched.</span></div>
+          <div class="hotw-range"><input v-model.number="draft.arms.bend" type="range" min="0" max="0.25" step="0.01" :disabled="!draft.arms.natural" @input="schedule('arms')"><output>{{Math.round(draft.arms.bend*100)}}%</output></div>
+        </div>
+      </fieldset>
+      <div class="hotw-section-title"><span>Arm mesh {{activeMode==='position'?'position':'rotation'}}</span></div>
+      <div class="hotw-setting hotw-placement-card">
+        <div class="hotw-setting-copy"><strong>{{activePlaneLabel}} adjustment</strong><span>Drag the grid in any direction. Use the side control for {{activeMode==='position'?'depth':'twist'}}.</span></div>
+        <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy}">
+          <div class="hotw-grid-wrap"><div ref="grid" class="hotw-grid" tabindex="0" role="group" aria-label="Arm mesh placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></div><div class="hotw-readout"><span>Horizontal <b>{{format(activeVector[activeAxes[0]])}}</b></span><span>Vertical <b>{{format(activeVector[activeAxes[1]])}}</b></span></div></div>
+          <div class="hotw-depth"><label for="hotw-arm-depth">{{activeMode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-arm-depth" class="hotw-slider" type="range" :min="-activeExtent" :max="activeExtent" :step="activeStep" :value="depthControlValue" :disabled="!session||actionBusy||dragging" @input="depthInput" @change="flushSoon" aria-label="Depth or twist"></div><output>{{format(activeVector[activeAxes[2]])}}</output></div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="tab==='debug'" class="hotw-body">
+      <div class="hotw-section-title"><span>Debug overlay</span></div>
+      <fieldset class="hotw-options">
+        <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.nodes" title="IK skeleton" description="Show shoulders, elbows, wrists and arm bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.steeringWheelCommon" title="Hand targets" description="Show contact points and wrist-to-target lines." switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" aria-label="Show hand targets" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.code" title="Technical values" description="Show local coordinates beside each IK point." switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" aria-label="Show technical values" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.steeringWheelCommon" title="Wheel reference" description="Show wheel center, hand contacts and normal axis." switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" aria-label="Show wheel reference" @update:model-value="interfaceChanged" /></SettingRow>
+      </fieldset>
+      <div v-if="state.available" class="hotw-values">
+        <strong>Current wheel values</strong>
+        <span>Left hand: {{vectorText(draft.L.position)}}</span><span>Right hand: {{vectorText(draft.R.position)}}</span>
+        <span>Arm offset: {{vectorText(draft.arms.position)}}</span><span>Arm rotation: {{vectorText(draft.arms.rotation,true)}}</span>
+      </div>
+    </div>
+
+    <div v-if="state.available" class="hotw-actions">
+      <BngButton v-if="tab!=='debug'" class="hotw-reset" :accent="ACCENTS.outlined" :icon-left="icons.restart" @click="reset" :disabled="locked || !session">Reset {{tab==='arms'?'arms':'hands'}}</BngButton>
+      <footer class="hotw-footer">
+        <BngButton :accent="ACCENTS.secondary" :icon-left="icons.xmark" @click="cancel" :disabled="locked || !session">Cancel</BngButton>
+        <BngButton :accent="ACCENTS.main" :icon-left="icons.checkmark" @click="save" :disabled="locked || !session">Save</BngButton>
+        <BngButton v-show="!session" class="hotw-reopen" :accent="ACCENTS.outlined" :icon-left="icons.adjust" @click="open" :disabled="actionBusy">Adjust again</BngButton>
+      </footer>
+    </div>
+    <p class="hotw-message" role="status">{{actionBusy?'Preparing driver adjustment...':message}}</p>
+  </section>
+</template>
+
+<script setup>
+import {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick} from 'vue'
+import {useBridge} from '@/bridge'
+import {BngButton,BngIcon,BngSelect,BngSwitch,ACCENTS,icons} from '@/common/components/base'
+
+const SettingRow=defineComponent({props:{icon:Object,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(BngIcon,{type:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
+const {api}=useBridge()
+const selectConfig={label:option=>option.label,value:option=>option.value}
+const tabs=[{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Arms',value:'arms',icon:icons.person},{label:'Debug',value:'debug',icon:icons.bug}]
+const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}],viewOptions=[{label:'Front',value:'front'},{label:'Side',value:'side'},{label:'Top',value:'top'}]
+const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08}})
+const defaultInterface=()=>({visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08)}return result}
+
+const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
+const tab=ref('hands'),side=ref('L'),mode=ref('position'),plane=ref('front'),fine=ref(false),armMode=ref('position'),armPlane=ref('front'),armFine=ref(false),grid=ref(null),panel=ref(null)
+const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>actionBusy.value||dragging.value)
+const activeScope=computed(()=>tab.value==='arms'?'arms':'hands'),activeMode=computed(()=>activeScope.value==='arms'?armMode.value:mode.value),activePlane=computed(()=>activeScope.value==='arms'?armPlane.value:plane.value),activeFine=computed(()=>activeScope.value==='arms'?armFine.value:fine.value)
+const activeAxes=computed(()=>({front:[0,2,1],side:[1,2,0],top:[0,1,2]}[activePlane.value])),activeDirections=computed(()=>({front:[-1,1,-1],side:[-1,1,-1],top:[-1,-1,1]}[activePlane.value]))
+const activePlaneLabel=computed(()=>viewOptions.find(option=>option.value===activePlane.value)?.label||'Front'),activeExtent=computed(()=>activeMode.value==='position'?(activeScope.value==='arms' ? .5 : .25):180),activeStep=computed(()=>(activeMode.value==='position' ? .005 : 2)*(activeFine.value ? .2 : 1))
+const activeVector=computed(()=>activeScope.value==='arms'?draft.value.arms[activeMode.value]:draft.value[side.value][activeMode.value]),depthControlValue=computed(()=>activeVector.value[activeAxes.value[2]]*activeDirections.value[2])
+const dotStyle=computed(()=>({left:(50+activeVector.value[activeAxes.value[0]]/activeExtent.value*46*activeDirections.value[0])+'%',top:(50-activeVector.value[activeAxes.value[1]]/activeExtent.value*46*activeDirections.value[1])+'%'}))
+const format=n=>(n>=0?'+':'')+(n*(activeMode.value==='position'?100:1)).toFixed(activeMode.value==='position'?1:0)+(activeMode.value==='position'?' cm':'°'),vectorText=(values,degrees=false)=>values.map(value=>(value>=0?'+':'')+Number(value).toFixed(degrees?1:3)+(degrees?'°':'')).join(' / ')
+
+let disposed=false,frameRequest=null,pollTimer=null,pending=null,inflight=null,revision=0,gesture=null,interfaceTimer=null
+function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values)draft.value=normalize(data.values);message.value=data.message||''}function error(e){if(!disposed)message.value=e.message||String(e)}
+async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{const data=check(await lua('openHandEditor'));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}accept(data);session.value=data.session||null;if(session.value&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
+async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed)interfaceSettings.value={visibility:{...defaultInterface().visibility,...data.visibility},debug:{...defaultInterface().debug,...data.debug}}}catch(e){error(e)}}
+function interfaceChanged(){clearTimeout(interfaceTimer);interfaceTimer=setTimeout(async()=>{try{check(await lua('applyInterfaceSettings',copy(interfaceSettings.value)))}catch(e){error(e)}},0)}function armOptionChanged(){Promise.resolve().then(()=>schedule('arms'))}
+function queuePump(){if(frameRequest!==null||disposed)return;frameRequest=requestAnimationFrame(()=>{frameRequest=null;pump()})}function schedule(scope=activeScope.value){if(disposed||!session.value)return;pending={scope,id:session.value,values:copy(draft.value),side:side.value,mode:mode.value,revision:++revision};state.value={...state.value,origin:'Unsaved changes',dirty:true};message.value='';queuePump()}
+function pump(){if(disposed||inflight||!pending)return;const item=pending;pending=null;updating.value=true;const run=(async()=>{const data=check(await(item.scope==='arms'?lua('previewArmEditor',item.id,item.values):lua('previewHandEditor',item.id,item.values,item.side,item.mode)));if(!disposed&&session.value===item.id&&revision===item.revision)accept(data)})();const tracked=run.catch(error).finally(()=>{if(inflight===tracked)inflight=null;if(!disposed){updating.value=false;if(pending)queuePump()}});inflight=tracked}
+async function flush(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}pump();while(inflight){await inflight;if(pending)pump()}if(pending)return flush()}function flushSoon(){flush().catch(error)}const clamp=(n,max)=>Math.max(-max,Math.min(max,n))
+function startGrid(e){if(disposed||actionBusy.value||!session.value||e.button!==0)return;e.preventDefault();grid.value.focus();grid.value.setPointerCapture(e.pointerId);const rect=grid.value.getBoundingClientRect();gesture={id:e.pointerId,rect,base:[...activeVector.value],x:e.clientX,y:e.clientY,axes:[...activeAxes.value],directions:[...activeDirections.value],scope:activeScope.value,side:side.value,mode:activeMode.value,extent:activeExtent.value,fine:activeFine.value};dragging.value=true;moveGrid(e)}function gestureVector(g){return g.scope==='arms'?draft.value.arms[g.mode]:draft.value[g.side][g.mode]}
+function moveGrid(e){const g=gesture;if(!g||g.id!==e.pointerId)return;const values=gestureVector(g),sx=g.rect.width*.46,sy=g.rect.height*.46;values[g.axes[0]]=clamp(g.fine?g.base[g.axes[0]]+(e.clientX-g.x)/sx*g.extent*.2*g.directions[0]:(e.clientX-g.rect.left-g.rect.width/2)/sx*g.extent*g.directions[0],g.extent);values[g.axes[1]]=clamp(g.fine?g.base[g.axes[1]]-(e.clientY-g.y)/sy*g.extent*.2*g.directions[1]:-(e.clientY-g.rect.top-g.rect.height/2)/sy*g.extent*g.directions[1],g.extent);schedule(g.scope)}function endGrid(e){if(!gesture||(e&&e.pointerId!==gesture.id))return;gesture=null;dragging.value=false;flushSoon()}
+function depthInput(e){if(disposed||actionBusy.value||!session.value)return;activeVector.value[activeAxes.value[2]]=clamp(Number(e.target.value)*activeDirections.value[2],activeExtent.value);schedule()}function keyDown(e){const keys={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,1],ArrowDown:[1,-1]};if(!keys[e.key]||actionBusy.value||!session.value)return;e.preventDefault();e.stopPropagation();const[component,direction]=keys[e.key];activeVector.value[activeAxes.value[component]]=clamp(activeVector.value[activeAxes.value[component]]+direction*activeStep.value*activeDirections.value[component],activeExtent.value);schedule()}
+async function close(saveChanges){if(actionBusy.value||!session.value)return;actionBusy.value=true;const id=session.value;try{if(saveChanges)await flush();else{pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}if(inflight)await inflight.catch(()=>{})}if(disposed)return;accept(await lua('closeHandEditor',id,saveChanges));session.value=null}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}const save=()=>close(true),cancel=()=>close(false)
+async function reset(){if(actionBusy.value||!session.value)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{if(inflight)await inflight;if(disposed)return;accept(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value))}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
+watch([side,mode],()=>{if(session.value&&!disposed)schedule('hands')})
+watch(tab,()=>nextTick(()=>{for(let element=panel.value;element;element=element.parentElement)element.scrollTop=0}))
+onMounted(()=>{loadInterface();open();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.available!==state.value.available){const id=session.value;session.value=null;accept(data);if(id)await lua('closeHandEditor',id,false);if(!disposed&&data.available)await open()}}catch(e){error(e)}},1000)})
+onBeforeUnmount(()=>{disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
+</script>
+
+<style>
+.hotw-panel{--accent:var(--bng-orange-400,#f60);--muted:var(--bng-cool-gray-300,#adb3bb);--card:rgba(39,43,51,.9);--field:var(--bng-cool-gray-900,#14171b);box-sizing:border-box;width:100%;min-width:290px;max-width:480px;color:var(--bng-off-white,#f2f2f2);font:14px/1.35 'Segoe UI',Arial,sans-serif;overflow:hidden}.hotw-panel *{box-sizing:border-box}.hotw-header{padding:5px 5px 15px}.hotw-header h2{font-size:25px;line-height:1.1;margin:0 0 7px;font-weight:750}.hotw-header p{margin:0;color:var(--muted)}.hotw-tabs{display:flex;border-bottom:2px solid var(--accent);margin-bottom:14px}.hotw-tabs button{appearance:none;border:0;border-radius:0;background:transparent;color:var(--bng-off-white,#f2f2f2);min-width:0;flex:1;padding:10px 8px 9px;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;cursor:pointer}.hotw-tabs button:hover{background:rgba(255,255,255,.06)}.hotw-tabs button.active{background:rgba(50,54,63,.92);box-shadow:inset 0 -3px 0 var(--accent);font-weight:700}.hotw-tabs button :deep(svg){width:18px;height:18px}.hotw-body{padding:0 5px}.hotw-section-title{font-size:17px;font-weight:700;margin:10px 0;padding-bottom:7px;border-bottom:1px solid var(--accent)}.hotw-options{display:flex;flex-direction:column;gap:8px;border:0;padding:0;margin:0 0 18px}.hotw-setting{background:var(--card);border-radius:4px;padding:12px 14px}.hotw-options .hotw-setting{display:grid;grid-template-columns:minmax(0,1fr) 145px;align-items:center;gap:14px}.hotw-setting-copy{min-width:0}.hotw-setting-copy strong{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2}.hotw-setting-copy strong :deep(svg){color:var(--accent)}.hotw-setting-copy span{display:block;color:var(--muted);font-size:12px;margin-top:5px}.hotw-setting :deep(.bng-select){width:100%;--font-size:.85rem}.hotw-setting-switch :deep(.bng-switch){justify-self:end}.hotw-range{display:grid;grid-template-columns:1fr 38px;gap:8px;align-items:center}.hotw-range input{width:100%;accent-color:var(--accent)}.hotw-range output{font:11px Consolas,monospace;text-align:right}.hotw-placement-card{padding:14px}.hotw-editor{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:14px;align-items:stretch;margin-top:14px}.hotw-grid{position:relative;aspect-ratio:1;overflow:hidden;cursor:crosshair;touch-action:none;border:1px solid var(--bng-cool-gray-500,#59616c);border-radius:3px;background-color:var(--field);background-image:linear-gradient(rgba(174,180,188,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(174,180,188,.08) 1px,transparent 1px),linear-gradient(rgba(174,180,188,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(174,180,188,.2) 1px,transparent 1px);background-size:10% 10%,10% 10%,50% 50%,50% 50%}.hotw-grid:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.hotw-point{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--bng-off-white,#f2f2f2);border:3px solid var(--accent);pointer-events:none}.hotw-readout{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;margin-top:7px}.hotw-readout b{color:var(--bng-off-white,#f2f2f2);display:block;font:11px Consolas,monospace}.hotw-depth{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:0;padding-bottom:25px}.hotw-depth label{font-size:10px;text-transform:uppercase;color:var(--muted)}.hotw-slider-wrap{position:relative;flex:1;min-height:75px;width:28px;display:flex;align-items:center;justify-content:center}.hotw-slider{appearance:slider-vertical;-webkit-appearance:slider-vertical;width:25px;height:100%;position:absolute;accent-color:var(--accent);cursor:ns-resize}.hotw-depth output{font:10px Consolas,monospace;white-space:nowrap}.hotw-values{display:flex;flex-direction:column;gap:7px;background:var(--card);border-radius:4px;padding:14px;color:var(--muted);font:12px Consolas,monospace}.hotw-values strong{color:var(--bng-off-white,#f2f2f2);font:700 15px 'Segoe UI',Arial,sans-serif}.hotw-actions{padding:13px 5px 0}.hotw-reset{width:100%}.hotw-footer{display:flex;flex-wrap:wrap;gap:10px;padding-top:10px}.hotw-footer>*{flex:1}.hotw-footer .hotw-reopen{flex-basis:100%}.hotw-message,.hotw-empty{padding:8px 5px 0;margin:0;color:var(--muted);font-size:11px;min-height:23px}.hotw-disabled{opacity:.5;pointer-events:none}@media(max-width:360px){.hotw-options .hotw-setting{grid-template-columns:1fr}.hotw-editor{grid-template-columns:minmax(0,1fr) 42px}.hotw-tabs button{font-size:12px}}
+</style>

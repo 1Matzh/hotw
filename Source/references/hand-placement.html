@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hand Placement — BeamNG-style Vertical UI</title>
+<style>
+:root{
+  --bg:#0f1216;
+  --bg2:#0b0e12;
+  --panel:#171b21;
+  --panel2:#1d232b;
+  --panel3:#242b34;
+  --line:#303844;
+  --line-soft:#252d37;
+  --text:#eef2f7;
+  --muted:#96a1af;
+  --accent:#ff6a1a;
+  --accent-2:#ff934d;
+  --accent-soft:rgba(255,106,26,.18);
+  --good:#61d091;
+  --warn:#ffb347;
+  --shadow:0 24px 80px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at 70% 18%,rgba(255,106,26,.10),transparent 26%),
+    radial-gradient(circle at 82% 68%,rgba(255,255,255,.04),transparent 20%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  overflow:hidden;
+}
+button,input{font:inherit}
+svg{display:block}
+.app{height:100vh;display:grid;grid-template-columns:385px 1fr;position:relative}
+.sidebar{
+  display:flex;flex-direction:column;min-width:0;
+  background:linear-gradient(180deg,rgba(23,27,33,.98),rgba(15,18,22,.99));
+  border-right:1px solid rgba(255,255,255,.06);
+  position:relative;
+}
+.sidebar::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,var(--accent),#ff8b3f 40%,transparent 100%);
+}
+.brandbar{
+  height:84px;display:flex;align-items:center;gap:14px;padding:0 28px 0 30px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0));
+}
+.brand-mark{width:28px;height:28px;position:relative;flex:0 0 auto}
+.brand-mark::before,.brand-mark::after{content:"";position:absolute;top:0;bottom:0;width:10px;border-radius:2px;transform:skewX(-18deg)}
+.brand-mark::before{left:2px;background:#8b939d}
+.brand-mark::after{right:2px;background:var(--accent)}
+.brand-text{display:flex;flex-direction:column;gap:3px}
+.brand-text strong{font-size:15px;letter-spacing:.02em}
+.brand-text span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:800}
+.header{padding:26px 28px 18px 30px}
+.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:900;color:var(--accent-2)}
+h1{margin:10px 0 10px;font-size:34px;line-height:.95;letter-spacing:-.04em;text-transform:uppercase}
+.desc{margin:0;max-width:300px;color:var(--muted);font-size:13px;line-height:1.55}
+.menu{padding:10px 16px 16px;overflow:auto}
+.section-label{margin:16px 12px 8px;font-size:10px;font-weight:900;color:#6b7581;letter-spacing:.16em;text-transform:uppercase}
+.menu-item{
+  position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;
+  margin:7px 0;padding:12px 14px 12px 14px;border:1px solid transparent;border-radius:8px;
+  background:transparent;color:#dbe1e8;cursor:pointer;transition:.16s ease;
+}
+.menu-item:hover{background:rgba(255,255,255,.03)}
+.menu-item.active{
+  background:linear-gradient(90deg,var(--accent-soft),rgba(255,106,26,.03));
+  border-color:rgba(255,106,26,.32);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.02);
+}
+.menu-item.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:99px;background:var(--accent)}
+.icon{
+  width:36px;height:36px;border-radius:8px;display:grid;place-items:center;
+  background:#11161b;border:1px solid var(--line-soft);color:#abb5c0;
+}
+.icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu-item.active .icon{background:rgba(255,106,26,.10);border-color:rgba(255,106,26,.30);color:var(--accent-2)}
+.item-title{font-size:13px;font-weight:800}
+.item-sub{font-size:11px;color:#768190;margin-top:3px}
+.item-value{font-size:12px;font-weight:900;color:#c0c7cf;text-align:right;white-space:nowrap}
+.menu-item.active .item-value{color:var(--accent-2)}
+.chev{font-size:14px;color:#727c89;margin-left:6px}
+.toggle{width:42px;height:22px;border-radius:999px;background:#252d37;border:1px solid #37404b;position:relative;transition:.18s}
+.toggle:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#929aa4;left:2px;top:2px;transition:.18s}
+.toggle.on{background:rgba(255,106,26,.18);border-color:rgba(255,106,26,.45)}
+.toggle.on:after{left:21px;background:var(--accent)}
+.footer{
+  margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,.05);
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(8,10,13,.84)
+}
+.btn{
+  height:48px;border-radius:8px;border:1px solid var(--line);background:#181d24;color:#dde4ec;
+  font-weight:900;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:.16s ease;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn.primary{background:linear-gradient(180deg,var(--accent-2),var(--accent));color:#11161c;border-color:#ff8c45;box-shadow:0 10px 28px rgba(255,106,26,.22)}
+.btn:active{transform:translateY(1px)}
+.stage{
+  position:relative;display:flex;flex-direction:column;min-width:0;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),
+    radial-gradient(circle at 60% 44%,rgba(255,106,26,.08),transparent 28%),
+    linear-gradient(180deg,#10141a 0%,#0c1015 100%);
+  background-size:54px 54px,54px 54px,auto,auto;
+}
+.stage-top{
+  height:84px;padding:0 34px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,.05);background:rgba(10,13,17,.74);backdrop-filter:blur(10px)
+}
+.stage-title{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:900;color:#aab3be}
+.status{display:flex;align-items:center;gap:9px;color:#98a1ab;font-size:12px;font-weight:800}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 14px rgba(97,208,145,.45)}
+.workspace{flex:1;display:flex;align-items:center;justify-content:center;padding:36px;min-height:0}
+.editor{width:min(860px,94%);display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:24px;align-items:center}
+.grid-wrap{position:relative}
+.grid{
+  position:relative;aspect-ratio:1/1;min-height:460px;max-height:68vh;overflow:hidden;cursor:crosshair;
+  border:1px solid #39424d;border-radius:12px;background-color:#0d1218;
+  background-image:
+    linear-gradient(rgba(118,132,148,.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(118,132,148,.08) 1px,transparent 1px),
+    linear-gradient(rgba(176,188,201,.16) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(176,188,201,.16) 1px,transparent 1px);
+  background-size:10% 10%,10% 10%,50% 50%,50% 50%;
+  box-shadow:inset 0 0 90px rgba(0,0,0,.36),var(--shadow)
+}
+.grid::before,.grid::after{content:"";position:absolute;background:rgba(223,230,238,.24);pointer-events:none}
+.grid::before{width:1px;top:0;bottom:0;left:50%}
+.grid::after{height:1px;left:0;right:0;top:50%}
+.corner{position:absolute;width:28px;height:28px;border-color:var(--accent);opacity:.88}
+.c1{left:-1px;top:-1px;border-left:3px solid;border-top:3px solid;border-top-left-radius:10px}
+.c2{right:-1px;top:-1px;border-right:3px solid;border-top:3px solid;border-top-right-radius:10px}
+.c3{left:-1px;bottom:-1px;border-left:3px solid;border-bottom:3px solid;border-bottom-left-radius:10px}
+.c4{right:-1px;bottom:-1px;border-right:3px solid;border-bottom:3px solid;border-bottom-right-radius:10px}
+.point{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;
+  background:#f7fbff;border:5px solid var(--accent);box-shadow:0 0 0 7px rgba(255,106,26,.13),0 0 34px rgba(255,106,26,.35);cursor:grab
+}
+.point:active{cursor:grabbing}
+.readout{
+  position:absolute;left:0;right:0;bottom:-38px;display:flex;justify-content:space-between;color:#7f8995;
+  font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace
+}
+.readout b{color:#dce2e8}
+.depth{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.depth-name{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:900;color:#7b8591;writing-mode:vertical-rl;transform:rotate(180deg)}
+.vtrack{height:390px;width:36px;display:flex;justify-content:center;align-items:center;position:relative}
+.vtrack::before{content:"";position:absolute;width:4px;top:0;bottom:0;background:#202731;border:1px solid #313a45;border-radius:999px}
+.vtrack::after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:50%;width:18px;height:1px;background:#717b86}
+.vslider{
+  appearance:none;-webkit-appearance:none;width:390px;height:6px;transform:rotate(-90deg);
+  background:linear-gradient(90deg,#333c47 0 50%,var(--accent) 50% 100%);border-radius:999px;outline:0
+}
+.vslider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:24px;height:24px;border-radius:4px;background:#141920;border:4px solid var(--accent);
+  box-shadow:0 0 0 4px rgba(255,106,26,.13);cursor:ns-resize
+}
+.vslider::-moz-range-thumb{
+  width:24px;height:24px;border-radius:4px;background:#141920;border:4px solid var(--accent);box-shadow:0 0 0 4px rgba(255,106,26,.13);cursor:ns-resize
+}
+.depth-val{font:800 12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#dfe5eb;background:#12171d;border:1px solid #2f3844;padding:7px 10px;min-width:62px;text-align:center;border-radius:8px}
+.hint{position:absolute;right:34px;bottom:26px;color:#737e8a;font-size:11px;letter-spacing:.04em}.hint b{color:#c8d0d8}
+@media(max-width:920px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;min-height:100vh}
+  .stage{min-height:820px}
+  .workspace{padding:28px 18px}
+  .editor{width:100%;grid-template-columns:minmax(0,1fr) 58px}
+  .grid{min-height:360px}
+  .vtrack{height:300px}
+  .vslider{width:300px}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brandbar">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <strong>beamng.drive style</strong>
+        <span>vehicle customization</span>
+      </div>
+    </div>
+
+    <div class="header">
+      <div class="kicker">Driver setup</div>
+      <h1>Hand<br>Placement</h1>
+      <p class="desc">A vertical game-style customization menu with BeamNG-inspired colors, clean SVG icons, and a dedicated depth slider.</p>
+    </div>
+
+    <div class="menu">
+      <div class="section-label">Selection</div>
+
+      <div class="menu-item active" data-setting="hand">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 11V5a1 1 0 1 1 2 0v5"></path><path d="M12 10V4a1 1 0 1 1 2 0v6"></path><path d="M16 11V6a1 1 0 1 1 2 0v7"></path><path d="M6 12V8a1 1 0 1 1 2 0v4"></path><path d="M6 12c0 4 1.8 7 5 7h3c2.8 0 4-2 4-4v-4"></path></svg>
+        </div>
+        <div>
+          <div class="item-title">Editing hand</div>
+          <div class="item-sub">Choose which hand to modify</div>
+        </div>
+        <div class="item-value" id="handValue">Left hand <span class="chev">›</span></div>
+      </div>
+
+      <div class="menu-item" data-setting="mode">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18"></path><path d="M3 12h18"></path><path d="M12 3l-2.5 2.5"></path><path d="M12 3l2.5 2.5"></path><path d="M12 21l-2.5-2.5"></path><path d="M12 21l2.5-2.5"></path><path d="M3 12l2.5-2.5"></path><path d="M3 12l2.5 2.5"></path><path d="M21 12l-2.5-2.5"></path><path d="M21 12l-2.5 2.5"></path></svg>
+        </div>
+        <div>
+          <div class="item-title">Edit mode</div>
+          <div class="item-sub">Move or rotate</div>
+        </div>
+        <div class="item-value" id="modeValue">Move <span class="chev">›</span></div>
+      </div>
+
+      <div class="menu-item" data-setting="view">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"></rect><path d="M10 19h4"></path><path d="M12 17v2"></path><path d="M7.5 9.5h9"></path></svg>
+        </div>
+        <div>
+          <div class="item-title">Camera view</div>
+          <div class="item-sub">Change the adjustment plane</div>
+        </div>
+        <div class="item-value" id="viewValue">Front <span class="chev">›</span></div>
+      </div>
+
+      <div class="section-label">Precision</div>
+
+      <div class="menu-item" id="fineItem">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 3v2"></path><path d="M12 19v2"></path><path d="M3 12h2"></path><path d="M19 12h2"></path></svg>
+        </div>
+        <div>
+          <div class="item-title">Fine adjustment</div>
+          <div class="item-sub">Slower and more precise movement</div>
+        </div>
+        <div class="toggle" id="fineToggle"></div>
+      </div>
+
+      <div class="menu-item" id="resetMenu">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v4h4"></path></svg>
+        </div>
+        <div>
+          <div class="item-title">Reset position</div>
+          <div class="item-sub">Return to the default values</div>
+        </div>
+        <div class="item-value">Reset</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <button class="btn" id="cancelBtn">Cancel</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="stage-top">
+      <div class="stage-title" id="toolTitle">Left hand / Move / Front view</div>
+      <div class="status" id="status"><span class="status-dot"></span><span>Saved</span></div>
+    </div>
+
+    <div class="workspace">
+      <div class="editor">
+        <div class="grid-wrap">
+          <div class="grid" id="grid">
+            <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+            <div class="point" id="point"></div>
+          </div>
+          <div class="readout"><span>X <b id="xVal">+0.00</b></span><span>Y <b id="yVal">+0.00</b></span><span>Z <b id="zVal">+0.00</b></span></div>
+        </div>
+
+        <div class="depth">
+          <div class="depth-name">Depth</div>
+          <div class="vtrack"><input class="vslider" id="depthSlider" type="range" min="-100" max="100" value="0"></div>
+          <div class="depth-val" id="depthValue">+0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint"><b>Drag</b> on the grid to adjust position · use the side slider for depth</div>
+  </main>
+</div>
+
+<script>
+const grid=document.getElementById('grid');
+const point=document.getElementById('point');
+const slider=document.getElementById('depthSlider');
+const xVal=document.getElementById('xVal');
+const yVal=document.getElementById('yVal');
+const zVal=document.getElementById('zVal');
+const depthValue=document.getElementById('depthValue');
+const status=document.getElementById('status');
+const toolTitle=document.getElementById('toolTitle');
+const handValue=document.getElementById('handValue');
+const modeValue=document.getElementById('modeValue');
+const viewValue=document.getElementById('viewValue');
+const fineToggle=document.getElementById('fineToggle');
+const menuItems=[...document.querySelectorAll('.menu-item')];
+
+let hand='Left hand';
+let mode='Move';
+let view='Front view';
+let fine=false;
+let dragging=false;
+let current={x:0,y:0,z:0};
+let saved={...current};
+
+const fmt=n=>`${n>=0?'+':''}${Number(n).toFixed(2)}`;
+
+function setStatusSaved(label='Saved'){
+  status.innerHTML='<span class="status-dot"></span><span>'+label+'</span>';
+}
+function setStatusUnsaved(){
+  status.innerHTML='<span class="status-dot" style="background:var(--warn);box-shadow:0 0 14px rgba(255,179,71,.45)"></span><span>Unsaved</span>';
+}
+function sync(){
+  xVal.textContent=fmt(current.x);
+  yVal.textContent=fmt(current.y);
+  zVal.textContent=fmt(current.z);
+  depthValue.textContent=fmt(current.z);
+  slider.value=current.z;
+  toolTitle.textContent=`${hand} / ${mode} / ${view}`;
+}
+function updatePoint(){
+  point.style.left=`${(current.x+100)/2}%`;
+  point.style.top=`${(100-current.y)/2}%`;
+}
+function setFromPointer(e){
+  const rect=grid.getBoundingClientRect();
+  let x=((e.clientX-rect.left)/rect.width)*200-100;
+  let y=(1-(e.clientY-rect.top)/rect.height)*200-100;
+  if(fine){
+    x=current.x+(x-current.x)*0.22;
+    y=current.y+(y-current.y)*0.22;
+  }
+  current.x=Math.max(-100,Math.min(100,x));
+  current.y=Math.max(-100,Math.min(100,y));
+  updatePoint();
+  sync();
+  setStatusUnsaved();
+}
+function setCurrent(obj){
+  current={...obj};
+  updatePoint();
+  sync();
+}
+function cycle(value,list){
+  return list[(list.indexOf(value)+1)%list.length];
+}
+function setActive(item){
+  menuItems.forEach(el=>el.classList.remove('active'));
+  item.classList.add('active');
+}
+
+point.addEventListener('pointerdown',e=>{
+  dragging=true;
+  point.setPointerCapture(e.pointerId);
+});
+point.addEventListener('pointermove',e=>{ if(dragging) setFromPointer(e); });
+point.addEventListener('pointerup',()=> dragging=false);
+point.addEventListener('pointercancel',()=> dragging=false);
+grid.addEventListener('pointerdown',e=>{ if(e.target!==point) setFromPointer(e); });
+slider.addEventListener('input',()=>{ current.z=Number(slider.value); sync(); setStatusUnsaved(); });
+
+document.querySelector('[data-setting="hand"]').addEventListener('click',function(){
+  hand=cycle(hand,['Left hand','Right hand']);
+  handValue.innerHTML=`${hand} <span class="chev">›</span>`;
+  sync();
+  setActive(this);
+});
+document.querySelector('[data-setting="mode"]').addEventListener('click',function(){
+  mode=cycle(mode,['Move','Rotate']);
+  modeValue.innerHTML=`${mode} <span class="chev">›</span>`;
+  sync();
+  setActive(this);
+});
+document.querySelector('[data-setting="view"]').addEventListener('click',function(){
+  view=cycle(view,['Front view','Top view','Side view','Driver view']);
+  viewValue.innerHTML=`${view.replace(' view','')} <span class="chev">›</span>`;
+  sync();
+  setActive(this);
+});
+
+document.getElementById('fineItem').addEventListener('click',function(){
+  fine=!fine;
+  fineToggle.classList.toggle('on',fine);
+  setActive(this);
+});
+
+document.getElementById('resetMenu').addEventListener('click',function(){
+  setCurrent({x:0,y:0,z:0});
+  setStatusUnsaved();
+  setActive(this);
+});
+
+document.getElementById('cancelBtn').addEventListener('click',()=>{
+  setCurrent(saved);
+  setStatusSaved('Saved');
+});
+
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  saved={...current};
+  setStatusSaved('Saved');
+});
+
+menuItems.forEach(item=>item.addEventListener('mouseenter',()=>setActive(item)));
+setCurrent(current);
+setStatusSaved('Saved');
+</script>
+</body>
+</html>

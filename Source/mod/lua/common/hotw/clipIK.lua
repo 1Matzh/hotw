@@ -67,24 +67,97 @@ local function descendant(index,ancestor)
   while index>0 do if index==ancestor then return true end; index=meta.bones[index].parent end
   return false
 end
-function M.build(settings)
+local function shoulderCorrection(settings,s,e,w,target)
+  local arms=type(settings.arms)=='table' and settings.arms or {}
+  if arms.natural==false then return {0,0,0} end
+  local upper,lower=length(sub(e,s)),length(sub(w,e))
+  local bend=math.max(0,math.min(.25,tonumber(arms.bend) or .08))
+  local maximum=(upper+lower)*(1-bend)
+  local delta=sub(target,s); local distance=length(delta)
+  if distance<=maximum or distance<1e-8 then return {0,0,0} end
+  return sub(sub(target,scale(delta,maximum/distance)),s)
+end
+-- Contact intervals belong to this source clip. They leave its release/regrip
+-- passages authored, while the held portions follow the actual wheel angle.
+local function smooth(a,b,x)
+  local t=math.max(0,math.min(1,(x-a)/(b-a))); return t*t*(3-2*t)
+end
+local function contact(side,angle)
+  local leading=(angle>=0 and side=='R') or (angle<0 and side=='L')
+  local a=math.abs(angle)
+  return 1-smooth(leading and 140 or 65,leading and 185 or 105,a)+smooth(285,345,a)
+end
+local function blendRotation(a,b,t)
+  if t<=0 then return a end
+  if t>=1 then return b end
+  local d=mul(b,inverse(a)); local angle=math.acos(math.max(-1,math.min(1,(d[1]+d[5]+d[9]-1)/2)))
+  if angle<1e-7 then return a end
+  local axis={d[8]-d[6],d[3]-d[7],d[4]-d[2]}
+  if length(axis)<1e-7 then
+    axis={math.sqrt(math.max(0,(d[1]+1)/2)),math.sqrt(math.max(0,(d[5]+1)/2)),math.sqrt(math.max(0,(d[9]+1)/2))}
+    if d[2]<0 then axis[2]=-axis[2] end
+    if d[3]<0 then axis[3]=-axis[3] end
+  end
+  return mul(axisAngle(axis,angle*t),a)
+end
+function M.rotateSettings(angles,direction,degrees)
+  local r=ident()
+  for axis=1,3 do local v={0,0,0}; v[axis]=1; r=mul(axisAngle(v,math.rad(angles[axis])),r) end
+  r=mul(axisAngle(direction,math.rad(degrees)),r)
+  local y=math.asin(math.max(-1,math.min(1,-r[7])))
+  if math.abs(math.cos(y))<1e-7 then return {0,math.deg(y),math.deg(math.atan2(-r[2],r[5]))} end
+  return {math.deg(math.atan2(r[8],r[9])),math.deg(y),math.deg(math.atan2(r[4],r[1]))}
+end
+function M.neutralHands()
+  load(); local g=globals(meta.neutral); local r={}
+  for i,b in ipairs(meta.bones) do
+    for _,s in ipairs({'L','R'}) do if b.name=='DRIVER:RIG_HAND_'..s then r[s]=pos(g[i]) end end
+  end
+  return r
+end
+local function render(settings,preview,frames)
   load()
   local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
   local neutral=globals(meta.neutral); local out={}; for i=1,#meta.bones do out[i]={} end
-  local report={maxReachError=0,neutral={}}
-  for frame=1,meta.frames do
-    local g=globals(frame)
+  local report={maxReachError=0,maxShoulderCorrection=0,neutral={}}
+  frames=frames or (preview and preview.fixed and 1 or meta.frames)
+  for frame=1,frames do
+    local g=globals(preview and meta.neutral or frame)
+    local angle=preview and 0 or (frame-meta.neutral)/(frame>=meta.neutral and (meta.frames-meta.neutral) or (meta.neutral-1))*360
+    local wheel=axisAngle({0,1,0},math.rad(angle))
     for _,side in ipairs({'L','R'}) do
-      local cfg=settings[side]; local u=byName['DRIVER:RIG_Arm_'..side]; local f=byName['DRIVER:RIG_ForeArm_'..side]; local h=byName['DRIVER:RIG_HAND_'..side]
+      local cfg=settings[side]
+      if preview and preview.side==side then
+        cfg={position={unpack(cfg.position)},rotation={unpack(cfg.rotation)}}
+        local value=preview.min+(preview.max-preview.min)*(frames==1 and 0 or (frame-1)/(frames-1))
+        if preview.direction then
+          if preview.field=='position' then cfg.position=add(cfg.position,scale(preview.direction,value))
+          else cfg.rotation=M.rotateSettings(cfg.rotation,preview.direction,value) end
+        else cfg[preview.field][preview.axis]=value end
+      end
+      local u=byName['DRIVER:RIG_Arm_'..side]; local f=byName['DRIVER:RIG_ForeArm_'..side]; local h=byName['DRIVER:RIG_HAND_'..side]
       local s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
       local motion=mul(rot(g[h]),inverse(rot(neutral[h])))
-      local target=add(w,apply(motion,cfg.position))
+      local weight=contact(side,angle)
+      local authored=add(w,apply(motion,cfg.position))
+      local held=apply(wheel,add(pos(neutral[h]),cfg.position))
+      local target=add(scale(authored,1-weight),scale(held,weight))
+      local correction=shoulderCorrection(settings,s,e,w,target)
+      if length(correction)>1e-8 then
+        for i=1,#meta.bones do
+          if descendant(i,u) then g[i]=matrix(rot(g[i]),add(pos(g[i]),correction)) end
+        end
+        s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
+        report.maxShoulderCorrection=math.max(report.maxShoulderCorrection,length(correction))
+      end
       local ne,nw=M.solve(s,e,w,target)
       report.maxReachError=math.max(report.maxReachError,length(sub(target,nw)))
       local ru,rf=between(sub(e,s),sub(ne,s)),between(sub(w,e),sub(nw,ne))
       local rd=ident()
       for axis=1,3 do local v={0,0,0}; v[axis]=1; rd=mul(axisAngle(v,math.rad(cfg.rotation[axis])),rd) end
-      local rh=mul(mul(motion,rd),inverse(motion))
+      local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
+      local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
+      local rh=mul(blendRotation(authoredRotation,heldRotation,weight),inverse(rot(g[h])))
       g[u]=matrix(mul(ru,rot(g[u])),s)
       for i=1,#meta.bones do
         if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(nw,apply(rh,sub(pos(g[i]),w))))
@@ -97,12 +170,90 @@ function M.build(settings)
       for n=1,16 do out[i][#out[i]+1]=string.format('%.9g',localM[n]) end
     end
   end
-  local xml=source
+  return out,report
+end
+local function replacePoses(xml,out)
+  local frames=#out[1]/16
   for i,b in ipairs(meta.bones) do
     local count
     xml,count=xml:gsub('(id="'..b.id..'_anim_pose_array"[^>]*>).-('..'</float_array>)',function(prefix,suffix) return prefix..table.concat(out[i],' ')..suffix end)
     assert(count==1,'Animation replacement failed')
+    xml,count=xml:gsub('(id="'..b.id..'_anim_pose_array" count=")%d+("[^>]*>)',function(prefix,suffix) return prefix..tostring(frames*16)..suffix end)
+    assert(count==1,'Animation pose count replacement failed')
+    xml,count=xml:gsub('(accessor source="#'..b.id..'_anim_pose_array" count=")%d+("[^>]*>)',function(prefix,suffix) return prefix..tostring(frames)..suffix end)
+    assert(count==1,'Animation pose accessor replacement failed')
   end
-  return xml,report
+  return xml
+end
+function M.debugSkeleton(settings)
+  load()
+  local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
+  local g=globals(meta.neutral); local result={}
+  for _,side in ipairs({'L','R'}) do
+    local cfg=settings[side]
+    local u=byName['DRIVER:RIG_Arm_'..side]; local f=byName['DRIVER:RIG_ForeArm_'..side]; local h=byName['DRIVER:RIG_HAND_'..side]
+    local s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
+    local target=add(w,cfg.position)
+    local correction=shoulderCorrection(settings,s,e,w,target)
+    s,e,w=add(s,correction),add(e,correction),add(w,correction)
+    local elbow,wrist=M.solve(s,e,w,target)
+    result[side]={shoulder=s,elbow=elbow,wrist=wrist,target=target,correction=correction}
+  end
+  return result
+end
+function M.build(settings,preview)
+  load()
+  local out,report=render(settings,preview)
+  if preview and preview.fixed then
+    for i=1,#meta.bones do
+      local sample=table.concat(out[i],' '); out[i]={}
+      for frame=1,meta.frames do out[i][frame]=sample end
+    end
+  end
+  return replacePoses(source,out),report
+end
+-- Build one actor asset with the exact steering clip plus three additive editor
+-- sequences. Pointer movement then only scrubs native animation threads; the
+-- DAE is not regenerated until the user changes hand/mode or closes the menu.
+function M.buildEditor(settings,side,field)
+  load()
+  assert(side=='L' or side=='R','Invalid editor hand')
+  assert(field=='position' or field=='rotation','Invalid editor mode')
+  local out,report=render(settings,nil,meta.frames)
+  local clips={}; local total=meta.frames; local samples=21
+  local limit=field=='position' and .25 or 180
+  for axis=1,3 do
+    local direction={0,0,0}; direction[axis]=1
+    local spec={side=side,field=field,axis=axis,min=-2*limit,max=2*limit,direction=direction}
+    local addition=render(settings,spec,samples)
+    for bone=1,#meta.bones do for _,value in ipairs(addition[bone]) do out[bone][#out[bone]+1]=value end end
+    local name='hotw_edit_'..side..'_'..field..'_'..axis
+    clips[#clips+1]={name=name,start=total,finish=total+samples-1,reference=(samples-1)/2,min=spec.min,max=spec.max,axis=axis}
+    total=total+samples
+  end
+  local xml=replacePoses(source,out)
+  local times={}; local interp={}
+  for frame=0,total-1 do times[#times+1]=string.format('%.9g',frame/30); interp[#interp+1]='LINEAR' end
+  local timeText,interpText=table.concat(times,' '),table.concat(interp,' ')
+  for _,b in ipairs(meta.bones) do
+    local count
+    xml,count=xml:gsub('(<float_array id="'..b.id..'_anim_time_array" count=")%d+("[^>]*>).-</float_array>',function(prefix,suffix) return prefix..tostring(total)..suffix..timeText..'</float_array>' end)
+    assert(count==1,'Animation time replacement failed')
+    xml,count=xml:gsub('(accessor source="#'..b.id..'_anim_time_array" count=")%d+("[^>]*>)',function(prefix,suffix) return prefix..tostring(total)..suffix end)
+    assert(count==1,'Animation time accessor replacement failed')
+    xml,count=xml:gsub('(<Name_array id="'..b.id..'_anim_interp_array" count=")%d+("[^>]*>).-</Name_array>',function(prefix,suffix) return prefix..tostring(total)..suffix..interpText..'</Name_array>' end)
+    assert(count==1,'Animation interpolation replacement failed')
+    xml,count=xml:gsub('(accessor source="#'..b.id..'_anim_interp_array" count=")%d+("[^>]*>)',function(prefix,suffix) return prefix..tostring(total)..suffix end)
+    assert(count==1,'Animation interpolation accessor replacement failed')
+  end
+  local instances=assert(source:match('<animation_clip id="hotw_steer"[^>]*>(.-)</animation_clip>'),'Missing source animation clip')
+  local clipXml='<animation_clip id="hotw_steer" name="hotw_steer" start="0" end="'..string.format('%.9g',(meta.frames-1)/30)..'">'..instances..'</animation_clip>'
+  for _,clip in ipairs(clips) do
+    clipXml=clipXml..'<animation_clip id="'..clip.name..'" name="'..clip.name..'" start="'..string.format('%.9g',clip.start/30)..'" end="'..string.format('%.9g',clip.finish/30)..'">'..instances..'</animation_clip>'
+  end
+  local count
+  xml,count=xml:gsub('<animation_clip id="hotw_steer"[^>]*>.-</animation_clip>',clipXml)
+  assert(count==1,'Animation clip replacement failed')
+  return xml,report,{steering={name='hotw_steer',start=0,finish=meta.frames-1},clips=clips,side=side,field=field}
 end
 return M

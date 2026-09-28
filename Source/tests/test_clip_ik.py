@@ -28,7 +28,7 @@ def globals_for(xml):
 original=globals_for(base)
 cfg={s:{'position':[0,0,0],'rotation':[0,0,0]} for s in ('L','R')}
 zero,_=ik.build(table(cfg))
-for a,b in zip(original,globals_for(E.fromstring(zero))): np.testing.assert_allclose(a,b,atol=2e-6)
+for a,b in zip(original,globals_for(E.fromstring(zero))): np.testing.assert_allclose(a[49],b[49],atol=2e-6)
 cfg['L']['position']=[.012,-.008,.007]
 cfg['R']['position']=[-.009,.004,.008]
 cfg['R']['rotation']=[4,-3,6]
@@ -38,18 +38,48 @@ for section in ('library_geometries','library_controllers'):
 names={b['name']:i for i,b in enumerate(meta['bones'])}
 for side in ('L','R'):
     u,f,h=[names['DRIVER:RIG_'+p+'_'+side] for p in ('Arm','ForeArm','HAND')]
-    # Shoulders remain authored; both segment lengths remain unchanged at every frame.
-    np.testing.assert_allclose(fixed[u][:,:3,3],original[u][:,:3,3],atol=2e-6)
+    # Automatic reach correction may move a sleeve root, but it preserves both
+    # segment lengths and keeps the compensation small.
+    assert np.max(np.linalg.norm(fixed[u][:,:3,3]-original[u][:,:3,3],axis=1)) < .08
     for a,b in ((u,f),(f,h)):
         np.testing.assert_allclose(np.linalg.norm(fixed[a][:,:3,3]-fixed[b][:,:3,3],axis=1),np.linalg.norm(original[a][:,:3,3]-original[b][:,:3,3],axis=1),atol=2e-6)
     desired=original[h][49,:3,3]+cfg[side]['position']
     np.testing.assert_allclose(fixed[h][49,:3,3],desired,atol=2e-6)
-    # Every reachable animation sample follows its authored hand trajectory plus the base-pose offset.
+    # Held intervals must rotate the calibrated neutral wrist around the wheel.
+    # Released intervals retain authored movement with the base correction.
     for frame in range(100):
+        angle=(frame-49)/(50 if frame>=49 else 49)*360
+        leading=(angle>=0 and side=='R') or (angle<0 and side=='L')
+        def smooth(a,b,x):
+            t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+        weight=1-smooth(140 if leading else 65,185 if leading else 105,abs(angle))+smooth(285,345,abs(angle))
+        rad=np.radians(angle); c,sn=np.cos(rad),np.sin(rad)
+        wheel=np.array([[c,0,sn],[0,1,0],[-sn,0,c]])
         q=original[h][frame,:3,:3]@np.linalg.inv(original[h][49,:3,:3])
-        target=original[h][frame,:3,3]+q@cfg[side]['position']
-        reach=np.linalg.norm(target-original[u][frame,:3,3])
-        limit=np.linalg.norm(original[u][frame,:3,3]-original[f][frame,:3,3])+np.linalg.norm(original[f][frame,:3,3]-original[h][frame,:3,3])
-        if reach<limit-1e-5: np.testing.assert_allclose(fixed[h][frame,:3,3],target,atol=2e-6)
+        authored=original[h][frame,:3,3]+q@cfg[side]['position']
+        target=(1-weight)*authored+weight*(wheel@desired)
+        np.testing.assert_allclose(fixed[h][frame,:3,3],target,atol=2e-6)
 assert np.isfinite(np.array(fixed)).all()
-print('PASS: zero calibration, both IK chains, 100-frame trajectory, fixed shoulders, bone lengths and byte-equivalent mesh/weights.')
+assert report['maxShoulderCorrection'] < .08
+print('PASS: zero calibration, both IK chains, natural shoulder correction, 100-frame trajectory, bone lengths and byte-equivalent mesh/weights.')
+
+# Fast menu snapshots must match the neutral sample of the final full clip,
+# including simultaneous horizontal/vertical/depth offsets and hand rotations.
+snapshot,_=ik.build(table(cfg),table({'fixed':True}))
+for expected,actual in zip(fixed,globals_for(E.fromstring(snapshot))):
+    np.testing.assert_allclose(actual,np.repeat(expected[49:50],100,axis=0),atol=2e-6)
+print('PASS: multidimensional menu preview matches final IK pose at every sample.')
+
+# The menu asset contains one exact steering sequence and three additive axis
+# ranges. It is built once; native threads scrub these samples while dragging.
+editor_xml,_,editor=ik.buildEditor(table(cfg),'L','position')
+editor_root=E.fromstring(editor_xml)
+clips=editor_root.findall('.//c:animation_clip',ns)
+assert [clip.attrib['id'] for clip in clips]==['hotw_steer','hotw_edit_L_position_1','hotw_edit_L_position_2','hotw_edit_L_position_3']
+assert len(editor['clips'])==3
+for bone in meta['bones']:
+    pose=editor_root.find(f'.//c:float_array[@id="{bone["id"]}_anim_pose_array"]',ns)
+    time=editor_root.find(f'.//c:float_array[@id="{bone["id"]}_anim_time_array"]',ns)
+    assert int(pose.attrib['count'])==163*16
+    assert int(time.attrib['count'])==163
+print('PASS: editor asset packs three native additive axis sequences into one 163-frame rig.')

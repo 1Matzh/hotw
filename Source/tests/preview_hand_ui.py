@@ -1,0 +1,35 @@
+"""Local UI fixture: actual component + game-supplied Vue, mocked Lua transport."""
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+import json,re
+root=Path(__file__).resolve().parents[1]
+mod=root/'mod/ui/ui-vue/mods/hotw'
+vue=Path('G:/SteamLibrary/steamapps/common/BeamNG.drive/ui/lib/ext/vue3/vue.global.js')
+class Handler(BaseHTTPRequestHandler):
+ def do_GET(self):
+  path=self.path.split('?')[0]
+  if path=='/vue.js': data=vue.read_bytes(); mime='text/javascript'
+  elif path.startswith('/ui/ui-vue/mods/hotw/icons/'):
+   data=(mod/'icons'/Path(path).name).read_bytes(); mime='image/svg+xml'
+  elif path=='/reference': data=(root/'references/hand-placement.html').read_bytes(); mime='text/html'
+  else:
+   s=(mod/'CalibrationMain.vue').read_text(encoding='utf-8')
+   template=s.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
+   script=s.split('<script setup>')[1].split('</script>')[0]
+   script=re.sub(r'^import .*$', '', script, flags=re.M)
+   css=s.split('<style scoped>')[1].split('</style>')[0]
+   names='state draft session message side mode plane fine grid actionBusy updating dragging locked axes directions planeLabel extent step vector depthControlValue dotStyle format icons ACCENTS BngButton BngIcon BngSelect BngSwitch handOptions modeOptions viewOptions selectConfig open startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon'
+   fixture=(root/'tests/hand_ui_fixture.js').read_text()
+   stubs='''
+const ACCENTS={main:'main',secondary:'secondary',outlined:'outlined'};
+const icons={steeringWheelCommon:'steeringWheelCommon',move:'move',view:'view',adjust:'adjust',restart:'restart',xmark:'xmark',checkmark:'checkmark'};
+const BngIcon={props:['type'],template:'<span class="fixture-bng-icon" aria-hidden="true"></span>'};
+const BngButton={props:['accent','iconLeft','disabled'],emits:['click'],template:'<button :disabled="disabled" @click="$emit(\\'click\\',$event)"><BngIcon v-if="iconLeft" :type="iconLeft"/><slot/></button>',components:{BngIcon}};
+const BngSelect={props:['modelValue','options','config','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\\'update:modelValue\\',$event.target.value)"><option v-for="option in options" :value="config.value(option)">{{config.label(option)}}</option></select>'};
+const BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],template:'<input type="checkbox" :disabled="disabled" :checked="modelValue" @change="$emit(\\'update:modelValue\\',$event.target.checked)">'};
+'''
+   body='<html><head><meta charset="utf-8"><style>body{margin:0;background:#0b0e12;color:white;font-family:Segoe UI}#host{width:440px;margin:16px}.fixture-bng-icon{display:inline-block;margin-right:7px;color:#f60}select{padding:7px;background:#14171b;color:white}#results{position:fixed;left:480px;top:30px;white-space:pre-wrap;font:14px monospace;max-width:600px}'+css+'</style></head><body><div id="host"></div><pre id="results">UI fixture ready</pre><button id="run-tests" style="position:fixed;left:480px;top:150px">Run interaction tests</button><script src="/vue.js"></script><script>'+stubs+fixture+'\nconst Component={template:'+json.dumps(template)+',components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;'+script+';return {'+','.join(names.split())+'}}}; mount(); document.querySelector("#run-tests").addEventListener("click",()=>runTests().catch(console.error));</script></body></html>'
+   data=body.encode(); mime='text/html'
+  self.send_response(200); self.send_header('Content-Type',mime+'; charset=utf-8'); self.end_headers();self.wfile.write(data)
+ def log_message(self,*a):pass
+ThreadingHTTPServer(('127.0.0.1',4178),Handler).serve_forever()

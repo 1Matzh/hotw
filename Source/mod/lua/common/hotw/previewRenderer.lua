@@ -36,6 +36,11 @@ function M.inject(_,objID,vehicle)
   end
   if not wheel then return end
   local p=deepcopy(wheel)
+  -- These D-Series wheels share cabin reference nodes, but the replacement
+  -- meshes use another authored coordinate system. Keep the driver frame.
+  if tostring(wheel.partOrigin):match('^pickup_steer') then
+    p.baseRotation={x=-90,y=-90,z=0}
+  end
   p.mesh=meshName; p.originalMesh=nil; p.pid=nil; p.slotID=nil; p.cid=nextId
   p.func='hotw_neutral'; p.rotation={x=0,y=0,z=0}
   p.min=0; p.max=0; p.offset=0; p.multiplier=0
@@ -65,9 +70,12 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
     if not actorFailed then
       local ok,position,angle=pcall(function()
         if steering and steering.wheelKey then
-          actor.setAsset(require('hotw/wheelSettings').activate(steering.wheelKey))
+          local wheelSettings=require('hotw/wheelSettings')
+          local active=wheelSettings.activate(steering.wheelKey)
+          actor.setAsset(active,wheelSettings.currentEditorConfig())
         end
-        return actor.draw(vehicle,prop,rotation,profile,visible,steering)
+        local values=require('hotw/wheelSettings').currentValues()
+        return actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms)
       end)
       actorFailed=not ok
       if not ok then actor.clear(); log('E','hotw','Animated actor failed: '..tostring(position))

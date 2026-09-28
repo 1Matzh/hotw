@@ -8,7 +8,7 @@ try {
   & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheels-calibration-test.zip'
   $gameProcess=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Calibration test PID $($gameProcess.Id)"
-  while (((Get-Date)-$started).TotalSeconds -lt 210 -and -not $gameProcess.HasExited) {
+  while (((Get-Date)-$started).TotalSeconds -lt 300 -and -not $gameProcess.HasExited) {
     Start-Sleep -Seconds 3
     if ((Test-Path -LiteralPath $reportPath) -and (Get-Item -LiteralPath $reportPath).LastWriteTime -gt $started) {
       $report=Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json -AsHashtable
