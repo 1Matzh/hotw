@@ -73,13 +73,34 @@ print('PASS: multidimensional menu preview matches final IK pose at every sample
 # The menu asset contains one exact steering sequence and three additive axis
 # ranges. It is built once; native threads scrub these samples while dragging.
 editor_xml,_,editor=ik.buildEditor(table(cfg),'L','position')
+editor['values']=table(cfg)
 editor_root=E.fromstring(editor_xml)
 clips=editor_root.findall('.//c:animation_clip',ns)
 assert [clip.attrib['id'] for clip in clips]==['hotw_steer','hotw_edit_L_position_1','hotw_edit_L_position_2','hotw_edit_L_position_3']
 assert len(editor['clips'])==3
+assert editor['steering']['neutral']==49
+assert all(editor['clips'][index]['reference'] is None for index in range(1,4))
 for bone in meta['bones']:
     pose=editor_root.find(f'.//c:float_array[@id="{bone["id"]}_anim_pose_array"]',ns)
     time=editor_root.find(f'.//c:float_array[@id="{bone["id"]}_anim_time_array"]',ns)
     assert int(pose.attrib['count'])==163*16
     assert int(time.attrib['count'])==163
-print('PASS: editor asset packs three native additive axis sequences into one 163-frame rig.')
+print('PASS: editor asset packs three native additive axis sequences with the exact steering-neutral blend reference.')
+
+desired=json.loads(json.dumps(cfg))
+desired['L']['position']=[cfg['L']['position'][0]-.12,cfg['L']['position'][1]+.025,cfg['L']['position'][2]-.13]
+controls=ik.editorPositions(editor,table(desired),0)
+composite=ik.debugEditorSkeleton(editor,controls,0)
+exact=ik.debugSkeleton(table(desired),0)
+np.testing.assert_allclose([composite['L']['wrist'][i] for i in range(1,4)],[exact['L']['wrist'][i] for i in range(1,4)],atol=5e-5)
+print('PASS: inverse editor controls make the multiplied additive mesh pose land on the exact IK hand target.')
+
+# Debug geometry uses the same live steering/IK solution and exposes the full
+# hierarchy, including finger joints, rather than a neutral arm-only sketch.
+debug_neutral=ik.debugSkeleton(table(cfg),0)
+debug_turn=ik.debugSkeleton(table(cfg),90)
+assert len(debug_turn['bones'])==len(meta['bones'])==55
+debug_names={debug_turn['bones'][index]['name'] for index in range(1,56)}
+assert any('Finger' in name or 'Thumb' in name for name in debug_names)
+assert np.linalg.norm(np.array(list(debug_turn['L']['target'].values()))-np.array(list(debug_neutral['L']['target'].values())))>.01
+print('PASS: debug skeleton contains all 55 bones and follows the current steering angle.')

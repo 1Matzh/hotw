@@ -25,7 +25,7 @@ const visible=element=>{
   const style=getComputedStyle(element)
   return rect.width>0 && rect.height>0 && style.display!=='none' && style.visibility!=='hidden'
 }
-const visibleButton=text=>Array.from(document.querySelectorAll('button')).find(button=>visible(button) && button.textContent.trim().startsWith(text))
+const visibleButton=text=>Array.from(document.querySelectorAll('button')).find(button=>visible(button) && button.textContent.trim().includes(text))
 const visiblePanel=()=>Array.from(document.querySelectorAll('.hotw-panel')).find(visible)
 
 async function openActualPanel(){
@@ -33,11 +33,11 @@ async function openActualPanel(){
   await sleep(700)
   if(visiblePanel())return visiblePanel()
   const mods=visibleButton('Mods')
-  if(mods){mods.click();await until(()=>visiblePanel()||visibleButton('HandsOnTheWheels'),'Mods page did not open')}
+  if(mods){mods.click();await until(()=>visiblePanel()||visibleButton('HOTW Settings'),'Mods page did not open')}
   if(visiblePanel())return visiblePanel()
-  const hotw=visibleButton('HandsOnTheWheels')
+  const hotw=visibleButton('HOTW Settings')
   if(hotw){hotw.click();await sleep(700)}
-  await until(()=>visiblePanel(),'HandsOnTheWheels was not available in the actual pause menu')
+  await until(()=>visiblePanel(),'HOTW Settings was not available in the actual pause menu')
   return visiblePanel()
 }
 
@@ -61,6 +61,16 @@ export async function onLoad(){
       mark('opening actual pause menu')
       const panel=await openActualPanel()
       interfaceBefore=await lua('extensions.hotw.getInterfaceSettings()')
+      const actorAtPanelOpen=await lua("require('hotw/animatedActor').diagnostics()")
+      if(actorAtPanelOpen.editorActive)throw Error('Opening Mods activated the heavy editor before user confirmation')
+      const enableEditing=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Enable editing'))
+      if(!enableEditing)throw Error('Enable editing button was not available')
+      enableEditing.click()
+      await until(()=>!panel.textContent.includes('Preparing')&&visibleButton('Save'),'Editor did not start after Enable editing')
+      const actorAfterEnable=await lua("require('hotw/animatedActor').diagnostics()")
+      if(!actorAfterEnable.editorActive)throw Error('Enable editing did not activate the editor actor')
+      if(actorAfterEnable.editorPositions.some(value=>Math.abs(value-.5)>.0001))throw Error('Editor additive axes did not start at the saved pose')
+      result.lazyEditor={before:actorAtPanelOpen,after:actorAfterEnable}
       const handsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Hands'))
       if(!handsTab)throw Error('Hands submenu was not available')
       handsTab.click()
@@ -71,6 +81,11 @@ export async function onLoad(){
       await sleep(400)
       const before=await lua('extensions.hotw.getWheelSettings()')
       const actorBefore=await lua("require('hotw/animatedActor').diagnostics()")
+      panel.style.visibility='hidden'
+      await sleep(100)
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_hand_mesh_before','png'); return true end)()")
+      panel.style.visibility=''
+      await sleep(300)
       const grid=panel.querySelector('.hotw-grid')
       grid.setPointerCapture=()=>{}
       const rect=grid.getBoundingClientRect()
@@ -102,6 +117,11 @@ export async function onLoad(){
       const actorAfterDepth=await lua("require('hotw/animatedActor').diagnostics()")
       if(Math.abs(afterDepth.values.L.position[1]+controlTarget)>.001)throw Error('Up on depth did not move the hand forward')
       if(actorAfterDepth.creates!==actorBefore.creates)throw Error('Live depth adjustment recreated the actor')
+      panel.style.visibility='hidden'
+      await sleep(100)
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_hand_mesh_after','png'); return true end)()")
+      panel.style.visibility=''
+      await sleep(300)
       result.gridDelta=gridDelta
       result.depthDelta=afterDepth.values.L.position[1]-before.values.L.position[1]
       result.liveActor={before:actorBefore,afterGrid:actorAfterGrid,afterDepth:actorAfterDepth}
@@ -161,6 +181,29 @@ export async function onLoad(){
       const debugSettings=await lua('extensions.hotw.getInterfaceSettings()')
       if(!debugSettings.debug.enabled)throw Error('Debug overlay setting did not reach the game')
       result.debugSettings=debugSettings.debug
+      mark('testing live steering debug')
+      await lua(`(function()
+        simTimeAuthority.pause(false)
+        local vehicle=be:getPlayerVehicle(0)
+        if vehicle then vehicle:queueLuaCommand("input.event('steering',0.4,1)") end
+        return true
+      end)()`)
+      let steeringDebug
+      for(let attempt=0;attempt<80;attempt++){
+        steeringDebug=await lua("require('hotw/animatedActor').diagnostics()")
+        if(Math.abs(steeringDebug.steeringAngle||0)>5)break
+        await sleep(50)
+      }
+      if(Math.abs(steeringDebug?.steeringAngle||0)<=5)throw Error('Debug skeleton did not receive live steering angle')
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_debug_steering','png'); return true end)()")
+      await lua(`(function()
+        local vehicle=be:getPlayerVehicle(0)
+        if vehicle then vehicle:queueLuaCommand("input.event('steering',0,1)") end
+        simTimeAuthority.pause(true)
+        return true
+      end)()`)
+      await sleep(300)
+      result.debugSteering=steeringDebug
       result.buttonLabels=Array.from(document.querySelectorAll('button')).filter(visible).map(button=>button.textContent.trim()).filter(Boolean)
       await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_ui','png'); return true end)()")
 
@@ -176,7 +219,12 @@ export async function onLoad(){
 
       mark('reopening actual pause menu')
       const reopened=await openActualPanel()
-      await until(()=>reopened.querySelector('.hotw-grid') && !reopened.textContent.includes('Preparing'),'Hand editor did not reopen')
+      const actorAtReopen=await lua("require('hotw/animatedActor').diagnostics()")
+      if(actorAtReopen.editorActive)throw Error('Reopening Mods activated the editor without confirmation')
+      const enableAgain=Array.from(reopened.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Enable editing'))
+      if(!enableAgain)throw Error('Enable editing button was not available after reopening')
+      enableAgain.click()
+      await until(()=>reopened.querySelector('.hotw-grid')&&!reopened.textContent.includes('Preparing')&&visibleButton('Save'),'Hand editor did not reopen after confirmation')
       await window.bngVue.gotoGameState('play')
       await sleep(1200)
       if(errors.length)throw Error('Vue errors after reopen: '+errors.join(' / '))

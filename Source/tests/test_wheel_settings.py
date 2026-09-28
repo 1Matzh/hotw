@@ -34,7 +34,7 @@ package.loaded['hotw/clipIK']={
  build=function(c) builds=builds+1; return '<dae>'..builds..'</dae>',{maxReachError=0} end,
  buildEditor=function(c,side,field)
   builds=builds+1
-  return '<editor>'..builds..'</editor>',{maxReachError=0},{base='hotw_all',steering={name='hotw_steer',start=0,finish=99},clips={{axis=1,min=-.5,max=.5},{axis=2,min=-.5,max=.5},{axis=3,min=-.5,max=.5}},side=side,field=field}
+  return '<editor>'..builds..'</editor>',{maxReachError=0},{base='hotw_all',steering={name='hotw_steer',start=0,finish=99,neutral=49},clips={{axis=1,min=-.5,max=.5},{axis=2,min=-.5,max=.5},{axis=3,min=-.5,max=.5}},side=side,field=field}
  end,
  rotateSettings=function(v) return v end
 }

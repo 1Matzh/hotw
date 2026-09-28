@@ -30,6 +30,7 @@ end
 function M.hide() setHidden(true) end
 function M.setPreview(value) previewPosition=value end
 function M.getFrame() return frame end
+function M.getEditorState() return editorConfig,editorPositions end
 function M.hasEditor() return editorConfig~=nil end
 function M.setPartVisibility(hands,arms)
   local changed=partVisibility.hands~=(hands==true) or partVisibility.arms~=(arms==true)
@@ -39,9 +40,16 @@ function M.setPartVisibility(hands,arms)
 end
 function M.diagnostics()
   local origin=frame and frame.origin
+  local positions={}
+  for slot,value in pairs(editorPositions or {}) do positions[slot]=value end
   return {creates=counters.creates,poseUpdates=counters.poseUpdates,
     visibilityChanges=counters.visibilityChanges,hidden=hidden,clipPosition=lastClip,
     meshUploads=0,actorAlive=actor~=nil,partVisibility={hands=partVisibility.hands,arms=partVisibility.arms},
+    editorActive=editorConfig~=nil,
+    editorSide=editorConfig and editorConfig.side or nil,
+    editorField=editorConfig and editorConfig.field or nil,
+    editorPositions=positions,
+    steeringAngle=frame and frame.steeringAngle or nil,
     meshVisibilitySupported=meshVisibilitySupported,
     frameOrigin=origin and {origin.x,origin.y,origin.z} or nil}
 end
@@ -56,24 +64,37 @@ function M.create()
       local declaration=''
       if editorConfig then
         local objectName='hotwRigConstructor'..asset:gsub('%W','_')
-        declaration='singleton TSShapeConstructor('..objectName..') { baseShape="'..asset..'"; }; function '..objectName..'::onLoad(%this) {'
+        declaration='function '..objectName..'::onLoad(%this) {'
         local steering=editorConfig.steering
         declaration=declaration..'%this.setSequenceCyclic("'..steering.name..'",false);'
-        for _,clip in ipairs(editorConfig.clips) do
-          declaration=declaration..'%this.setSequenceBlend("'..clip.name..'",true,"'..clip.name..'",'..clip.reference..');%this.setSequenceCyclic("'..clip.name..'",false);'
+        for slot,clip in ipairs(editorConfig.clips) do
+          -- Blend against the exact neutral frame of the steering sequence.
+          -- Using a frame from the sliced edit clip is interpreted against the
+          -- source timeline by Torque and leaves the active hand visually stale.
+          -- Distinct priorities also make the non-commutative X/Y/Z blend order
+          -- deterministic (higher priority is applied first by TSThread).
+          local priority=40-slot
+          declaration=declaration..'%this.setSequenceBlend("'..clip.name..'",true,"'..steering.name..'",'..steering.neutral..');%this.setSequenceCyclic("'..clip.name..'",false);%this.setSequencePriority("'..clip.name..'",'..priority..');'
         end
-        declaration=declaration..'} '
+        declaration=declaration..'} singleton TSShapeConstructor('..objectName..') { baseShape="'..asset..'"; }; '
+        -- A matching basename is the native constructor sidecar. The Collada
+        -- importer executes it only after the temporary DAE has become a
+        -- loaded TSShape, which is when setSequenceBlend is valid.
+        local constructorScript=asset:gsub('%.dae$','.cs')
+        assert(writeFile(constructorScript,declaration)~=false and readFile(constructorScript)==declaration,'Failed to save editor constructor')
+        declaration=''
         editorConfig.constructorName=objectName
       end
       declaration=declaration..'datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..asset..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
-      -- A matching DAE basename is an importer sidecar and would recurse.
       local script=asset:gsub('%.dae$','_actor.cs')
       assert(writeFile(script,declaration)~=false and readFile(script)==declaration,'Failed to save actor declaration')
       TorqueScriptLua.exec(script)
     end
     definition=scenetree.findObject('hotwRigDefinition')
     actor=scenetree.findObject('hotwRigActor')
-    if editorConfig then constructor=scenetree.findObject(editorConfig.constructorName) end
+    if editorConfig then
+      constructor=scenetree.findObject(editorConfig.constructorName)
+    end
     assert(actor and definition,'Native actor declaration failed')
     actor.canSave=false
     counters.creates=counters.creates+1
@@ -91,6 +112,14 @@ function M.create()
         local accepted=actor:playThread(slot,clip.name)
         assert(accepted==true,'Native actor did not accept '..clip.name..': '..tostring(accepted))
         actor:setThreadTimeScale(slot,0)
+        -- A freshly started non-cyclic thread begins at its first sample. For
+        -- the editor clips that sample is the maximum negative adjustment,
+        -- not the saved pose. Start every additive axis at its zero-delta
+        -- sample before the actor can be drawn.
+        local zero=(-clip.min)/(clip.max-clip.min)
+        zero=math.max(0.00001,math.min(0.99999,zero))
+        actor:setThreadPosition(slot,zero)
+        editorPositions[slot]=zero
       end
     end
     config=jsonReadFile('/hotw/rigged/steering.json')
@@ -112,11 +141,9 @@ end
 function M.setEditorValues(values)
   assert(editorConfig and values,'Editor actor is not active')
   local obj=M.create()
-  local base=editorConfig.values[editorConfig.side][editorConfig.field]
-  local current=values[editorConfig.side][editorConfig.field]
+  local positions=require('hotw/clipIK').editorPositions(editorConfig,values,frame and frame.steeringAngle or 0)
   for slot,clip in ipairs(editorConfig.clips) do
-    local position=(current[clip.axis]-base[clip.axis]-clip.min)/(clip.max-clip.min)
-    position=math.max(0.00001,math.min(0.99999,position))
+    local position=positions[slot]
     if not editorPositions[slot] or math.abs(editorPositions[slot]-position)>0.000001 then
       obj:setThreadPosition(slot,position)
       editorPositions[slot]=position
@@ -151,6 +178,7 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment)
   assert(steering and type(steering.value)=='number','Missing steering angle')
   -- Native prop data is absolute steering degrees; no wrapped-angle integration.
   local angle=steering.value
+  frame.steeringAngle=angle
   -- Each directional half of the clip spans one complete wheel revolution.
   local fraction=(math.abs(angle)%360)/360
   if angle<0 then fraction=-fraction end

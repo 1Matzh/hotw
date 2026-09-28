@@ -185,19 +185,48 @@ local function replacePoses(xml,out)
   end
   return xml
 end
-function M.debugSkeleton(settings)
+function M.debugSkeleton(settings,steeringAngle)
   load()
   local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
-  local g=globals(meta.neutral); local result={}
+  local angle=tonumber(steeringAngle) or 0
+  angle=(math.abs(angle)%360)*(angle<0 and -1 or 1)
+  local span=angle>=0 and (meta.frames-meta.neutral) or (meta.neutral-1)
+  local frame=math.max(1,math.min(meta.frames,math.floor(meta.neutral+angle/360*span+.5)))
+  local neutral=globals(meta.neutral); local g=globals(frame)
+  local wheel=axisAngle({0,1,0},math.rad(angle)); local result={bones={},angle=angle,frame=frame}
   for _,side in ipairs({'L','R'}) do
     local cfg=settings[side]
     local u=byName['DRIVER:RIG_Arm_'..side]; local f=byName['DRIVER:RIG_ForeArm_'..side]; local h=byName['DRIVER:RIG_HAND_'..side]
     local s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
-    local target=add(w,cfg.position)
+    local motion=mul(rot(g[h]),inverse(rot(neutral[h])))
+    local weight=contact(side,angle)
+    local authored=add(w,apply(motion,cfg.position))
+    local held=apply(wheel,add(pos(neutral[h]),cfg.position))
+    local target=add(scale(authored,1-weight),scale(held,weight))
     local correction=shoulderCorrection(settings,s,e,w,target)
-    s,e,w=add(s,correction),add(e,correction),add(w,correction)
+    if length(correction)>1e-8 then
+      for i=1,#meta.bones do if descendant(i,u) then g[i]=matrix(rot(g[i]),add(pos(g[i]),correction)) end end
+      s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
+    end
     local elbow,wrist=M.solve(s,e,w,target)
+    local ru,rf=between(sub(e,s),sub(elbow,s)),between(sub(w,e),sub(wrist,elbow))
+    local rd=ident()
+    for axis=1,3 do local v={0,0,0}; v[axis]=1; rd=mul(axisAngle(v,math.rad(cfg.rotation[axis])),rd) end
+    local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
+    local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
+    local rh=mul(blendRotation(authoredRotation,heldRotation,weight),inverse(rot(g[h])))
+    g[u]=matrix(mul(ru,rot(g[u])),s)
+    for i=1,#meta.bones do
+      if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(wrist,apply(rh,sub(pos(g[i]),w))))
+      elseif descendant(i,f) then g[i]=matrix(mul(rf,rot(g[i])),add(elbow,apply(rf,sub(pos(g[i]),e)))) end
+    end
     result[side]={shoulder=s,elbow=elbow,wrist=wrist,target=target,correction=correction}
+  end
+  for i,b in ipairs(meta.bones) do
+    local side=(b.name:find('_L') or b.name:find('L_Thumb') or b.name:match('[123]$')) and 'L' or
+      ((b.name:find('_R') or b.name:find('R_Thumb') or b.name:match('[456]$')) and 'R' or nil)
+    result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
+      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
   end
   return result
 end
@@ -228,7 +257,7 @@ function M.buildEditor(settings,side,field)
     local addition=render(settings,spec,samples)
     for bone=1,#meta.bones do for _,value in ipairs(addition[bone]) do out[bone][#out[bone]+1]=value end end
     local name='hotw_edit_'..side..'_'..field..'_'..axis
-    clips[#clips+1]={name=name,start=total,finish=total+samples-1,reference=(samples-1)/2,min=spec.min,max=spec.max,axis=axis}
+    clips[#clips+1]={name=name,start=total,finish=total+samples-1,min=spec.min,max=spec.max,axis=axis,samples=samples,poses=addition}
     total=total+samples
   end
   local xml=replacePoses(source,out)
@@ -254,6 +283,134 @@ function M.buildEditor(settings,side,field)
   local count
   xml,count=xml:gsub('<animation_clip id="hotw_steer"[^>]*>.-</animation_clip>',clipXml)
   assert(count==1,'Animation clip replacement failed')
-  return xml,report,{steering={name='hotw_steer',start=0,finish=meta.frames-1},clips=clips,side=side,field=field}
+  return xml,report,{steering={name='hotw_steer',start=0,finish=meta.frames-1,neutral=meta.neutral-1,frames=meta.frames},clips=clips,side=side,field=field,poses=out}
+end
+
+local function sampledMatrix(data,bone,count,position)
+  local frame=math.max(0,math.min(count-1,(tonumber(position) or 0)*(count-1)))
+  local first=math.floor(frame); local second=math.min(count-1,first+1); local t=frame-first
+  local function sample(index)
+    local value={}; local offset=index*16
+    for n=1,16 do value[n]=tonumber(data[bone][offset+n]) end
+    return value
+  end
+  local a=sample(first)
+  if second==first or t<1e-8 then return a end
+  local b=sample(second)
+  return matrix(blendRotation(rot(a),rot(b),t),add(scale(pos(a),1-t),scale(pos(b),t)))
+end
+
+-- TSShape::setSequenceBlend converts every imported keyframe to a delta before
+-- TSShapeInstance interpolates it. Interpolating absolute poses first and only
+-- then calculating the delta gives a different rotation (and therefore a
+-- different skinned-mesh position) between keyframes.
+local function sampledBlendMatrix(data,bone,count,position,reference)
+  local frame=math.max(0,math.min(count-1,(tonumber(position) or 0)*(count-1)))
+  local first=math.floor(frame); local second=math.min(count-1,first+1); local t=frame-first
+  local function delta(index)
+    local value={}; local offset=index*16
+    for n=1,16 do value[n]=tonumber(data[bone][offset+n]) end
+    return relative(reference,value)
+  end
+  local a=delta(first)
+  if second==first or t<1e-8 then return a end
+  local b=delta(second)
+  return matrix(blendRotation(rot(a),rot(b),t),add(scale(pos(a),1-t),scale(pos(b),t)))
+end
+
+local function steeringPosition(edit,angle)
+  angle=tonumber(angle) or 0
+  angle=(math.abs(angle)%360)*(angle<0 and -1 or 1)
+  local frames=edit.steering.frames; local neutral=edit.steering.neutral/(frames-1)
+  local fraction=(math.abs(angle)%360)/360
+  if angle<0 then fraction=-fraction end
+  return math.max(.00001,math.min(.99999,neutral+fraction*(fraction>=0 and (1-neutral) or neutral)))
+end
+
+local function skeletonFromGlobals(g)
+  local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
+  local result={bones={}}
+  for _,side in ipairs({'L','R'}) do
+    local shoulder=pos(g[byName['DRIVER:RIG_Arm_'..side]])
+    local elbow=pos(g[byName['DRIVER:RIG_ForeArm_'..side]])
+    local wrist=pos(g[byName['DRIVER:RIG_HAND_'..side]])
+    result[side]={shoulder=shoulder,elbow=elbow,wrist=wrist,target=wrist,correction={0,0,0}}
+  end
+  for i,b in ipairs(meta.bones) do
+    local side=(b.name:find('_L') or b.name:find('L_Thumb') or b.name:match('[123]$')) and 'L' or
+      ((b.name:find('_R') or b.name:find('R_Thumb') or b.name:match('[456]$')) and 'R' or nil)
+    result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
+      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
+  end
+  return result
+end
+
+-- Reproduce TSShapeInstance::handleBlendSequence: the steering local transform
+-- is multiplied by each additive delta in thread order. This is the pose the
+-- mesh actually receives while the editor is active.
+function M.debugEditorSkeleton(edit,positions,steeringAngle)
+  load()
+  if not edit or not edit.poses then return nil end
+  local locals={}; local g={}
+  local basePosition=steeringPosition(edit,steeringAngle)
+  local referencePosition=edit.steering.neutral/(edit.steering.frames-1)
+  for bone=1,#meta.bones do
+    local localM=sampledMatrix(edit.poses,bone,edit.steering.frames,basePosition)
+    local reference=sampledMatrix(edit.poses,bone,edit.steering.frames,referencePosition)
+    for slot,clip in ipairs(edit.clips) do
+      local delta=sampledBlendMatrix(clip.poses,bone,clip.samples,positions[slot] or .5,reference)
+      localM=compose(localM,delta)
+    end
+    locals[bone]=localM
+    g[bone]=meta.bones[bone].parent>0 and compose(g[meta.bones[bone].parent],localM) or localM
+  end
+  local result=skeletonFromGlobals(g); result.angle=steeringAngle or 0; return result
+end
+
+local function solve3(matrix3,value)
+  local a={}
+  for row=1,3 do a[row]={matrix3[row][1],matrix3[row][2],matrix3[row][3],value[row]} end
+  for column=1,3 do
+    local pivot=column
+    for row=column+1,3 do if math.abs(a[row][column])>math.abs(a[pivot][column]) then pivot=row end end
+    if math.abs(a[pivot][column])<1e-8 then return nil end
+    a[column],a[pivot]=a[pivot],a[column]
+    local divisor=a[column][column]; for n=column,4 do a[column][n]=a[column][n]/divisor end
+    for row=1,3 do if row~=column then
+      local factor=a[row][column]; for n=column,4 do a[row][n]=a[row][n]-factor*a[column][n] end
+    end end
+  end
+  return {a[1][4],a[2][4],a[3][4]}
+end
+
+-- Convert the requested Cartesian hand target to thread positions whose
+-- multiplied additive pose lands on that target. Direct per-axis mapping is
+-- not sufficient because two-bone IK rotations are non-commutative.
+function M.editorPositions(edit,values,steeringAngle)
+  local positions={}
+  local base=edit.values[edit.side][edit.field]; local current=values[edit.side][edit.field]
+  for slot,clip in ipairs(edit.clips) do
+    positions[slot]=math.max(.00001,math.min(.99999,(current[clip.axis]-base[clip.axis]-clip.min)/(clip.max-clip.min)))
+  end
+  if edit.field~='position' or not edit.poses then return positions end
+  local desired=M.debugSkeleton(values,steeringAngle)[edit.side].wrist
+  for _=1,4 do
+    local actual=M.debugEditorSkeleton(edit,positions,steeringAngle)[edit.side].wrist
+    local error=sub(desired,actual)
+    if length(error)<.00005 then break end
+    local jacobian={{0,0,0},{0,0,0},{0,0,0}}; local epsilon=.001
+    for column=1,3 do
+      local low={positions[1],positions[2],positions[3]}; local high={positions[1],positions[2],positions[3]}
+      low[column]=math.max(.00001,low[column]-epsilon); high[column]=math.min(.99999,high[column]+epsilon)
+      local a=M.debugEditorSkeleton(edit,low,steeringAngle)[edit.side].wrist
+      local b=M.debugEditorSkeleton(edit,high,steeringAngle)[edit.side].wrist
+      local divisor=high[column]-low[column]
+      for row=1,3 do jacobian[row][column]=(b[row]-a[row])/divisor end
+    end
+    local adjustment=solve3(jacobian,error)
+    if not adjustment then break end
+    for axis=1,3 do positions[axis]=math.max(.00001,math.min(.99999,positions[axis]+adjustment[axis])) end
+  end
+  return positions
 end
 return M

@@ -1,6 +1,6 @@
 {
-  "name": "HandsOnTheWheels",
-  "author": "HandsOnTheWheels",
+  "name": "Hands on the Wheel",
+  "author": "Hands on the Wheel",
   "version": "0.5.0",
   "description": "Native skeletal steering animation with per-wheel hand IK calibration in Pause > Mods. Local experimental build."
 }

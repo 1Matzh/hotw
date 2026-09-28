@@ -15,21 +15,29 @@ function M.draw(values)
   local preferences=require('hotw/uiSettings').get()
   local debug=preferences.debug
   if not debug.enabled or type(values)~='table' then return end
-  local frame=require('hotw/animatedActor').getFrame()
+  local actor=require('hotw/animatedActor')
+  local frame=actor.getFrame()
   if not frame then return end
-  local ok,skeleton=pcall(require('hotw/clipIK').debugSkeleton,values)
-  if not ok then return end
+  local clipIK=require('hotw/clipIK')
+  local edit,positions=actor.getEditorState()
+  local ok,skeleton
+  if edit and positions then ok,skeleton=pcall(clipIK.debugEditorSkeleton,edit,positions,frame.steeringAngle)
+  else ok,skeleton=pcall(clipIK.debugSkeleton,values,frame.steeringAngle) end
+  if not ok or not skeleton then return end
+  if debug.skeleton then
+    for index,bone in ipairs(skeleton.bones or {}) do
+      local point=world(frame,bone.position)
+      local color=bone.side=='L' and ColorF(0,.75,1,1) or bone.side=='R' and ColorF(1,.25,.12,1) or ColorF(.75,.75,.75,.75)
+      if bone.parent and bone.parent>0 and skeleton.bones[bone.parent] then
+        debugDrawer:drawCylinder(world(frame,skeleton.bones[bone.parent].position),point,bone.major and .0035 or .0014,color,false)
+      end
+      debugDrawer:drawSphere(point,bone.major and .008 or .003,color,false)
+    end
+  end
   for _,side in ipairs({'L','R'}) do
     local pose=skeleton[side]
     local color=side=='L' and ColorF(0,.75,1,1) or ColorF(1,.25,.12,1)
     local shoulder,elbow,wrist,target=world(frame,pose.shoulder),world(frame,pose.elbow),world(frame,pose.wrist),world(frame,pose.target)
-    if debug.skeleton then
-      debugDrawer:drawCylinder(shoulder,elbow,.004,color,false)
-      debugDrawer:drawCylinder(elbow,wrist,.003,color,false)
-      debugDrawer:drawSphere(shoulder,.011,color,false)
-      debugDrawer:drawSphere(elbow,.011,color,false)
-      debugDrawer:drawSphere(wrist,.009,color,false)
-    end
     if debug.targets then
       debugDrawer:drawSphere(target,.016,ColorF(1,.75,0,1),false)
       debugDrawer:drawLine(wrist,target,ColorF(1,.75,0,1),false)

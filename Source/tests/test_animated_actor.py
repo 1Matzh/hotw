@@ -17,14 +17,19 @@ function vec3(x,y,z)
  return setmetatable({x=x,y=y,z=z},vector)
 end
 function quat() return setmetatable({}, {__mul=function(_,v) return v end}) end
+local threadPositions={}
 local actor={playThread=function() return true end,setThreadTimeScale=function() end,
- setThreadPosition=function(_,_,v) clip=v end,setHidden=function(_,v) hidden=v end,
+ setThreadPosition=function(_,slot,v) threadPositions[slot]=v;if slot==0 then clip=v end end,setHidden=function(_,v) hidden=v end,
  setTransform=function(_,v) world=v:getColumn(3) end,
  setPosition=function(_,v) committed=v end,delete=function() deleted=true end}
 scenetree={findObject=function(name) return name=='hotwRigActor' and actor or {delete=function() end} end}
 TorqueScriptLua={exec=function() end}
 function loadJsonMaterialsFile() end
 function jsonReadFile() return {neutral_frame=50,frame_count=100,degrees_per_frame=6} end
+local files={}
+function writeFile(path,data) files[path]=data return true end
+function readFile(path) return files[path] end
+package.loaded['hotw/rigCache']={owned=function(path) return path=='/settings/hotw/cache/editor.dae' end,clean=function() end}
 local prop={getLiveTransformWorld=function()
  local p=vec3(1,2,3)
  return {getColumn=function() return p end,setColumn=function(_,_,v) p=v end,toQuatF=function() end}
@@ -62,5 +67,23 @@ mod.hide(); assert(hidden)
 mod.clear(); assert(deleted)
 p,a=draw(0); assert(a==0 and math.abs(p-49/99)<1e-8)
 mod.clear()
+local edit={side='L',field='position',values={L={position={0,0,0}}},
+ steering={name='hotw_steer',neutral=49},clips={
+  {name='hotw_edit_L_position_1',axis=1,min=-.5,max=.5},
+  {name='hotw_edit_L_position_2',axis=2,min=-.5,max=.5},
+  {name='hotw_edit_L_position_3',axis=3,min=-.5,max=.5}}}
+mod.setAsset('/settings/hotw/cache/editor.dae',edit)
+local declaration=files['/settings/hotw/cache/editor.cs']
+assert(declaration and declaration:find('setSequenceBlend%("hotw_edit_L_position_1",true,"hotw_steer",49%)'))
+assert(declaration:find('function hotwRigConstructor')<declaration:find('singleton TSShapeConstructor'))
+assert(files['/settings/hotw/cache/editor_actor.cs']:find('datablock StaticShapeData'))
+assert(declaration:find('setSequencePriority%("hotw_edit_L_position_1",39%)'))
+assert(declaration:find('setSequencePriority%("hotw_edit_L_position_2",38%)'))
+assert(declaration:find('setSequencePriority%("hotw_edit_L_position_3",37%)'))
+assert(mod.diagnostics().editorActive and mod.diagnostics().editorSide=='L')
+assert(math.abs(threadPositions[1]-.5)<1e-8 and math.abs(threadPositions[2]-.5)<1e-8 and math.abs(threadPositions[3]-.5)<1e-8)
+mod.setEditorValues({L={position={.1,0,0}}})
+assert(math.abs(threadPositions[1]-.6)<1e-8 and math.abs(threadPositions[2]-.5)<1e-8 and math.abs(threadPositions[3]-.5)<1e-8)
+mod.clear()
 ''')
-print('PASS: native actor clip mapping, absolute steering full-lock/return, world/render position, visibility and reset.')
+print('PASS: native actor clip mapping, editor blend reference/scrubbing, steering full-lock/return, visibility and reset.')

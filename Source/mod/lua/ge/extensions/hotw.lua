@@ -25,7 +25,7 @@ local function loadProfiles()
   local ok, err = pcall(preview.load)
   armsFailed = not ok
   if not ok then log('E', 'hotw', 'AC preview unavailable: ' .. tostring(err)) end
-  status('HandsOnTheWheels ' .. version .. ' loaded; waiting for driver camera.')
+  status('Hands on the Wheel ' .. version .. ' loaded; waiting for driver camera.')
   wheelSettings.register()
 end
 

@@ -106,7 +106,7 @@ end
 function M.edit(key)
   local state=M.state()
   if not state.available or state.key~=key then return {success=false,message='Steering wheel changed.'} end
-  require('hotw/animatedActor').setPreview(49/99)
+  require('hotw/animatedActor').setPreview(nil)
   return state
 end
 function M.finishEditing(key)
@@ -259,7 +259,7 @@ function M.previewEditor(id,value,side,field)
       actor.setEditorValues(clean)
     end
     applied=clean; previewOnly=true
-    require('hotw/animatedActor').setPreview(49/99)
+    require('hotw/animatedActor').setPreview(nil)
     local state=M.state(); state.rebuilt=rebuilt; return state
   end)
   return ok and result or {success=false,message=tostring(result)}
@@ -275,7 +275,7 @@ function M.previewArmEditor(id,value)
       activeAsset=asset; report=r; editor.base=deepcopy(clean); editor.edit=edit
     end
     applied=clean; previewOnly=true
-    require('hotw/animatedActor').setPreview(49/99)
+    require('hotw/animatedActor').setPreview(nil)
     local state=M.state(); state.rebuilt=rebuild; return state
   end)
   return ok and result or {success=false,message=tostring(result)}
@@ -302,7 +302,7 @@ function M.register()
   return extensions.ui_pause_actions.registerModButton({
     id='hotw.calibration',
     tabId='mods',
-    label='HandsOnTheWheels',
+    label='HOTW Settings',
     icon='steeringWheelCommon',
     componentName='/ui/ui-vue/mods/hotw/CalibrationMain.vue'
   })
