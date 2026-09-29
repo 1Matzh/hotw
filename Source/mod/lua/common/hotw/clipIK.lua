@@ -67,22 +67,52 @@ local function descendant(index,ancestor)
   while index>0 do if index==ancestor then return true end; index=meta.bones[index].parent end
   return false
 end
-local function elbowPole(side) return {side=='L' and 1 or -1,0,0} end
-local function solveArm(side,s,e,w,target)
+local function solveArm(side,s,e,w,target,weight)
   local elbow,wrist=M.solve(s,e,w,target)
+  if (weight or 1)<1e-6 then return elbow,wrist end
   local outward=side=='L' and 1 or -1
-  local minimum=.015
-  if outward*(elbow[1]-s[1])>=minimum then return elbow,wrist end
-  local original=sub(e,s); local preferred=elbowPole(side)
-  local outer=M.solve(s,e,w,target,preferred)
-  if outward*(outer[1]-s[1])<minimum then return outer,wrist end
-  local best=outer
-  local low,high=0,1
-  for _=1,12 do
-    local amount=(low+high)/2
-    local hint=add(scale(original,1-amount),scale(preferred,amount))
-    local candidate=M.solve(s,e,w,target,hint)
-    if outward*(candidate[1]-s[1])>=minimum then best=candidate; high=amount else low=amount end
+  -- Keep the source elbow whenever possible. Otherwise choose the closest
+  -- point on its actual reach circle, instead of pulling toward a lateral pole
+  -- which can lift the elbow above the glove. Fade constraints during regrips.
+  -- A crossing arm may bring its elbow inboard of the shoulder; the torso
+  -- centerline, not the shoulder X, is the limit that keeps it on its own side.
+  local lowerX=math.min(.04,outward*elbow[1])*(1-weight)+.04*weight
+  local upperZ=math.max(wrist[3]-.02,elbow[3])*(1-weight)+(wrist[3]-.02)*weight
+  local function valid(p)
+    return outward*p[1]>=lowerX-1e-8 and p[3]<=upperZ+1e-8
+  end
+  if valid(elbow) then return elbow,wrist end
+  local dir=unit(sub(wrist,s)); local along=dot(sub(elbow,s),dir)
+  local center=add(s,scale(dir,along)); local radius=length(sub(elbow,center))
+  if radius<1e-8 then return elbow,wrist end
+  local a=unit(sub(elbow,center)); local b=cross(dir,a)
+  local function point(t) return add(center,scale(add(scale(a,math.cos(t)),scale(b,math.sin(t))),radius)) end
+  local candidates={0,math.pi,-math.pi}
+  local function boundary(axis,value)
+    local amplitude=radius*math.sqrt(a[axis]^2+b[axis]^2)
+    if amplitude<1e-10 then return end
+    local v=(value-center[axis])/amplitude
+    if math.abs(v)>1 then return end
+    local phase=math.atan2(b[axis],a[axis]); local arc=math.acos(v)
+    for _,t in ipairs({phase-arc,phase+arc}) do
+      candidates[#candidates+1]=(t+math.pi)%(2*math.pi)-math.pi
+    end
+  end
+  boundary(1,outward*lowerX); boundary(3,upperZ)
+  local best,bestAngle
+  for _,t in ipairs(candidates) do
+    local p=point(t)
+    if valid(p) and (not bestAngle or math.abs(t)<bestAngle) then best,bestAngle=p,math.abs(t) end
+  end
+  if best then return best,wrist end
+  -- Some released/extreme editor targets have no anatomically feasible point.
+  -- Keep the hand target and bone lengths, choosing the least violation.
+  local score=math.huge
+  for n=0,95 do
+    local t=(n/96*2-1)*math.pi; local p=point(t)
+    local violation=math.max(0,lowerX-outward*p[1])^2+math.max(0,p[3]-upperZ)^2
+    local cost=violation+1e-8*t*t
+    if cost<score then best,score=p,cost end
   end
   return best,wrist
 end
@@ -104,7 +134,7 @@ end
 local function contact(side,angle)
   local leading=(angle>=0 and side=='R') or (angle<0 and side=='L')
   local a=math.abs(angle)
-  return 1-smooth(leading and 140 or 65,leading and 185 or 105,a)+smooth(285,345,a)
+  return 1-smooth(leading and 140 or 110,leading and 185 or 155,a)+smooth(285,345,a)
 end
 local function blendRotation(a,b,t)
   if t<=0 then return a end
@@ -123,10 +153,28 @@ local function rotationDistance(a,b)
   local d=mul(b,inverse(a))
   return math.acos(math.max(-1,math.min(1,(d[1]+d[5]+d[9]-1)/2)))
 end
-local function clampRotation(base,desired,limit)
-  local angle=rotationDistance(base,desired)
-  if angle<=limit or angle<1e-7 then return desired,angle end
-  return blendRotation(base,desired,limit/angle),limit
+local function forearmGrip(rf,authored,grip,axis)
+  -- Pronation is roll along the forearm, not wrist flexion. Move that roll
+  -- into the sleeve; never rotate the glove away from its calibrated contact.
+  local d=mul(grip,inverse(mul(rf,authored)))
+  local q={}; local trace=d[1]+d[5]+d[9]
+  if trace>0 then
+    local n=2*math.sqrt(1+trace)
+    q={(d[8]-d[6])/n,(d[3]-d[7])/n,(d[4]-d[2])/n,n/4}
+  else
+    local i=d[1]>d[5] and 1 or 2
+    if d[9]>d[(i-1)*3+i] then i=3 end
+    local j=i%3+1; local k=j%3+1
+    local function at(a,b) return d[(a-1)*3+b] end
+    local n=2*math.sqrt(math.max(0,1+at(i,i)-at(j,j)-at(k,k)))
+    q[i]=n/4; q[j]=(at(i,j)+at(j,i))/n; q[k]=(at(i,k)+at(k,i))/n
+    q[4]=(at(k,j)-at(j,k))/n
+  end
+  axis=unit(axis)
+  local axial=q[1]*axis[1]+q[2]*axis[2]+q[3]*axis[3]
+  local roll=2*math.atan2(axial,q[4])
+  rf=mul(axisAngle(axis,roll),rf)
+  return rf,rotationDistance(mul(rf,authored),grip)
 end
 function M.rotateSettings(angles,direction,degrees)
   local r=ident()
@@ -178,7 +226,7 @@ local function render(settings,preview,frames)
         s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
         report.maxShoulderCorrection=math.max(report.maxShoulderCorrection,length(correction))
       end
-      local ne,nw=solveArm(side,s,e,w,target)
+      local ne,nw=solveArm(side,s,e,w,target,weight)
       report.maxReachError=math.max(report.maxReachError,length(sub(target,nw)))
       local ru,rf=between(sub(e,s),sub(ne,s)),between(sub(w,e),sub(nw,ne))
       local rd=ident()
@@ -186,13 +234,19 @@ local function render(settings,preview,frames)
       local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
       local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
       local gripRotation=blendRotation(authoredRotation,heldRotation,weight)
-      local naturalRotation=mul(rf,authoredRotation)
-      local finalRotation,wristBend=clampRotation(naturalRotation,gripRotation,math.rad(35))
+      local wristBend
+      rf,wristBend=forearmGrip(rf,authoredRotation,gripRotation,sub(nw,ne))
       report.maxWristBend=math.max(report.maxWristBend,wristBend)
-      local rh=mul(finalRotation,inverse(rot(g[h])))
+      local handInverse,neutralInverse=inverse(rot(g[h])),inverse(rot(neutral[h]))
       g[u]=matrix(mul(ru,rot(g[u])),s)
       for i=1,#meta.bones do
-        if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(nw,apply(rh,sub(pos(g[i]),w))))
+        if descendant(i,h) then
+          -- The source fingers start releasing before our calibrated contact
+          -- ends. Blend their pose too, or an exact wrist still leaves an open
+          -- glove floating beside the rim at a quarter turn.
+          local localRotation=blendRotation(mul(handInverse,rot(g[i])),mul(neutralInverse,rot(neutral[i])),weight)
+          local localPosition=add(scale(apply(handInverse,sub(pos(g[i]),w)),1-weight),scale(apply(neutralInverse,sub(pos(neutral[i]),pos(neutral[h]))),weight))
+          g[i]=matrix(mul(gripRotation,localRotation),add(nw,apply(gripRotation,localPosition)))
         elseif descendant(i,f) then g[i]=matrix(mul(rf,rot(g[i])),add(ne,apply(rf,sub(pos(g[i]),e)))) end
       end
       if frame==meta.neutral then report.neutral[side]=nw end
@@ -240,19 +294,21 @@ function M.debugSkeleton(settings,steeringAngle)
       for i=1,#meta.bones do if descendant(i,u) then g[i]=matrix(rot(g[i]),add(pos(g[i]),correction)) end end
       s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
     end
-    local elbow,wrist=solveArm(side,s,e,w,target)
+    local elbow,wrist=solveArm(side,s,e,w,target,weight)
     local ru,rf=between(sub(e,s),sub(elbow,s)),between(sub(w,e),sub(wrist,elbow))
     local rd=ident()
     for axis=1,3 do local v={0,0,0}; v[axis]=1; rd=mul(axisAngle(v,math.rad(cfg.rotation[axis])),rd) end
     local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
     local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
     local gripRotation=blendRotation(authoredRotation,heldRotation,weight)
-    local naturalRotation=mul(rf,authoredRotation)
-    local finalRotation=clampRotation(naturalRotation,gripRotation,math.rad(35))
-    local rh=mul(finalRotation,inverse(rot(g[h])))
+    rf=forearmGrip(rf,authoredRotation,gripRotation,sub(wrist,elbow))
+    local handInverse,neutralInverse=inverse(rot(g[h])),inverse(rot(neutral[h]))
     g[u]=matrix(mul(ru,rot(g[u])),s)
     for i=1,#meta.bones do
-      if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(wrist,apply(rh,sub(pos(g[i]),w))))
+      if descendant(i,h) then
+        local localRotation=blendRotation(mul(handInverse,rot(g[i])),mul(neutralInverse,rot(neutral[i])),weight)
+        local localPosition=add(scale(apply(handInverse,sub(pos(g[i]),w)),1-weight),scale(apply(neutralInverse,sub(pos(neutral[i]),pos(neutral[h]))),weight))
+        g[i]=matrix(mul(gripRotation,localRotation),add(wrist,apply(gripRotation,localPosition)))
       elseif descendant(i,f) then g[i]=matrix(mul(rf,rot(g[i])),add(elbow,apply(rf,sub(pos(g[i]),e)))) end
     end
     result[side]={shoulder=s,elbow=elbow,wrist=wrist,target=target,correction=correction}

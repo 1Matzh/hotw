@@ -2,7 +2,7 @@
 
 Mod experimental para adicionar braços e mãos acompanhando o volante na câmera interna do BeamNG.drive.
 
-**Estado:** 0.3.1 — validação visual de modelo Collada exportado, com texturas. Pose neutra temporariamente estática; o modelo acompanha o carro, sem animação de direção nesta etapa. Sem envio de polígonos por frame. Aparência e FPS aguardam teste no jogo.
+**Estado:** 0.5.0 — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → HandsOnTheWheels**. Abas Hands, Arms e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
 
 Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
 
@@ -25,6 +25,6 @@ O instalador usa a pasta de usuário indicada pelo launcher e copia somente `han
 
 ## Direção inicial
 
-Validar primeiro o controle visual dos braços em um único veículo oficial. Depois evoluir para animação natural e perfis de compatibilidade. Suporte automático a qualquer carro é uma ambição, não uma capacidade confirmada.
+O mod identifica o prop de direção e aplica o perfil da malha do volante, compartilhado entre carros. Volantes sem perfil precisam de calibração. Os testes de pose cobrem o D-Series e o Bolide; suporte irrestrito a veículos de terceiros ainda depende das convenções dos respectivos props.
 
-Usar um modelo próprio simples no protótipo. Assetto Corsa serve como referência visual e de pipeline; importar seus arquivos não substitui a implementação de animação no BeamNG.
+O rig atual usa a animação importada como base. O IK corrige o contato, os cotovelos e a orientação dos antebraços; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md).

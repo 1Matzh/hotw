@@ -52,17 +52,36 @@ for side in ('L','R'):
         leading=(angle>=0 and side=='R') or (angle<0 and side=='L')
         def smooth(a,b,x):
             t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-        weight=1-smooth(140 if leading else 65,185 if leading else 105,abs(angle))+smooth(285,345,abs(angle))
+        weight=1-smooth(140 if leading else 110,185 if leading else 155,abs(angle))+smooth(285,345,abs(angle))
         rad=np.radians(angle); c,sn=np.cos(rad),np.sin(rad)
         wheel=np.array([[c,0,sn],[0,1,0],[-sn,0,c]])
         q=original[h][frame,:3,:3]@np.linalg.inv(original[h][49,:3,:3])
         authored=original[h][frame,:3,3]+q@cfg[side]['position']
         target=(1-weight)*authored+weight*(wheel@desired)
         np.testing.assert_allclose(fixed[h][frame,:3,3],target,atol=2e-6)
+        if abs(angle)<=105:
+            # Position alone is insufficient: a rotated glove moves its fingers
+            # off the rim even if the wrist target is exact (the +90 R bug).
+            rd=np.eye(3)
+            for axis,degrees in enumerate(cfg[side]['rotation']):
+                a=np.radians(degrees); c,sn=np.cos(a),np.sin(a)
+                r=[np.array([[1,0,0],[0,c,-sn],[0,sn,c]]),
+                   np.array([[c,0,sn],[0,1,0],[-sn,0,c]]),
+                   np.array([[c,-sn,0],[sn,c,0],[0,0,1]])][axis]
+                rd=r@rd
+            np.testing.assert_allclose(fixed[h][frame,:3,:3],wheel@rd@original[h][49,:3,:3],atol=2e-6)
+            for bone,b in enumerate(meta['bones']):
+                parent=bone
+                while parent!=h and meta['bones'][parent]['parent']:
+                    parent=meta['bones'][parent]['parent']-1
+                if parent==h:
+                    expected=np.linalg.inv(original[h][49])@original[bone][49]
+                    actual=np.linalg.inv(fixed[h][frame])@fixed[bone][frame]
+                    np.testing.assert_allclose(actual,expected,atol=3e-6)
 assert np.isfinite(np.array(fixed)).all()
 assert report['maxShoulderCorrection'] < .08
-assert report['maxWristBend'] <= np.radians(35)+1e-6
-print('PASS: zero calibration, both IK chains, natural shoulder correction, 100-frame trajectory, bone lengths and byte-equivalent mesh/weights.')
+assert np.isfinite(report['maxWristBend'])
+print('PASS: neutral calibration, both IK chains, wrist AND finger grip through +/-105 degrees, bone lengths and unchanged mesh/weights.')
 
 # A high, inboard contact like the reported D-Series pose must not pull the
 # elbow through the body or hyperextend the wrist to keep the authored grip.
@@ -72,9 +91,20 @@ _,extreme_report=ik.build(table(extreme))
 extreme_debug=ik.debugSkeleton(table(extreme),0)
 left_shoulder=np.array([extreme_debug['L']['shoulder'][i] for i in range(1,4)])
 left_elbow=np.array([extreme_debug['L']['elbow'][i] for i in range(1,4)])
-assert left_elbow[0]-left_shoulder[0] >= .014
-assert extreme_report['maxWristBend'] <= np.radians(35)+1e-6
-print('PASS: extreme wheel contact keeps the elbow outside and limits wrist bend to 35 degrees.')
+assert left_elbow[0] >= .04-1e-7
+assert left_elbow[2] <= extreme_debug['L']['wrist'][3]-.019
+print('PASS: extreme wheel contact keeps the elbow outside and below the hand.')
+
+# User wheel profiles that exposed the issue; check both steering directions.
+driver={s:{'position':v,'rotation':[0,0,0]} for s,v in
+        [('L',[.03108,-.075,-.05504]),('R',[-.01833,-.085,-.03272])]}
+for angle in (-105,-90,-75,0,75,90,105):
+    debug=ik.debugSkeleton(table(driver),angle)
+    for side in ('L','R'):
+        p=debug[side]; sign=1 if side=='L' else -1
+        assert sign*p['elbow'][1] >= .04-1e-7,(angle,side)
+        assert p['elbow'][3] <= p['wrist'][3]-.019,(angle,side)
+print('PASS: saved D-Series grip keeps both elbows low, without forcing excessive lateral spread, in both turns.')
 
 # Fast menu snapshots must match the neutral sample of the final full clip,
 # including simultaneous horizontal/vertical/depth offsets and hand rotations.

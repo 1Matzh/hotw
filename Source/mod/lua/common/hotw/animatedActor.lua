@@ -151,7 +151,7 @@ function M.setEditorValues(values)
     end
   end
 end
-function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment)
+function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,spinAxis)
   if not visible then M.hide(); return end
   local obj=M.create()
   local preferences=require('hotw/uiSettings').get()
@@ -159,7 +159,16 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment)
   if not preferences.visibility.hands and not preferences.visibility.arms then M.hide(); return end
   -- Read the native node-bound reference, then set the dynamic actor transform.
   local matrix=prop:getLiveTransformWorld()
-  local baseRotation=quat(matrix:toQuatF())
+  local baseRotation=require('hotw/wheelFrame').rotation(vehicle,quat(matrix:toQuatF()),spinAxis)
+  -- Use the same unsteered origin, but a canonical frame for every car/wheel.
+  if spinAxis then
+    local origin=matrix:getColumn(3)
+    matrix=MatrixF(true)
+    matrix:setColumn(0,baseRotation*vec3(1,0,0))
+    matrix:setColumn(1,baseRotation*vec3(0,1,0))
+    matrix:setColumn(2,baseRotation*vec3(0,0,1))
+    matrix:setColumn(3,origin)
+  end
   alignment=type(alignment)=='table' and alignment or {}
   local position=type(alignment.position)=='table' and alignment.position or {0,0,0}
   matrix:setColumn(3,matrix:getColumn(3)+vehicle:getPosition()+baseRotation*vec3(position[1] or 0,position[2] or 0,position[3] or 0))

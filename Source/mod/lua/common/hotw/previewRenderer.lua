@@ -36,11 +36,9 @@ function M.inject(_,objID,vehicle)
   end
   if not wheel then return end
   local p=deepcopy(wheel)
-  -- These D-Series wheels share cabin reference nodes, but the replacement
-  -- meshes use another authored coordinate system. Keep the driver frame.
-  if tostring(wheel.partOrigin):match('^pickup_steer') then
-    p.baseRotation={x=-90,y=-90,z=0}
-  end
+  -- Retain the wheel's neutral transform and spin axis. The animated driver
+  -- builds an upright wheel frame from these, independent of mesh conventions.
+  p.hotwSteeringAxis=deepcopy(wheel.rotation or {x=0,y=1,z=0})
   p.mesh=meshName; p.originalMesh=nil; p.pid=nil; p.slotID=nil; p.cid=nextId
   p.func='hotw_neutral'; p.rotation={x=0,y=0,z=0}
   p.min=0; p.max=0; p.offset=0; p.multiplier=0
@@ -54,8 +52,9 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   if current~=owner then M.clear() end
   owner=current
   pid=nil
+  local binding
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName then pid=p.pid; break end
+    if (p.originalMesh or p.mesh)==meshName then pid=p.pid; binding=p; break end
   end
   if not pid then
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'
@@ -75,7 +74,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
           actor.setAsset(active,wheelSettings.currentEditorConfig())
         end
         local values=require('hotw/wheelSettings').currentValues()
-        return actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms)
+        return actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis)
       end)
       actorFailed=not ok
       if not ok then actor.clear(); log('E','hotw','Animated actor failed: '..tostring(position))

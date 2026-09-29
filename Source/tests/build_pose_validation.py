@@ -1,0 +1,14 @@
+from pathlib import Path
+import zipfile
+
+root=Path(__file__).resolve().parents[2]
+with zipfile.ZipFile(root/'Dist/handsonthewheels-pose-test.zip','w',zipfile.ZIP_DEFLATED) as archive:
+    for path in (root/'Source/mod').rglob('*'):
+        if not path.is_file(): continue
+        name=path.relative_to(root/'Source/mod').as_posix()
+        data=path.read_bytes()
+        if name=='lua/ge/extensions/hotw.lua':
+            data=data.decode().replace('return M',"local test=require('hotw/gamePoseValidation'); local update=M.onUpdate; M.onUpdate=function(dt) update(dt); test.update(dt) end; return M").encode()
+        archive.writestr(name,data)
+    archive.writestr('lua/common/hotw/gamePoseValidation.lua',(root/'Source/tests/game_pose_validation.lua').read_bytes())
+print('Built isolated pose validation package.')
