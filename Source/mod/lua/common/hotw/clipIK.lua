@@ -35,12 +35,12 @@ local function between(a,b)
   end
   return axisAngle(v,math.acos(c))
 end
-function M.solve(s,e,w,t)
+function M.solve(s,e,w,t,poleHint)
   local upper,lower=length(sub(e,s)),length(sub(w,e)); assert(math.min(upper,lower)>1e-6,'Degenerate arm')
   local delta=sub(t,s); local distance=length(delta)
   local dir=unit(distance>1e-8 and delta or sub(w,s))
   local reach=math.max(math.abs(upper-lower)+1e-6,math.min(upper+lower-1e-6,distance))
-  local hint=sub(e,s); local pole=sub(hint,scale(dir,dot(hint,dir)))
+  local hint=poleHint or sub(e,s); local pole=sub(hint,scale(dir,dot(hint,dir)))
   if length(pole)<1e-7 then pole=cross(dir,math.abs(dir[1])<.8 and {1,0,0} or {0,1,0}) end
   local along=(upper*upper-lower*lower+reach*reach)/(2*reach)
   return add(add(s,scale(dir,along)),scale(unit(pole),math.sqrt(math.max(0,upper*upper-along*along)))),add(s,scale(dir,reach))
@@ -66,6 +66,25 @@ end
 local function descendant(index,ancestor)
   while index>0 do if index==ancestor then return true end; index=meta.bones[index].parent end
   return false
+end
+local function elbowPole(side) return {side=='L' and 1 or -1,0,0} end
+local function solveArm(side,s,e,w,target)
+  local elbow,wrist=M.solve(s,e,w,target)
+  local outward=side=='L' and 1 or -1
+  local minimum=.015
+  if outward*(elbow[1]-s[1])>=minimum then return elbow,wrist end
+  local original=sub(e,s); local preferred=elbowPole(side)
+  local outer=M.solve(s,e,w,target,preferred)
+  if outward*(outer[1]-s[1])<minimum then return outer,wrist end
+  local best=outer
+  local low,high=0,1
+  for _=1,12 do
+    local amount=(low+high)/2
+    local hint=add(scale(original,1-amount),scale(preferred,amount))
+    local candidate=M.solve(s,e,w,target,hint)
+    if outward*(candidate[1]-s[1])>=minimum then best=candidate; high=amount else low=amount end
+  end
+  return best,wrist
 end
 local function shoulderCorrection(settings,s,e,w,target)
   local arms=type(settings.arms)=='table' and settings.arms or {}
@@ -100,6 +119,15 @@ local function blendRotation(a,b,t)
   end
   return mul(axisAngle(axis,angle*t),a)
 end
+local function rotationDistance(a,b)
+  local d=mul(b,inverse(a))
+  return math.acos(math.max(-1,math.min(1,(d[1]+d[5]+d[9]-1)/2)))
+end
+local function clampRotation(base,desired,limit)
+  local angle=rotationDistance(base,desired)
+  if angle<=limit or angle<1e-7 then return desired,angle end
+  return blendRotation(base,desired,limit/angle),limit
+end
 function M.rotateSettings(angles,direction,degrees)
   local r=ident()
   for axis=1,3 do local v={0,0,0}; v[axis]=1; r=mul(axisAngle(v,math.rad(angles[axis])),r) end
@@ -119,7 +147,7 @@ local function render(settings,preview,frames)
   load()
   local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
   local neutral=globals(meta.neutral); local out={}; for i=1,#meta.bones do out[i]={} end
-  local report={maxReachError=0,maxShoulderCorrection=0,neutral={}}
+  local report={maxReachError=0,maxShoulderCorrection=0,maxWristBend=0,neutral={}}
   frames=frames or (preview and preview.fixed and 1 or meta.frames)
   for frame=1,frames do
     local g=globals(preview and meta.neutral or frame)
@@ -150,14 +178,18 @@ local function render(settings,preview,frames)
         s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
         report.maxShoulderCorrection=math.max(report.maxShoulderCorrection,length(correction))
       end
-      local ne,nw=M.solve(s,e,w,target)
+      local ne,nw=solveArm(side,s,e,w,target)
       report.maxReachError=math.max(report.maxReachError,length(sub(target,nw)))
       local ru,rf=between(sub(e,s),sub(ne,s)),between(sub(w,e),sub(nw,ne))
       local rd=ident()
       for axis=1,3 do local v={0,0,0}; v[axis]=1; rd=mul(axisAngle(v,math.rad(cfg.rotation[axis])),rd) end
       local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
       local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
-      local rh=mul(blendRotation(authoredRotation,heldRotation,weight),inverse(rot(g[h])))
+      local gripRotation=blendRotation(authoredRotation,heldRotation,weight)
+      local naturalRotation=mul(rf,authoredRotation)
+      local finalRotation,wristBend=clampRotation(naturalRotation,gripRotation,math.rad(35))
+      report.maxWristBend=math.max(report.maxWristBend,wristBend)
+      local rh=mul(finalRotation,inverse(rot(g[h])))
       g[u]=matrix(mul(ru,rot(g[u])),s)
       for i=1,#meta.bones do
         if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(nw,apply(rh,sub(pos(g[i]),w))))
@@ -208,13 +240,16 @@ function M.debugSkeleton(settings,steeringAngle)
       for i=1,#meta.bones do if descendant(i,u) then g[i]=matrix(rot(g[i]),add(pos(g[i]),correction)) end end
       s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
     end
-    local elbow,wrist=M.solve(s,e,w,target)
+    local elbow,wrist=solveArm(side,s,e,w,target)
     local ru,rf=between(sub(e,s),sub(elbow,s)),between(sub(w,e),sub(wrist,elbow))
     local rd=ident()
     for axis=1,3 do local v={0,0,0}; v[axis]=1; rd=mul(axisAngle(v,math.rad(cfg.rotation[axis])),rd) end
     local authoredRotation=mul(mul(mul(motion,rd),inverse(motion)),rot(g[h]))
     local heldRotation=mul(mul(wheel,rd),rot(neutral[h]))
-    local rh=mul(blendRotation(authoredRotation,heldRotation,weight),inverse(rot(g[h])))
+    local gripRotation=blendRotation(authoredRotation,heldRotation,weight)
+    local naturalRotation=mul(rf,authoredRotation)
+    local finalRotation=clampRotation(naturalRotation,gripRotation,math.rad(35))
+    local rh=mul(finalRotation,inverse(rot(g[h])))
     g[u]=matrix(mul(ru,rot(g[u])),s)
     for i=1,#meta.bones do
       if descendant(i,h) then g[i]=matrix(mul(rh,rot(g[i])),add(wrist,apply(rh,sub(pos(g[i]),w))))

@@ -61,7 +61,20 @@ for side in ('L','R'):
         np.testing.assert_allclose(fixed[h][frame,:3,3],target,atol=2e-6)
 assert np.isfinite(np.array(fixed)).all()
 assert report['maxShoulderCorrection'] < .08
+assert report['maxWristBend'] <= np.radians(35)+1e-6
 print('PASS: zero calibration, both IK chains, natural shoulder correction, 100-frame trajectory, bone lengths and byte-equivalent mesh/weights.')
+
+# A high, inboard contact like the reported D-Series pose must not pull the
+# elbow through the body or hyperextend the wrist to keep the authored grip.
+extreme=json.loads(json.dumps(cfg))
+extreme['L']['position']=[-.128,-.085,.229]
+_,extreme_report=ik.build(table(extreme))
+extreme_debug=ik.debugSkeleton(table(extreme),0)
+left_shoulder=np.array([extreme_debug['L']['shoulder'][i] for i in range(1,4)])
+left_elbow=np.array([extreme_debug['L']['elbow'][i] for i in range(1,4)])
+assert left_elbow[0]-left_shoulder[0] >= .014
+assert extreme_report['maxWristBend'] <= np.radians(35)+1e-6
+print('PASS: extreme wheel contact keeps the elbow outside and limits wrist bend to 35 degrees.')
 
 # Fast menu snapshots must match the neutral sample of the final full clip,
 # including simultaneous horizontal/vertical/depth offsets and hand rotations.
