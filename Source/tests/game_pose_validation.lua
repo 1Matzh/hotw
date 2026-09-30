@@ -1,22 +1,30 @@
--- In-engine regression: identical shared wheel on pickup and Bolide, +/-90.
+-- In-engine regression: first grip, hand transfer and return on three setups.
 local M={}
 local time,at,stage,index,steeringLock=0,0,0,1,720
 local cases={
-  {car='pickup',config='vehicles/pickup/d15_4wd_A.pc',name='pickup_stock'},
+  {car='pickup',config='vehicles/pickup/d15_4wd_A.pc',part='pickup_steer',slot='pickup_steer',name='pickup_stock'},
   {car='pickup',config='vehicles/pickup/d15_4wd_A.pc',part='pickup_steer_01a',slot='pickup_steer',name='pickup_shared'},
   {car='bolide',config='vehicles/bolide/390gt.pc',part='bolide_steer_01a',slot='bolide_steer',name='bolide_shared'}
 }
 local result={cases={}}
+local step=1
+local samples={{label='neutral',angle=0}}
+for _,sign in ipairs({1,-1}) do
+  for _,degrees in ipairs({90,240,255,270,285,300,330,355}) do
+    samples[#samples+1]={label=(sign>0 and 'positive' or 'negative')..degrees,angle=sign*degrees}
+  end
+end
 local function write() jsonWriteFile('/settings/hotw_pose_validation.json',result,true) end
 local function nextStage(n) stage=n; at=time; result.stage=n; result.case=index; write() end
 local function array(v) return {v.x,v.y,v.z} end
 local function axes(q) return {array(q*vec3(1,0,0)),array(q*vec3(0,1,0)),array(q*vec3(0,0,1))} end
-local function capture(label)
+local function capture(label,requestedAngle)
   local v=be:getPlayerVehicle(0)
   local data=core_vehicle_manager.getVehicleData(v:getID()).vdata
   local frame=assert(require('hotw/animatedActor').getFrame(),'No actor frame')
   local sample={actor=require('hotw/animatedActor').diagnostics(),frame=axes(frame.rotation),
-    up=array(v:getDirectionVectorUp()),forward=array(v:getDirectionVector()),settings=extensions.hotw.getWheelSettings()}
+    up=array(v:getDirectionVectorUp()),forward=array(v:getDirectionVector()),settings=extensions.hotw.getWheelSettings(),requestedAngle=requestedAngle}
+  sample.handPose=require('hotw/clipIK').debugSkeleton(sample.settings.values,frame.steeringAngle)
   for _,p in pairs(data.props) do
     if p.func=='steering' or p.mesh=='hotw_arms_prop' then
       local m=v:getProp(p.pid):getLiveTransformWorld()
@@ -51,18 +59,22 @@ local function run()
   elseif stage==2 and time-at>13 then
     core_camera.setByName(0,'driver',false)
     steeringLock=720
+    step=1
     simTimeAuthority.pause(false); steer(0); nextStage(3)
   elseif stage==3 and time-at>4 then
-    if cases[index].part then assert(extensions.hotw.getWheelSettings().key=='steer_01a','Shared wheel was not equipped') end
-    capture('neutral'); steer(90); nextStage(4)
+    local expected=index==1 and 'pickup_steeringwheel' or 'steer_01a'
+    assert(extensions.hotw.getWheelSettings().key==expected,'Expected wheel was not equipped')
+    capture('neutral',0); step=2; steer(samples[step].angle); nextStage(4)
   elseif stage==4 and time-at>4 then
-    if correctAngle(90) then return end
-    capture('positive'); steer(-90); nextStage(5)
-  elseif stage==5 and time-at>4 then
-    if correctAngle(-90) then return end
-    capture('negative'); steer(0)
-    if index<#cases then index=index+1; nextStage(1)
-    else result.finished=true; result.success=true; write() end
+    local sample=samples[step]
+    if correctAngle(sample.angle) then return end
+    capture(sample.label,sample.angle); step=step+1
+    if samples[step] then steer(samples[step].angle); nextStage(4)
+    else
+      steer(0)
+      if index<#cases then index=index+1; nextStage(1)
+      else result.finished=true; result.success=true; write() end
+    end
   end
 end
 function M.update(dt)

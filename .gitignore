@@ -2,6 +2,11 @@ Source/tools/vendor/
 Source/backups/
 **/__pycache__/
 Dist/*.build.zip
+Dist/*-test.zip
+Source/references/**/*.png
+Source/references/*.png
+Source/experiments/ac_driver/*.png
+Source/experiments/ac_driver/*.glb
 Source/assets/ac_sdk/
 Source/experiments/ac_driver/
 *.blend1

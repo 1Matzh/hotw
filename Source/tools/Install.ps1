@@ -21,10 +21,18 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
   $modsRoot = Join-Path $userRoot 'mods'
 } else { throw "Cannot find an existing mods folder under $userRoot" }
 $destination = Join-Path $modsRoot 'handsonthewheels.zip'
-if (Test-Path -LiteralPath $destination) {
+if ((Test-Path -LiteralPath $destination) -and (Get-FileHash -LiteralPath $destination).Hash -ne (Get-FileHash -LiteralPath $archivePath).Hash) {
   $backupRoot = Join-Path $projectRoot 'Source\backups'
   New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
   Copy-Item -LiteralPath $destination -Destination (Join-Path $backupRoot ('handsonthewheels-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip'))
+  # Keep a small rollback window rather than accumulating every test install.
+  $oldBackups = Get-ChildItem -LiteralPath $backupRoot -File |
+    Where-Object Name -Match '^handsonthewheels-\d{8}-\d{6}-\d{3}\.zip$' |
+    Sort-Object Name -Descending | Select-Object -Skip 3
+  foreach ($backup in $oldBackups) {
+    if ($backup.DirectoryName -ne [IO.Path]::GetFullPath($backupRoot)) { throw 'Unexpected backup path.' }
+    Remove-Item -LiteralPath $backup.FullName
+  }
 }
 Copy-Item -LiteralPath $archivePath -Destination $destination -Force
 if ((Get-FileHash -LiteralPath $archivePath).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
