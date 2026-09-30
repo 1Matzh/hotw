@@ -1,0 +1,3656 @@
+{
+  "schema": 1,
+  "source": "Installed official BeamNG vehicle JBeam definitions",
+  "wheels": [
+    {
+      "key": "ardente_steeringwheel",
+      "name": "Ardente Steering Wheel",
+      "vehicles": [
+        "vivace"
+      ],
+      "parts": [
+        {
+          "id": "ardente_steer",
+          "vehicle": "vivace",
+          "name": "Ardente Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "ardente_steeringwheel_b",
+      "name": "Ardente Steering Wheel with Paddles",
+      "vehicles": [
+        "vivace"
+      ],
+      "parts": [
+        {
+          "id": "ardente_steer_paddles",
+          "vehicle": "vivace",
+          "name": "Ardente Steering Wheel with Paddles"
+        }
+      ]
+    },
+    {
+      "key": "autobello_steering_wheel_a",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "autobello"
+      ],
+      "parts": [
+        {
+          "id": "autobello_steer",
+          "vehicle": "autobello",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "autobello_steering_wheel_b",
+      "name": "Corse Steering Wheel",
+      "vehicles": [
+        "autobello"
+      ],
+      "parts": [
+        {
+          "id": "autobello_steer_b",
+          "vehicle": "autobello",
+          "name": "Corse Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "barstow_steer",
+      "name": "Wooden Steering Wheel",
+      "vehicles": [
+        "barstow"
+      ],
+      "parts": [
+        {
+          "id": "barstow_steer",
+          "vehicle": "barstow",
+          "name": "Wooden Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "barstow_steer_sport",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "barstow"
+      ],
+      "parts": [
+        {
+          "id": "barstow_steer_sport",
+          "vehicle": "barstow",
+          "name": "Sport Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "bastion_steeringwheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "bastion"
+      ],
+      "parts": [
+        {
+          "id": "bastion_steer",
+          "vehicle": "bastion",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "bluebuck_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "bluebuck"
+      ],
+      "parts": [
+        {
+          "id": "bluebuck_steer",
+          "vehicle": "bluebuck",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "bolide_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "bolide"
+      ],
+      "parts": [
+        {
+          "id": "bolide_steer",
+          "vehicle": "bolide",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "burnside_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "burnside"
+      ],
+      "parts": [
+        {
+          "id": "burnside_steer",
+          "vehicle": "burnside",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "bx_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "bx"
+      ],
+      "parts": [
+        {
+          "id": "bx_steer",
+          "vehicle": "bx",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "bx_steer_airbag",
+      "name": "Airbag Steering Wheel",
+      "vehicles": [
+        "bx"
+      ],
+      "parts": [
+        {
+          "id": "bx_steer_airbag",
+          "vehicle": "bx",
+          "name": "Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "cabover_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "us_semi"
+      ],
+      "parts": [
+        {
+          "id": "us_semi_cabover_steer",
+          "vehicle": "us_semi",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "citybus_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "citybus"
+      ],
+      "parts": [
+        {
+          "id": "citybus_steer",
+          "vehicle": "citybus",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "covet_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "covet"
+      ],
+      "parts": [
+        {
+          "id": "covet_steer",
+          "vehicle": "covet",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "covet_steer_sport",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "covet"
+      ],
+      "parts": [
+        {
+          "id": "covet_steer_sport",
+          "vehicle": "covet",
+          "name": "Sport Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "etk800_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "etk800"
+      ],
+      "parts": [
+        {
+          "id": "etk800_steer",
+          "vehicle": "etk800",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "etk800_steer_paddles",
+          "vehicle": "etk800",
+          "name": "Steering Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "etkc_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "etkc"
+      ],
+      "parts": [
+        {
+          "id": "etkc_steer",
+          "vehicle": "etkc",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "etkc_steer_paddles",
+          "vehicle": "etkc",
+          "name": "Steering Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "etki_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "etki"
+      ],
+      "parts": [
+        {
+          "id": "etki_steer",
+          "vehicle": "etki",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "etki_steer_sport",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "etki"
+      ],
+      "parts": [
+        {
+          "id": "etki_steer_sport",
+          "vehicle": "etki",
+          "name": "Sport Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "fullsize_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "fullsize"
+      ],
+      "parts": [
+        {
+          "id": "fullsize_steer",
+          "vehicle": "fullsize",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "hopper_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "hopper"
+      ],
+      "parts": [
+        {
+          "id": "hopper_steer",
+          "vehicle": "hopper",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "lansdale_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "lansdale"
+      ],
+      "parts": [
+        {
+          "id": "lansdale_steer",
+          "vehicle": "lansdale",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "lansdale_steer_b",
+          "vehicle": "lansdale",
+          "name": "High End Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "legran_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "legran"
+      ],
+      "parts": [
+        {
+          "id": "legran_steer",
+          "vehicle": "legran",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "legran_steer_airbag",
+      "name": "Airbag Steering Wheel",
+      "vehicles": [
+        "legran"
+      ],
+      "parts": [
+        {
+          "id": "legran_steer_airbag",
+          "vehicle": "legran",
+          "name": "Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "longnose_steeringwheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "us_semi"
+      ],
+      "parts": [
+        {
+          "id": "us_semi_conventional_steer",
+          "vehicle": "us_semi",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "midsize_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "midsize"
+      ],
+      "parts": [
+        {
+          "id": "midsize_steer",
+          "vehicle": "midsize",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "midtruck_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "midtruck"
+      ],
+      "parts": [
+        {
+          "id": "midtruck_steer",
+          "vehicle": "midtruck",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "miramar_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "miramar"
+      ],
+      "parts": [
+        {
+          "id": "miramar_steer",
+          "vehicle": "miramar",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "miramar_steer_sport",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "miramar"
+      ],
+      "parts": [
+        {
+          "id": "miramar_steer_sport",
+          "vehicle": "miramar",
+          "name": "Sport Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "moonhawk_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "moonhawk"
+      ],
+      "parts": [
+        {
+          "id": "moonhawk_steer",
+          "vehicle": "moonhawk",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "moonhawk_steer_sport",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "moonhawk"
+      ],
+      "parts": [
+        {
+          "id": "moonhawk_steer_sport",
+          "vehicle": "moonhawk",
+          "name": "Sport Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "nine_steering_wheel",
+      "name": "Basic Steering Wheel",
+      "vehicles": [
+        "nine"
+      ],
+      "parts": [
+        {
+          "id": "nine_steer",
+          "vehicle": "nine",
+          "name": "Basic Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "nine_steering_wheel_deluxe",
+      "name": "Luxe Steering Wheel",
+      "vehicles": [
+        "nine"
+      ],
+      "parts": [
+        {
+          "id": "nine_steer_luxe",
+          "vehicle": "nine",
+          "name": "Luxe Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pessima_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "pessima"
+      ],
+      "parts": [
+        {
+          "id": "pessima_steer",
+          "vehicle": "pessima",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pessima_steer_airbag",
+      "name": "Airbag Steering Wheel",
+      "vehicles": [
+        "pessima"
+      ],
+      "parts": [
+        {
+          "id": "pessima_steer_airbag",
+          "vehicle": "pessima",
+          "name": "Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pickup_steeringwheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "md_series",
+        "pickup",
+        "roamer"
+      ],
+      "parts": [
+        {
+          "id": "pickup_steer",
+          "vehicle": "pickup",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pickup_steeringwheel_airbag",
+      "name": "Airbag Steering Wheel",
+      "vehicles": [
+        "md_series",
+        "pickup",
+        "roamer"
+      ],
+      "parts": [
+        {
+          "id": "pickup_steer_airbag",
+          "vehicle": "pickup",
+          "name": "Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pigeon_steering_wheel",
+      "name": "2-Spoke Steering Wheel",
+      "vehicles": [
+        "pigeon"
+      ],
+      "parts": [
+        {
+          "id": "pigeon_steer",
+          "vehicle": "pigeon",
+          "name": "2-Spoke Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "pigeon_steering_wheel_B",
+      "name": "3-Spoke Steering Wheel",
+      "vehicles": [
+        "pigeon"
+      ],
+      "parts": [
+        {
+          "id": "pigeon_steer_alt",
+          "vehicle": "pigeon",
+          "name": "3-Spoke Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "roamer_steer",
+      "name": "Late Airbag Steering Wheel",
+      "vehicles": [
+        "md_series",
+        "pickup",
+        "roamer"
+      ],
+      "parts": [
+        {
+          "id": "roamer_steer",
+          "vehicle": "pickup",
+          "name": "Late Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "sbr_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "sbr"
+      ],
+      "parts": [
+        {
+          "id": "sbr_steer",
+          "vehicle": "sbr",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "sbr_steer_paddles",
+      "name": "Steering Wheel with Paddle Shifters",
+      "vehicles": [
+        "sbr"
+      ],
+      "parts": [
+        {
+          "id": "sbr_steer_paddles",
+          "vehicle": "sbr",
+          "name": "Steering Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "scintilla_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "scintilla"
+      ],
+      "parts": [
+        {
+          "id": "scintilla_steer",
+          "vehicle": "scintilla",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_01a",
+      "name": "Nomi Mod.301 Racing Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_01a",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "autobello_steer_01a",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "barstow_steer_01a",
+          "vehicle": "barstow",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "bastion_steer_01a",
+          "vehicle": "bastion",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "bluebuck_steer_01a",
+          "vehicle": "bluebuck",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "bolide_steer_01a",
+          "vehicle": "bolide",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "burnside_steer_01a",
+          "vehicle": "burnside",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "bx_steer_01a",
+          "vehicle": "bx",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "citybus_steer_01a",
+          "vehicle": "citybus",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "pickup_steer_01a",
+          "vehicle": "pickup",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "covet_steer_01a",
+          "vehicle": "covet",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "etk800_steer_01a",
+          "vehicle": "etk800",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "etkc_steer_01a",
+          "vehicle": "etkc",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "etki_steer_01a",
+          "vehicle": "etki",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "fullsize_steer_01a",
+          "vehicle": "fullsize",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "hopper_steer_01a",
+          "vehicle": "hopper",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "lansdale_steer_01a",
+          "vehicle": "lansdale",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "legran_steer_01a",
+          "vehicle": "legran",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "midsize_steer_01a",
+          "vehicle": "midsize",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "midtruck_steer_01a",
+          "vehicle": "midtruck",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "miramar_steer_01a",
+          "vehicle": "miramar",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "moonhawk_steer_01a",
+          "vehicle": "moonhawk",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "nine_steer_01a",
+          "vehicle": "nine",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "pessima_steer_01a",
+          "vehicle": "pessima",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "pigeon_steer_01a",
+          "vehicle": "pigeon",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "racetruck_steer_01a",
+          "vehicle": "racetruck",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_01a",
+          "vehicle": "rockbouncer",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "sbr_steer_01a",
+          "vehicle": "sbr",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "scintilla_steer_01a",
+          "vehicle": "scintilla",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "sunburst2_steer_01a",
+          "vehicle": "sunburst2",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "utv_steer_01a",
+          "vehicle": "utv",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "van_steer_01a",
+          "vehicle": "van",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "ardente_steer_01a",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "vivace_steer_01a",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "wendover_steer_01a",
+          "vehicle": "wendover",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
+          "id": "wigeon_steer_01a",
+          "vehicle": "wigeon",
+          "name": "Nomi Mod.301 Racing Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_02a",
+      "name": "Nomi Mod.307 Racing Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_02a",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "autobello_steer_02a",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "barstow_steer_02a",
+          "vehicle": "barstow",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "bastion_steer_02a",
+          "vehicle": "bastion",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "bluebuck_steer_02a",
+          "vehicle": "bluebuck",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "bolide_steer_02a",
+          "vehicle": "bolide",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "burnside_steer_02a",
+          "vehicle": "burnside",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "bx_steer_02a",
+          "vehicle": "bx",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "citybus_steer_02a",
+          "vehicle": "citybus",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "pickup_steer_02a",
+          "vehicle": "pickup",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "covet_steer_02a",
+          "vehicle": "covet",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "etk800_steer_02a",
+          "vehicle": "etk800",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "etkc_steer_02a",
+          "vehicle": "etkc",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "etki_steer_02a",
+          "vehicle": "etki",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "fullsize_steer_02a",
+          "vehicle": "fullsize",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "hopper_steer_02a",
+          "vehicle": "hopper",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "lansdale_steer_02a",
+          "vehicle": "lansdale",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "legran_steer_02a",
+          "vehicle": "legran",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "midsize_steer_02a",
+          "vehicle": "midsize",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "midtruck_steer_02a",
+          "vehicle": "midtruck",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "miramar_steer_02a",
+          "vehicle": "miramar",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "moonhawk_steer_02a",
+          "vehicle": "moonhawk",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "nine_steer_02a",
+          "vehicle": "nine",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "pessima_steer_02a",
+          "vehicle": "pessima",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "pigeon_steer_02a",
+          "vehicle": "pigeon",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "racetruck_steer_02a",
+          "vehicle": "racetruck",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_02a",
+          "vehicle": "rockbouncer",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "sbr_steer_02a",
+          "vehicle": "sbr",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "scintilla_steer_02a",
+          "vehicle": "scintilla",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "sunburst2_steer_02a",
+          "vehicle": "sunburst2",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "utv_steer_02a",
+          "vehicle": "utv",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "van_steer_02a",
+          "vehicle": "van",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "ardente_steer_02a",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "vivace_steer_02a",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "wendover_steer_02a",
+          "vehicle": "wendover",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
+          "id": "wigeon_steer_02a",
+          "vehicle": "wigeon",
+          "name": "Nomi Mod.307 Racing Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_02b",
+      "name": "Nomi Mod.307R Racing Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_02b",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "autobello_steer_02b",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "barstow_steer_02b",
+          "vehicle": "barstow",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "bastion_steer_02b",
+          "vehicle": "bastion",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "bluebuck_steer_02b",
+          "vehicle": "bluebuck",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "bolide_steer_02b",
+          "vehicle": "bolide",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "burnside_steer_02b",
+          "vehicle": "burnside",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "bx_steer_02b",
+          "vehicle": "bx",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "citybus_steer_02b",
+          "vehicle": "citybus",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "pickup_steer_02b",
+          "vehicle": "pickup",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "covet_steer_02b",
+          "vehicle": "covet",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "etk800_steer_02b",
+          "vehicle": "etk800",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "etkc_steer_02b",
+          "vehicle": "etkc",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "etki_steer_02b",
+          "vehicle": "etki",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "fullsize_steer_02b",
+          "vehicle": "fullsize",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "hopper_steer_02b",
+          "vehicle": "hopper",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "lansdale_steer_02b",
+          "vehicle": "lansdale",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "legran_steer_02b",
+          "vehicle": "legran",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "midsize_steer_02b",
+          "vehicle": "midsize",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "midtruck_steer_02b",
+          "vehicle": "midtruck",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "miramar_steer_02b",
+          "vehicle": "miramar",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "moonhawk_steer_02b",
+          "vehicle": "moonhawk",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "nine_steer_02b",
+          "vehicle": "nine",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "pessima_steer_02b",
+          "vehicle": "pessima",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "pigeon_steer_02b",
+          "vehicle": "pigeon",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "racetruck_steer_02b",
+          "vehicle": "racetruck",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_02b",
+          "vehicle": "rockbouncer",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "sbr_steer_02b",
+          "vehicle": "sbr",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "scintilla_steer_02b",
+          "vehicle": "scintilla",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "sunburst2_steer_02b",
+          "vehicle": "sunburst2",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "utv_steer_02b",
+          "vehicle": "utv",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "van_steer_02b",
+          "vehicle": "van",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "ardente_steer_02b",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "vivace_steer_02b",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "wendover_steer_02b",
+          "vehicle": "wendover",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
+          "id": "wigeon_steer_02b",
+          "vehicle": "wigeon",
+          "name": "Nomi Mod.307R Racing Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_02c",
+      "name": "Nomi Mod.207R Drift Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_02c",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "autobello_steer_02c",
+          "vehicle": "autobello",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "barstow_steer_02c",
+          "vehicle": "barstow",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "bastion_steer_02c",
+          "vehicle": "bastion",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "bluebuck_steer_02c",
+          "vehicle": "bluebuck",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "bolide_steer_02c",
+          "vehicle": "bolide",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "burnside_steer_02c",
+          "vehicle": "burnside",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "bx_steer_02c",
+          "vehicle": "bx",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "citybus_steer_02c",
+          "vehicle": "citybus",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "pickup_steer_02c",
+          "vehicle": "pickup",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "covet_steer_02c",
+          "vehicle": "covet",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "etk800_steer_02c",
+          "vehicle": "etk800",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "etkc_steer_02c",
+          "vehicle": "etkc",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "etki_steer_02c",
+          "vehicle": "etki",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "fullsize_steer_02c",
+          "vehicle": "fullsize",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "hopper_steer_02c",
+          "vehicle": "hopper",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "lansdale_steer_02c",
+          "vehicle": "lansdale",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "legran_steer_02c",
+          "vehicle": "legran",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "midsize_steer_02c",
+          "vehicle": "midsize",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "midtruck_steer_02c",
+          "vehicle": "midtruck",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "miramar_steer_02c",
+          "vehicle": "miramar",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "moonhawk_steer_02c",
+          "vehicle": "moonhawk",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "nine_steer_02c",
+          "vehicle": "nine",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "pessima_steer_02c",
+          "vehicle": "pessima",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "pigeon_steer_02c",
+          "vehicle": "pigeon",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "racetruck_steer_02c",
+          "vehicle": "racetruck",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_02c",
+          "vehicle": "rockbouncer",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "sbr_steer_02c",
+          "vehicle": "sbr",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "scintilla_steer_02c",
+          "vehicle": "scintilla",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "sunburst2_steer_02c",
+          "vehicle": "sunburst2",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "utv_steer_02c",
+          "vehicle": "utv",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "van_steer_02c",
+          "vehicle": "van",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "ardente_steer_02c",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "vivace_steer_02c",
+          "vehicle": "vivace",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "wendover_steer_02c",
+          "vehicle": "wendover",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
+          "id": "wigeon_steer_02c",
+          "vehicle": "wigeon",
+          "name": "Nomi Mod.207R Drift Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_03a",
+      "name": "Arnida Sportivo Racing Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_03a",
+          "vehicle": "autobello",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "autobello_steer_03a",
+          "vehicle": "autobello",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "barstow_steer_03a",
+          "vehicle": "barstow",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "bastion_steer_03a",
+          "vehicle": "bastion",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "bluebuck_steer_03a",
+          "vehicle": "bluebuck",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "bolide_steer_03a",
+          "vehicle": "bolide",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "burnside_steer_03a",
+          "vehicle": "burnside",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "bx_steer_03a",
+          "vehicle": "bx",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "citybus_steer_03a",
+          "vehicle": "citybus",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "pickup_steer_03a",
+          "vehicle": "pickup",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "covet_steer_03a",
+          "vehicle": "covet",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "etk800_steer_03a",
+          "vehicle": "etk800",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "etkc_steer_03a",
+          "vehicle": "etkc",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "etki_steer_03a",
+          "vehicle": "etki",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "fullsize_steer_03a",
+          "vehicle": "fullsize",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "hopper_steer_03a",
+          "vehicle": "hopper",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "lansdale_steer_03a",
+          "vehicle": "lansdale",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "legran_steer_03a",
+          "vehicle": "legran",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "midsize_steer_03a",
+          "vehicle": "midsize",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "midtruck_steer_03a",
+          "vehicle": "midtruck",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "miramar_steer_03a",
+          "vehicle": "miramar",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "moonhawk_steer_03a",
+          "vehicle": "moonhawk",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "nine_steer_03a",
+          "vehicle": "nine",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "pessima_steer_03a",
+          "vehicle": "pessima",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "pigeon_steer_03a",
+          "vehicle": "pigeon",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "racetruck_steer_03a",
+          "vehicle": "racetruck",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_03a",
+          "vehicle": "rockbouncer",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "sbr_steer_03a",
+          "vehicle": "sbr",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "scintilla_steer_03a",
+          "vehicle": "scintilla",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "sunburst2_steer_03a",
+          "vehicle": "sunburst2",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "utv_steer_03a",
+          "vehicle": "utv",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "van_steer_03a",
+          "vehicle": "van",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "ardente_steer_03a",
+          "vehicle": "vivace",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "vivace_steer_03a",
+          "vehicle": "vivace",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "wendover_steer_03a",
+          "vehicle": "wendover",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
+          "id": "wigeon_steer_03a",
+          "vehicle": "wigeon",
+          "name": "Arnida Sportivo Racing Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_04a",
+      "name": "Arnida Corsa Racing Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_04a",
+          "vehicle": "autobello",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "autobello_steer_04a",
+          "vehicle": "autobello",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "barstow_steer_04a",
+          "vehicle": "barstow",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "bastion_steer_04a",
+          "vehicle": "bastion",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "bluebuck_steer_04a",
+          "vehicle": "bluebuck",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "bolide_steer_04a",
+          "vehicle": "bolide",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "burnside_steer_04a",
+          "vehicle": "burnside",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "bx_steer_04a",
+          "vehicle": "bx",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "citybus_steer_04a",
+          "vehicle": "citybus",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "pickup_steer_04a",
+          "vehicle": "pickup",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "covet_steer_04a",
+          "vehicle": "covet",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "etk800_steer_04a",
+          "vehicle": "etk800",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "etkc_steer_04a",
+          "vehicle": "etkc",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "etki_steer_04a",
+          "vehicle": "etki",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "fullsize_steer_04a",
+          "vehicle": "fullsize",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "hopper_steer_04a",
+          "vehicle": "hopper",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "lansdale_steer_04a",
+          "vehicle": "lansdale",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "legran_steer_04a",
+          "vehicle": "legran",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "midsize_steer_04a",
+          "vehicle": "midsize",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "midtruck_steer_04a",
+          "vehicle": "midtruck",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "miramar_steer_04a",
+          "vehicle": "miramar",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "moonhawk_steer_04a",
+          "vehicle": "moonhawk",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "nine_steer_04a",
+          "vehicle": "nine",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "pessima_steer_04a",
+          "vehicle": "pessima",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "pigeon_steer_04a",
+          "vehicle": "pigeon",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "racetruck_steer_04a",
+          "vehicle": "racetruck",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_04a",
+          "vehicle": "rockbouncer",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "sbr_steer_04a",
+          "vehicle": "sbr",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "scintilla_steer_04a",
+          "vehicle": "scintilla",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "sunburst2_steer_04a",
+          "vehicle": "sunburst2",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "utv_steer_04a",
+          "vehicle": "utv",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "van_steer_04a",
+          "vehicle": "van",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "ardente_steer_04a",
+          "vehicle": "vivace",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "vivace_steer_04a",
+          "vehicle": "vivace",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "wendover_steer_04a",
+          "vehicle": "wendover",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
+          "id": "wigeon_steer_04a",
+          "vehicle": "wigeon",
+          "name": "Arnida Corsa Racing Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_05a",
+      "name": "Legno Classico Steering Wheel",
+      "vehicles": [
+        "autobello",
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "citybus",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "rockbouncer",
+        "sbr",
+        "scintilla",
+        "sunburst2",
+        "utv",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "autobuggy_steer_05a",
+          "vehicle": "autobello",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "autobello_steer_05a",
+          "vehicle": "autobello",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "barstow_steer_05a",
+          "vehicle": "barstow",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "bastion_steer_05a",
+          "vehicle": "bastion",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "bluebuck_steer_05a",
+          "vehicle": "bluebuck",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "bolide_steer_05a",
+          "vehicle": "bolide",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "burnside_steer_05a",
+          "vehicle": "burnside",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "bx_steer_05a",
+          "vehicle": "bx",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "citybus_steer_05a",
+          "vehicle": "citybus",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "pickup_steer_05a",
+          "vehicle": "pickup",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "covet_steer_05a",
+          "vehicle": "covet",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "etk800_steer_05a",
+          "vehicle": "etk800",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "etkc_steer_05a",
+          "vehicle": "etkc",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "etki_steer_05a",
+          "vehicle": "etki",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "fullsize_steer_05a",
+          "vehicle": "fullsize",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "hopper_steer_05a",
+          "vehicle": "hopper",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "lansdale_steer_05a",
+          "vehicle": "lansdale",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "legran_steer_05a",
+          "vehicle": "legran",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "midsize_steer_05a",
+          "vehicle": "midsize",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "midtruck_steer_05a",
+          "vehicle": "midtruck",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "miramar_steer_05a",
+          "vehicle": "miramar",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "moonhawk_steer_05a",
+          "vehicle": "moonhawk",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "nine_steer_05a",
+          "vehicle": "nine",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "pessima_steer_05a",
+          "vehicle": "pessima",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "pigeon_steer_05a",
+          "vehicle": "pigeon",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "racetruck_steer_05a",
+          "vehicle": "racetruck",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "rockbouncer_steer_05a",
+          "vehicle": "rockbouncer",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "sbr_steer_05a",
+          "vehicle": "sbr",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "scintilla_steer_05a",
+          "vehicle": "scintilla",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "sunburst2_steer_05a",
+          "vehicle": "sunburst2",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "utv_steer_05a",
+          "vehicle": "utv",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "van_steer_05a",
+          "vehicle": "van",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "ardente_steer_05a",
+          "vehicle": "vivace",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "vivace_steer_05a",
+          "vehicle": "vivace",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "wendover_steer_05a",
+          "vehicle": "wendover",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "wigeon_steer_05a",
+          "vehicle": "wigeon",
+          "name": "Legno Classico Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steer_corse",
+      "name": "Corse Steering Wheel",
+      "vehicles": [
+        "barstow",
+        "bastion",
+        "bluebuck",
+        "bolide",
+        "burnside",
+        "bx",
+        "covet",
+        "etk800",
+        "etkc",
+        "etki",
+        "fullsize",
+        "hopper",
+        "lansdale",
+        "legran",
+        "md_series",
+        "midsize",
+        "midtruck",
+        "miramar",
+        "moonhawk",
+        "nine",
+        "pessima",
+        "pickup",
+        "pigeon",
+        "racetruck",
+        "roamer",
+        "sbr",
+        "scintilla",
+        "van",
+        "vivace",
+        "wendover",
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "barstow_steer_corse",
+          "vehicle": "barstow",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "bastion_steer_corse",
+          "vehicle": "bastion",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "bluebuck_steer_corse",
+          "vehicle": "bluebuck",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "bolide_steer_corse",
+          "vehicle": "bolide",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "burnside_steer_corse",
+          "vehicle": "burnside",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "bx_steer_corse",
+          "vehicle": "bx",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "pickup_steer_corse",
+          "vehicle": "pickup",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "covet_steer_corse",
+          "vehicle": "covet",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "etk800_steer_corse",
+          "vehicle": "etk800",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "etkc_steer_corse",
+          "vehicle": "etkc",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "etki_steer_corse",
+          "vehicle": "etki",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "fullsize_steer_corse",
+          "vehicle": "fullsize",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "hopper_steer_corse",
+          "vehicle": "hopper",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "lansdale_steer_corse",
+          "vehicle": "lansdale",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "legran_steer_corse",
+          "vehicle": "legran",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "midsize_steer_corse",
+          "vehicle": "midsize",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "midtruck_steer_corse",
+          "vehicle": "midtruck",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "miramar_steer_corse",
+          "vehicle": "miramar",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "moonhawk_steer_corse",
+          "vehicle": "moonhawk",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "nine_steer_corse",
+          "vehicle": "nine",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "pessima_steer_corse",
+          "vehicle": "pessima",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "pigeon_steer_corse",
+          "vehicle": "pigeon",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "racetruck_steer_corse",
+          "vehicle": "racetruck",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "sbr_steer_corse",
+          "vehicle": "sbr",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "scintilla_steer_corse",
+          "vehicle": "scintilla",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "van_steer_corse",
+          "vehicle": "van",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "ardente_steer_corse",
+          "vehicle": "vivace",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "vivace_steer_corse",
+          "vehicle": "vivace",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "wendover_steer_corse",
+          "vehicle": "wendover",
+          "name": "Corse Steering Wheel"
+        },
+        {
+          "id": "wigeon_steer_corse",
+          "vehicle": "wigeon",
+          "name": "Corse Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "steeringwheel_modern_race_01",
+      "name": "Modern Racing Wheel with Paddle Shifters",
+      "vehicles": [
+        "etkc"
+      ],
+      "parts": [
+        {
+          "id": "etkc_steer_modern_racingwheel_01",
+          "vehicle": "etkc",
+          "name": "Modern Racing Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "sunburst2_steering_wheel",
+      "name": "Base Steering Wheel",
+      "vehicles": [
+        "sunburst2"
+      ],
+      "parts": [
+        {
+          "id": "sunburst2_steer",
+          "vehicle": "sunburst2",
+          "name": "Base Steering Wheel"
+        },
+        {
+          "id": "sunburst2_steer_buttons",
+          "vehicle": "sunburst2",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "sunburst2_steer_sport",
+          "vehicle": "sunburst2",
+          "name": "Paddle Shift Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "traffic_ardente_steer",
+      "name": "Cherrier Ardente",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_ardente",
+          "vehicle": "simple_traffic",
+          "name": "Cherrier Ardente"
+        }
+      ]
+    },
+    {
+      "key": "traffic_bastion_steer",
+      "name": "Bruckell Bastion",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_bastion",
+          "vehicle": "simple_traffic",
+          "name": "Bruckell Bastion"
+        }
+      ]
+    },
+    {
+      "key": "traffic_bx_steer",
+      "name": "Ibishu BX-Series",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_bx_body",
+          "vehicle": "simple_traffic",
+          "name": "Ibishu BX-Series"
+        }
+      ]
+    },
+    {
+      "key": "traffic_covet_steer",
+      "name": "Ibishu Covet",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_covet_body",
+          "vehicle": "simple_traffic",
+          "name": "Ibishu Covet"
+        }
+      ]
+    },
+    {
+      "key": "traffic_etk800_steer",
+      "name": "ETK 800 Sedan",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_etk800_sedan",
+          "vehicle": "simple_traffic",
+          "name": "ETK 800 Sedan"
+        },
+        {
+          "id": "simple_traffic_etk800_wagon",
+          "vehicle": "simple_traffic",
+          "name": "ETK 800 Wagon"
+        }
+      ]
+    },
+    {
+      "key": "traffic_etkc_steer",
+      "name": "ETK K-Series",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_etkc_body",
+          "vehicle": "simple_traffic",
+          "name": "ETK K-Series"
+        }
+      ]
+    },
+    {
+      "key": "traffic_etki_steer",
+      "name": "ETK I-Series",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_etki_body",
+          "vehicle": "simple_traffic",
+          "name": "ETK I-Series"
+        }
+      ]
+    },
+    {
+      "key": "traffic_fullsize_steer",
+      "name": "Gavril Grand Marshal",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_fullsize_body",
+          "vehicle": "simple_traffic",
+          "name": "Gavril Grand Marshal"
+        }
+      ]
+    },
+    {
+      "key": "traffic_lansdale_steer",
+      "name": "Soliad Lansdale",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_lansdale",
+          "vehicle": "simple_traffic",
+          "name": "Soliad Lansdale"
+        }
+      ]
+    },
+    {
+      "key": "traffic_legran_steer",
+      "name": "Bruckell LeGran Sedan",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_legran_body_sedan",
+          "vehicle": "simple_traffic",
+          "name": "Bruckell LeGran Sedan"
+        },
+        {
+          "id": "simple_traffic_legran_body_wagon",
+          "vehicle": "simple_traffic",
+          "name": "Bruckell LeGran Wagon"
+        }
+      ]
+    },
+    {
+      "key": "traffic_midsize_steer",
+      "name": "Ibishu Pessima (New)",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_midsize_body",
+          "vehicle": "simple_traffic",
+          "name": "Ibishu Pessima (New)"
+        }
+      ]
+    },
+    {
+      "key": "traffic_pessima_steer",
+      "name": "Ibishu Pessima (Old)",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_pessima",
+          "vehicle": "simple_traffic",
+          "name": "Ibishu Pessima (Old)"
+        }
+      ]
+    },
+    {
+      "key": "traffic_pickup_steer",
+      "name": "Gavril D-Series Single Cab (Box Bed)",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_pickup_boxbed",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Single Cab (Box Bed)"
+        },
+        {
+          "id": "simple_traffic_pickup_cargobox",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Cargo Box"
+        },
+        {
+          "id": "simple_traffic_pickup_crew",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Crew Cab Dually"
+        },
+        {
+          "id": "simple_traffic_pickup_ext",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Extended Cab"
+        },
+        {
+          "id": "simple_traffic_pickup_short",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Short Cab"
+        },
+        {
+          "id": "simple_traffic_pickup_single",
+          "vehicle": "simple_traffic",
+          "name": "Gavril D-Series Single Cab"
+        }
+      ]
+    },
+    {
+      "key": "traffic_roamer_steer",
+      "name": "Gavril Roamer",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_roamer",
+          "vehicle": "simple_traffic",
+          "name": "Gavril Roamer"
+        },
+        {
+          "id": "simple_traffic_roamer_ext",
+          "vehicle": "simple_traffic",
+          "name": "Gavril Roamer Extended"
+        }
+      ]
+    },
+    {
+      "key": "traffic_sunburst2_steer",
+      "name": "Hirochi Sunburst Sedan",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_sunburst2",
+          "vehicle": "simple_traffic",
+          "name": "Hirochi Sunburst Sedan"
+        },
+        {
+          "id": "simple_traffic_sunburst2_wagon",
+          "vehicle": "simple_traffic",
+          "name": "Hirochi Sunburst Wagon"
+        }
+      ]
+    },
+    {
+      "key": "traffic_van_steer",
+      "name": "Gavril H-Series Van",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_van",
+          "vehicle": "simple_traffic",
+          "name": "Gavril H-Series Van"
+        },
+        {
+          "id": "simple_traffic_van_ambulance",
+          "vehicle": "simple_traffic",
+          "name": "Gavril H-Series Ambulance"
+        },
+        {
+          "id": "simple_traffic_van_boxtruck",
+          "vehicle": "simple_traffic",
+          "name": "Gavril H-Series Cargo Box Truck"
+        }
+      ]
+    },
+    {
+      "key": "traffic_vivace_steer",
+      "name": "Cherrier FCV",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_vivace",
+          "vehicle": "simple_traffic",
+          "name": "Cherrier FCV"
+        }
+      ]
+    },
+    {
+      "key": "traffic_wendover_steer",
+      "name": "Soliad Wendover",
+      "vehicles": [
+        "simple_traffic"
+      ],
+      "parts": [
+        {
+          "id": "simple_traffic_wendover",
+          "vehicle": "simple_traffic",
+          "name": "Soliad Wendover"
+        }
+      ]
+    },
+    {
+      "key": "utv_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "utv"
+      ],
+      "parts": [
+        {
+          "id": "utv_steer",
+          "vehicle": "utv",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "van_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "van"
+      ],
+      "parts": [
+        {
+          "id": "van_steer",
+          "vehicle": "van",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "van_steer_facelift",
+      "name": "Late Steering Wheel",
+      "vehicles": [
+        "van"
+      ],
+      "parts": [
+        {
+          "id": "van_steer_facelift",
+          "vehicle": "van",
+          "name": "Late Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "vivace_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "vivace"
+      ],
+      "parts": [
+        {
+          "id": "vivace_steer",
+          "vehicle": "vivace",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "vivace_steer_paddles",
+          "vehicle": "vivace",
+          "name": "Steering Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "vivace_steering_wheel_S",
+      "name": "Sport Steering Wheel",
+      "vehicles": [
+        "vivace"
+      ],
+      "parts": [
+        {
+          "id": "vivace_steer_sport",
+          "vehicle": "vivace",
+          "name": "Sport Steering Wheel"
+        },
+        {
+          "id": "vivace_steer_sport_paddles",
+          "vehicle": "vivace",
+          "name": "Sport Steering Wheel with Paddle Shifters"
+        }
+      ]
+    },
+    {
+      "key": "wendover_steeringwheel_rim",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "wendover"
+      ],
+      "parts": [
+        {
+          "id": "wendover_steer",
+          "vehicle": "wendover",
+          "name": "Steering Wheel"
+        },
+        {
+          "id": "wendover_steer_airbag",
+          "vehicle": "wendover",
+          "name": "Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "wendover_steeringwheel_rim_cut",
+      "name": "Cut Steering Wheel",
+      "vehicles": [
+        "wendover"
+      ],
+      "parts": [
+        {
+          "id": "wendover_steer_cut",
+          "vehicle": "wendover",
+          "name": "Cut Steering Wheel"
+        },
+        {
+          "id": "wendover_steer_airbag_cut",
+          "vehicle": "wendover",
+          "name": "Cut Airbag Steering Wheel"
+        }
+      ]
+    },
+    {
+      "key": "wigeon_steering_wheel",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "wigeon"
+      ],
+      "parts": [
+        {
+          "id": "wigeon_steer",
+          "vehicle": "wigeon",
+          "name": "Steering Wheel"
+        }
+      ]
+    }
+  ],
+  "auxiliaryMeshes": [
+    "ardente_grp_column1",
+    "ardente_grp_steershaft",
+    "ardente_grp_steershaft_joint1",
+    "ardente_grp_steershaft_joint2",
+    "ardente_paddles",
+    "autobuggy_steeringshaft_1",
+    "autobuggy_steeringshaft_2",
+    "autobuggy_steeringshaft_3",
+    "cabover_steering_shaft_a",
+    "cabover_steering_shaft_b",
+    "etk800_paddles",
+    "etkc_paddles",
+    "grp_steerwheel_hub",
+    "lansdale_steering_wheel_buttons_trim_A",
+    "lansdale_steering_wheel_buttons_trim_B",
+    "legran_steer_airbag_logo",
+    "legran_steer_logo",
+    "longnose_steering_shaft",
+    "md_series_steering_shaft_lower",
+    "md_series_steering_shaft_upper",
+    "midsize_badge_steering",
+    "steeringwheel_modern_race_01_base",
+    "steeringwheel_modern_race_01_etk_badge",
+    "steeringwheel_modern_race_01_paddles",
+    "sunburst2_paddles",
+    "sunburst2_steering_column",
+    "sunburst2_steering_column_race",
+    "sunburst2_steering_column_race_rack",
+    "sunburst2_steering_column_race_top",
+    "sunburst2_steering_column_rack",
+    "sunburst2_steering_column_top",
+    "sunburst2_steering_wheel_buttons",
+    "sunburst2_steering_wheel_no_buttons",
+    "us_semi_steering_shaft",
+    "us_semi_steering_shaft_cabover_bottom",
+    "us_semi_steering_shaft_cabover_center_a",
+    "us_semi_steering_shaft_cabover_center_b",
+    "us_semi_steering_shaft_cabover_top",
+    "utv_steering_joint_2",
+    "utv_steering_rod",
+    "utv_steeringrod",
+    "vivace_paddles",
+    "vivace_steering_wheel_buttons"
+  ],
+  "vehicles": [
+    {
+      "id": "anticut",
+      "name": "Anti-Cut Device",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "atv",
+      "name": "Wydra",
+      "brand": "FPU",
+      "config": "base"
+    },
+    {
+      "id": "autobello",
+      "name": "Piccolina",
+      "brand": "Autobello",
+      "config": "110_m"
+    },
+    {
+      "id": "ball",
+      "name": "Ball",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "barrels",
+      "name": "Steel Barrel",
+      "brand": "",
+      "config": "empty"
+    },
+    {
+      "id": "barrier",
+      "name": "Concrete Barrier",
+      "brand": "",
+      "config": "stripes"
+    },
+    {
+      "id": "barrier_plastic",
+      "name": "Plastic Barrier",
+      "brand": "",
+      "config": "red"
+    },
+    {
+      "id": "barstow",
+      "name": "Barstow",
+      "brand": "Gavril",
+      "config": "291m_sport"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion",
+      "brand": "Bruckell",
+      "config": "base_v6_A"
+    },
+    {
+      "id": "blockwall",
+      "name": "Cinderblock Wall",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "bluebuck",
+      "name": "Bluebuck",
+      "brand": "Gavril",
+      "config": "423a_2door_hardtop"
+    },
+    {
+      "id": "bolide",
+      "name": "Bolide",
+      "brand": "Civetta",
+      "config": "350"
+    },
+    {
+      "id": "bollard",
+      "name": "Bollard",
+      "brand": "",
+      "config": "1_open"
+    },
+    {
+      "id": "boxutility",
+      "name": "Box Utility Trailer",
+      "brand": "",
+      "config": "unloaded"
+    },
+    {
+      "id": "boxutility_large",
+      "name": "Large Box Utility Trailer",
+      "brand": "",
+      "config": "unloaded"
+    },
+    {
+      "id": "burnside",
+      "name": "Special",
+      "brand": "Burnside",
+      "config": "4door_late_v8_3A_luxe"
+    },
+    {
+      "id": "bx",
+      "name": "BX-Series",
+      "brand": "Ibishu",
+      "config": "200bx_type_l_M"
+    },
+    {
+      "id": "cannon",
+      "name": "Old Cannon",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "caravan",
+      "name": "Travel Trailer",
+      "brand": "",
+      "config": "default"
+    },
+    {
+      "id": "cardboard_box",
+      "name": "Cardboard Box",
+      "brand": "",
+      "config": "default"
+    },
+    {
+      "id": "cargotrailer",
+      "name": "Enclosed Cargo Trailer",
+      "brand": "",
+      "config": "default"
+    },
+    {
+      "id": "chair",
+      "name": "Wooden Chair",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "christmas_tree",
+      "name": "Christmas Tree",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "citybus",
+      "name": "DT40L",
+      "brand": "Wentward",
+      "config": "city"
+    },
+    {
+      "id": "cones",
+      "name": "Cones",
+      "brand": "",
+      "config": "small_orange_white_single"
+    },
+    {
+      "id": "containerTrailer",
+      "name": "Container Trailer",
+      "brand": "",
+      "config": "40ft_3axle_40ft"
+    },
+    {
+      "id": "couch",
+      "name": "Lounge Set",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "covet",
+      "name": "Covet",
+      "brand": "Ibishu",
+      "config": "DXi_M"
+    },
+    {
+      "id": "crowdbarrier",
+      "name": "Crowd Barrier",
+      "brand": "",
+      "config": "x1"
+    },
+    {
+      "id": "delineator",
+      "name": "Delineator Post",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "dolly",
+      "name": "Trailer Dolly",
+      "brand": "",
+      "config": "double"
+    },
+    {
+      "id": "dryvan",
+      "name": "Dry Van Trailer",
+      "brand": "",
+      "config": "48ft"
+    },
+    {
+      "id": "dumptruck",
+      "name": "HT-55",
+      "brand": "Hirochi",
+      "config": "standard"
+    },
+    {
+      "id": "engine_props",
+      "name": "Engines",
+      "brand": "",
+      "config": "gavril_v8"
+    },
+    {
+      "id": "etk800",
+      "name": "800-Series",
+      "brand": "ETK",
+      "config": "854_190d_A"
+    },
+    {
+      "id": "etkc",
+      "name": "K-Series",
+      "brand": "ETK",
+      "config": "kc6x_360_A"
+    },
+    {
+      "id": "etki",
+      "name": "I-Series",
+      "brand": "ETK",
+      "config": "2400i_M"
+    },
+    {
+      "id": "flail",
+      "name": "Giant Flail",
+      "brand": "",
+      "config": "flail"
+    },
+    {
+      "id": "flatbed",
+      "name": "Flatbed Trailer",
+      "brand": "",
+      "config": "48ft_double"
+    },
+    {
+      "id": "flipramp",
+      "name": "Flip Ramp",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "frameless_dump",
+      "name": "Frameless Dump Trailer",
+      "brand": "",
+      "config": "double"
+    },
+    {
+      "id": "fridge",
+      "name": "Fridge",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "fullsize",
+      "name": "Grand Marshal",
+      "brand": "Gavril",
+      "config": "stock"
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "brand": "",
+      "config": "4M"
+    },
+    {
+      "id": "haybale",
+      "name": "Bales",
+      "brand": "",
+      "config": "square"
+    },
+    {
+      "id": "hopper",
+      "name": "Hopper",
+      "brand": "Ibishu",
+      "config": "lxt6_M"
+    },
+    {
+      "id": "inflated_mat",
+      "name": "Inflated Mat",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "kickplate",
+      "name": "Kick Plate",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "lansdale",
+      "name": "Lansdale",
+      "brand": "Soliad",
+      "config": "25_base_A"
+    },
+    {
+      "id": "large_angletester",
+      "name": "Large Angle Tester",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_bridge",
+      "name": "Large Bridge",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_cannon",
+      "name": "Large Cannon",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_crusher",
+      "name": "Large Crusher",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_hamster_wheel",
+      "name": "Large Hamster Wheel",
+      "brand": "",
+      "config": "standard"
+    },
+    {
+      "id": "large_roller",
+      "name": "Large Roller",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_spinner",
+      "name": "Large Spinner",
+      "brand": "",
+      "config": "base"
+    },
+    {
+      "id": "large_tilt",
+      "name": "Tilt Board",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "large_tire",
+      "name": "Large Tires",
+      "brand": "",
+      "config": "tire_loader"
+    },
+    {
+      "id": "legran",
+      "name": "LeGran",
+      "brand": "Bruckell",
+      "config": "s_v6_A"
+    },
+    {
+      "id": "log_trailer",
+      "name": "Log Trailer",
+      "brand": "",
+      "config": "40ft"
+    },
+    {
+      "id": "logs",
+      "name": "Logs",
+      "brand": "",
+      "config": "thick_6_0m_x15"
+    },
+    {
+      "id": "marble_block",
+      "name": "Marble Block",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "mattress",
+      "name": "Mattress",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "md_series",
+      "name": "MD-Series",
+      "brand": "Gavril",
+      "config": "md_70_dump"
+    },
+    {
+      "id": "metal_box",
+      "name": "Metal Box",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "metal_ramp",
+      "name": "Metal Ramp",
+      "brand": "",
+      "config": "small"
+    },
+    {
+      "id": "midsize",
+      "name": "Pessima",
+      "brand": "Ibishu",
+      "config": "LX_V6_A"
+    },
+    {
+      "id": "midtruck",
+      "name": "Stambecco",
+      "brand": "Autobello",
+      "config": "4x4_van_petrol"
+    },
+    {
+      "id": "miramar",
+      "name": "Miramar",
+      "brand": "Ibishu",
+      "config": "base_M"
+    },
+    {
+      "id": "moonhawk",
+      "name": "Moonhawk",
+      "brand": "Bruckell",
+      "config": "v8a_luxe_alt"
+    },
+    {
+      "id": "nine",
+      "name": "Nine",
+      "brand": "Bruckell",
+      "config": "nine_coupe_luxe"
+    },
+    {
+      "id": "pessima",
+      "name": "Pessima",
+      "brand": "Ibishu",
+      "config": "LX_M"
+    },
+    {
+      "id": "piano",
+      "name": "Upright Piano",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "pickup",
+      "name": "D-Series",
+      "brand": "Gavril",
+      "config": "d15_4wd_A"
+    },
+    {
+      "id": "pigeon",
+      "name": "Pigeon",
+      "brand": "Ibishu",
+      "config": "base"
+    },
+    {
+      "id": "porta_potty",
+      "name": "Porta Potty",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "pressure_ball",
+      "name": "Pressure Ball",
+      "brand": "",
+      "config": "standard"
+    },
+    {
+      "id": "racetruck",
+      "name": "Dunekicker",
+      "brand": "SP",
+      "config": "tt2_spec"
+    },
+    {
+      "id": "rallyflags",
+      "name": "Track Flags",
+      "brand": "",
+      "config": "checker"
+    },
+    {
+      "id": "rallysigns",
+      "name": "Rally Signs",
+      "brand": "",
+      "config": "finish"
+    },
+    {
+      "id": "rallytape",
+      "name": "Soft Track Barrier",
+      "brand": "",
+      "config": "safetymesh_4m"
+    },
+    {
+      "id": "roadsigns",
+      "name": "Road Sign",
+      "brand": "",
+      "config": "stop"
+    },
+    {
+      "id": "roamer",
+      "name": "Roamer",
+      "brand": "Gavril",
+      "config": "v8_4wd_xt"
+    },
+    {
+      "id": "rock_pile",
+      "name": "Rock Pile",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "rockbouncer",
+      "name": "Rockbasher",
+      "brand": "SP",
+      "config": "rock_racer"
+    },
+    {
+      "id": "rocks",
+      "name": "Rocks & Boulders",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "rollover",
+      "name": "Rollover Sled",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "roof_crush_tester",
+      "name": "Roof Crusher Tester",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "sawhorse",
+      "name": "Saw Horse Barrier",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "sbr",
+      "name": "SBR4",
+      "brand": "Hirochi",
+      "config": "TT_AWD_S2_DCT"
+    },
+    {
+      "id": "scintilla",
+      "name": "Scintilla",
+      "brand": "Civetta",
+      "config": "gts"
+    },
+    {
+      "id": "shipping_container",
+      "name": "Shipping Container",
+      "brand": "",
+      "config": "40ft_openable"
+    },
+    {
+      "id": "simple_traffic",
+      "name": "Simplified Traffic Vehicles",
+      "brand": "",
+      "config": "bastion_base"
+    },
+    {
+      "id": "spikestrip",
+      "name": "Spike Strip",
+      "brand": "",
+      "config": "flex4"
+    },
+    {
+      "id": "steel_coil",
+      "name": "Metal Coil",
+      "brand": "",
+      "config": "20ton"
+    },
+    {
+      "id": "streetlight",
+      "name": "Street Light",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "sunburst2",
+      "name": "Sunburst",
+      "brand": "Hirochi",
+      "config": "sport_RS_wagon_DCT"
+    },
+    {
+      "id": "suspensionbridge",
+      "name": "Suspension Bridge",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "tanker",
+      "name": "Tanker Trailer",
+      "brand": "",
+      "config": "petroleum_3"
+    },
+    {
+      "id": "testroller",
+      "name": "Wheel Roller",
+      "brand": "",
+      "config": "single"
+    },
+    {
+      "id": "tiltdeck",
+      "name": "Tilt Deck Trailer",
+      "brand": "",
+      "config": "30ft_standard"
+    },
+    {
+      "id": "tirestacks",
+      "name": "Tire Stacks",
+      "brand": "",
+      "config": "6tires"
+    },
+    {
+      "id": "tirewall",
+      "name": "Tire Wall",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "trafficbarrel",
+      "name": "Traffic Barrel",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "trampoline",
+      "name": "Trampoline",
+      "brand": "",
+      "config": "trampoline"
+    },
+    {
+      "id": "trashbin",
+      "name": "Bin",
+      "brand": "",
+      "config": "default"
+    },
+    {
+      "id": "tsfb",
+      "name": "Small Flatbed Trailer",
+      "brand": "",
+      "config": "unloaded"
+    },
+    {
+      "id": "tub",
+      "name": "Bathtub",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "tube",
+      "name": "Traffic Tube",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "unicycle",
+      "name": "Walking",
+      "brand": "",
+      "config": "snowman.pc"
+    },
+    {
+      "id": "us_semi",
+      "name": "T-Series",
+      "brand": "Gavril",
+      "config": "t83_sleeper"
+    },
+    {
+      "id": "utv",
+      "name": "Aurata",
+      "brand": "Hirochi",
+      "config": "turbo"
+    },
+    {
+      "id": "van",
+      "name": "H-Series",
+      "brand": "Gavril",
+      "config": "h15_vanster"
+    },
+    {
+      "id": "vivace",
+      "name": "FCV",
+      "brand": "Cherrier",
+      "config": "vivace_S_410q_DCT"
+    },
+    {
+      "id": "wall",
+      "name": "Concrete Retaining Wall",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "weightpad",
+      "name": "Weight Pad",
+      "brand": "",
+      "config": null
+    },
+    {
+      "id": "wendover",
+      "name": "Wendover",
+      "brand": "Soliad",
+      "config": "s_v6_A"
+    },
+    {
+      "id": "wigeon",
+      "name": "Wigeon",
+      "brand": "Ibishu",
+      "config": "base"
+    },
+    {
+      "id": "wl40",
+      "name": "WL-40",
+      "brand": "Hirochi",
+      "config": "arm_bucket"
+    },
+    {
+      "id": "woodcrate",
+      "name": "Wood Crate",
+      "brand": "",
+      "config": "large"
+    },
+    {
+      "id": "woodplanks",
+      "name": "Wood Planks",
+      "brand": "",
+      "config": "large"
+    }
+  ]
+}

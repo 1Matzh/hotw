@@ -29,13 +29,7 @@ function M.resolve()
   local v=be:getPlayerVehicle(0); if not v then return nil,'Enter a vehicle to adjust your hands.' end
   local bundle=core_vehicle_manager.getVehicleData(v:getID())
   local data=bundle and bundle.vdata
-  local found
-  for _,p in pairs(data and data.props or {}) do
-    if p.func=='steering' and p.pid~=nil and not p.disabled then
-      if found then return nil,'This vehicle has more than one steering wheel.' end
-      found=p
-    end
-  end
+  local found=require('hotw/wheelSelector').select(data and data.props,true)
   if not found then return nil,'No steering wheel found.' end
   local mesh=found.originalMesh or found.mesh
   if type(mesh)~='string' then return nil,'This steering wheel is not supported.' end
@@ -122,6 +116,7 @@ function M.state()
   local stored=validate(choose(c.key))
   local dirty=activeKey==c.key and not same(value,stored)
   return {available=true,key=c.key,mesh=c.mesh,part=c.part,values=value,
+    hasSavedConfiguration=saved[c.key]~=nil,
     origin=dirty and 'Unsaved changes' or saved[c.key] and 'Saved' or 'Default',dirty=dirty,
     maxReachError=activeKey==c.key and report and report.maxReachError or 0}
 end

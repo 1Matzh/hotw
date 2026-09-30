@@ -11,6 +11,7 @@ Os assets são locais do Assetto Corsa; autorização de redistribuição não v
 - [Como testar a versão atual](Source/docs/TESTE-0.1.0.md)
 - [Proposta, viabilidade e arquitetura](Source/docs/PROJETO.md)
 - [Plano de protótipo e critérios de aceitação](Source/docs/VALIDACAO.md)
+- [Lista dos volantes oficiais para calibração](Source/docs/VOLANTES.md)
 
 ## Organização
 
@@ -28,5 +29,7 @@ O instalador usa a pasta de usuário indicada pelo launcher e copia somente `han
 ## Direção inicial
 
 O mod identifica o prop de direção e aplica o perfil da malha do volante, compartilhado entre carros. Volantes sem perfil precisam de calibração. Os testes de pose cobrem o D-Series e o Bolide; suporte irrestrito a veículos de terceiros ainda depende das convenções dos respectivos props.
+
+Colunas, eixos, paddles, botões e emblemas que também usam o sinal `steering` não bloqueiam mais a configuração. A ancoragem dos braços copia a origem que o jogo calculou para a malha do volante, incluindo os casos sem posição explícita no JBeam. Em **Debug**, o menu informa se o volante equipado tem ou não uma configuração salva pelo jogador; um volante compartilhado reaproveita o mesmo perfil em outros veículos. A lista de referência contém os volantes oficiais do jogo instalado, sem acrescentar uma aba ao menu.
 
 O rig atual usa a animação importada como base. O IK posiciona os braços e mantém o ponto de pegada no aro, preservando a rotação original dos punhos da animação. Os cotovelos seguem o plano da pose original; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md) e [retomada da pegada em 270°](Source/docs/RETOMADA-PEGADA-2026-09-30.md).

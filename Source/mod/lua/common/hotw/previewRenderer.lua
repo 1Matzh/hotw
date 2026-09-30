@@ -3,7 +3,7 @@ local M={}
 local capabilities=require('hotw/rigCapabilities')
 local actor=require('hotw/animatedActor')
 local actorFailed=false
-local owner,pid
+local owner,pid,anchorWheelPid
 local stats={backend='vehicle prop',pose='neutral'}
 local meshName='hotw_arms_prop'
 function M.hide()
@@ -14,7 +14,7 @@ function M.hide()
     if prop then prop:setVisible(false) end
   end
 end
-function M.clear() M.hide(); actor.clear(); owner,pid=nil,nil; actorFailed=false end
+function M.clear() M.hide(); actor.clear(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
 function M.reset(vehicleId)
   if vehicleId==nil or vehicleId==owner then M.clear() end
 end
@@ -25,15 +25,12 @@ end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
   if not vehicle.props then return end
-  local wheel,nextId=nil,0
+  local nextId=0
   for key,p in pairs(vehicle.props) do
     if p.mesh==meshName then return end
     if type(key)=='number' then nextId=math.max(nextId,key+1) end
-    if p.func=='steering' then
-      if wheel then return end
-      wheel=p
-    end
   end
+  local wheel=require('hotw/wheelSelector').select(vehicle.props,false)
   if not wheel then return end
   local p=deepcopy(wheel)
   -- Retain the wheel's neutral transform and spin axis. The animated driver
@@ -62,6 +59,19 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   end
   local prop=vehicle:getProp(pid)
   if prop then
+    local wheel=require('hotw/wheelSelector').select(data.props,true)
+    local wheelObj=wheel and vehicle:getProp(wheel.pid)
+    if wheelObj and anchorWheelPid~=wheel.pid then
+      -- Without an explicit JBeam baseTranslationGlobal the engine derives
+      -- the pivot from the source mesh. Our neutral mesh has another origin.
+      -- Copy the resolved source pivot, including node transforms, once per
+      -- binding; keep the same rigid/elastic mode and all authored offsets.
+      local anchor=wheelObj:getBaseTranslationGlobal()
+      if wheel.baseTranslationGlobalRigid then prop:setBaseTranslationGlobalRigid(anchor)
+      elseif wheel.baseTranslationGlobalElastic then prop:setBaseTranslationGlobalElastic(anchor)
+      else prop:setBaseTranslationGlobal(anchor) end
+      anchorWheelPid=wheel.pid
+    end
     capabilities.capture(vehicle,prop)
     prop:setAlpha(0) -- Vehicle props.lua restores visibility every physics update.
   end

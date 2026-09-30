@@ -17,8 +17,8 @@ class Handler(BaseHTTPRequestHandler):
    template=s.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
    script=s.split('<script setup>')[1].split('</script>')[0]
    script=re.sub(r'^import .*$', '', script, flags=re.M)
-   css=s.split('<style scoped>')[1].split('</style>')[0]
-   names='state draft session message side mode plane fine grid actionBusy updating dragging locked axes directions planeLabel extent step vector depthControlValue dotStyle format icons ACCENTS BngButton BngIcon BngSelect BngSwitch handOptions modeOptions viewOptions selectConfig open startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon'
+   css=s.split('<style>')[1].split('</style>')[0]
+   names='state draft session message side mode plane fine grid panel tab tabs armMode armPlane armFine interfaceSettings actionBusy updating dragging locked activeScope activeMode activePlane activeFine activeAxes activeDirections activePlaneLabel activeExtent activeStep activeVector depthControlValue dotStyle format vectorText icons ACCENTS BngButton BngIcon BngSelect BngSwitch SettingRow handOptions modeOptions viewOptions selectConfig open setEditing interfaceChanged armOptionChanged startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon'
    fixture=(root/'tests/hand_ui_fixture.js').read_text()
    stubs='''
 const ACCENTS={main:'main',secondary:'secondary',outlined:'outlined'};
@@ -29,6 +29,10 @@ const BngSelect={props:['modelValue','options','config','disabled'],emits:['upda
 const BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],template:'<input type="checkbox" :disabled="disabled" :checked="modelValue" @change="$emit(\\'update:modelValue\\',$event.target.checked)">'};
 '''
    body='<html><head><meta charset="utf-8"><style>body{margin:0;background:#0b0e12;color:white;font-family:Segoe UI}#host{width:440px;margin:16px}.fixture-bng-icon{display:inline-block;margin-right:7px;color:#f60}select{padding:7px;background:#14171b;color:white}#results{position:fixed;left:480px;top:30px;white-space:pre-wrap;font:14px monospace;max-width:600px}'+css+'</style></head><body><div id="host"></div><pre id="results">UI fixture ready</pre><button id="run-tests" style="position:fixed;left:480px;top:150px">Run interaction tests</button><script src="/vue.js"></script><script>'+stubs+fixture+'\nconst Component={template:'+json.dumps(template)+',components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;'+script+';return {'+','.join(names.split())+'}}}; mount(); document.querySelector("#run-tests").addEventListener("click",()=>runTests().catch(console.error));</script></body></html>'
+   body=body.replace('const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;', 'const {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick}=Vue;')
+   # The production SFC compiler registers setup components; this runtime
+   # fixture explicitly registers the row component returned by setup().
+   body=body.replace('mount(); document.querySelector', "const rawSetup=Component.setup;Component.setup=function(){const result=rawSetup();Component.components.SettingRow=result.SettingRow;return result}; mount(); document.querySelector")
    data=body.encode(); mime='text/html'
   self.send_response(200); self.send_header('Content-Type',mime+'; charset=utf-8'); self.end_headers();self.wfile.write(data)
  def log_message(self,*a):pass

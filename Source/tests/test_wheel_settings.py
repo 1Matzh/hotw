@@ -43,15 +43,19 @@ package.loaded['hotw/animatedActor']={setAsset=function(a) selected=a end,setPre
 package.loaded['hotw/handGizmo']={hide=function() end,worldAxis=function(axis) local v={0,0,0}; v[axis]=1; return v end}
 local m=require('hotw/wheelSettings')
 local initial=m.state(); assert(initial.available)
+assert(initial.hasSavedConfiguration==false,'An uncalibrated wheel reports no saved configuration')
 local key=initial.key
 local cfg=deepcopy(initial.values); cfg.L.position[1]=.02; cfg.R.position[2]=-.07300000000000001; cfg.R.rotation[3]=5
 assert(m.apply(key,cfg,true).success)
+assert(m.state().hasSavedConfiguration==true,'Save immediately updates the configured status')
 assert(m.state().values.L.position[1]==.02)
 vehicle=99; wheel.partOrigin='another_vehicle_slot'; assert(m.state().key==key,'Identity must not depend on vehicle or its slot ID')
+assert(m.state().hasSavedConfiguration==true,'A shared wheel keeps its saved status across vehicles')
 local b=builds; m.activate(key); m.activate(key); assert(builds==b,'No rebake during render')
 local saved=disk['/settings/hotw/wheels.json']; assert(saved.wheels[key].R.rotation[3]==5)
 wheel.partOrigin='other_wheel'; wheel.mesh='other_mesh'
 local other=m.state(); assert(other.key~=key and other.values.L.position[1]==0)
+assert(other.hasSavedConfiguration==false,'Another wheel must not inherit configured status')
 assert(not m.apply(key,cfg,true).success,'Reject stale menu')
 local bad=deepcopy(cfg); bad.L.position[1]=math.huge
 assert(not m.apply(other.key,bad,true).success)

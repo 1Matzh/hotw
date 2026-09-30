@@ -19,7 +19,7 @@ function Add-Target([string]$Path, [string]$Root) {
   $targets.Add([pscustomobject]@{Path=$resolved;Directory=$item.PSIsContainer;Files=$files.Count;Bytes=($files | Measure-Object Length -Sum).Sum})
 }
 
-foreach ($name in @('handsonthewheels-pose-test.zip', 'handsonthewheels-calibration-test.zip', 'handsonthewheels.build.zip')) {
+foreach ($name in @('handsonthewheels-pose-test.zip', 'handsonthewheels-calibration-test.zip', 'handsonthewheels-wheel-test.zip', 'handsonthewheels.build.zip')) {
   Add-Target (Join-Path $projectRoot "Dist/$name") $projectRoot
 }
 Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Source/backups') -File -ErrorAction SilentlyContinue |
@@ -41,7 +41,7 @@ if ($UserFolder) {
   $userRoot = (Resolve-Path -LiteralPath $UserFolder).Path
   if (-not (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) -or -not (Test-Path -LiteralPath (Join-Path $userRoot 'settings'))) { throw 'UserFolder must be the active BeamNG user folder containing mods and settings.' }
   Get-ChildItem -LiteralPath (Join-Path $userRoot 'settings') -File |
-    Where-Object Name -Match '^hotw_(?:calibration_|gizmo_|hand_mesh_|pose_|render_diagnostics\.|rig_capabilities\.|sharp_test\.)' |
+    Where-Object Name -Match '^hotw_(?:calibration_|gizmo_|hand_mesh_|pose_|wheel_validation\.|render_diagnostics\.|rig_capabilities\.|sharp_test\.)' |
     ForEach-Object { Add-Target $_.FullName $userRoot }
   foreach ($relative in @('temp/hotw', 'temp/temp/hotw', 'temp/settings/hotw/rig-cache', 'settings/hotw/rig-cache')) {
     Add-Target (Join-Path $userRoot $relative) $userRoot

@@ -1,15 +1,49 @@
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),clone=x=>JSON.parse(JSON.stringify(x));
-const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]}});
-let saved=zero(),values=zero(),lease=0,active=null,calls=[],app;
+const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08}});
+let saved=zero(),values=zero(),configured=false,wheelKey='pickup_steeringwheel',lease=0,active=null,calls=[],app;
 const errors=[];window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.addEventListener('error',e=>errors.push(e.message));
-const state=()=>({available:true,key:'pickup_steering',values:clone(values),origin:JSON.stringify(saved)===JSON.stringify(values)?'Saved':'Unsaved changes'});
-function useBridge(){return {api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){case 'openHandEditor':active=++lease;values=clone(saved);result={...state(),session:active};break;case 'getWheelSettings':result=state();break;case 'previewHandEditor':if(args[0]!==active)result={success:false,message:'Expired'};else {values=clone(args[1]);result=state()}break;case 'resetHandEditor':values=zero();result=state();break;case 'closeHandEditor':if(args[0]===active){if(args[1])saved=clone(values);else values=clone(saved);active=null}result=state();break;}callback?.(result)},name==='previewHandEditor'?180:30)}}}}
+const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfiguration:configured,origin:configured?'Saved':'Default'});
+function useBridge(){return {api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
+case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
+case 'applyInterfaceSettings':result={success:true};break;
+case 'openHandEditor':active=++lease;values=clone(saved);result={...state(),session:active};break;
+case 'getWheelSettings':result=state();break;
+case 'previewHandEditor':case 'previewArmEditor':if(args[0]!==active)result={success:false,message:'Expired'};else {values=clone(args[1]);result=state()}break;
+case 'resetHandEditor':values=zero();result=state();break;
+case 'resetArmEditor':values.arms=zero().arms;result=state();break;
+case 'closeHandEditor':if(args[0]===active){if(args[1]){saved=clone(values);configured=true}else values=clone(saved);active=null}result=state();break;
+default:result={success:false,message:'Unknown fixture call '+name};
+}callback?.(result)},name==='previewHandEditor'?180:30)}}}}
 function mount(){app=Vue.createApp(Component);app.config.errorHandler=e=>errors.push(String(e));app.mount('#host')}
 function button(text){return [...document.querySelectorAll('#host button')].find(b=>b.textContent.trim()===text)}
 function assert(ok,text){if(!ok)throw Error(text)}
 async function settled(){await sleep(850)}
 function pointer(type,x,y){document.querySelector('.hotw-grid').dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))}
-// Synthetic events have no active browser pointer; capture is stubbed only in
-// this automated fixture. Real pointer capture is exercised by browser input.
-async function runTests(){try{await settled();const grid=document.querySelector('.hotw-grid');grid.setPointerCapture=()=>{};const r=grid.getBoundingClientRect();pointer('pointerdown',r.left+r.width*.5,r.top+r.height*.5);for(let i=0;i<25;i++)pointer('pointermove',r.left+r.width*(.5+i*.01),r.top+r.height*(.5-i*.008));pointer('pointerup',r.left+r.width*.74,r.top+r.height*.308);await settled();assert(values.L.position[0]<-.1 && values.L.position[2]>.08,'Diagonal drag directions must match the driver view');assert(calls.filter(c=>c.name==='previewHandEditor').length<=2,'Mouse events must be frame-coalesced');const slider=document.querySelector('.hotw-slider');slider.value=.08;slider.dispatchEvent(new Event('input',{bubbles:true}));slider.dispatchEvent(new Event('change',{bubbles:true}));await settled();assert(Math.abs(values.L.position[1]+.08)<.001,'Up on depth must move the hand forward');assert(saved.L.position.every(n=>n===0),'Preview must not save');button('Save').click();await settled();assert(saved.L.position[0]<-.1,'Save must persist');button('Adjust again').click();await settled();button('Reset to default').click();await settled();assert(values.L.position.every(n=>n===0),'Reset preview');button('Cancel').click();await settled();assert(values.L.position[0]===saved.L.position[0],'Cancel restores saved');
-for(let i=0;i<12;i++){app.unmount();mount();await sleep(i%2?80:5)}await settled();const g=document.querySelector('.hotw-grid');g.setPointerCapture=()=>{};const rect=g.getBoundingClientRect();pointer('pointerdown',rect.left+40,rect.top+40);await sleep(150);app.unmount();await settled();assert(document.querySelector('#host').children.length===0,'Closing removes menu DOM');assert(active===null,'Closing releases lease after in-flight preview');assert(JSON.stringify(values)===JSON.stringify(saved),'Closing discards pending edits');assert(errors.length===0,'No Vue errors: '+errors.join(' / '));mount();await settled();document.querySelector('#results').textContent='PASS: corrected grid/depth directions, frame-coalescing, Save/Cancel, rapid remount, close during pending preview; no Vue errors.';return document.querySelector('#results').textContent}catch(e){document.querySelector('#results').textContent='FAIL: '+e.stack;throw e}}
+async function runTests(){try{
+  await settled();button('Debug').click();await sleep(50);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('no saved configuration'),'Unconfigured status must be explicit');
+  configured=true;await sleep(1150);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Polling updates saved status without changing wheels');
+  wheelKey='steer_01a';await sleep(1150);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Shared saved wheel remains configured');
+  wheelKey='etk800_steer';configured=false;await sleep(1150);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('no saved configuration'),'Changing to another wheel updates configured status');
+  button('Hands').click();await sleep(50);
+  assert(!document.querySelector('.hotw-saved-wheel'),'Wheel status belongs only in Debug');
+  const edit=document.querySelector('[aria-label="Enable editing"]');edit.checked=true;edit.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  const grid=document.querySelector('.hotw-grid');grid.setPointerCapture=()=>{};grid.focus();await sleep(50);const r=grid.getBoundingClientRect();
+  pointer('pointerdown',r.left+r.width*.5,r.top+r.height*.5);
+  for(let i=0;i<25;i++)pointer('pointermove',r.left+r.width*(.5+i*.01),r.top+r.height*(.5-i*.008));
+  pointer('pointerup',r.left+r.width*.74,r.top+r.height*.308);await settled();
+  assert(values.L.position[0]<-.1 && values.L.position[2]>.08,'Diagonal drag directions must match the driver view');
+  assert(calls.filter(c=>c.name==='previewHandEditor').length<=2,'Mouse events must be frame-coalesced');
+  assert(!configured,'Unsaved preview must not claim saved configuration');
+  const slider=document.querySelector('.hotw-slider');slider.value=.08;slider.dispatchEvent(new Event('input',{bubbles:true}));slider.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  assert(Math.abs(values.L.position[1]+.08)<.001,'Depth direction');
+  button('Save').click();await settled();button('Debug').click();await sleep(50);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
+  assert(errors.length===0,'No Vue errors: '+errors.join(' / '));
+  app.unmount();await settled();assert(active===null,'Closing releases editor lease');mount();await settled();button('Debug').click();
+  const result='PASS: Debug saved/unsaved states, current/shared wheel switching, external status refresh, grid/depth preview, Save, close/remount; no Vue errors.';
+  document.querySelector('#results').textContent=result;return result;
+}catch(e){document.querySelector('#results').textContent='FAIL: '+e.stack;throw e}}

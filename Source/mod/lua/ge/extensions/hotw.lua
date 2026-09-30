@@ -43,18 +43,10 @@ local function drawMarkers()
   if not data or not data.props then status('Waiting for vehicle props.'); return end
 
   -- Resolve fresh data each frame: never keep native prop handles across resets.
-  local candidate, profile
-  for _, prop in pairs(data.props) do
-    local name = prop.originalMesh or prop.mesh
-    if prop.func == 'steering' and prop.pid then
-      if candidate then
-        status('Multiple supported steering props; markers disabled to avoid a wrong match.')
-        return
-      end
-      candidate, profile = prop, profiles[name] or {center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
-    end
-  end
-  if not candidate then status('No supported wheel. Test a stock Gavril D-Series steering wheel.'); return end
+  local candidate = require('hotw/wheelSelector').select(data.props,true)
+  if not candidate then status('No steering wheel found.'); return end
+  local name = candidate.originalMesh or candidate.mesh
+  local profile = profiles[name] or {center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
   if candidate.disabled or candidate.hidden then status('Steering prop hidden or disabled.'); return end
   local propObject = vehicle:getProp(candidate.pid)
   if not propObject then status('Steering prop not available.'); return end

@@ -17,7 +17,12 @@ wheel={mesh='pickup_steeringwheel',func='steering',idRef=1,idX=2,idY=3,baseRotat
 data={props={[0]=wheel},directoriesLoaded={'/vehicles/pickup/'}}
 visible=false
 prop={setAlpha=function(_,v) alpha=v end,setVisible=function(_,v) visible=v end}
-vehicle={getID=function() return 42 end,getProp=function(_,id) assert(id==7); return prop end}
+copiedAnchor=nil
+prop.setBaseTranslationGlobal=function(_,v) copiedAnchor=v end
+prop.update=function() end
+wheel.pid=8
+local nativeWheel={getBaseTranslationGlobal=function() return 'native wheel mesh pivot' end}
+vehicle={getID=function() return 42 end,getProp=function(_,id) if id==8 then return nativeWheel end assert(id==7); return prop end}
 be={getObjectByID=function(_,id) assert(id==42); return vehicle end}
 ''')
 lua.globals().mod=lua.execute((root/'mod/lua/common/hotw/previewRenderer.lua').read_text())
@@ -34,6 +39,7 @@ for i=1,200 do mod.draw(vehicle,data,nil,nil,nil,true) end
 assert(reportWrites==1 and report.prop.lookups.setVisible=='function')
 assert(report.prop.lookups.setBoneTransform=='nil')
 assert(not visible and alpha==0)
+assert(copiedAnchor=='native wheel mesh pivot','Copy the source mesh pivot rather than the neutral mesh origin')
 mod.hide(); assert(not visible)
 mod.draw(vehicle,data,nil,nil,nil,false); assert(not visible)
 -- Traffic resets must not invalidate the current vehicle binding.
@@ -48,7 +54,11 @@ mod.reset(42); assert(clears==1); mod.clear()
 local custom={props={[0]={mesh='unknown',func='steering'}}}
 mod.inject(nil,43,custom); assert(custom.props[1].mesh=='hotw_arms_prop')
 local ambiguous={props={[0]=wheel,[1]=deepcopy(wheel)}}
-mod.inject(nil,44,ambiguous); assert(ambiguous.props[2]==nil)
+mod.inject(nil,44,ambiguous); assert(ambiguous.props[2].mesh=='hotw_arms_prop','Duplicate wheel props must not block injection')
+local multi={props={[0]={mesh='etk800_paddles',func='steering',idRef=99},[1]={mesh='etk800_steer',func='steering',idRef=17}}}
+mod.inject(nil,45,multi); assert(multi.props[2].idRef==17,'Bind the wheel, not its paddle shifters')
+local shaft={props={[0]={mesh='sunburst2_steering_column',func='steering'}}}
+mod.inject(nil,46,shaft); assert(shaft.props[1]==nil,'A column alone is not a wheel')
 ''')
 print('PASS: native cabin-node binding, idempotent injection, unchanged steering, visibility and lifecycle; static fallback on actor failure.')
 
