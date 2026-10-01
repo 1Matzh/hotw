@@ -6,6 +6,7 @@ const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfi
 function useBridge(){return {api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
 case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
 case 'applyInterfaceSettings':result={success:true};break;
+case 'setHandEditorView':result={success:args[0]===active};break;
 case 'openHandEditor':active=++lease;values=clone(saved);result={...state(),session:active};break;
 case 'getWheelSettings':result=state();break;
 case 'previewHandEditor':case 'previewArmEditor':if(args[0]!==active)result={success:false,message:'Expired'};else {values=clone(args[1]);result=state()}break;
@@ -40,10 +41,28 @@ async function runTests(){try{
   assert(!configured,'Unsaved preview must not claim saved configuration');
   const slider=document.querySelector('.hotw-slider');slider.value=.08;slider.dispatchEvent(new Event('input',{bubbles:true}));slider.dispatchEvent(new Event('change',{bubbles:true}));await settled();
   assert(Math.abs(values.L.position[1]+.08)<.001,'Depth direction');
+  async function select(label,value){const element=document.querySelector('[aria-label="'+label+'"]');element.value=value;element.dispatchEvent(new Event('change',{bubbles:true}));await settled()}
+  const rotationViews={front:{axes:[2,0,1],directions:[-1,-1,-1]},side:{axes:[2,1,0],directions:[-1,-1,-1]},top:{axes:[1,0,2],directions:[1,-1,1]}};
+  for(const scope of ['L','R','arms']){
+    if(scope==='arms'){button('Arms').click();await sleep(50);await select('Arm edit mode','rotation')}
+    else{await select('Editing hand',scope);await select('Edit mode','rotation')}
+    for(const [view,mapping] of Object.entries(rotationViews)){
+      await select(scope==='arms'?'Arm adjustment view':'Adjustment view',view);
+      assert(calls.filter(c=>c.name==='setHandEditorView').at(-1).args[1]===view,'View must position the corresponding camera');
+      for(const [key,component,direction] of [['ArrowRight',0,1],['ArrowLeft',0,-1],['ArrowUp',1,1],['ArrowDown',1,-1]]){
+        const before=[...values[scope].rotation];
+        document.querySelector('.hotw-grid').dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));await settled();
+        const expected=[...before];expected[mapping.axes[component]]+=2*direction*mapping.directions[component];
+        assert(values[scope].rotation.every((n,i)=>Math.abs(n-expected[i])<1e-8),scope+' '+view+' '+key+' rotation direction');
+      }
+      const twist=document.querySelector('.hotw-slider');twist.value=10;twist.dispatchEvent(new Event('input',{bubbles:true}));await settled();
+      assert(values[scope].rotation[mapping.axes[2]]===10*mapping.directions[2],'Twist sign stays unchanged');
+    }
+  }
   button('Save').click();await settled();button('Debug').click();await sleep(50);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
   assert(errors.length===0,'No Vue errors: '+errors.join(' / '));
   app.unmount();await settled();assert(active===null,'Closing releases editor lease');mount();await settled();button('Debug').click();
-  const result='PASS: Debug saved/unsaved states, current/shared wheel switching, external status refresh, grid/depth preview, Save, close/remount; no Vue errors.';
+  const result='PASS: Debug status, grid/depth preview, rotation arrows and twist for both hands/arms in all three views, camera selection, Save and editor lease; no Vue errors.';
   document.querySelector('#results').textContent=result;return result;
 }catch(e){document.querySelector('#results').textContent='FAIL: '+e.stack;throw e}}

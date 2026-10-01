@@ -26,6 +26,7 @@ local function load()
   defaults=jsonReadFile('/hotw/wheelDefaults.json') or {}
 end
 function M.resolve()
+  if gameplay_walk and gameplay_walk.isWalking() then return nil,'Enter a vehicle to adjust your hands.' end
   local v=be:getPlayerVehicle(0); if not v then return nil,'Enter a vehicle to adjust your hands.' end
   local bundle=core_vehicle_manager.getVehicleData(v:getID())
   local data=bundle and bundle.vdata
@@ -91,6 +92,7 @@ end
 function M.activate(key)
   load()
   if activeKey==key then return activeAsset end
+  require('hotw/editorCamera').stop(false)
   require('hotw/animatedActor').setPreview(nil); drag=nil
   editor=nil; previewOnly=false
   local c=validate(choose(key)); local asset,r=prepare(c)
@@ -233,6 +235,12 @@ local function sameOutside(a,b,side,field)
   end end
   return true
 end
+function M.setEditorView(id,view)
+  if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
+  local current=M.resolve()
+  local ok,result=pcall(require('hotw/editorCamera').start,id,editor.key,current.vehicleId,view)
+  return ok and {success=true} or {success=false,message=tostring(result)}
+end
 function M.previewEditor(id,value,side,field)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
   local ok,result=pcall(function()
@@ -287,6 +295,7 @@ function M.resetArmEditor(id)
 end
 function M.closeEditor(id,save)
   if not editor or editor.id~=id then return {success=true} end
+  require('hotw/editorCamera').stop(true)
   local key=editor.key
   editor=nil -- invalidate before restoring; no late update may resurrect this lease
   if save then return M.apply(key,applied,true) end
@@ -306,6 +315,7 @@ function M.unregister()
   if extensions.ui_pause_actions then extensions.ui_pause_actions.unregisterModButton('hotw.calibration') end
 end
 function M.clearSession()
+  require('hotw/editorCamera').stop(true)
   activeKey,activeAsset,applied,drag,report=nil,nil,nil,nil,nil
   editor=nil; previewOnly=false
   require('hotw/animatedActor').setPreview(nil)

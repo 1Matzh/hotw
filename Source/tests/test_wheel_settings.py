@@ -39,6 +39,8 @@ package.loaded['hotw/clipIK']={
  rotateSettings=function(v) return v end
 }
 local selected
+local cameraStarts,cameraStops=0,0
+package.loaded['hotw/editorCamera']={start=function() cameraStarts=cameraStarts+1 end,stop=function() cameraStops=cameraStops+1 end}
 package.loaded['hotw/animatedActor']={setAsset=function(a) selected=a end,setPreview=function() end,hasEditor=function() return true end,setEditorValues=function() editorMoves=(editorMoves or 0)+1 end}
 package.loaded['hotw/handGizmo']={hide=function() end,worldAxis=function(axis) local v={0,0,0}; v[axis]=1; return v end}
 local m=require('hotw/wheelSettings')
@@ -77,6 +79,10 @@ assert(m.restore(key).success and m.state().values.L.position[1]==0)
 assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[1]==.02,'Preview reset must not overwrite saved profile')
 -- Editor leases and complete three-axis targets (not a locked-axis drag).
 local opened=m.openEditor(); assert(opened.session)
+assert(m.setEditorView(opened.session,'side').success and cameraStarts==1)
+gameplay_walk={isWalking=function() return true end}
+assert(not m.state().available and not m.setEditorView(opened.session,'top').success)
+gameplay_walk=nil
 local live=deepcopy(opened.values); local liveBuilds=builds
 for i=1,50 do live.L.position[1]=i*.0001; m.previewEditor(opened.session,live,'L','position') end
 if builds~=liveBuilds or editorMoves~=50 then error('Menu pointer updates must only scrub native threads: '..tostring(builds)..'/'..tostring(liveBuilds)..' moves='..tostring(editorMoves)) end
@@ -92,10 +98,13 @@ aligned.arms.bend=.12; m.previewArmEditor(opened.session,aligned)
 assert(builds==armBuilds+1,'Natural elbow changes must rebuild the IK animation once')
 assert(m.closeEditor(opened.session,false).success)
 assert(not m.previewEditor(opened.session,value).success,'Closed menu rejects delayed callbacks')
+assert(not m.setEditorView(opened.session,'top').success and cameraStarts==1,'Closed menu cannot move the camera')
 assert(m.state().values.L.position[1]==.02,'Close discards changes')
 local next=m.openEditor(); assert(next.session~=opened.session)
+local stopped=cameraStops
 m.previewEditor(next.session,value)
 m.closeEditor(opened.session,false)
+assert(cameraStops==stopped,'An old menu cannot release the current camera')
 assert(m.state().values.L.position[1]==.034,'Old unmount cannot discard the new editor')
 assert(m.closeEditor(next.session,true).success)
 assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[3]==-.019)

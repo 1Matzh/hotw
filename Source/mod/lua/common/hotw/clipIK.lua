@@ -219,6 +219,13 @@ local function replacePoses(xml,out)
   end
   return xml
 end
+local function boneSide(name)
+  -- Explicit side names take priority over finger numbering: both thumbs use 1-3.
+  if name:match('_L$') or name:find('_L_',1,true) then return 'L' end
+  if name:match('_R$') or name:find('_R_',1,true) then return 'R' end
+  if name:match('HAND_%a+[123]$') then return 'L' end
+  if name:match('HAND_%a+[456]$') then return 'R' end
+end
 function M.debugSkeleton(settings,steeringAngle)
   load()
   local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
@@ -233,8 +240,7 @@ function M.debugSkeleton(settings,steeringAngle)
     result[side]=solvePose(settings,cfg,g,neutral,side,angle,byName)
   end
   for i,b in ipairs(meta.bones) do
-    local side=(b.name:find('_L') or b.name:find('L_Thumb') or b.name:match('[123]$')) and 'L' or
-      ((b.name:find('_R') or b.name:find('R_Thumb') or b.name:match('[456]$')) and 'R' or nil)
+    local side=boneSide(b.name)
     result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
       major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
   end
@@ -347,8 +353,7 @@ local function skeletonFromGlobals(g)
     result[side]={shoulder=shoulder,elbow=elbow,wrist=wrist,target=wrist,correction={0,0,0}}
   end
   for i,b in ipairs(meta.bones) do
-    local side=(b.name:find('_L') or b.name:find('L_Thumb') or b.name:match('[123]$')) and 'L' or
-      ((b.name:find('_R') or b.name:find('R_Thumb') or b.name:match('[456]$')) and 'R' or nil)
+    local side=boneSide(b.name)
     result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
       major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
   end

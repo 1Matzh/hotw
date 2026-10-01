@@ -2,6 +2,8 @@
 
 Mod experimental para adicionar braços e mãos acompanhando o volante em qualquer câmera do BeamNG.drive. A visibilidade pode ser ajustada pelas opções Hands e Arms do menu.
 
+Ao sair do veículo para caminhar, o motorista fica oculto até entrar novamente. Durante a edição, View posiciona a câmera de frente, de lado ou acima do volante; salvar, cancelar ou desligar a edição restaura a câmera anterior. A grade de rotação acompanha a vista escolhida, mantendo o controle separado de twist.
+
 **Estado:** 0.5.0 — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → HandsOnTheWheels**. Abas Hands, Arms e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
 
 Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.

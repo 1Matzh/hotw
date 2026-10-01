@@ -23,7 +23,7 @@
       <fieldset class="hotw-options" :disabled="locked || !session">
         <SettingRow :icon="icons.steeringWheelCommon" title="Editing hand" description="Select the hand you want to place."><BngSelect v-model="side" :options="handOptions" :config="selectConfig" aria-label="Editing hand" /></SettingRow>
         <SettingRow :icon="icons.move" title="Edit mode" description="Move the hand or adjust its angle."><BngSelect v-model="mode" :options="modeOptions" :config="selectConfig" aria-label="Edit mode" /></SettingRow>
-        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Choose the two axes shown on the grid."><BngSelect v-model="plane" :options="viewOptions" :config="selectConfig" aria-label="Adjustment view" /></SettingRow>
+        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Focus the wheel from the front, side or top."><BngSelect v-model="plane" :options="viewOptions" :config="selectConfig" aria-label="Adjustment view" /></SettingRow>
         <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Reduce movement for precision." switch-row><BngSwitch v-model="fine" aria-label="Fine adjustment" /></SettingRow>
       </fieldset>
       <div class="hotw-section-title"><span>Hand {{activeMode==='position'?'position':'rotation'}}</span></div>
@@ -46,7 +46,7 @@
       <div class="hotw-section-title"><span>Arm alignment</span></div>
       <fieldset class="hotw-options" :disabled="locked || !session">
         <SettingRow :icon="icons.move" title="Edit mode" description="Move or rotate the complete arm mesh."><BngSelect v-model="armMode" :options="modeOptions" :config="selectConfig" aria-label="Arm edit mode" /></SettingRow>
-        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Choose the two axes shown on the grid."><BngSelect v-model="armPlane" :options="viewOptions" :config="selectConfig" aria-label="Arm adjustment view" /></SettingRow>
+        <SettingRow :icon="icons.cameraFocusTopDown" title="View" description="Focus the wheel from the front, side or top."><BngSelect v-model="armPlane" :options="viewOptions" :config="selectConfig" aria-label="Arm adjustment view" /></SettingRow>
         <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" aria-label="Fine arm adjustment" /></SettingRow>
         <SettingRow :icon="icons.person" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">
@@ -110,13 +110,15 @@ const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=
 const tab=ref('hands'),side=ref('L'),mode=ref('position'),plane=ref('front'),fine=ref(false),armMode=ref('position'),armPlane=ref('front'),armFine=ref(false),grid=ref(null),panel=ref(null)
 const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>actionBusy.value||dragging.value)
 const activeScope=computed(()=>tab.value==='arms'?'arms':'hands'),activeMode=computed(()=>activeScope.value==='arms'?armMode.value:mode.value),activePlane=computed(()=>activeScope.value==='arms'?armPlane.value:plane.value),activeFine=computed(()=>activeScope.value==='arms'?armFine.value:fine.value)
-const activeAxes=computed(()=>({front:[0,2,1],side:[1,2,0],top:[0,1,2]}[activePlane.value])),activeDirections=computed(()=>({front:[-1,1,-1],side:[-1,1,-1],top:[-1,-1,1]}[activePlane.value]))
+// Rotation tilts around the axes perpendicular to each screen direction.
+const activeAxes=computed(()=>(activeMode.value==='rotation'?{front:[2,0,1],side:[2,1,0],top:[1,0,2]}:{front:[0,2,1],side:[1,2,0],top:[0,1,2]})[activePlane.value]),activeDirections=computed(()=>(activeMode.value==='rotation'?{front:[-1,-1,-1],side:[-1,-1,-1],top:[1,-1,1]}:{front:[-1,1,-1],side:[-1,1,-1],top:[-1,-1,1]})[activePlane.value])
 const activePlaneLabel=computed(()=>viewOptions.find(option=>option.value===activePlane.value)?.label||'Front'),activeExtent=computed(()=>activeMode.value==='position'?(activeScope.value==='arms' ? .5 : .25):180),activeStep=computed(()=>(activeMode.value==='position' ? .005 : 2)*(activeFine.value ? .2 : 1))
 const activeVector=computed(()=>activeScope.value==='arms'?draft.value.arms[activeMode.value]:draft.value[side.value][activeMode.value]),depthControlValue=computed(()=>activeVector.value[activeAxes.value[2]]*activeDirections.value[2])
 const dotStyle=computed(()=>({left:(50+activeVector.value[activeAxes.value[0]]/activeExtent.value*46*activeDirections.value[0])+'%',top:(50-activeVector.value[activeAxes.value[1]]/activeExtent.value*46*activeDirections.value[1])+'%'}))
 const format=n=>(n>=0?'+':'')+(n*(activeMode.value==='position'?100:1)).toFixed(activeMode.value==='position'?1:0)+(activeMode.value==='position'?' cm':'°'),vectorText=(values,degrees=false)=>values.map(value=>(value>=0?'+':'')+Number(value).toFixed(degrees?1:3)+(degrees?'°':'')).join(' / ')
 
 let disposed=false,frameRequest=null,pollTimer=null,pending=null,inflight=null,revision=0,gesture=null,interfaceTimer=null
+let viewRevision=0,viewQueue=Promise.resolve()
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values)draft.value=normalize(data.values);message.value=data.message||''}function error(e){if(!disposed)message.value=e.message||String(e)}
 async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{const data=check(await lua('openHandEditor'));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}accept(data);session.value=data.session||null;if(session.value&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
@@ -133,6 +135,14 @@ function depthInput(e){if(disposed||actionBusy.value||!session.value)return;acti
 async function close(saveChanges){if(actionBusy.value||!session.value)return;actionBusy.value=true;const id=session.value;try{if(saveChanges)await flush();else{pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}if(inflight)await inflight.catch(()=>{})}if(disposed)return;accept(await lua('closeHandEditor',id,saveChanges));session.value=null}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}const save=()=>close(true),cancel=()=>close(false)
 async function reset(){if(actionBusy.value||!session.value)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{if(inflight)await inflight;if(disposed)return;accept(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value))}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 watch([side,mode],()=>{if(session.value&&!disposed)schedule('hands')})
+watch([session,activePlane,tab],()=>{
+  const id=session.value,view=activePlane.value,version=++viewRevision
+  if(!id||disposed||tab.value==='debug')return
+  viewQueue=viewQueue.catch(()=>{}).then(async()=>{
+    if(disposed||session.value!==id||version!==viewRevision)return
+    check(await lua('setHandEditorView',id,view))
+  }).catch(error)
+})
 watch(tab,()=>nextTick(()=>{for(let element=panel.value;element;element=element.parentElement)element.scrollTop=0}))
 onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.available!==state.value.available){const id=session.value;session.value=null;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})

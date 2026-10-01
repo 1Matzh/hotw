@@ -72,6 +72,15 @@ mod.setEnabled(false); mod.onPreRender(); assert(hides==1 and draws==previousDra
 mod.setEnabled(true)
 wheelHidden=true; mod.onPreRender(); assert(hides==2 and draws==previousDraws)
 wheelHidden=false
+local seated=playerVehicle
 playerVehicle=nil; mod.onPreRender(); assert(hides==3 and resets==1 and draws==previousDraws)
+-- Walking may begin while the original vehicle is still exposed by the engine.
+playerVehicle=seated
+gameplay_walk={isWalking=function() return true end}
+mod.onPreRender(); assert(hides==4 and draws==previousDraws)
+gameplay_walk.isWalking=function() return false end
+-- Re-entering restores normal rendering without reloading the extension.
+mod.onPreRender(); assert(draws==previousDraws+1 and lastVisible)
+gameplay_walk=nil
 ''')
 print('PASS: rendering, debug and editor helpers across cameras; explicit visibility and missing vehicle handling.')

@@ -217,3 +217,14 @@ debug_names={debug_turn['bones'][index]['name'] for index in range(1,56)}
 assert any('Finger' in name or 'Thumb' in name for name in debug_names)
 assert np.linalg.norm(np.array(list(debug_turn['L']['target'].values()))-np.array(list(debug_neutral['L']['target'].values())))>.01
 print('PASS: debug skeleton contains all 55 bones and follows the current steering angle.')
+
+for skeleton in (debug_neutral, debug_turn, composite):
+    for index, bone in enumerate(meta['bones'], 1):
+        parent = index
+        while parent:
+            name = meta['bones'][parent - 1]['name']
+            if name in ('DRIVER:RIG_HAND_L', 'DRIVER:RIG_HAND_R'):
+                assert skeleton['bones'][index]['side'] == name[-1], bone['name']
+                break
+            parent = meta['bones'][parent - 1]['parent']
+print('PASS: both thumbs and every finger inherit the correct hand color in normal and editor debug poses.')

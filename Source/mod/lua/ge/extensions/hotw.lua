@@ -30,6 +30,11 @@ end
 
 local function drawMarkers()
   if not enabled or failed then return end
+  if gameplay_walk and gameplay_walk.isWalking() then
+    require('hotw/editorCamera').stop(false)
+    status('Driver is outside the vehicle.')
+    return
+  end
   local vehicle = be:getPlayerVehicle(0)
   if not vehicle then preview.reset(); status('Waiting for player vehicle.'); return end
   if settings.getValue('disableSteeringwheel') then
@@ -68,6 +73,7 @@ local function drawMarkers()
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
     end
   end
+  require('hotw/editorCamera').update()
   require('hotw/handGizmo').draw()
   local interface=require('hotw/uiSettings').get()
   require('hotw/debugRenderer').draw(wheelSettings.currentValues())
@@ -130,6 +136,9 @@ M.onUpdate = function(dt)
 end
 M.onVehicleResetted = preview.reset
 M.onVehicleSwitched = preview.vehicleSwitched
+M.onBeforeWalkingModeToggled = function(walking)
+  if walking then require('hotw/editorCamera').stop(true); preview.hide() end
+end
 M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end
@@ -152,4 +161,5 @@ M.beginHandDrag = wheelSettings.beginDrag
 M.moveHandDrag = wheelSettings.moveDrag
 M.endHandDrag = wheelSettings.endDrag
 M.getHandGizmo = require('hotw/handGizmo').project
+M.setHandEditorView = wheelSettings.setEditorView
 return M
