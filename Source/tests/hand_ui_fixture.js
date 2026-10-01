@@ -1,9 +1,10 @@
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),clone=x=>JSON.parse(JSON.stringify(x));
 const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08}});
-let saved=zero(),values=zero(),configured=false,wheelKey='pickup_steeringwheel',lease=0,active=null,calls=[],app;
+let saved=zero(),values=zero(),configured=false,bundled=false,wheelKey='pickup_steeringwheel',lease=0,active=null,calls=[],app;
 const errors=[];window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.addEventListener('error',e=>errors.push(e.message));
-const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfiguration:configured,origin:configured?'Saved':'Default'});
+const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfiguration:configured,hasDefaultConfiguration:bundled,origin:configured?'Saved':'Default'});
 function useBridge(){return {api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
+case 'copySupportLink':result={success:true,url:'https://buymeacoffee.com/1matzh',message:'Link copied! Paste it into your browser to support the project.'};break;
 case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
 case 'applyInterfaceSettings':result={success:true};break;
 case 'setHandEditorView':result={success:args[0]===active};break;
@@ -21,14 +22,25 @@ function assert(ok,text){if(!ok)throw Error(text)}
 async function settled(){await sleep(850)}
 function pointer(type,x,y){document.querySelector('.hotw-grid').dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))}
 async function runTests(){try{
-  await settled();button('Debug').click();await sleep(50);
-  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('no saved configuration'),'Unconfigured status must be explicit');
+  await settled();
+  const support=document.querySelector('.hotw-copy-link'),image=document.querySelector('.hotw-coffee-logo');
+  assert(image.complete && image.naturalWidth===512,'Packaged coffee logo loads');
+  assert(document.querySelector('.hotw-support-url').textContent==='https://buymeacoffee.com/1matzh','Support URL is visible beside the logo');
+  assert(document.querySelector('.hotw-support-hint').textContent.includes('does not allow this link to open automatically'),'Explain the automatic-opening restriction');
+  support.click();await sleep(100);
+  assert(calls.filter(c=>c.name==='copySupportLink').length===1,'Support calls the native clipboard endpoint');
+  assert(document.querySelector('.hotw-support-result').textContent.includes('Link copied!'),'Support shows confirmed copy feedback');
+  assert(document.querySelector('.hotw-support').textContent.includes('support the project and its development'),'Support explains the donation');
+  button('Debug').click();await sleep(50);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has no configuration'),'Unconfigured status must be explicit');
+  bundled=true;await sleep(1150);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('included with the mod'),'Bundled status updates without changing wheels');
   configured=true;await sleep(1150);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Polling updates saved status without changing wheels');
   wheelKey='steer_01a';await sleep(1150);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Shared saved wheel remains configured');
-  wheelKey='etk800_steer';configured=false;await sleep(1150);
-  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('no saved configuration'),'Changing to another wheel updates configured status');
+  wheelKey='etk800_steer';configured=false;bundled=false;await sleep(1150);
+  assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has no configuration'),'Changing to another wheel updates configured status');
   button('Hands').click();await sleep(50);
   assert(!document.querySelector('.hotw-saved-wheel'),'Wheel status belongs only in Debug');
   const edit=document.querySelector('[aria-label="Enable editing"]');edit.checked=true;edit.dispatchEvent(new Event('change',{bubbles:true}));await settled();
@@ -63,6 +75,6 @@ async function runTests(){try{
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
   assert(errors.length===0,'No Vue errors: '+errors.join(' / '));
   app.unmount();await settled();assert(active===null,'Closing releases editor lease');mount();await settled();button('Debug').click();
-  const result='PASS: Debug status, grid/depth preview, rotation arrows and twist for both hands/arms in all three views, camera selection, Save and editor lease; no Vue errors.';
+  const result='PASS: support image/link, bundled/personal/absent Debug status, grid/depth preview, rotation arrows and twist for both hands/arms in all three views, camera selection, Save and editor lease; no Vue errors.';
   document.querySelector('#results').textContent=result;return result;
 }catch(e){document.querySelector('#results').textContent='FAIL: '+e.stack;throw e}}

@@ -1,1 +1,442 @@
-{}
+{
+  "pickup_steeringwheel": {
+    "L": {
+      "position": [
+        0.03267,
+        -0.08,
+        -0.063
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.01673,
+        -0.07,
+        -0.03591
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "pickup_steeringwheel_airbag": {
+    "L": {
+      "position": [
+        0.02789,
+        -0.075,
+        -0.04866
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.01833,
+        -0.085,
+        -0.02953
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "roamer_steer": {
+    "L": {
+      "position": [
+        0.01355,
+        0.015,
+        -0.01519
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.00877,
+        0.015,
+        0.00712
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_01a": {
+    "L": {
+      "position": [
+        0.00239,
+        -0.02,
+        -0.04069
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.00558,
+        -0.035,
+        -0.01519
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_02a": {
+    "L": {
+      "position": [
+        -0.0008,
+        0.01,
+        -0.03591
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01514,
+        0.02,
+        -0.0136
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_02b": {
+    "L": {
+      "position": [
+        -0.0008,
+        0.015,
+        -0.0375
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.00398,
+        0,
+        -0.01678
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_02c": {
+    "L": {
+      "position": [
+        0.0008,
+        0.01,
+        -0.04069
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.00398,
+        -0.005,
+        -0.01678
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_03a": {
+    "L": {
+      "position": [
+        -0.00877,
+        -0.025,
+        -0.03272
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01673,
+        -0.025,
+        -0.00563
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_04a": {
+    "L": {
+      "position": [
+        -0.00239,
+        -0.02,
+        -0.02475
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01195,
+        -0.025,
+        0.00234
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_05a": {
+    "L": {
+      "position": [
+        0.01036,
+        0,
+        -0.00403
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.00398,
+        -0.01,
+        0.01987
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steer_corse": {
+    "L": {
+      "position": [
+        -0.01036,
+        -0.025,
+        -0.01838
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.02311,
+        -0.025,
+        0.00712
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

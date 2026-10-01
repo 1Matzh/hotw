@@ -162,4 +162,5 @@ M.moveHandDrag = wheelSettings.moveDrag
 M.endHandDrag = wheelSettings.endDrag
 M.getHandGizmo = require('hotw/handGizmo').project
 M.setHandEditorView = wheelSettings.setEditorView
+M.copySupportLink = require('hotw/supportLink').copy
 return M

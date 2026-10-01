@@ -119,6 +119,7 @@ function M.state()
   local dirty=activeKey==c.key and not same(value,stored)
   return {available=true,key=c.key,mesh=c.mesh,part=c.part,values=value,
     hasSavedConfiguration=saved[c.key]~=nil,
+    hasDefaultConfiguration=defaults[c.key]~=nil,
     origin=dirty and 'Unsaved changes' or saved[c.key] and 'Saved' or 'Default',dirty=dirty,
     maxReachError=activeKey==c.key and report and report.maxReachError or 0}
 end

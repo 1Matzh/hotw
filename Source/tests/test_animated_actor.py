@@ -60,6 +60,21 @@ for _,sample in ipairs({{0,0},{90,.25},{180,.5},{270,.75},{359,359/360},
  local expected=neutral+fraction*(fraction>=0 and 50/99 or neutral)
  assert(math.abs(p-expected)<1e-8 and a==angle and not hidden)
 end
+-- Additional complete revolutions repeat the same directional clip, including
+-- reversal across each revolution boundary; lock does not cap the mapping.
+for turns=0,20 do
+ for _,direction in ipairs({-1,1}) do
+  for _,phase in ipairs({0,.01,45,90,180,270,359.99}) do
+   local angle=direction*(turns*360+phase)
+   local position,absolute=draw(angle)
+   local fraction=direction*phase/360
+   local expected=neutral+fraction*(fraction>=0 and 50/99 or neutral)
+   expected=math.max(.00001,math.min(.99999,expected))
+   assert(math.abs(position-expected)<1e-8 and absolute==angle and not hidden,'Multiple revolutions must repeat without an angle limit')
+  end
+ end
+end
+draw(0)
 local before=mod.diagnostics()
 for i=1,120 do draw(0) end
 local after=mod.diagnostics()
@@ -97,4 +112,4 @@ mod.setEditorValues({L={position={.1,0,0}}})
 assert(math.abs(threadPositions[1]-.6)<1e-8 and math.abs(threadPositions[2]-.5)<1e-8 and math.abs(threadPositions[3]-.5)<1e-8)
 mod.clear()
 ''')
-print('PASS: native actor clip mapping, editor blend reference/scrubbing, steering full-lock/return, visibility and reset.')
+print('PASS: native actor clip mapping through 20 revolutions in both directions, editor blend/scrubbing, full-lock/return, visibility and reset.')

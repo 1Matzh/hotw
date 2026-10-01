@@ -111,5 +111,34 @@ assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[3]==-.019)
 local session=m.openEditor(); wheel.mesh='different_wheel'
 assert(not m.previewEditor(session.session,value).success,'Vehicle/wheel changes invalidate writes')
 m.closeEditor(session.session,false)
+-- A fresh install uses the ZIP without creating the player's settings file.
+disk={}; wheel.mesh='bundled_wheel'
+local base=deepcopy(cfg); base.L.position[1]=.04
+disk['/hotw/wheelDefaults.json']={bundled_wheel=deepcopy(base),another_bundled=deepcopy(base)}
+package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
+local fresh=m.state()
+assert(fresh.values.L.position[1]==.04 and fresh.hasDefaultConfiguration and not fresh.hasSavedConfiguration)
+assert(not disk['/settings/hotw/wheels.json'],'Reading bundled defaults must not create a personal file')
+local personal=deepcopy(fresh.values); personal.L.position[1]=.09
+assert(m.apply(fresh.key,personal,true).success)
+assert(not disk['/settings/hotw/wheels.json'].wheels.another_bundled,'Save only the customized wheel, never copy all bundled defaults')
+local bundledDisk=deepcopy(disk['/hotw/wheelDefaults.json'])
+assert(m.restore(fresh.key).success and m.state().values.L.position[1]==.04,'Reset previews the mod default')
+assert(disk['/settings/hotw/wheels.json'].wheels.bundled_wheel.L.position[1]==.09,'Reset does not save automatically')
+assert(disk['/hotw/wheelDefaults.json'].bundled_wheel.L.position[1]==bundledDisk.bundled_wheel.L.position[1],'Player changes never write the bundled defaults')
+-- Simulate a ZIP update: new/revised defaults arrive; the override wins.
+disk['/hotw/wheelDefaults.json'].bundled_wheel.L.position[1]=.06
+disk['/hotw/wheelDefaults.json'].another_bundled.L.position[1]=.07
+disk['/hotw/wheelDefaults.json'].new_bundled=deepcopy(base)
+package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
+assert(m.state().values.L.position[1]==.09 and m.state().hasSavedConfiguration,'Personal override survives a ZIP update')
+wheel.mesh='another_bundled'
+assert(m.state().values.L.position[1]==.07 and not m.state().hasSavedConfiguration,'Uncustomized wheels receive updated defaults')
+wheel.mesh='new_bundled'; assert(m.state().values.L.position[1]==.04,'New defaults require no settings-file update')
+wheel.mesh='unknown_wheel'; assert(m.state().values.L.position[1]==0 and not m.state().hasDefaultConfiguration)
+-- Existing settings still migrate to the shared mesh identity over ZIP defaults.
+disk['/settings/hotw/wheels.json']={schema=1,wheels={['old_vehicle::bundled_wheel']=personal}}
+package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings'); wheel.mesh='bundled_wheel'
+assert(m.state().values.L.position[1]==.09 and m.state().hasSavedConfiguration,'Legacy personal settings retain priority')
 ''')
-print('PASS: wheel identity, independent profiles, persistence, stale-menu rejection, numeric limits and no per-frame bake.')
+print('PASS: bundled defaults, fresh install, personal overrides, ZIP updates, reset, legacy migration, wheel identity, persistence and editor leases.')
