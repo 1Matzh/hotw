@@ -5,7 +5,6 @@ local wheelSettings = require('hotw/wheelSettings')
 local armsEnabled = true
 local armsFailed = false
 local enabled = true
-local allCameras = false
 local markersEnabled = false
 local failed = false
 local profiles = {}
@@ -25,7 +24,7 @@ local function loadProfiles()
   local ok, err = pcall(preview.load)
   armsFailed = not ok
   if not ok then log('E', 'hotw', 'AC preview unavailable: ' .. tostring(err)) end
-  status('Hands on the Wheel ' .. version .. ' loaded; waiting for driver camera.')
+  status('Hands on the Wheel ' .. version .. ' loaded; waiting for player vehicle.')
   wheelSettings.register()
 end
 
@@ -33,7 +32,6 @@ local function drawMarkers()
   if not enabled or failed then return end
   local vehicle = be:getPlayerVehicle(0)
   if not vehicle then preview.reset(); status('Waiting for player vehicle.'); return end
-  local visible = allCameras or core_camera.getActiveCamName(0) == 'driver'
   if settings.getValue('disableSteeringwheel') then
     status('Steering wheel is hidden in game settings.')
     return
@@ -64,13 +62,12 @@ local function drawMarkers()
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
   if not armsFailed then
-    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, visible and armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)})
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)})
     if not ok then
       armsFailed = true
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
     end
   end
-  if not visible then status('Waiting for driver camera.'); return end
   require('hotw/handGizmo').draw()
   local interface=require('hotw/uiSettings').get()
   require('hotw/debugRenderer').draw(wheelSettings.currentValues())
@@ -136,7 +133,6 @@ M.onVehicleSwitched = preview.vehicleSwitched
 M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value) enabled = value == true end
-M.setAllCameras = function(value) allCameras = value == true end
 M.setMarkersEnabled = function(value) markersEnabled = value == true end
 M.setArmsEnabled = function(value) armsEnabled = value == true end
 M.openHandEditor = wheelSettings.openEditor

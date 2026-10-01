@@ -18,7 +18,9 @@ function vec3(x,y,z)
 end
 function quat() return setmetatable({}, {__mul=function(_,v) return v end}) end
 local threadPositions={}
+local meshHidden={}
 local actor={playThread=function() return true end,setThreadTimeScale=function() end,
+ setMeshHidden=function(_,name,value) meshHidden[name]=value end,
  setThreadPosition=function(_,slot,v) threadPositions[slot]=v;if slot==0 then clip=v end end,setHidden=function(_,v) hidden=v end,
  setTransform=function(_,v) world=v:getColumn(3) end,
  setPosition=function(_,v) committed=v end,delete=function() deleted=true end}
@@ -63,6 +65,15 @@ for i=1,120 do draw(0) end
 local after=mod.diagnostics()
 assert(after.creates==before.creates and after.poseUpdates==before.poseUpdates)
 assert(after.visibilityChanges==before.visibilityChanges and after.meshUploads==0)
+-- Menu controls must still hide each part independently, or the whole actor.
+local visibility=require('hotw/uiSettings').get().visibility
+for _,options in ipairs({{false,true},{true,false},{false,false},{true,true}}) do
+ visibility.hands,visibility.arms=options[1],options[2]
+ draw(0)
+ assert(meshHidden.rig_hotw_ac_gloves0==not options[1])
+ assert(meshHidden.rig_hotw_ac_sleeves0==not options[2])
+ assert(hidden==(not options[1] and not options[2]))
+end
 mod.hide(); assert(hidden)
 mod.clear(); assert(deleted)
 p,a=draw(0); assert(a==0 and math.abs(p-49/99)<1e-8)

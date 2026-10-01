@@ -2,7 +2,7 @@ local M={}
 local activeKey,mode
 function M.hide() activeKey=nil end
 function M.worldAxis(axis)
-  local f=assert(require('hotw/animatedActor').getFrame(),'The driver camera is not ready.')
+  local f=assert(require('hotw/animatedActor').getFrame(),'The driver rig is not ready.')
   local v={0,0,0}; v[axis]=1
   local localAxis=f.rotation:inversed()*vec3(v)
   return {localAxis.x,localAxis.y,localAxis.z}
@@ -11,7 +11,7 @@ local function plus(a,b) return {a[1]+b[1],a[2]+b[2],a[3]+b[3]} end
 function M.project(aspect,displayMode)
   local state=require('hotw/wheelSettings').state()
   local f=require('hotw/animatedActor').getFrame()
-  if not state.available or not f or core_camera.getActiveCamName(0)~='driver' then return {available=false} end
+  if not state.available or not f then return {available=false} end
   activeKey=state.key; mode=displayMode=='rotation' and 'rotation' or 'position'
   local camera=vec3(core_camera.getPosition()); local q=quat(core_camera.getQuat())
   local right,forward,up=q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1)
@@ -44,7 +44,7 @@ function M.project(aspect,displayMode)
   return result
 end
 function M.draw()
-  if not activeKey or core_camera.getActiveCamName(0)~='driver' then return end
+  if not activeKey then return end
   local state=require('hotw/wheelSettings').state()
   local f=require('hotw/animatedActor').getFrame()
   if not state.available or state.key~=activeKey or not f then M.hide(); return end

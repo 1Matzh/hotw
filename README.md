@@ -1,6 +1,6 @@
 # HandsOnTheWheels
 
-Mod experimental para adicionar braços e mãos acompanhando o volante na câmera interna do BeamNG.drive.
+Mod experimental para adicionar braços e mãos acompanhando o volante em qualquer câmera do BeamNG.drive. A visibilidade pode ser ajustada pelas opções Hands e Arms do menu.
 
 **Estado:** 0.5.0 — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → HandsOnTheWheels**. Abas Hands, Arms e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
 

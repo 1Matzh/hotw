@@ -18,7 +18,7 @@ Não editar o ZIP nem arquivos originais do jogo. Alterar Source, gerar Dist e r
 4. Procure duas esferas, ciano e vermelha, além de um pequeno centro amarelo e linhas de referência.
 5. Gire devagar para ambos os lados. Observe se as esferas acompanham o aro, se estão no mesmo plano e se o centro amarelo coincide com o centro do volante.
 6. Dirija alguns metros, olhe para os lados e teste uma curva rápida. Verifique se os marcadores permanecem ligados ao volante.
-7. Troque para câmera externa: os marcadores devem sumir. Volte à interna e resete o carro: devem reaparecer sem duplicação.
+7. Troque para câmera externa: os marcadores devem continuar acompanhando o volante. Volte à interna e resete o carro: devem permanecer sem duplicação.
 
 O raio inicial é 19 cm; não foi medido na malha. A cor identifica cada ponto, mas não garante esquerda/direita correta até a calibração. Este teste aceita giros completos dos marcadores; braços reais precisarão de lógica de reposicionamento.
 
@@ -46,8 +46,6 @@ Depois execute o diagnóstico novamente. O log do jogo usa o identificador `hotw
 ```lua
 extensions.hotw.setEnabled(false)   -- desligar
 extensions.hotw.setEnabled(true)    -- ligar
-extensions.hotw.setAllCameras(true) -- inspecionar também por fora
-extensions.hotw.setAllCameras(false)
 extensions.hotw.reload()           -- reler perfis e liberar tentativa após erro
 ```
 
