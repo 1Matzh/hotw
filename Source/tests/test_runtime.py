@@ -60,5 +60,5 @@ mod.inject(nil,45,multi); assert(multi.props[2].idRef==17,'Bind the wheel, not i
 local shaft={props={[0]={mesh='sunburst2_steering_column',func='steering'}}}
 mod.inject(nil,46,shaft); assert(shaft.props[1]==nil,'A column alone is not a wheel')
 ''')
-print('PASS: native cabin-node binding, idempotent injection, unchanged steering, visibility and lifecycle; static fallback on actor failure.')
+print('PASS: native cabin-node binding, idempotent injection, unchanged steering, helper suppression and lifecycle.')
 

@@ -33,6 +33,7 @@ function M.inject(_,objID,vehicle)
   local wheel=require('hotw/wheelSelector').select(vehicle.props,false)
   if not wheel then return end
   local p=deepcopy(wheel)
+  -- This anchor has no static driver mesh that could reappear after exit.
   -- Retain the wheel's neutral transform and spin axis. The animated driver
   -- builds an upright wheel frame from these, independent of mesh conventions.
   p.hotwSteeringAxis=deepcopy(wheel.rotation or {x=0,y=1,z=0})

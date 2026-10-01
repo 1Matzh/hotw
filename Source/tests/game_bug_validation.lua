@@ -50,6 +50,25 @@ local function run()
     assert(not actor.actorAlive or actor.hidden,'Driver still visible while walking')
     assert(not extensions.hotw.getWheelSettings().available,'Walking still exposes wheel editor')
     result.walkingHidden=true
+    -- Inspect the abandoned car as well as the detached actor flags.
+    local helper
+    local data=core_vehicle_manager.getVehicleData(vehicle:getID()).vdata
+    for _,p in pairs(data.props) do if (p.originalMesh or p.mesh)=='hotw_arms_prop' then helper=vehicle:getProp(p.pid); break end end
+    assert(helper,'Native cabin anchor disappeared')
+    result.walkingAnchor={visible=helper:getVisible(),alpha=helper:getAlpha()}
+    local source=readFile('/hotw/arms_vehicle.dae')
+    assert(source:find('hotw_anchor',1,true) and not source:find('hotw_gloves',1,true),'A static driver mesh remains in the car')
+    local camera=result.views.front
+    core_camera.setByName(0,'free',false)
+    core_camera.setPosition(0,vec3(unpack(camera.pos)))
+    core_camera.setRotation(vehicle:getID(),quat(unpack(camera.rot)))
+    core_camera.setFOV(vehicle:getID(),50)
+    nextStage(13)
+  elseif stage==13 and t-at>2 then
+    assert(gameplay_walk.isWalking())
+    screenshot.doScreenshot(nil,nil,'/settings/hotw_bug_empty_car','png')
+    nextStage(14)
+  elseif stage==14 and t-at>1 then
     gameplay_walk.getInVehicle(vehicle); nextStage(11)
   elseif stage==11 and t-at>6 then
     assert(not gameplay_walk.isWalking(),'Could not return to vehicle')

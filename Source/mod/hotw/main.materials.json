@@ -1,4 +1,14 @@
 {
+  "hotw_anchor": {
+    "Stages": [{"diffuseColor": [0, 0, 0, 0]}],
+    "class": "Material",
+    "mapTo": "hotw_anchor",
+    "name": "hotw_anchor",
+    "translucent": true,
+    "translucentBlendOp": "LerpAlpha",
+    "castShadows": false,
+    "doubleSided": true
+  },
   "hotw_sleeves": {
     "Stages": [
       {
