@@ -26,10 +26,9 @@ async function runTests(){try{
   const support=document.querySelector('.hotw-copy-link'),image=document.querySelector('.hotw-coffee-logo');
   assert(image.complete && image.naturalWidth===512,'Packaged coffee logo loads');
   assert(document.querySelector('.hotw-support-url').textContent==='https://buymeacoffee.com/1matzh','Support URL is visible beside the logo');
-  assert(document.querySelector('.hotw-support-hint').textContent.includes('does not allow this link to open automatically'),'Explain the automatic-opening restriction');
   support.click();await sleep(100);
   assert(calls.filter(c=>c.name==='copySupportLink').length===1,'Support calls the native clipboard endpoint');
-  assert(document.querySelector('.hotw-support-result').textContent.includes('Link copied!'),'Support shows confirmed copy feedback');
+  assert(!document.querySelector('.hotw-support-hint,.hotw-support-result'),'Copying the link adds no notice or confirmation text');
   assert(document.querySelector('.hotw-support').textContent.includes('support the project and its development'),'Support explains the donation');
   button('Debug').click();await sleep(50);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has no configuration'),'Unconfigured status must be explicit');

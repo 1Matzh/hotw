@@ -26,7 +26,7 @@ O ZIP inclui as calibrações padrão em `hotw/wheelDefaults.json`. O jogador in
 
 Antes de uma nova build, o autor pode importar suas calibrações com `python Source/tools/export_wheel_defaults.py --settings "CAMINHO/settings/hotw/wheels.json"` (dependência: `Source/tools/requirements-dev.txt`). A importação mantém os padrões já existentes e atualiza os volantes presentes nesse arquivo. A build usa os padrões versionados em `Source/mod/hotw/wheelDefaults.json`.
 
-O rodapé do menu mostra a logo do Buy Me a Coffee ao lado do convite de apoio, do link de 1matzh e do botão Copy link. Um aviso explica que o BeamNG não permite abrir esse link automaticamente. A cópia é confirmada no menu para o jogador colar o endereço em seu navegador.
+O rodapé do menu mostra a logo do Buy Me a Coffee ao lado do convite de apoio, do link de 1matzh e do botão Copy link. O botão copia o endereço para o jogador colar em seu navegador.
 
 Instalação: `powershell -ExecutionPolicy Bypass -File Source/tools/Install.ps1`
 

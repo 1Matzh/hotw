@@ -438,5 +438,85 @@
         0
       ]
     }
+  },
+  "scintilla_steering_wheel": {
+    "L": {
+      "position": [
+        0.02152,
+        0.005,
+        -0.0391
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.01992,
+        0,
+        -0.02157
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "utv_steer": {
+    "L": {
+      "position": [
+        -0.00558,
+        -0.045,
+        -0.05025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01514,
+        -0.045,
+        -0.02953
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
   }
 }
