@@ -20,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
    script=s.split('<script setup>')[1].split('</script>')[0]
    script=re.sub(r'^import .*$', '', script, flags=re.M)
    css=s.split('<style>')[1].split('</style>')[0]
-   names='state draft session message side mode plane fine grid panel tab tabs armMode armPlane armFine interfaceSettings actionBusy updating dragging locked activeScope activeMode activePlane activeFine activeAxes activeDirections activePlaneLabel activeExtent activeStep activeVector depthControlValue dotStyle format vectorText icons ACCENTS BngButton BngIcon BngSelect BngSwitch SettingRow handOptions modeOptions viewOptions selectConfig copySupport supportBusy open setEditing interfaceChanged armOptionChanged startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon'
+   names='state draft session message side mode fine grid panel tab tabs armMode armFine interfaceSettings actionBusy updating dragging locked activeScope activeMode activeFine activeAxes activeDirections activeExtent activeStep activeVector depthControlValue dotStyle format vectorText icons ACCENTS BngButton BngIcon BngSelect BngSwitch SettingRow handOptions modeOptions selectConfig copySupport supportBusy open setEditing interfaceChanged armOptionChanged startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon'
    fixture=(root/'tests/hand_ui_fixture.js').read_text()
    stubs='''
 const ACCENTS={main:'main',secondary:'secondary',outlined:'outlined'};
