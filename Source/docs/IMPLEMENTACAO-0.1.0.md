@@ -31,6 +31,6 @@ Dependência local de desenvolvimento: `lupa`, instalada em `Source/tools/vendor
 
 Resultado em 22/09/2026: testes passaram com Lupa 2.8/LuaJIT 2.1. ZIP validado com quatro entradas, instalado e comparado por SHA-256 com Dist. Hash da versão entregue: `50379968030C856D9F70DE1446BE6DFF548D46BE942B316B9176356FE6B80583`.
 
-Instalado em `G:\SteamLibrary\steamapps\userfolder\BeamNG.drive\current\mods\handsonthewheels.zip`. O jogo não foi iniciado durante o desenvolvimento; teste visual pendente do usuário.
+Instalado em `G:\SteamLibrary\steamapps\userfolder\BeamNG.drive\current\mods\handsonthewheel.zip`. O jogo não foi iniciado durante o desenvolvimento; teste visual pendente do usuário.
 
 Atualização após entrega: usuário confirmou acompanhamento preciso e visibilidade correta na D-Series padrão. Consulte [resultado do teste](RESULTADO-0.1.0.md). A observação anterior de teste pendente descreve o estado na entrega inicial.

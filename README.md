@@ -32,7 +32,7 @@ Instalação: `powershell -ExecutionPolicy Bypass -File Source/tools/Install.ps1
 
 Limpeza dos arquivos gerados: `powershell -ExecutionPolicy Bypass -File Source/tools/Clean.ps1 -Apply`. Sem `-Apply`, o comando apenas mostra a quantidade e o tamanho dos arquivos. Para incluir capturas de teste e caches deste mod no jogo, informe `-UserFolder` com a pasta ativa que contém `mods` e `settings`, com o jogo fechado. Relatórios, modelos editáveis, texturas e perfis do jogador são preservados. O instalador mantém no máximo três backups e não cria outro ao reinstalar um ZIP idêntico.
 
-O instalador usa a pasta de usuário indicada pelo launcher e copia somente `handsonthewheels.zip`. Não altera arquivos originais do jogo. Feche o jogo antes de atualizar.
+O instalador usa a pasta de usuário indicada pelo launcher e copia somente `handsonthewheel.zip`. Não altera arquivos originais do jogo. Feche o jogo antes de atualizar.
 
 ## Direção inicial
 

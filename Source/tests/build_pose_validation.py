@@ -2,7 +2,7 @@ from pathlib import Path
 import zipfile
 
 root=Path(__file__).resolve().parents[2]
-with zipfile.ZipFile(root/'Dist/handsonthewheels-pose-test.zip','w',zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(root/'Dist/handsonthewheel-pose-test.zip','w',zipfile.ZIP_DEFLATED) as archive:
     for path in (root/'Source/mod').rglob('*'):
         if not path.is_file(): continue
         name=path.relative_to(root/'Source/mod').as_posix()

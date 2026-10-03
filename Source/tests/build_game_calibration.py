@@ -1,7 +1,7 @@
 from pathlib import Path
 import zipfile
 root=Path(__file__).resolve().parents[2]
-with zipfile.ZipFile(root/'Dist/handsonthewheels-calibration-test.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(root/'Dist/handsonthewheel-calibration-test.zip','w',zipfile.ZIP_DEFLATED) as z:
     for p in (root/'Source/mod').rglob('*'):
         if not p.is_file(): continue
         name=p.relative_to(root/'Source/mod').as_posix(); data=p.read_bytes()

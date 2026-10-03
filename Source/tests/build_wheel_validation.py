@@ -2,7 +2,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import sys, json
 root=Path(__file__).resolve().parents[2]
-with ZipFile(root/'Dist/handsonthewheels-wheel-test.zip','w',ZIP_DEFLATED) as archive:
+with ZipFile(root/'Dist/handsonthewheel-wheel-test.zip','w',ZIP_DEFLATED) as archive:
     for path in (root/'Source/mod').rglob('*'):
         if not path.is_file(): continue
         name=path.relative_to(root/'Source/mod').as_posix()

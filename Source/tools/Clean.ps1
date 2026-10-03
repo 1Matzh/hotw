@@ -19,11 +19,13 @@ function Add-Target([string]$Path, [string]$Root) {
   $targets.Add([pscustomobject]@{Path=$resolved;Directory=$item.PSIsContainer;Files=$files.Count;Bytes=($files | Measure-Object Length -Sum).Sum})
 }
 
-foreach ($name in @('handsonthewheels-pose-test.zip', 'handsonthewheels-calibration-test.zip', 'handsonthewheels-wheel-test.zip', 'handsonthewheels.build.zip')) {
-  Add-Target (Join-Path $projectRoot "Dist/$name") $projectRoot
+foreach ($prefix in @('handsonthewheel', 'handsonthewheels')) {
+  foreach ($suffix in @('-pose-test.zip', '-calibration-test.zip', '-wheel-test.zip', '-bug-test.zip', '.build.zip')) {
+    Add-Target (Join-Path $projectRoot "Dist/$prefix$suffix") $projectRoot
+  }
 }
 Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Source/backups') -File -ErrorAction SilentlyContinue |
-  Where-Object Name -Match '^handsonthewheels-\d{8}-\d{6}-\d{3}\.zip$' |
+  Where-Object Name -Match '^handsonthewheels?-\d{8}-\d{6}-\d{3}\.zip$' |
   ForEach-Object { Add-Target $_.FullName $projectRoot }
 foreach ($folder in @('Source/references', 'Source/experiments/ac_driver')) {
   Get-ChildItem -LiteralPath (Join-Path $projectRoot $folder) -Recurse -File -ErrorAction SilentlyContinue |

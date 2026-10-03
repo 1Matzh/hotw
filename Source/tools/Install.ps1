@@ -1,4 +1,4 @@
-param([string]$UserFolder, [string]$ArchiveName = 'handsonthewheels.zip')
+param([string]$UserFolder, [string]$ArchiveName = 'handsonthewheel.zip')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
@@ -20,22 +20,36 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
 } elseif (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) {
   $modsRoot = Join-Path $userRoot 'mods'
 } else { throw "Cannot find an existing mods folder under $userRoot" }
-$destination = Join-Path $modsRoot 'handsonthewheels.zip'
-if ((Test-Path -LiteralPath $destination) -and (Get-FileHash -LiteralPath $destination).Hash -ne (Get-FileHash -LiteralPath $archivePath).Hash) {
+$destination = Join-Path $modsRoot 'handsonthewheel.zip'
+$legacyDestination = Join-Path $modsRoot 'handsonthewheels.zip'
+$archiveHash = (Get-FileHash -LiteralPath $archivePath).Hash
+$previousArchives = @($destination, $legacyDestination) | Where-Object { (Test-Path -LiteralPath $_) -and (Get-FileHash -LiteralPath $_).Hash -ne $archiveHash }
+if ($previousArchives) {
   $backupRoot = Join-Path $projectRoot 'Source\backups'
   New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
-  Copy-Item -LiteralPath $destination -Destination (Join-Path $backupRoot ('handsonthewheels-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip'))
+  foreach ($previousArchive in $previousArchives) {
+    $backupPath = Join-Path $backupRoot ('handsonthewheel-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip')
+    while (Test-Path -LiteralPath $backupPath) {
+      Start-Sleep -Milliseconds 1
+      $backupPath = Join-Path $backupRoot ('handsonthewheel-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip')
+    }
+    Copy-Item -LiteralPath $previousArchive -Destination $backupPath
+  }
   # Keep a small rollback window rather than accumulating every test install.
   $oldBackups = Get-ChildItem -LiteralPath $backupRoot -File |
-    Where-Object Name -Match '^handsonthewheels-\d{8}-\d{6}-\d{3}\.zip$' |
-    Sort-Object Name -Descending | Select-Object -Skip 3
+    Where-Object Name -Match '^handsonthewheels?-\d{8}-\d{6}-\d{3}\.zip$' |
+    Sort-Object -Property { $_.BaseName -replace '^handsonthewheels?-', '' } -Descending | Select-Object -Skip 3
   foreach ($backup in $oldBackups) {
     if ($backup.DirectoryName -ne [IO.Path]::GetFullPath($backupRoot)) { throw 'Unexpected backup path.' }
     Remove-Item -LiteralPath $backup.FullName
   }
 }
 Copy-Item -LiteralPath $archivePath -Destination $destination -Force
-if ((Get-FileHash -LiteralPath $archivePath).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+if ($archiveHash -ne (Get-FileHash -LiteralPath $destination).Hash) {
   throw 'Installed archive does not match Dist.'
+}
+if (Test-Path -LiteralPath $legacyDestination) {
+  if ((Get-Item -LiteralPath $legacyDestination).DirectoryName -ne [IO.Path]::GetFullPath($modsRoot)) { throw 'Unexpected legacy archive path.' }
+  Remove-Item -LiteralPath $legacyDestination
 }
 Write-Output "Installed and verified: $destination"

@@ -5,7 +5,7 @@ $reportPath=Join-Path $userRoot 'settings/hotw_pose_validation.json'
 $started=Get-Date
 $gameProcess=$null
 try {
-  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheels-pose-test.zip'
+  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheel-pose-test.zip'
   $gameProcess=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Pose validation PID $($gameProcess.Id)"
   while (((Get-Date)-$started).TotalSeconds -lt 420 -and -not $gameProcess.HasExited) {

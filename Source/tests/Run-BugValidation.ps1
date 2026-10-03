@@ -6,7 +6,7 @@ $started=Get-Date
 $gameProcess=$null
 $report=$null
 try {
-  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheels-bug-test.zip'
+  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheel-bug-test.zip'
   $gameProcess=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Bug-validation PID $($gameProcess.Id)"
   while (((Get-Date)-$started).TotalSeconds -lt 180 -and -not $gameProcess.HasExited) {

@@ -4,7 +4,7 @@ Esta versão mostra marcadores de contato, ainda sem braços ou malhas de mãos.
 
 ## Instalação e organização
 
-`Source/mod/` contém os arquivos que entram no jogo. `Source/tools/Build.ps1` gera `Dist/handsonthewheels.zip`; `Install.ps1` instala esse ZIP e compara os hashes. Versões instaladas anteriores são preservadas em `Source/backups/` durante atualizações.
+`Source/mod/` contém os arquivos que entram no jogo. `Source/tools/Build.ps1` gera `Dist/handsonthewheel.zip`; `Install.ps1` instala esse ZIP e compara os hashes. Versões instaladas anteriores são preservadas em `Source/backups/` durante atualizações.
 
 Pasta de mods identificada: `G:\SteamLibrary\steamapps\userfolder\BeamNG.drive\current\mods`.
 
@@ -49,7 +49,7 @@ extensions.hotw.setEnabled(true)    -- ligar
 extensions.hotw.reload()           -- reler perfis e liberar tentativa após erro
 ```
 
-Para remover, desative o mod no gerenciador e reinicie o jogo. Remoção completa: com o jogo fechado, remova somente `handsonthewheels.zip` da pasta de mods.
+Para remover, desative o mod no gerenciador e reinicie o jogo. Remoção completa: com o jogo fechado, remova somente `handsonthewheel.zip` da pasta de mods.
 
 ## Limitações conhecidas
 
