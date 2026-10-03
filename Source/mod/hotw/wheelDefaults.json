@@ -518,5 +518,285 @@
         0
       ]
     }
+  },
+  "pigeon_steering_wheel": {
+    "L": {
+      "position": [
+        0.00877,
+        -0.005,
+        -0.04704
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.00239,
+        -0.005,
+        -0.02792
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "vivace_steering_wheel_S": {
+    "L": {
+      "position": [
+        0.00398,
+        0.005,
+        -0.02951
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.0008,
+        -0.005,
+        -0.01517
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "autobello_steering_wheel_b": {
+    "L": {
+      "position": [
+        -0.01355,
+        -0.025,
+        -0.02154
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01992,
+        -0.035,
+        0.00555
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "bastion_steeringwheel": {
+    "L": {
+      "position": [
+        0.00558,
+        -0.065,
+        -0.01676
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.0008,
+        -0.07,
+        0.00077
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "bolide_steer": {
+    "L": {
+      "position": [
+        -0.01992,
+        0.02,
+        0.00396
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.01195,
+        0.005,
+        0.03424
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "etkc_steer": {
+    "L": {
+      "position": [
+        0.01195,
+        0.015,
+        -0.0311
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        -0.00398,
+        0.015,
+        -0.00879
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "steeringwheel_modern_race_01": {
+    "L": {
+      "position": [
+        -0.01992,
+        0.035,
+        -0.05342
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "R": {
+      "position": [
+        0.0263,
+        0.03,
+        -0.0311
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "arms": {
+      "bend": 0.08,
+      "natural": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
   }
 }

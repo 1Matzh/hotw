@@ -1,4 +1,4 @@
--- HandsOnTheWheels 0.5.0: wheel-relative hand placement and native drag previews.
+-- Hands on the Wheel 0.5.0: wheel-relative hand placement and native drag previews.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')

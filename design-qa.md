@@ -1,4 +1,4 @@
-# HandsOnTheWheels Interface Design QA
+# Hands on the Wheel Interface Design QA
 
 ## Evidence
 
