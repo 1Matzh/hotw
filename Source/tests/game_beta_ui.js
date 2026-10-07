@@ -50,6 +50,8 @@ export async function onLoad(){
       panel.querySelector('[aria-label="Enable editing"]').click()
       await until(()=>status.some(value=>value.msg==='Loading, please wait...'),'Loading notification missing');assert(!panel.querySelector('.hotw-loading,.hotw-message'),'Transient menu notice remains')
       await until(()=>button('Save')&&panel.getAttribute('aria-busy')!=='true','Editor did not finish loading')
+      assert(!panel.querySelector('.icon-not-found'),'Body contains an invalid icon')
+      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_body_ui','png'); return true end)()")
       const original=await lua('extensions.hotw.getWheelSettings()')
       if(original.values.arms.natural===false){panel.querySelector('[aria-label="Natural elbows"]').click();await until(()=>panel.getAttribute('aria-busy')!=='true','Natural elbows did not finish')}
       const before=await lua('extensions.hotw.betaBuildCount()')
@@ -72,6 +74,12 @@ export async function onLoad(){
       button('Cancel').click();await until(()=>!button('Save'),'Cancel failed')
       const cancelled=await lua('extensions.hotw.getWheelSettings()')
       assert(Math.abs(cancelled.values.arms.bend-original.values.arms.bend)<1e-6,'Cancel did not restore saved bend')
+      for(const tab of ['Hands','Debug']){
+        Array.from(panel.querySelectorAll('.hotw-tabs button')).find(element=>element.textContent.trim().endsWith(tab)).click()
+        await sleep(250)
+        assert(!panel.querySelector('.icon-not-found'),tab+' contains an invalid icon')
+        await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_"+tab.toLowerCase()+"_ui','png'); return true end)()")
+      }
       await lua("(function() settings.setValue('PostFXMotionBlurEnabled',false); return true end)()")
       assert(status.some(value=>value.msg==='Editing mode is ready.'&&value.type==='success'),'Ready notification missing');assert(status.some(value=>value.msg==='Elbow bend applied.'&&value.type==='success'),'Applied notification missing');result.toasts=toasts;result.status=status;result.success=true
       assert(errors.length===0,'Vue errors: '+errors.join(' / '))

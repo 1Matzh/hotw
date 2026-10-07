@@ -6,7 +6,7 @@
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
-      <button v-for="item in tabs" :key="item.value" type="button" :class="{active:tab===item.value}" @click="tab=item.value">
+      <button v-for="item in tabs" :key="item.value" type="button" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
         <BngIcon :type="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
@@ -68,7 +68,7 @@
       <div class="hotw-section-title"><span>Debug overlay</span></div>
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.nodes" title="IK skeleton" description="Show the complete driver skeleton, including finger bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.beamsNodesOutline" title="IK skeleton" description="Show the complete driver skeleton, including finger bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.steeringWheelCommon" title="Hand targets" description="Show contact points and wrist-to-target lines." switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" aria-label="Show hand targets" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.code" title="Technical values" description="Show local coordinates beside each IK point." switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" aria-label="Show technical values" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.steeringWheelCommon" title="Wheel reference" description="Show wheel center, hand contacts and normal axis." switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" aria-label="Show wheel reference" @update:model-value="interfaceChanged" /></SettingRow>
@@ -156,13 +156,100 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 </script>
 
 <style>
-.hotw-support{display:flex;flex-direction:column;gap:10px;margin:16px 5px 5px;padding-top:14px;border-top:1px solid rgba(174,180,188,.2)}
-.hotw-support-row{display:flex;align-items:flex-start;gap:12px}
-.hotw-coffee-logo{display:block;width:64px;height:64px;flex:none;border-radius:4px}
-.hotw-support-details{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
-.hotw-support-details strong{font-size:14px}
-.hotw-support-url{font-size:12px;overflow-wrap:anywhere;user-select:text;color:var(--bng-off-white,#f2f2f2)}
-.hotw-support p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.hotw-saved-wheel{margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--card);color:var(--bng-off-white,#f2f2f2);font-size:12px}
-.hotw-panel{--accent:var(--bng-orange-400,#f60);--muted:var(--bng-cool-gray-300,#adb3bb);--card:rgba(39,43,51,.9);--field:var(--bng-cool-gray-900,#14171b);box-sizing:border-box;width:100%;min-width:290px;max-width:480px;color:var(--bng-off-white,#f2f2f2);font:14px/1.35 'Segoe UI',Arial,sans-serif;overflow:hidden}.hotw-panel *{box-sizing:border-box}.hotw-header{padding:5px 5px 15px}.hotw-header h2{font-size:25px;line-height:1.1;margin:0 0 7px;font-weight:750}.hotw-header p{margin:0;color:var(--muted)}.hotw-tabs{display:flex;border-bottom:2px solid var(--accent);margin-bottom:14px}.hotw-tabs button{appearance:none;border:0;border-radius:0;background:transparent;color:var(--bng-off-white,#f2f2f2);min-width:0;flex:1;padding:10px 8px 9px;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;cursor:pointer}.hotw-tabs button:hover{background:rgba(255,255,255,.06)}.hotw-tabs button.active{background:rgba(50,54,63,.92);box-shadow:inset 0 -3px 0 var(--accent);font-weight:700}.hotw-tabs button :deep(svg){width:18px;height:18px}.hotw-edit-toggle{margin:0 0 14px}.hotw-edit-toggle .hotw-setting{padding:0;background:transparent}.hotw-edit-toggle .hotw-setting{display:grid;grid-template-columns:minmax(0,1fr) 145px;align-items:center;gap:14px}.hotw-body{padding:0 5px}.hotw-section-title{font-size:17px;font-weight:700;margin:10px 0;padding-bottom:7px;border-bottom:1px solid var(--accent)}.hotw-options{display:flex;flex-direction:column;gap:8px;border:0;padding:0;margin:0 0 18px}.hotw-setting{background:var(--card);border-radius:4px;padding:12px 14px}.hotw-options .hotw-setting{display:grid;grid-template-columns:minmax(0,1fr) 145px;align-items:center;gap:14px}.hotw-setting-copy{min-width:0}.hotw-setting-copy strong{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2}.hotw-setting-copy strong :deep(svg){color:var(--accent)}.hotw-setting-copy span{display:block;color:var(--muted);font-size:12px;margin-top:5px}.hotw-setting :deep(.bng-select){width:100%;--font-size:.85rem}.hotw-setting-switch :deep(.bng-switch){justify-self:end;transform:scale(1.6);transform-origin:right center;margin-right:7px}.hotw-bend-controls{display:flex;flex-direction:column;gap:8px;min-width:0}.hotw-bend-notice{font-size:11px;color:var(--muted)}.hotw-range{display:grid;grid-template-columns:1fr 38px;gap:8px;align-items:center}.hotw-range input{width:100%;accent-color:var(--accent)}.hotw-range output{font:11px Consolas,monospace;text-align:right}.hotw-placement-card{padding:14px}.hotw-editor{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:14px;align-items:stretch;margin-top:14px}.hotw-grid{position:relative;aspect-ratio:1;overflow:hidden;cursor:crosshair;touch-action:none;border:0;border-radius:3px;background-color:var(--field);background-image:linear-gradient(rgba(174,180,188,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(174,180,188,.08) 1px,transparent 1px),linear-gradient(rgba(174,180,188,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(174,180,188,.2) 1px,transparent 1px);background-size:10% 10%,10% 10%,50% 50%,50% 50%}.hotw-grid:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.hotw-point{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--bng-off-white,#f2f2f2);border:3px solid var(--accent);pointer-events:none}.hotw-readout{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;margin-top:7px}.hotw-readout b{color:var(--bng-off-white,#f2f2f2);display:block;font:11px Consolas,monospace}.hotw-depth{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:0;padding-bottom:25px}.hotw-depth label{font-size:10px;text-transform:uppercase;color:var(--muted)}.hotw-slider-wrap{position:relative;flex:1;min-height:75px;width:28px;display:flex;align-items:center;justify-content:center}.hotw-slider{appearance:slider-vertical;-webkit-appearance:slider-vertical;width:25px;height:100%;position:absolute;border:0;outline:0;box-shadow:none;background:transparent;accent-color:var(--accent);cursor:ns-resize}.hotw-depth output{font:10px Consolas,monospace;white-space:nowrap}.hotw-values{display:flex;flex-direction:column;gap:7px;background:var(--card);border-radius:4px;padding:14px;color:var(--muted);font:12px Consolas,monospace}.hotw-values strong{color:var(--bng-off-white,#f2f2f2);font:700 15px 'Segoe UI',Arial,sans-serif}.hotw-actions{padding:13px 5px 0}.hotw-reset{width:100%}.hotw-footer{display:flex;flex-wrap:wrap;gap:10px;padding-top:10px}.hotw-footer>*{flex:1}.hotw-empty{padding:8px 5px 0;margin:0;color:var(--muted);font-size:11px;min-height:23px}.hotw-disabled{opacity:.5;pointer-events:none}@media(max-width:360px){.hotw-options .hotw-setting,.hotw-edit-toggle .hotw-setting{grid-template-columns:1fr}.hotw-editor{grid-template-columns:minmax(0,1fr) 42px}.hotw-tabs button{font-size:12px}}
+
+.hotw-panel {
+  --accent: var(--bng-orange-400, #f60);
+  --muted: var(--bng-cool-gray-300, #adb3bb);
+  --card: rgba(32, 36, 44, .96);
+  --field: #151920;
+  --border: rgba(174, 180, 188, .14);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 290px;
+  max-width: 480px;
+  color: var(--bng-off-white, #f2f2f2);
+  font: 14px/1.45 'Segoe UI', Arial, sans-serif;
+  overflow: hidden;
+}
+.hotw-panel * { box-sizing: border-box; }
+.hotw-header { padding: 6px 5px 18px; }
+.hotw-header h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -.4px; }
+.hotw-header p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.hotw-tabs { display: flex; gap: 4px; padding: 0 4px; margin-bottom: 18px; border-bottom: 2px solid var(--accent); }
+.hotw-tabs button {
+  appearance: none; border: 0; border-radius: 6px 6px 0 0;
+  background: transparent; color: var(--muted); min-width: 0; flex: 1;
+  padding: 12px 8px; display: flex; align-items: center; justify-content: center;
+  gap: 8px; font: 600 14px 'Segoe UI', Arial, sans-serif; cursor: pointer;
+}
+.hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
+.hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
+.hotw-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.hotw-tabs .icon-base { --bng-icon-size: 19px; --bng-icon-color: currentColor; }
+.hotw-body { padding: 0 5px; }
+.hotw-section-title { margin: 20px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 650; }
+.hotw-body > .hotw-section-title:first-child { margin-top: 0; }
+.hotw-options { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+.hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
+.hotw-options .hotw-setting { display: grid; grid-template-columns: minmax(0,1fr) 145px; gap: 16px; align-items: center; }
+.hotw-options .hotw-setting-switch { grid-template-columns: minmax(0,1fr) 44px; }
+.hotw-setting-copy { min-width: 0; }
+.hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; }
+.hotw-setting-copy strong .icon-base { --bng-icon-size: 18px; --bng-icon-color: var(--muted); flex: none; }
+.hotw-setting-copy span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.hotw-setting .bng-select { width: 100%; --font-size: .85rem; }
+.hotw-setting-switch .bng-switch { --bng-switch-toggle-size: 18px; justify-self: end; margin-right: 2px; }
+.hotw-placement-card { padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+.hotw-edit-toggle { margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid rgba(255,102,0,.3); }
+.hotw-edit-toggle .hotw-setting { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 16px; align-items: center; border: 0; border-radius: 0; padding: 0; background: transparent; }
+.hotw-edit-toggle .hotw-setting-copy strong { font-size: 15px; }
+.hotw-editor { display: grid; grid-template-columns: minmax(0,1fr) 48px; gap: 14px; align-items: stretch; margin-top: 16px; }
+.hotw-grid {
+  position: relative; aspect-ratio: 1; overflow: hidden; cursor: crosshair;
+  touch-action: none; border: 1px solid var(--border); border-radius: 5px;
+  background-color: var(--field);
+  background-image: linear-gradient(rgba(174,180,188,.065) 1px,transparent 1px), linear-gradient(90deg,rgba(174,180,188,.065) 1px,transparent 1px), linear-gradient(rgba(174,180,188,.18) 1px,transparent 1px), linear-gradient(90deg,rgba(174,180,188,.18) 1px,transparent 1px);
+  background-size: 10% 10%, 10% 10%, 50% 50%, 50% 50%;
+}
+.hotw-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hotw-point { position: absolute; transform: translate(-50%,-50%); width: 17px; height: 17px; border-radius: 50%; background: #f2f2f2; border: 3px solid var(--accent); box-shadow: 0 0 0 3px rgba(255,102,0,.12); pointer-events: none; }
+.hotw-readout { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 10px; }
+.hotw-readout > span { min-width: 0; flex: 1; }
+.hotw-readout > span:last-child { text-align: right; }
+.hotw-readout b { display: block; margin-top: 2px; color: #f2f2f2; font: 12px Consolas, monospace; font-variant-numeric: tabular-nums; }
+.hotw-depth { display: flex; flex-direction: column; align-items: center; gap: 9px; min-height: 0; padding-bottom: 30px; }
+.hotw-depth label { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.hotw-slider-wrap { position: relative; flex: 1; min-height: 75px; width: 28px; display: flex; align-items: center; justify-content: center; }
+.hotw-slider { appearance: slider-vertical; -webkit-appearance: slider-vertical; width: 25px; height: 100%; position: absolute; border: 0; outline: 0; box-shadow: none; background: transparent; accent-color: var(--accent); cursor: ns-resize; }
+.hotw-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.hotw-depth output { font: 11px Consolas, monospace; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hotw-bend-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hotw-bend-notice { font-size: 11px; color: var(--muted); line-height: 1.45; }
+.hotw-range { display: grid; grid-template-columns: minmax(0,1fr) 42px; gap: 10px; align-items: center; }
+.hotw-range input { width: 100%; margin: 0; accent-color: var(--accent); }
+.hotw-range output { font: 12px Consolas, monospace; text-align: right; font-variant-numeric: tabular-nums; }
+.hotw-saved-wheel { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px 7px 7px 4px; background: var(--card); color: #f2f2f2; font-size: 12px; line-height: 1.55; }
+.hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 Consolas, monospace; }
+.hotw-values strong { color: #f2f2f2; font: 650 14px 'Segoe UI', Arial, sans-serif; margin-bottom: 2px; }
+.hotw-values span { overflow-wrap: anywhere; }
+.hotw-actions { margin: 18px 5px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.hotw-reset { width: 100%; }
+.hotw-footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
+.hotw-footer > * { flex: 1; min-width: 0; }
+.hotw-support { margin: 22px 5px 5px; padding-top: 18px; border-top: 1px solid var(--border); }
+.hotw-support-row { display: flex; align-items: flex-start; gap: 14px; }
+.hotw-coffee-logo { display: block; width: 48px; height: 48px; flex: none; border-radius: 8px; }
+.hotw-support-details { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.hotw-support-details strong { font-size: 14px; font-weight: 650; }
+.hotw-support p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.hotw-support-url { font-size: 12px; overflow-wrap: anywhere; user-select: text; color: #f2f2f2; }
+.hotw-empty { padding: 10px 5px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.hotw-disabled { opacity: .5; pointer-events: none; }
+@media (max-width: 360px) {
+  .hotw-options .hotw-setting:not(.hotw-setting-switch) { grid-template-columns: 1fr; }
+  .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
+  .hotw-placement-card { padding: 12px; }
+  .hotw-tabs button { font-size: 12px; padding: 11px 5px; gap: 5px; }
+  .hotw-support-row { gap: 10px; }
+}
 </style>
