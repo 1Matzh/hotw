@@ -14,6 +14,11 @@ const globalButton=text=>Array.from(document.querySelectorAll('button')).find(el
 export async function onLoad(){
   const {api,events}=useBridge()
   const lua=code=>new Promise(resolve=>api.engineLua(code,resolve))
+  const capture=async name=>{
+    await sleep(700)
+    await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_"+name+"','png'); return true end)()")
+    await sleep(1500)
+  }
   const compiled=await getComponent('/ui/ui-vue/mods/hotw/CalibrationMain.vue')
   await lua('extensions.hotw.calibrationTestUI('+(!compiled.error&&!!compiled.component)+')')
   let blurBefore,interfaceBefore,toasts=0,status=[]
@@ -44,14 +49,15 @@ export async function onLoad(){
       assert(!panel.querySelector('.hotw-warning'),'Motion blur should use only the native toast')
       await until(()=>toasts===1,'Native motion blur toast missing')
       await sleep(1500);assert(toasts===1,'Duplicate toast')
-      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_disabled','png'); return true end)()")
+      await capture('disabled')
 
       mark('enabling editing')
       panel.querySelector('[aria-label="Enable editing"]').click()
       await until(()=>status.some(value=>value.msg==='Loading, please wait...'),'Loading notification missing');assert(!panel.querySelector('.hotw-loading,.hotw-message'),'Transient menu notice remains')
       await until(()=>button('Save')&&panel.getAttribute('aria-busy')!=='true','Editor did not finish loading')
       assert(!panel.querySelector('.icon-not-found'),'Body contains an invalid icon')
-      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_body_ui','png'); return true end)()")
+      for(let element=panel;element;element=element.parentElement)element.scrollTop=0
+      await capture('body_ui')
       const original=await lua('extensions.hotw.getWheelSettings()')
       if(original.values.arms.natural===false){panel.querySelector('[aria-label="Natural elbows"]').click();await until(()=>panel.getAttribute('aria-busy')!=='true','Natural elbows did not finish')}
       const before=await lua('extensions.hotw.betaBuildCount()')
@@ -70,7 +76,7 @@ export async function onLoad(){
       result.elbow={before:original.values.arms.bend,after:after.values.arms.bend,builds:1}
       for(let element=bend;element;element=element.parentElement)element.scrollTop=element.scrollHeight
       await sleep(200)
-      await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_applied','png'); return true end)()")
+      await capture('applied')
       button('Cancel').click();await until(()=>!button('Save'),'Cancel failed')
       const cancelled=await lua('extensions.hotw.getWheelSettings()')
       assert(Math.abs(cancelled.values.arms.bend-original.values.arms.bend)<1e-6,'Cancel did not restore saved bend')
@@ -78,7 +84,7 @@ export async function onLoad(){
         Array.from(panel.querySelectorAll('.hotw-tabs button')).find(element=>element.textContent.trim().endsWith(tab)).click()
         await sleep(250)
         assert(!panel.querySelector('.icon-not-found'),tab+' contains an invalid icon')
-        await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_beta_"+tab.toLowerCase()+"_ui','png'); return true end)()")
+        await capture(tab.toLowerCase()+'_ui')
       }
       await lua("(function() settings.setValue('PostFXMotionBlurEnabled',false); return true end)()")
       assert(status.some(value=>value.msg==='Editing mode is ready.'&&value.type==='success'),'Ready notification missing');assert(status.some(value=>value.msg==='Elbow bend applied.'&&value.type==='success'),'Applied notification missing');result.toasts=toasts;result.status=status;result.success=true

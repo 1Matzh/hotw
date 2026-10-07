@@ -2,7 +2,7 @@
   <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <p>Driver hands, arms and steering-wheel alignment.</p>
+      <span class="hotw-version" aria-label="Mod version">v0.1.0 beta</span>
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
@@ -14,7 +14,7 @@
     <p v-if="!state.available && tab!=='debug'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
 
     <div v-if="state.available && tab==='hands'" class="hotw-body">
-      <div class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></div>
+      <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <SettingRow :icon="icons.adjust" title="Editing mode" description="Turn on to adjust this wheel's hand positions." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
@@ -25,7 +25,7 @@
           <div class="hotw-depth"><label for="hotw-hand-depth">{{activeMode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-hand-depth" class="hotw-slider" type="range" :min="-activeExtent" :max="activeExtent" :step="activeStep" :value="depthControlValue" :disabled="!session||actionBusy||dragging" @input="depthInput" @change="flushSoon" aria-label="Depth or twist"></div><output>{{format(activeVector[activeAxes[2]])}}</output></div>
         </div>
       </div>
-      <div class="hotw-section-title"><span>Setup</span></div>
+      <h3 class="hotw-section-title"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
         <SettingRow :icon="icons.steeringWheelCommon" title="Editing hand" description="Select the hand you want to place."><BngSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Editing hand" /></SettingRow>
         <SettingRow :icon="icons.move" title="Edit mode" description="Move the hand or adjust its angle."><BngSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Edit mode" /></SettingRow>
@@ -34,7 +34,7 @@
     </div>
 
     <div v-if="state.available && tab==='arms'" class="hotw-body">
-      <div class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></div>
+      <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <SettingRow :icon="icons.adjust" title="Editing mode" description="Turn on to adjust the seated driver's position." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
@@ -45,7 +45,7 @@
           <div class="hotw-depth"><label for="hotw-arm-depth">{{activeMode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-arm-depth" class="hotw-slider" type="range" :min="-activeExtent" :max="activeExtent" :step="activeStep" :value="depthControlValue" :disabled="!session||actionBusy||dragging" @input="depthInput" @change="flushSoon" aria-label="Depth or twist"></div><output>{{format(activeVector[activeAxes[2]])}}</output></div>
         </div>
       </div>
-      <div class="hotw-section-title"><span>Setup</span></div>
+      <h3 class="hotw-section-title"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
         <SettingRow :icon="icons.move" title="Edit mode" description="Move or rotate the seated driver before adjusting the hands."><BngSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Body edit mode" /></SettingRow>
         <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" aria-label="Fine body adjustment" /></SettingRow>
@@ -55,7 +55,7 @@
           <div class="hotw-bend-controls"><div class="hotw-range"><input :value="bendDraft" type="range" min="-0.25" max="0.25" step="0.01" :disabled="!draft.arms.natural || locked || !session" aria-label="Elbow bend" @input="bendInput"><output>{{Math.round(bendDraft*100)}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="!session || locked || !draft.arms.natural || !bendPending" aria-label="Apply elbow bend" @click="applyBend">Apply</BngButton><span v-if="bendPending" class="hotw-bend-notice" role="status">Apply this value before saving.</span></div>
         </div>
       </fieldset>
-      <div class="hotw-section-title"><span>Visibility</span></div>
+      <h3 class="hotw-section-title"><span>Visibility</span></h3>
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.eyeOutlineOpened" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.eyeOutlineOpened" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
@@ -65,7 +65,7 @@
 
     <div v-if="tab==='debug'" class="hotw-body">
       <p v-if="state.available" class="hotw-saved-wheel" role="status">{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p>
-      <div class="hotw-section-title"><span>Debug overlay</span></div>
+      <h3 class="hotw-section-title"><span>Debug overlay</span></h3>
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.beamsNodesOutline" title="IK skeleton" description="Show the complete driver skeleton, including finger bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
@@ -93,9 +93,11 @@
         <div class="hotw-support-details">
           <strong>Support the project</strong>
           <p>If you'd like to support the project and its development, you can buy me a coffee. Thank you!</p>
-          <span class="hotw-support-url">https://buymeacoffee.com/1matzh</span>
-          <BngButton class="hotw-copy-link" :accent="ACCENTS.secondary" aria-label="Copy the Buy Me a Coffee support link" @click="copySupport" :disabled="supportBusy">Copy link</BngButton>
         </div>
+      </div>
+      <div class="hotw-support-link">
+        <span class="hotw-support-url">https://buymeacoffee.com/1matzh</span>
+        <BngButton class="hotw-copy-link" :accent="ACCENTS.secondary" aria-label="Copy the Buy Me a Coffee support link" @click="copySupport" :disabled="supportBusy">Copy link</BngButton>
       </div>
     </div>
   </section>
@@ -165,29 +167,31 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   --border: rgba(174, 180, 188, .14);
   box-sizing: border-box;
   width: 100%;
+  padding: 18px;
   min-width: 290px;
   max-width: 480px;
   color: var(--bng-off-white, #f2f2f2);
-  font: 14px/1.45 'Segoe UI', Arial, sans-serif;
+  font: 14px/1.45 var(--fnt-defs, 'Noto Sans');
   overflow: hidden;
 }
 .hotw-panel * { box-sizing: border-box; }
-.hotw-header { padding: 6px 5px 18px; }
-.hotw-header h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -.4px; }
-.hotw-header p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.hotw-tabs { display: flex; gap: 4px; padding: 0 4px; margin-bottom: 18px; border-bottom: 2px solid var(--accent); }
+.hotw-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 2px 0 20px; }
+.hotw-header h2 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -.4px; }
+.hotw-version { color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 500; white-space: nowrap; }
+.hotw-tabs { display: flex; gap: 4px; padding: 0 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
 .hotw-tabs button {
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
   background: transparent; color: var(--muted); min-width: 0; flex: 1;
   padding: 12px 8px; display: flex; align-items: center; justify-content: center;
-  gap: 8px; font: 600 14px 'Segoe UI', Arial, sans-serif; cursor: pointer;
+  gap: 8px; font: 600 14px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
 }
 .hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
 .hotw-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .hotw-tabs .icon-base { --bng-icon-size: 19px; --bng-icon-color: currentColor; }
-.hotw-body { padding: 0 5px; }
-.hotw-section-title { margin: 20px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 650; }
+.hotw-body { padding: 0; }
+.hotw-section-title { display: flex; align-items: center; gap: 9px; margin: 24px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 18px; line-height: 1.3; font-weight: 700; }
+.hotw-section-title::before { content: ''; width: 3px; height: 16px; background: var(--accent); border-radius: 1px; flex: none; }
 .hotw-body > .hotw-section-title:first-child { margin-top: 0; }
 .hotw-options { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
 .hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
@@ -200,7 +204,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-setting .bng-select { width: 100%; --font-size: .85rem; }
 .hotw-setting-switch .bng-switch { --bng-switch-toggle-size: 18px; justify-self: end; margin-right: 2px; }
 .hotw-placement-card { padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
-.hotw-edit-toggle { margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid rgba(255,102,0,.3); }
+.hotw-edit-toggle { margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
 .hotw-edit-toggle .hotw-setting { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 16px; align-items: center; border: 0; border-radius: 0; padding: 0; background: transparent; }
 .hotw-edit-toggle .hotw-setting-copy strong { font-size: 15px; }
 .hotw-editor { display: grid; grid-template-columns: minmax(0,1fr) 48px; gap: 14px; align-items: stretch; margin-top: 16px; }
@@ -216,40 +220,46 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-readout { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 10px; }
 .hotw-readout > span { min-width: 0; flex: 1; }
 .hotw-readout > span:last-child { text-align: right; }
-.hotw-readout b { display: block; margin-top: 2px; color: #f2f2f2; font: 12px Consolas, monospace; font-variant-numeric: tabular-nums; }
+.hotw-readout b { display: block; margin-top: 2px; color: #f2f2f2; font: 12px var(--fnt-mono, monospace); font-variant-numeric: tabular-nums; }
 .hotw-depth { display: flex; flex-direction: column; align-items: center; gap: 9px; min-height: 0; padding-bottom: 30px; }
 .hotw-depth label { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .hotw-slider-wrap { position: relative; flex: 1; min-height: 75px; width: 28px; display: flex; align-items: center; justify-content: center; }
 .hotw-slider { appearance: slider-vertical; -webkit-appearance: slider-vertical; width: 25px; height: 100%; position: absolute; border: 0; outline: 0; box-shadow: none; background: transparent; accent-color: var(--accent); cursor: ns-resize; }
 .hotw-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-.hotw-depth output { font: 11px Consolas, monospace; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hotw-depth output { font: 11px var(--fnt-mono, monospace); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hotw-bend-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .hotw-bend-notice { font-size: 11px; color: var(--muted); line-height: 1.45; }
 .hotw-range { display: grid; grid-template-columns: minmax(0,1fr) 42px; gap: 10px; align-items: center; }
 .hotw-range input { width: 100%; margin: 0; accent-color: var(--accent); }
-.hotw-range output { font: 12px Consolas, monospace; text-align: right; font-variant-numeric: tabular-nums; }
+.hotw-range output { font: 12px var(--fnt-mono, monospace); text-align: right; font-variant-numeric: tabular-nums; }
 .hotw-saved-wheel { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px 7px 7px 4px; background: var(--card); color: #f2f2f2; font-size: 12px; line-height: 1.55; }
-.hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 Consolas, monospace; }
-.hotw-values strong { color: #f2f2f2; font: 650 14px 'Segoe UI', Arial, sans-serif; margin-bottom: 2px; }
+.hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 var(--fnt-mono, monospace); }
+.hotw-values strong { color: #f2f2f2; font: 700 14px var(--fnt-defs, 'Noto Sans'); margin-bottom: 2px; }
 .hotw-values span { overflow-wrap: anywhere; }
-.hotw-actions { margin: 18px 5px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.hotw-actions { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.hotw-panel .hotw-actions .bng-button { --bng-button-max-width: none; --bng-button-margin: 0px; }
 .hotw-reset { width: 100%; }
 .hotw-footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
-.hotw-footer > * { flex: 1; min-width: 0; }
-.hotw-support { margin: 22px 5px 5px; padding-top: 18px; border-top: 1px solid var(--border); }
-.hotw-support-row { display: flex; align-items: flex-start; gap: 14px; }
-.hotw-coffee-logo { display: block; width: 48px; height: 48px; flex: none; border-radius: 8px; }
-.hotw-support-details { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.hotw-support-details strong { font-size: 14px; font-weight: 650; }
+.hotw-panel .hotw-footer > .bng-button { flex: 1; min-width: 0; }
+.hotw-support { margin: 24px 0 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.hotw-support-row { display: flex; align-items: center; gap: 14px; }
+.hotw-coffee-logo { display: block; width: 52px; height: 52px; flex: none; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.hotw-support-details { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.hotw-support-details strong { font-size: 16px; font-weight: 700; }
 .hotw-support p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-.hotw-support-url { font-size: 12px; overflow-wrap: anywhere; user-select: text; color: #f2f2f2; }
-.hotw-empty { padding: 10px 5px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.hotw-support-link { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 5px; background: var(--field); }
+.hotw-support-url { flex: 1; min-width: 150px; font-size: 12px; overflow-wrap: anywhere; user-select: text; color: #f2f2f2; }
+.hotw-panel .hotw-copy-link { --bng-button-margin: 0px; font-size: 12px; flex: none; }
+.hotw-empty { padding: 10px 0; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .hotw-disabled { opacity: .5; pointer-events: none; }
 @media (max-width: 360px) {
+  .hotw-panel { padding: 14px; }
   .hotw-options .hotw-setting:not(.hotw-setting-switch) { grid-template-columns: 1fr; }
   .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
   .hotw-placement-card { padding: 12px; }
   .hotw-tabs button { font-size: 12px; padding: 11px 5px; gap: 5px; }
   .hotw-support-row { gap: 10px; }
+  .hotw-support { padding: 12px; }
+  .hotw-support-link { padding: 10px; gap: 10px; }
 }
 </style>
