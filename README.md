@@ -4,7 +4,11 @@ Mod experimental para adicionar braços e mãos acompanhando o volante em qualqu
 
 Ao sair do veículo para caminhar, o motorista fica oculto até entrar novamente. A edição usa a câmera escolhida pelo jogador, sem reposicioná-la automaticamente. Os ajustes seguem o referencial frontal do volante, com controles separados de profundidade e twist. A animação de direção repete o ciclo a cada 360° e não impõe um limite de voltas; o ângulo disponível depende do veículo e da configuração de direção do jogo.
 
-**Estado:** 0.5.0 — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → Hands on the Wheel**. Abas Hands, Arms e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
+**Estado:** 0.1.0 beta — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → Hands on the Wheel**. Abas Body, Hands e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
+
+Comece em **Body** para posicionar o motorista e depois ajuste cada mão em **Hands**. Ative **Editing mode**, junto da grade: os controles de calibração ficam desativados até a edição começar. Carregamento, aplicação, salvamento e erros aparecem nas notificações do jogo, sem mensagens de processamento no menu. O slider **Elbow bend** ajusta o afastamento dos ombros em relação ao volante; valores negativos afastam os ombros e valores maiores os aproximam do volante, respeitando o alcance dos braços. Arrastar esse slider não refaz a animação: clique em **Apply** para ver o resultado e depois em **Save** para gravar. **Cancel** descarta as alterações. Visibilidade e debug podem ser usados sem ativar a edição.
+
+O motion blur ainda pode borrar mãos e braços durante o movimento. Quando ele está ativo com intensidade maior que zero, o mod mostra uma notificação com o título **Hands on the Wheel: Warnings** no jogo, sugerindo desativá-lo ou reduzir sua intensidade em **Options → Graphics**. O mod não altera as opções gráficas automaticamente nem repete a notificação a cada troca de carro ou mapa.
 
 Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
 

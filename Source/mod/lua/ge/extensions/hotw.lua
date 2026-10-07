@@ -1,4 +1,4 @@
--- Hands on the Wheel 0.5.0: wheel-relative hand placement and native drag previews.
+-- Hands on the Wheel 0.1.0 beta: wheel-relative hand placement and native drag previews.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -9,7 +9,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.5.0'
+local version = '0.1.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -119,11 +119,17 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
+M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); require('hotw/motionBlurWarning').clearSession() end
 M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
 M.onPreRender = onPreRender
-local diagnosticTime=0
+local diagnosticTime,warningTime=0,0
 M.onUpdate = function(dt)
+  warningTime=warningTime+(dt or 0)
+  if warningTime>=1 then
+    local actorState=require('hotw/animatedActor').diagnostics()
+    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and actorState.actorAlive and not actorState.hidden)
+    warningTime=0
+  end
   diagnosticTime=diagnosticTime+(dt or 0)
   if diagnosticTime<5 then return end
   diagnosticTime=0

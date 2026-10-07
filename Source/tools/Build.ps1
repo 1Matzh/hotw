@@ -23,7 +23,7 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
-    foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
+    foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'lua/common/hotw/motionBlurWarning.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
     foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/arms_neutral.dae', 'hotw/model.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/rigged/driver.dae', 'hotw/rigged/skeleton.json', 'hotw/rigged/grip.json', 'hotw/wheelDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'ui/ui-vue/mods/hotw/Calibration.vue')) {

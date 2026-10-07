@@ -62,7 +62,7 @@ local function validate(value)
   end
   clean.arms.natural=arms.natural~=false
   local bend=tonumber(arms.bend); if bend==nil then bend=.08 end
-  assert(bend==bend and bend>=0 and bend<=.25,'Elbow bend is out of range.')
+  assert(bend==bend and bend>=-.25 and bend<=.25,'Elbow bend is out of range.')
   clean.arms.bend=tonumber(string.format('%.3f',bend))
   return clean
 end

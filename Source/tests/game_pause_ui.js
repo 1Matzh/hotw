@@ -66,23 +66,23 @@ export async function onLoad(){
       const enableEditing=panel.querySelector('[aria-label="Enable editing"]')
       if(!enableEditing)throw Error('Enable editing toggle was not available')
       enableEditing.click()
-      await until(()=>!panel.textContent.includes('Preparing')&&visibleButton('Save'),'Editor did not start after Enable editing')
+      await until(()=>panel.getAttribute('aria-busy')!=='true'&&visibleButton('Save'),'Editor did not start after Enable editing')
       const actorAfterEnable=await lua("require('hotw/animatedActor').diagnostics()")
       if(!actorAfterEnable.editorActive)throw Error('Enable editing did not activate the editor actor')
       if(actorAfterEnable.editorPositions.some(value=>Math.abs(value-.5)>.0001))throw Error('Editor additive axes did not start at the saved pose')
       result.lazyEditor={before:actorAtPanelOpen,after:actorAfterEnable}
       enableEditing.click()
-      await until(()=>!visibleButton('Save')&&!panel.textContent.includes('Preparing'),'Editing toggle did not turn the editor off')
+      await until(()=>!visibleButton('Save')&&panel.getAttribute('aria-busy')!=='true','Editing toggle did not turn the editor off')
       const actorAfterDisable=await lua("require('hotw/animatedActor').diagnostics()")
       if(actorAfterDisable.editorActive)throw Error('Editing toggle left the editor actor active')
       enableEditing.click()
-      await until(()=>!panel.textContent.includes('Preparing')&&visibleButton('Save'),'Editing toggle did not turn the editor on again')
+      await until(()=>panel.getAttribute('aria-busy')!=='true'&&visibleButton('Save'),'Editing toggle did not turn the editor on again')
       result.editToggle={enabled:actorAfterEnable,disabled:actorAfterDisable}
       const handsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Hands'))
       if(!handsTab)throw Error('Hands submenu was not available')
       handsTab.click()
-      await until(()=>panel.textContent.includes('Hand setup'),'Hands submenu did not open')
-      await until(()=>panel.querySelector('.hotw-grid') && !panel.textContent.includes('Preparing'),'Actual hand editor did not open')
+      await until(()=>panel.querySelector('[aria-label="Editing hand"]'),'Hands submenu did not open')
+      await until(()=>panel.querySelector('.hotw-grid') && panel.getAttribute('aria-busy')!=='true','Actual hand editor did not open')
       for(let element=panel;element;element=element.parentElement)element.scrollTop=0
       await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_hands','png'); return true end)()")
       await sleep(400)
@@ -134,10 +134,10 @@ export async function onLoad(){
       result.liveActor={before:actorBefore,afterGrid:actorAfterGrid,afterDepth:actorAfterDepth}
 
       mark('testing arms submenu')
-      const armsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Arms'))
+      const armsTab=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Body'))
       if(!armsTab)throw Error('Arms submenu was not available')
       armsTab.click()
-      await until(()=>panel.textContent.includes('Arm alignment')&&panel.querySelector('.hotw-grid'),'Arms submenu did not open')
+      await until(()=>panel.querySelector('[aria-label="Body placement grid"]'),'Arms submenu did not open')
       for(let element=panel;element;element=element.parentElement)element.scrollTop=0
       await lua("(function() screenshot.doScreenshot(nil,nil,'/settings/hotw_calibration_arms','png'); return true end)()")
       await sleep(400)
@@ -156,7 +156,7 @@ export async function onLoad(){
       result.armActor={before:armActorBefore,after:armActorAfter}
 
       mark('testing visibility controls')
-      const switches=Array.from(panel.querySelectorAll('.hotw-body .bng-switch'))
+      const switches=Array.from(panel.querySelectorAll('[aria-label="Show hands"],[aria-label="Show arms"]'))
       if(switches.length<2)throw Error('Hand and arm visibility controls were not available')
       switches[1].click()
       for(let attempt=0;attempt<40;attempt++){const prefs=await lua('extensions.hotw.getInterfaceSettings()');if(prefs.visibility.arms===false)break;await sleep(50)}
@@ -165,11 +165,11 @@ export async function onLoad(){
       if(hiddenArms.partVisibility.arms!==false||!hiddenArms.meshVisibilitySupported)throw Error('Arm mesh visibility was not applied by the native actor')
       switches[1].click()
       await sleep(100)
-      const resetArms=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Reset arms'))
+      const resetArms=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Reset body'))
       if(resetArms){resetArms.click();await sleep(300)}
 
       handsTab.click()
-      await until(()=>panel.textContent.includes('Hand setup'),'Hands submenu did not reopen')
+      await until(()=>panel.querySelector('[aria-label="Editing hand"]'),'Hands submenu did not reopen')
       const resetHands=Array.from(panel.querySelectorAll('button')).find(button=>button.textContent.trim().endsWith('Reset hands'))
       if(resetHands){resetHands.click();await sleep(300)}
 
@@ -231,7 +231,7 @@ export async function onLoad(){
       const enableAgain=reopened.querySelector('[aria-label="Enable editing"]')
       if(!enableAgain)throw Error('Enable editing toggle was not available after reopening')
       enableAgain.click()
-      await until(()=>reopened.querySelector('.hotw-grid')&&!reopened.textContent.includes('Preparing')&&visibleButton('Save'),'Hand editor did not reopen after confirmation')
+      await until(()=>reopened.querySelector('.hotw-grid')&&reopened.getAttribute('aria-busy')!=='true'&&visibleButton('Save'),'Hand editor did not reopen after confirmation')
       await window.bngVue.gotoGameState('play')
       await sleep(1200)
       if(errors.length)throw Error('Vue errors after reopen: '+errors.join(' / '))

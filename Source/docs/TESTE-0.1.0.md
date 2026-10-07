@@ -1,60 +1,32 @@
-# Teste manual — 0.1.0
+# Teste manual — 0.1.0 beta
 
-Esta versão mostra marcadores de contato, ainda sem braços ou malhas de mãos. O encaixe inicial é experimental. Versão identificada pelo launcher: BeamNG.drive 0.39.4.0.
+Hands on the Wheel, por **1Matzh**, adiciona mãos e braços animados ao motorista. A versão de referência instalada é BeamNG.drive 0.39.
 
-## Instalação e organização
+## Instalação
 
-`Source/mod/` contém os arquivos que entram no jogo. `Source/tools/Build.ps1` gera `Dist/handsonthewheel.zip`; `Install.ps1` instala esse ZIP e compara os hashes. Versões instaladas anteriores são preservadas em `Source/backups/` durante atualizações.
+Instale somente o ZIP em `mods`, com o jogo fechado. O pacote contém os padrões dos volantes; ajustes pessoais em `settings/hotw/wheels.json` têm prioridade e são preservados ao atualizar o ZIP.
 
-Pasta de mods identificada: `G:\SteamLibrary\steamapps\userfolder\BeamNG.drive\current\mods`.
+Para desenvolvimento, `Source/tools/Build.ps1` gera `Dist/handsonthewheel.zip` a partir de `Source/mod/`. `Source/tools/Install.ps1` instala e verifica o hash, mantendo backups das versões anteriores em `Source/backups/`.
 
-Não editar o ZIP nem arquivos originais do jogo. Alterar Source, gerar Dist e reinstalar com o jogo fechado.
+## Verificação da beta
 
-## Primeiro teste
+1. Entre em Free Roam com um veículo e confirme que as mãos acompanham o volante. Teste giros para ambos os lados, câmera interna e externa, reset do veículo e troca de carro.
+2. Saia do carro para caminhar: mãos e braços devem ficar ocultos. Entre novamente para restaurá-los.
+3. Abra **Pausa → Mods → HOTW Settings**. A primeira aba deve ser **Body**, seguida por **Hands** e **Debug**. A câmera continua na posição escolhida pelo jogador.
+4. Antes de ativar **Editing mode**, confirme que a grade e os controles de calibração estão cinza e não respondem. As opções de visibilidade e debug continuam independentes da edição.
+5. Ative a edição junto da grade e observe a notificação **Loading, please wait...** enquanto a prévia é preparada. Posicione primeiro o motorista em **Body**, depois cada mão em **Hands**.
+6. Com **Natural elbows** ativo, arraste **Elbow bend**. O valor deve mudar sem refazer a animação; **Save** fica bloqueado enquanto houver um valor não aplicado. Clique em **Apply**, aguarde o aviso de processamento e veja o novo resultado. Teste valores negativos para afastar os ombros e valores maiores para aproximá-los, respeitando o alcance dos braços e mantendo a pegada no volante.
+7. Clique em **Cancel** para descartar as alterações e confira a posição anterior. Refaça um ajuste, aplique o cotovelo se necessário e use **Save**. Feche e reabra o menu: a configuração deve permanecer.
+8. Em **Debug**, confira o status da configuração do volante equipado: padrão do mod, ajuste pessoal ou sem configuração. Volantes compartilhados entre veículos usam o mesmo perfil.
+9. Ative **Motion Blur** com intensidade maior que zero em **Options → Graphics**. Com o motorista visível, deve aparecer uma notificação sugerindo desativar ou reduzir a intensidade no jogo. A notificação não deve se repetir continuamente ou a cada troca de carro/mapa. Com o efeito desativado ou com intensidade zero, não deve aparecer a notificação. As opções gráficas nunca são alteradas automaticamente pelo mod.
+10. Confira o rodapé de apoio ao projeto e o botão **Copy link**, que copia `https://buymeacoffee.com/1matzh` sem abrir o navegador ou adicionar uma mensagem de confirmação.
 
-1. Abra o jogo depois da instalação. Confirme que o mod está ativo no gerenciador.
-2. Entre em Free Roam com uma Gavril D-Series convencional e volante original. Evite inicialmente versões de corrida e volantes Nomi/Arnida.
-3. Selecione a câmera interna do motorista. A opção do jogo que oculta o volante deve estar desativada.
-4. Procure duas esferas, ciano e vermelha, além de um pequeno centro amarelo e linhas de referência.
-5. Gire devagar para ambos os lados. Observe se as esferas acompanham o aro, se estão no mesmo plano e se o centro amarelo coincide com o centro do volante.
-6. Dirija alguns metros, olhe para os lados e teste uma curva rápida. Verifique se os marcadores permanecem ligados ao volante.
-7. Troque para câmera externa: os marcadores devem continuar acompanhando o volante. Volte à interna e resete o carro: devem permanecer sem duplicação.
+## Diagnóstico
 
-O raio inicial é 19 cm; não foi medido na malha. A cor identifica cada ponto, mas não garante esquerda/direita correta até a calibração. Este teste aceita giros completos dos marcadores; braços reais precisarão de lógica de reposicionamento.
+No console **GE Lua**, execute `extensions.hotw.diagnostics()`. O log usa o identificador `hotw`. Para tentar novamente após um erro corrigido, execute `extensions.hotw.reload()`.
 
-## Feedback útil
+Ao relatar um problema, informe o veículo, o volante equipado, a câmera e o ajuste usado. Capturas com o volante reto e girado ajudam a verificar o encaixe.
 
-Informe a configuração do carro, se os marcadores apareceram, se acompanham o giro e onde ficam deslocados. Uma captura com volante reto e outra com giro parcial ajudam a calibrar centro, plano e raio.
+## Limitações
 
-Se nada aparecer, abra o console do jogo, selecione o contexto **GE Lua** e execute:
-
-```lua
-extensions.hotw.diagnostics()
-```
-
-Se o console informar que `hotw` não existe, teste o carregamento manual:
-
-```lua
-extensions.load('hotw')
-setExtensionUnloadMode('hotw', 'manual')
-```
-
-Depois execute o diagnóstico novamente. O log do jogo usa o identificador `hotw`. Não precisa enviar o log inteiro: podemos inspecionar o arquivo local após seu teste.
-
-## Comandos opcionais, contexto GE Lua
-
-```lua
-extensions.hotw.setEnabled(false)   -- desligar
-extensions.hotw.setEnabled(true)    -- ligar
-extensions.hotw.reload()           -- reler perfis e liberar tentativa após erro
-```
-
-Para remover, desative o mod no gerenciador e reinicie o jogo. Remoção completa: com o jogo fechado, remova somente `handsonthewheel.zip` da pasta de mods.
-
-## Limitações conhecidas
-
-- Apenas as malhas `pickup_steeringwheel` e `pickup_steeringwheel_airbag` possuem perfil inicial.
-- Renderização de diagnóstico; não representa qualidade visual final, skinning nem IK.
-- A leitura da transformação foi baseada em código do editor instalado, mas ainda depende de validação no jogo para props comuns e para a ordem do callback de renderização.
-- Visibilidade após destruição/desprendimento do volante não está garantida: dados GE podem não refletir imediatamente o estado do contexto Vehicle Lua.
-- Não foi validado em VR, multiplayer ou diferentes versões do jogo.
+O motion blur pode borrar as mãos durante o movimento; a beta informa essa limitação, sem aplicar máscaras ou modificar o efeito. Volantes sem perfil precisam de calibração manual. VR, multiplayer e veículos de terceiros dependem de validação adicional.

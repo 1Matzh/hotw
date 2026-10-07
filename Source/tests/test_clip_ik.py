@@ -228,3 +228,33 @@ for skeleton in (debug_neutral, debug_turn, composite):
                 break
             parent = meta['bones'][parent - 1]['parent']
 print('PASS: both thumbs and every finger inherit the correct hand color in normal and editor debug poses.')
+
+# Signed bend must change shoulder distance without sacrificing hand contact
+# or stretching the authored upper/forearm lengths at any steering phase.
+signed=json.loads(json.dumps(driver))
+signed['arms']={'natural':True,'bend':0}
+for angle in (-330,-270,-180,-90,0,90,180,270,330):
+    distances={side:[] for side in ('L','R')}
+    for bend in (-.25,-.15,-.01,0,.08,.25):
+        signed['arms']['bend']=bend
+        skeleton=ik.debugSkeleton(table(signed),angle)
+        for side in ('L','R'):
+            pose=skeleton[side]
+            shoulder,elbow,wrist,target=[np.array(list(pose[key].values())) for key in ('shoulder','elbow','wrist','target')]
+            frame=skeleton['frame']-1
+            u,f,h=[names['DRIVER:RIG_'+part+'_'+side] for part in ('Arm','ForeArm','HAND')]
+            expected=[np.linalg.norm(original[f][frame,:3,3]-original[u][frame,:3,3]),np.linalg.norm(original[h][frame,:3,3]-original[f][frame,:3,3])]
+            np.testing.assert_allclose([np.linalg.norm(elbow-shoulder),np.linalg.norm(wrist-elbow)],expected,atol=2e-6)
+            np.testing.assert_allclose(wrist,target,atol=2e-6)
+            distances[side].append(np.linalg.norm(target-shoulder))
+    for side in ('L','R'):
+        assert np.all(np.diff(distances[side])<=2e-6),(angle,side,distances[side])
+        if angle==0: assert distances[side][1]>distances[side][3]+.01,(side,distances[side])
+signed['arms']['bend']=-.15
+_,_,negative_editor=ik.buildEditor(table(signed),'L','position')
+negative_editor['values']=table(signed)
+negative_pose=ik.debugEditorSkeleton(negative_editor,ik.editorPositions(negative_editor,table(signed),0),0)
+exact_negative=ik.debugSkeleton(table(signed),0)
+for side in ('L','R'):
+    np.testing.assert_allclose(list(negative_pose[side]['wrist'].values()),list(exact_negative[side]['wrist'].values()),atol=5e-5)
+print('PASS: negative bend moves shoulders farther, higher bend moves closer, contacts and bone lengths stay intact through both turns and editor blending.')

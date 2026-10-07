@@ -72,10 +72,17 @@ local function shoulderCorrection(settings,s,e,w,target)
   local arms=type(settings.arms)=='table' and settings.arms or {}
   if arms.natural==false then return {0,0,0} end
   local upper,lower=length(sub(e,s)),length(sub(w,e))
-  local bend=math.max(0,math.min(.25,tonumber(arms.bend) or .08))
-  local maximum=(upper+lower)*(1-bend)
+  local bend=math.max(-.25,math.min(.25,tonumber(arms.bend) or .08))
   local delta=sub(target,s); local distance=length(delta)
-  if distance<=maximum or distance<1e-8 then return {0,0,0} end
+  if distance<1e-8 then return {0,0,0} end
+  -- Preserve existing positive calibrations. Negative values move the shoulder
+  -- away from the contact, stopping before the arm runs out of physical reach.
+  local maximum
+  if bend<0 then maximum=math.min(upper+lower-1e-6,distance-bend*(upper+lower))
+  else
+    maximum=(upper+lower)*(1-bend)
+    if distance<=maximum then return {0,0,0} end
+  end
   return sub(sub(target,scale(delta,maximum/distance)),s)
 end
 -- Contact intervals belong to this source clip. They leave its release/regrip
