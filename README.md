@@ -12,12 +12,13 @@ O motion blur ainda pode borrar mãos e braços durante o movimento. Quando ele 
 
 Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
 
-**Elbow width**, em Body → Setup, abre ou fecha os cotovelos em até 25 cm por lado. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e responde diretamente ao slider, sem precisar de Apply. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la.
+**Elbow width**, em Body → Setup, abre ou fecha os cotovelos com indicação percentual, assim como Elbow bend. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e responde diretamente ao slider, sem precisar de Apply. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la. A mudança de unidade exibida preserva o efeito dos valores já salvos.
 
 ## Documentação
 
 - [Como testar a versão atual](Source/docs/TESTE-0.2.0.md)
 - [Arquitetura do corpo completo](Source/docs/FULL-BODY-EXPERIMENTAL.md)
+- [Padrão de skins, visibilidade e fechamento do pescoço](Source/docs/SKINS-E-VISIBILIDADE.md)
 - [Proposta, viabilidade e arquitetura](Source/docs/PROJETO.md)
 - [Plano de protótipo e critérios de aceitação](Source/docs/VALIDACAO.md)
 - [Lista dos volantes oficiais para calibração](Source/docs/VOLANTES.md)

@@ -2,6 +2,8 @@
 
 Implementação da beta 0.2.0. O pacote publicado da beta 0.1.0 permanece preservado para referência e rollback.
 
+As regras de apresentação e o processo para preparar novas skins estão no [padrão de skins e visibilidade](SKINS-E-VISIBILIDADE.md), incluindo classificação das partes, fechamento do pescoço e validação por câmera.
+
 ## Personagem contínuo
 
 Um único `StaticShape` contém a geometria completa e um esqueleto compartilhado de 55 ossos. As divisões por material e visibilidade mantêm os pesos originais e os triângulos de ligação entre mangas e tronco. Não há um segundo objeto de braços nem física ou colisão própria.
@@ -10,7 +12,7 @@ Um único `StaticShape` contém a geometria completa e um esqueleto compartilhad
 
 O motor controla a deformação da malha. Lua calcula transforms dos ossos; não faz skinning ou upload de vértices. A escala constante da raiz é incorporada às translações e inverse binds, preservando a deformação original, porque o setter nativo de ossos aceita somente posição e rotação.
 
-**Elbow width** desloca os cotovelos lateralmente no referencial do motorista sentado, de −25 a +25 cm por cotovelo. Valores positivos abrem os braços; negativos os aproximam do tronco. Ombros, pulsos e dedos mantêm suas posições. As mangas contínuas podem esticar para acomodar o ajuste, inclusive quando o volante está além do alcance original. Funciona também com Natural elbows desligado. O slider atualiza a pose sem reconstruir o clip ou o modelo; Save grava `arms.elbowWidth` por volante. Perfis antigos sem esse campo usam zero. A exportação dos padrões também preserva o campo.
+**Elbow width** desloca os cotovelos lateralmente no referencial do motorista sentado. O menu indica −25% a +25%, mantendo internamente o campo em metros (−0,25 a +0,25 por cotovelo), para preservar calibrações anteriores. Valores positivos abrem os braços; negativos os aproximam do tronco. Ombros, pulsos e dedos mantêm suas posições. As mangas contínuas podem esticar para acomodar o ajuste, inclusive quando o volante está além do alcance original. Funciona também com Natural elbows desligado. O slider atualiza a pose sem reconstruir o clip ou o modelo; Save grava `arms.elbowWidth` por volante. Perfis antigos sem esse campo usam zero. A exportação dos padrões também preserva o campo.
 
 ## Controle nativo da pose
 
@@ -25,7 +27,8 @@ A amostragem da animação é reaproveitada enquanto direção e valores do edit
 - `seatAnchor.lua` guarda uma referência no sistema rígido da cabine, rejeitando o transform inicial no root. O corpo não herda movimento dos nós deformáveis da câmera ou da coluna.
 - Reset reutiliza o modelo, a calibração e a referência original do banco. Apenas os handles dos props são renovados. Não gera DAE nem importa COLLADA novamente.
 - Sair/reentrar preserva a referência do veículo. Uma reconstrução dos dados JBeam invalida o vínculo antigo; referências fracas evitam reter os dados de veículos removidos.
-- Cabeça oculta em primeira pessoa; corpo, cabeça, braços e mãos têm visibilidade independente. Sair do veículo oculta o personagem inteiro.
+- Cabeça, pescoço e suporte HANS ocultos em primeira pessoa. O exportador particiona os triângulos do pescoço e da sua transição por influência dos ossos Head/Nek, mantendo todas as faces, pesos e o esqueleto compartilhado; câmeras externas exibem o conjunto completo. Corpo, cabeça, braços e mãos têm visibilidade independente. Sair do veículo oculta o personagem inteiro.
+- `neck_cover.py` fecha os 14 segmentos da abertura com uma superfície de 14 triângulos do próprio personagem, visível somente na câmera do motorista. As posições e os pesos esqueléticos da borda são iguais aos do torso. O fechamento reutiliza o material do macacão; em câmeras externas fica oculto e a geometria original do pescoço reaparece.
 - O editor modifica o mesmo personagem. O debug recebe a pose contínua do renderer e a mesma transformação do corpo, sem arredondar a direção para o quadro mais próximo.
 - O modelo temporário é privado ao mod. Descarregar a missão remove objeto, datablock e constructor; a criação seguinte limpa arquivos temporários anteriores desse renderer.
 

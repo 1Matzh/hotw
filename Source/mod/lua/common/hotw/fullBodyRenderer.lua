@@ -66,6 +66,8 @@ local function visibility(preferences,interior)
     if name:find('rig_hotw_gloves_',1,true) then show=preferences.hands
     elseif name:find('rig_hotw_sleeves_',1,true) then show=preferences.arms
     elseif name:find('rig_hotw_head_',1,true) then show=preferences.head and not interior
+    elseif name:find('rig_hotw_neck_cover',1,true) then show=preferences.body and interior
+    elseif name:find('rig_hotw_neck',1,true) or name:find('rig_hotw_collar_',1,true) then show=preferences.body and not interior
     else show=preferences.body end
     obj:setMeshHidden(name,not show)
   end

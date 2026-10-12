@@ -1,0 +1,74 @@
+# Padrão de skins e visibilidade do motorista
+
+Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o comportamento atual e os critérios para preparar futuras skins. A seleção de múltiplas skins ainda não está implementada.
+
+## Regras de apresentação
+
+O personagem deve continuar sendo um único modelo com esqueleto compartilhado. As divisões de malha servem para materiais e visibilidade; não devem criar outro objeto de braços, outro motorista ou física própria. Corpo e ombros acompanham a cabine; mãos acompanham o volante. Ocultar uma parte não remove seus ossos nem muda a animação, a calibração ou o contato das mãos.
+
+Todas as skins devem seguir esta mesma tabela. Uma parte só aparece quando a preferência correspondente do jogador está ligada.
+
+| Parte | Identificação usada pelo renderer | Preferência | Câmera do motorista | Outras câmeras |
+| --- | --- | --- | --- | --- |
+| Luvas/mãos | `rig_hotw_gloves_…` | Hands | Visível | Visível |
+| Mangas/braços | `rig_hotw_sleeves_…` | Arms | Visível | Visível |
+| Torso/pernas e acessórios do corpo | `rig_hotw_body…` | Body | Visível | Visível |
+| Cabeça, rosto, capacete e acessórios da cabeça | `rig_hotw_head_…` | Head | Oculto | Visível |
+| Pescoço e transição da gola | `rig_hotw_neck…`, exceto o fechamento abaixo | Body | Oculto | Visível |
+| HANS ou acessórios equivalentes ao redor do pescoço | `rig_hotw_collar_…` | Body | Oculto | Visível |
+| Fechamento da abertura do pescoço | `rig_hotw_neck_cover…` | Body | Visível | Oculto |
+
+Regras adicionais:
+
+- Ao sair do veículo para caminhar, ocultar o personagem inteiro, independentemente da câmera e das preferências. Ao reentrar, reaplicar a tabela.
+- Trocar de câmera deve alternar a visibilidade das partes existentes, sem recarregar o modelo, gerar DAE ou reiniciar a pose. Reset também reaproveita o personagem.
+- O jogador pode ocultar Body, Head, Arms e Hands separadamente. Não ligar uma dessas opções automaticamente ao trocar de skin ou câmera. As preferências atuais ficam em `settings/hotw/interface.json`; calibrações por volante ficam separadas em `settings/hotw/wheels.json`.
+- O debug possui controles próprios e usa o esqueleto da pose do renderer. A ocultação de uma malha não implica ocultar ou remover seus ossos do debug.
+
+Atualmente, a câmera do motorista é identificada por `core_camera.getActiveCamName(0) == 'driver'`. A classificação depende da câmera ativa, não da direção para a qual o jogador olha: cabeça, pescoço e HANS permanecem ocultos ao olhar para baixo, para os lados ou para trás. Caso sejam adicionados outros modos de primeira pessoa, revisar essa classificação explicitamente, mantendo as mesmas regras entre skins.
+
+## Preparação da geometria
+
+### Skin que troca somente materiais ou texturas
+
+Reutilizar a geometria, o esqueleto, as partições e o fechamento já preparados. Manter os nomes reconhecidos pelo renderer e o mapeamento dos materiais. Conferir a textura e a aparência do fechamento junto do novo macacão; ele deve combinar com o tecido ao redor da abertura.
+
+### Skin que troca o modelo
+
+1. Preparar o modelo para o rig compatível com o mod, verificando coordenadas, escala, hierarquia, pesos e inverse binds. O rig atual tem 55 ossos; um modelo com outro rig precisa de adaptação antes de usar a animação existente.
+2. Particionar mãos, mangas, corpo, cabeça, pescoço e acessórios conforme seus papéis na tabela. Preservar todos os triângulos originais, especialmente na ligação entre braços e tronco. Não cortar definitivamente o pescoço: ele deve reaparecer nas câmeras externas.
+3. Inspecionar o resultado com cabeça, pescoço e acessórios próximos da câmera ocultos. Golas altas, cachecóis e outros elementos que possam ocupar a visão precisam de uma partição apropriada; não devem permanecer misturados ao torso visível em primeira pessoa.
+4. Se a ocultação abrir o torso, gerar um fechamento rente à borda, sem reconstruir um pescoço alto que volte a obstruir a visão. Integrar esse fechamento ao mesmo modelo e esqueleto, com visibilidade exclusiva da câmera do motorista. Se o torso já estiver fechado, não é necessário criar uma tampa adicional.
+5. Aplicar ao fechamento o material da roupa, UVs adequadas e normais coerentes com os eixos do modelo. Manter as posições e os pesos dos vértices da borda iguais aos do torso, para evitar frestas durante a deformação. Conferir o tecido, as costuras e a iluminação, além de verificar se a abertura está fechada.
+6. Atualizar o inventário de malhas e os materiais do asset. Se forem adicionados arquivos de runtime, atualizar também `Source/package-files.txt` antes da build.
+
+O exportador atual, [export_full_body.py](../tools/export_full_body.py), é específico para o driver local usado na beta. Ele identifica a região do pescoço pelos ossos `DRIVER:RIG_Head` e `DRIVER:RIG_Nek`, incluindo faces de transição quando algum vértice tem pelo menos 0,5 de influência combinada. Esses nomes e esse limiar são detalhes deste asset: conferir e adaptar o corte ao preparar outro modelo.
+
+[neck_cover.py](../tools/neck_cover.py) encontra as arestas compartilhadas entre corpo e pescoço, reúne contornos fechados e gera o fechamento com os vértices da borda e um centro por contorno. A implementação atual admite no máximo quatro influências por vértice e assume o eixo vertical do asset atual para a normal central. Verificar esses pressupostos antes de reutilizá-la com outro rig. Na skin atual são 14 segmentos e 14 triângulos; essa quantidade não é um requisito para futuras skins. Contornos não fechados ou não manifold precisam ser corrigidos na preparação da malha.
+
+## Integração no renderer
+
+A regra está em [fullBodyRenderer.lua](../mod/lua/common/hotw/fullBodyRenderer.lua), na função `visibility`. O inventário atual está em [fullbody.json](../mod/hotw/rigged/fullbody.json).
+
+O teste de `rig_hotw_neck_cover…` deve permanecer **antes** do teste genérico de `rig_hotw_neck…`, pois os nomes se sobrepõem. Inverter a ordem ocultaria o fechamento em primeira pessoa e reabriria o buraco.
+
+Malhas sem classificação reconhecida atualmente recebem a preferência Body. Não depender desse fallback para cabeça, pescoço ou acessórios próximos da câmera: usar nomes reconhecidos ou acrescentar uma classificação explícita. O padrão deve depender do papel da parte, e não da skin escolhida.
+
+## Validação de uma nova skin
+
+Antes de integrar uma skin, conferir:
+
+- Primeira pessoa olhando totalmente para baixo, para ambos os lados e para trás: sem cabeça, pescoço, gola ou acessórios obstruindo a visão; torso fechado e aparência da roupa consistente.
+- Câmeras externas: cabeça/pescoço/acessórios completos quando suas preferências estão ligadas; fechamento interno oculto, sem sobreposição ou faces extras visíveis.
+- Cada opção de visibilidade isoladamente, todas desligadas e sair/reentrar no veículo. O fechamento acompanha Body; as preferências não são alteradas pela troca de câmera.
+- Direção, largura dos cotovelos, edição da posição do corpo e deslocamento do volante após colisão: mãos em contato, mangas contínuas e borda do fechamento sem frestas.
+- Reset e alternância repetida de câmera: sem recriação do modelo ou importação COLLADA por troca.
+
+Referências de verificação:
+
+- [test_neck_cover.py](../tests/test_neck_cover.py): posições e pesos da borda, fechamento topológico e geometria finita. Adaptar as expectativas de quantidade para cada novo asset, preservando essas invariantes.
+- [test_full_body_export.py](../tests/test_full_body_export.py): compatibilidade dos inverse binds.
+- [test_full_body_rig.py](../tests/test_full_body_rig.py): corpo/ombros fixos, mãos preservadas, deformação e largura dos cotovelos.
+- [Run-FullBodyValidation.ps1](../tests/Run-FullBodyValidation.ps1) com `-InteriorOnly`: captura da visão olhando para baixo e da aparência externa no jogo, restaurando pacote e configurações ao finalizar. O teste padrão também cobre ciclo de vida, colisão e editor.
+
+As capturas precisam ser inspecionadas visualmente. `screenshot.doScreenshot` é assíncrono: manter a câmera e sua visibilidade até a imagem ser renderizada, antes de mudar para outra câmera. Um relatório de sucesso dos transforms não confirma, sozinho, ausência de obstrução ou qualidade do fechamento.

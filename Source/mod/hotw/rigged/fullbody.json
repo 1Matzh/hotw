@@ -67,9 +67,21 @@
       "material": "hotw_sleeves"
     },
     {
+      "name": "rig_hotw_neck0",
+      "vertices": 122,
+      "triangles": 180,
+      "material": "hotw_sleeves"
+    },
+    {
       "name": "rig_hotw_body0",
-      "vertices": 1506,
-      "triangles": 2534,
+      "vertices": 1399,
+      "triangles": 2354,
+      "material": "hotw_sleeves"
+    },
+    {
+      "name": "rig_hotw_neck_cover0",
+      "vertices": 15,
+      "triangles": 14,
       "material": "hotw_sleeves"
     }
   ],

@@ -51,7 +51,7 @@
         <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" aria-label="Fine body adjustment" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow width</strong><span>Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place.</span></div>
-          <div class="hotw-range hotw-width-range"><input :value="draft.arms.elbowWidth" type="range" min="-0.25" max="0.25" step="0.005" :disabled="locked || !session" aria-label="Elbow width" @input="widthInput" @change="flushSoon"><output>{{(draft.arms.elbowWidth>=0?'+':'')+(draft.arms.elbowWidth*100).toFixed(1)}} cm</output></div>
+          <div class="hotw-range hotw-width-range"><input :value="draft.arms.elbowWidth" type="range" min="-0.25" max="0.25" step="0.005" :disabled="locked || !session" aria-label="Elbow width" @input="widthInput" @change="flushSoon"><output>{{(draft.arms.elbowWidth>=0?'+':'')+(draft.arms.elbowWidth*100).toFixed(1)}}%</output></div>
         </div>
         <SettingRow :icon="icons.person" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked || !session" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">

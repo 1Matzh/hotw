@@ -1,11 +1,12 @@
 local M={}
 local elapsed,stage,at=0,0,0
-local authorized=false
+local authorized,interiorOnly=false,false
 local function authorize()
   local path="/settings/hotw_full_body_test_request.json"
   local request=jsonReadFile(path)
   FS:removeFile(path)
   authorized=request and type(request.expires)=="number" and os.time()<request.expires
+  interiorOnly=authorized and request.interiorOnly==true
 end
 M.onExtensionLoaded=authorize
 local report={finished=false,stages={}}
@@ -99,6 +100,11 @@ function M.onUpdate(dt)
   if report.finished then return end
   local ok,err=pcall(function()
     recordCost()
+    if stage==30 or stage==32 then
+      local cameras=core_camera.getCameraDataById(be:getPlayerVehicle(0):getID())
+      local driver=assert(cameras['onboard.driver'],'Missing driver camera')
+      driver.relativePitch=1; driver.relativeYaw=0
+    end
     if stage>=17 and stage<=20 and body().drawing then camera({-.65,.6,.2},{0,.35,-.2}) end
     if stage==0 and elapsed>5 then
       freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json')
@@ -116,7 +122,24 @@ function M.onUpdate(dt)
       preferences=deepcopy(require('hotw/uiSettings').get())
       vehicleId=be:getPlayerVehicle(0):getID()
       core_camera.setByName(0,'driver',false)
-      nextStage(3,'interior full body')
+      if interiorOnly then nextStage(30,'driver camera looking down')
+      else nextStage(3,'interior full body') end
+    elseif stage==30 and elapsed-at>4 then
+      assert(core_camera.getActiveCamName(0)=='driver','Look-down test is not in the driver camera')
+      checkHands(); capture('look_down')
+      -- screenshot.doScreenshot captures asynchronously. Keep the driver
+      -- camera active until the screenshot has reached the render thread.
+      nextStage(32,'capturing driver look down')
+    elseif stage==32 and elapsed-at>2 then
+      core_camera.getCameraDataById(vehicleId)['onboard.driver'].relativePitch=0
+      camera({-.5,.5,.2},{0,.35,-.2})
+      nextStage(31,'external neck and collar visibility')
+    elseif stage==31 and elapsed-at>4 then
+      assert(body().drawing and body().builds==1,'Camera change recreated or hid the character')
+      checkHands(); capture('neck_external')
+      nextStage(33,'capturing external neck and collar')
+    elseif stage==33 and elapsed-at>2 then
+      report.success=true; report.finished=true; report.phase='complete'; write()
     elseif stage==3 and elapsed-at>4 then
       capture('interior'); report.initial=deepcopy(body())
       nextStage(4,'side camera')

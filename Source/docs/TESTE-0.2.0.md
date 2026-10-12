@@ -6,7 +6,8 @@ Autor: **1Matzh**. Pacote: `Dist/handsonthewheel-beta-0.2.0.zip`.
 
 - Motorista completo em um único modelo com esqueleto compartilhado. Corpo e ombros ficam na cabine, mãos acompanham o volante e mangas permanecem contínuas mesmo quando a coluna se desloca.
 - Reset reaproveita o personagem carregado e o debug usa a mesma pose da malha.
-- Body → Setup → **Elbow width** abre ou fecha os cotovelos, com controle ao vivo de −25 a +25 cm por lado. Funciona com Natural elbows ligado ou desligado; ombros e mãos continuam no lugar. Larguras grandes podem esticar as mangas.
+- Body → Setup → **Elbow width** abre ou fecha os cotovelos, com controle ao vivo de −25% a +25%. Funciona com Natural elbows ligado ou desligado; ombros e mãos continuam no lugar. Larguras grandes podem esticar as mangas. A indicação percentual preserva o efeito das calibrações anteriores.
+- Cabeça, pescoço e suporte HANS ocultos na câmera do motorista, evitando obstrução ao olhar para baixo. Uma superfície do macacão fecha a abertura do pescoço nessa câmera, com os mesmos pesos da borda. O personagem permanece completo nas câmeras externas.
 - Largura salva por volante em `settings/hotw/wheels.json`. Perfis antigos mantêm o comportamento anterior com largura zero, e padrões do ZIP continuam respeitando as configurações pessoais.
 - Versão 0.2.0 beta no menu, nos metadados e nos logs do mod.
 

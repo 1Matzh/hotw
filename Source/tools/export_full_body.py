@@ -10,6 +10,7 @@ import xml.etree.ElementTree as E
 import numpy as np
 from read_kn5 import read
 from ac_wheel_reference import wheel_reference
+from neck_cover import build_cover
 
 root=Path(__file__).resolve().parents[1]
 ns='http://www.collada.org/2005/11/COLLADASchema'
@@ -133,14 +134,21 @@ for n in model['nodes']:
         for side,indices in split_sides(n,n['indices']).items():export_mesh(n,indices,'rig_hotw_gloves_'+side+'0','hotw_gloves')
         continue
     if mat['name']=='RT_DriverSuit':
-        arm=[]; body=[]
+        arm=[]; body=[]; neck=[]
         arm_weight=[sum(w for j,w in zip(v[15:19],v[11:15]) if w>0 and n['bones'][int(j)]['name'] in arm_names) for v in n['vertices']]
+        neck_weight=[sum(w for j,w in zip(v[15:19],v[11:15]) if w>0 and n['bones'][int(j)]['name'] in ('DRIVER:RIG_Head','DRIVER:RIG_Nek')) for v in n['vertices']]
         for i in range(0,len(n['indices']),3):
             face=n['indices'][i:i+3]
-            (arm if min(arm_weight[j] for j in face)>=.5 else body).extend(face)
+            # Keep the neck and its transition faces independently hideable in
+            # the driver camera. Preserve every face and original skin weight.
+            part=neck if max(neck_weight[j] for j in face)>=.5 else arm if min(arm_weight[j] for j in face)>=.5 else body
+            part.extend(face)
         for side,indices in split_sides(n,arm).items():export_mesh(n,indices,'rig_hotw_sleeves_'+side+'0','hotw_sleeves')
+        export_mesh(n,neck,'rig_hotw_neck0','hotw_sleeves')
         export_mesh(n,body,'rig_hotw_body0','hotw_sleeves')
-        assert len(arm)+len(body)==len(n['indices'])
+        cover=build_cover(n,body,neck)
+        export_mesh(cover,cover['indices'],'rig_hotw_neck_cover0','hotw_sleeves')
+        assert len(arm)+len(body)+len(neck)==len(n['indices'])
     else:
         material='hotw_full_'+str(n['material'])
         texture=mat['mappings']['txDiffuse']
