@@ -1,0 +1,110 @@
+{
+  "hotw_full_0": {
+    "class": "Material",
+    "mapTo": "hotw_full_0",
+    "name": "hotw_full_0",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/HELMET_2012.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_full_1": {
+    "class": "Material",
+    "mapTo": "hotw_full_1",
+    "name": "hotw_full_1",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/HELMET_2012.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_full_2": {
+    "class": "Material",
+    "mapTo": "hotw_full_2",
+    "name": "hotw_full_2",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/Helmet_2012_Glass.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_full_3": {
+    "class": "Material",
+    "mapTo": "hotw_full_3",
+    "name": "hotw_full_3",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/Helmet_2012_Glass.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_full_4": {
+    "class": "Material",
+    "mapTo": "hotw_full_4",
+    "name": "hotw_full_4",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/HANS.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_full_5": {
+    "class": "Material",
+    "mapTo": "hotw_full_5",
+    "name": "hotw_full_5",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/textures/DRIVER_Face.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  }
+}

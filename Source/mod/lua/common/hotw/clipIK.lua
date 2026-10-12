@@ -386,7 +386,7 @@ function M.debugEditorSkeleton(edit,positions,steeringAngle)
     locals[bone]=localM
     g[bone]=meta.bones[bone].parent>0 and compose(g[meta.bones[bone].parent],localM) or localM
   end
-  local result=skeletonFromGlobals(g); result.angle=steeringAngle or 0; return result
+  local result=skeletonFromGlobals(g); result.angle=steeringAngle or 0; result.globals=g; return result
 end
 
 local function solve3(matrix3,value)
@@ -435,4 +435,8 @@ function M.editorPositions(edit,values,steeringAngle)
   end
   return positions
 end
+-- Shared affine math for the native full-body compensation clips.
+M.rigMath={add=add,sub=sub,scale=scale,rot=rot,pos=pos,apply=apply,mul=mul,
+  inverse=inverse,matrix=matrix,compose=compose,relative=relative,
+  length=length,between=between,sample=sampledMatrix,skeleton=skeletonFromGlobals}
 return M

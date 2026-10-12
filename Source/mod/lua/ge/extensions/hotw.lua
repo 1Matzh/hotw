@@ -1,4 +1,4 @@
--- Hands on the Wheel 0.1.0 beta: wheel-relative hand placement and native drag previews.
+-- Hands on the Wheel 0.2.0 beta: continuous full-body driver and per-wheel calibration.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -9,7 +9,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.1.0'
+local version = '0.2.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -127,14 +127,15 @@ M.onUpdate = function(dt)
   warningTime=warningTime+(dt or 0)
   if warningTime>=1 then
     local actorState=require('hotw/animatedActor').diagnostics()
-    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and actorState.actorAlive and not actorState.hidden)
+    local body=require('hotw/fullBodyRenderer').diagnostics()
+    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and ((actorState.actorAlive and not actorState.hidden) or body.drawing))
     warningTime=0
   end
   diagnosticTime=diagnosticTime+(dt or 0)
   if diagnosticTime<5 then return end
   diagnosticTime=0
   local actorState=require('hotw/animatedActor').diagnostics()
-  if actorState.actorAlive then
+  if actorState.actorAlive or require('hotw/fullBodyRenderer').diagnostics().drawing then
     jsonWriteFile('/settings/hotw_render_diagnostics.json',{
       version=version,status=lastStatus,actor=actorState,preview=preview.diagnostics()
     },true)

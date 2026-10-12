@@ -4,7 +4,7 @@ local current
 
 local function defaults()
   return {
-    visibility={hands=true,arms=true},
+    visibility={hands=true,arms=true,body=true,head=true},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
   }
 end
@@ -22,7 +22,9 @@ local function validate(value)
   return {
     visibility={
       hands=boolean(visibility.hands,base.visibility.hands),
-      arms=boolean(visibility.arms,base.visibility.arms)
+      arms=boolean(visibility.arms,base.visibility.arms),
+      body=boolean(visibility.body,base.visibility.body),
+      head=boolean(visibility.head,base.visibility.head)
     },
     debug={
       enabled=boolean(debug.enabled,base.debug.enabled),

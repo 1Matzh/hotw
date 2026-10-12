@@ -1,10 +1,10 @@
 # Hands on the Wheel
 
-Mod experimental para adicionar braços e mãos acompanhando o volante em qualquer câmera do BeamNG.drive. A visibilidade pode ser ajustada pelas opções Hands e Arms do menu.
+Mod beta para adicionar um motorista completo, com corpo no banco e mãos acompanhando o volante em qualquer câmera do BeamNG.drive. A visibilidade de corpo, cabeça, braços e mãos pode ser ajustada no menu.
 
 Ao sair do veículo para caminhar, o motorista fica oculto até entrar novamente. A edição usa a câmera escolhida pelo jogador, sem reposicioná-la automaticamente. Os ajustes seguem o referencial frontal do volante, com controles separados de profundidade e twist. A animação de direção repete o ciclo a cada 360° e não impõe um limite de voltas; o ângulo disponível depende do veículo e da configuração de direção do jogo.
 
-**Estado:** 0.1.0 beta — animação esquelética nativa de direção, IK e ajustes por volante em **Pausa → Mods → Hands on the Wheel**. Abas Body, Hands e Debug, com prévia contínua e perfis salvos pelo jogador. O referencial dos braços usa o eixo do volante e a orientação da cabine, independentemente dos eixos da malha. Sem envio de polígonos por frame.
+**Estado:** 0.2.0 beta — personagem com modelo e esqueleto compartilhados, IK e ajustes por volante em **Pausa → Mods → HOTW Settings**. Abas Body, Hands e Debug, com prévia contínua e perfis salvos pelo jogador. O corpo mantém a referência rígida da cabine, enquanto as mãos acompanham o volante mesmo após deslocamento ou inclinação da coluna. As mangas permanecem ligadas ao tronco e podem esticar. O reset reutiliza o modelo; não há envio de polígonos por frame.
 
 Comece em **Body** para posicionar o motorista e depois ajuste cada mão em **Hands**. Ative **Editing mode**, junto da grade: os controles de calibração ficam desativados até a edição começar. Carregamento, aplicação, salvamento e erros aparecem nas notificações do jogo, sem mensagens de processamento no menu. O slider **Elbow bend** ajusta o afastamento dos ombros em relação ao volante; valores negativos afastam os ombros e valores maiores os aproximam do volante, respeitando o alcance dos braços. Arrastar esse slider não refaz a animação: clique em **Apply** para ver o resultado e depois em **Save** para gravar. **Cancel** descarta as alterações. Visibilidade e debug podem ser usados sem ativar a edição.
 
@@ -12,9 +12,12 @@ O motion blur ainda pode borrar mãos e braços durante o movimento. Quando ele 
 
 Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
 
+**Elbow width**, em Body → Setup, abre ou fecha os cotovelos em até 25 cm por lado. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e responde diretamente ao slider, sem precisar de Apply. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la.
+
 ## Documentação
 
-- [Como testar a versão atual](Source/docs/TESTE-0.1.0.md)
+- [Como testar a versão atual](Source/docs/TESTE-0.2.0.md)
+- [Arquitetura do corpo completo](Source/docs/FULL-BODY-EXPERIMENTAL.md)
 - [Proposta, viabilidade e arquitetura](Source/docs/PROJETO.md)
 - [Plano de protótipo e critérios de aceitação](Source/docs/VALIDACAO.md)
 - [Lista dos volantes oficiais para calibração](Source/docs/VOLANTES.md)
@@ -44,4 +47,4 @@ O mod identifica o prop de direção e aplica o perfil da malha do volante, comp
 
 Colunas, eixos, paddles, botões e emblemas que também usam o sinal `steering` não bloqueiam mais a configuração. A ancoragem dos braços copia a origem que o jogo calculou para a malha do volante, incluindo os casos sem posição explícita no JBeam. Em **Debug**, o menu informa se o volante equipado usa uma configuração do jogador, um padrão incluído no mod ou não tem configuração; um volante compartilhado reaproveita o mesmo perfil em outros veículos. A lista de referência contém os volantes oficiais do jogo instalado, sem acrescentar uma aba ao menu.
 
-O rig atual usa a animação importada como base. O IK posiciona os braços e mantém o ponto de pegada no aro, preservando a rotação original dos punhos da animação. Os cotovelos seguem o plano da pose original; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md) e [retomada da pegada em 270°](Source/docs/RETOMADA-PEGADA-2026-09-30.md).
+O rig atual usa a animação importada como base. O IK posiciona os braços e mantém o ponto de pegada no aro, preservando a rotação original dos punhos da animação. Com Elbow width em zero, os cotovelos usam a pose base; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md) e [retomada da pegada em 270°](Source/docs/RETOMADA-PEGADA-2026-09-30.md).

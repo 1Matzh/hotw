@@ -42,7 +42,7 @@ def export(settings_path, output_path):
                    for field in ('position', 'rotation')}
             for side in ('L', 'R', 'arms')
         }
-        clean[key]['arms'].update(natural=result.arms.natural, bend=result.arms.bend)
+        clean[key]['arms'].update(natural=result.arms.natural, bend=result.arms.bend, elbowWidth=result.arms.elbowWidth)
     output_path.write_text(json.dumps(clean, indent=2, sort_keys=True, allow_nan=False) + '\n', encoding='utf-8')
     return len(clean)
 

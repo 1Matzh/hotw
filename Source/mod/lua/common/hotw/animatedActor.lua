@@ -42,7 +42,7 @@ function M.diagnostics()
   local origin=frame and frame.origin
   local positions={}
   for slot,value in pairs(editorPositions or {}) do positions[slot]=value end
-  return {creates=counters.creates,poseUpdates=counters.poseUpdates,
+  return {asset=asset,creates=counters.creates,poseUpdates=counters.poseUpdates,
     visibilityChanges=counters.visibilityChanges,hidden=hidden,clipPosition=lastClip,
     meshUploads=0,actorAlive=actor~=nil,partVisibility={hands=partVisibility.hands,arms=partVisibility.arms},
     editorActive=editorConfig~=nil,
@@ -130,22 +130,28 @@ function M.create()
   return result
 end
 function M.setAsset(path,edit)
+  if M.fullBodyActive and not edit and actor then M.clear() end
   if path==asset and edit==nil then return end
   if path==asset and editorConfig==edit then return end
   local previous=asset
   M.clear(); asset=path; editorConfig=edit
-  local ok,err=pcall(M.create)
+  if edit and M.fullBodyActive then
+    editorPositions={}
+    for slot,clip in ipairs(edit.clips) do editorPositions[slot]=-clip.min/(clip.max-clip.min) end
+  end
+  local ok,err=true,nil
+  if not M.fullBodyActive then ok,err=pcall(M.create) end
   if not ok then M.clear(); asset=previous; error(err) end
   require('hotw/rigCache').clean(asset)
 end
 function M.setEditorValues(values)
   assert(editorConfig and values,'Editor actor is not active')
-  local obj=M.create()
+  local obj=not M.fullBodyActive and M.create() or nil
   local positions=require('hotw/clipIK').editorPositions(editorConfig,values,frame and frame.steeringAngle or 0)
   for slot,clip in ipairs(editorConfig.clips) do
     local position=positions[slot]
     if not editorPositions[slot] or math.abs(editorPositions[slot]-position)>0.000001 then
-      obj:setThreadPosition(slot,position)
+      if obj then obj:setThreadPosition(slot,position) end
       editorPositions[slot]=position
       counters.poseUpdates=counters.poseUpdates+1
     end
@@ -153,10 +159,11 @@ function M.setEditorValues(values)
 end
 function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,spinAxis)
   if not visible then M.hide(); return end
-  local obj=M.create()
+  local obj
+  if not M.fullBodyActive then obj=M.create() end
+  config=config or jsonReadFile('/hotw/rigged/steering.json')
   local preferences=require('hotw/uiSettings').get()
   M.setPartVisibility(preferences.visibility.hands,preferences.visibility.arms)
-  if not preferences.visibility.hands and not preferences.visibility.arms then M.hide(); return end
   -- Read the native node-bound reference, then set the dynamic actor transform.
   local matrix=prop:getLiveTransformWorld()
   local baseRotation=require('hotw/wheelFrame').rotation(vehicle,quat(matrix:toQuatF()),spinAxis)
@@ -181,9 +188,9 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
     matrix:setColumn(3,origin)
   end
   frame={origin=matrix:getColumn(3),rotation=quat(matrix:toQuatF())}
-  obj:setTransform(matrix)
+  if obj then obj:setTransform(matrix) end
   -- Commit the render position after the spatial transform in this render phase.
-  obj:setPosition(matrix:getColumn(3))
+  if obj then obj:setPosition(matrix:getColumn(3)) end
   assert(steering and type(steering.value)=='number','Missing steering angle')
   -- Native prop data is absolute steering degrees; no wrapped-angle integration.
   local angle=steering.value
@@ -197,11 +204,11 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
   -- Do not enter the terminal sequence state when scrubbing a non-cyclic clip.
   position=math.max(0.00001,math.min(0.99999,position))
   if not lastClip or math.abs(position-lastClip)>0.000001 then
-    obj:setThreadPosition(0,position)
+    if obj then obj:setThreadPosition(0,position) end
     lastClip=position
     counters.poseUpdates=counters.poseUpdates+1
   end
-  setHidden(false)
+  setHidden(M.fullBodyActive==true or (not preferences.visibility.hands and not preferences.visibility.arms))
   return position,angle
 end
 function M.probe()

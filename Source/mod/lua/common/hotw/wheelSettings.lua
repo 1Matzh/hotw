@@ -9,7 +9,7 @@ local function zero()
   return {
     L={position={0,0,0},rotation={0,0,0}},
     R={position={0,0,0},rotation={0,0,0}},
-    arms={position={0,0,0},rotation={0,0,0},natural=true,bend=.08}
+    arms={position={0,0,0},rotation={0,0,0},natural=true,bend=.08,elbowWidth=0}
   }
 end
 local function load()
@@ -64,6 +64,9 @@ local function validate(value)
   local bend=tonumber(arms.bend); if bend==nil then bend=.08 end
   assert(bend==bend and bend>=-.25 and bend<=.25,'Elbow bend is out of range.')
   clean.arms.bend=tonumber(string.format('%.3f',bend))
+  local width=arms.elbowWidth==nil and 0 or tonumber(arms.elbowWidth)
+  assert(width and width==width and math.abs(width)<=.25,'Elbow width is out of range.')
+  clean.arms.elbowWidth=tonumber(string.format('%.3f',width))
   return clean
 end
 local function choose(key) return saved[key] or defaults[key] or zero() end
@@ -76,6 +79,7 @@ local function same(a,b)
     if type(a.arms[f])~='table' or type(a.arms[f][i])~='number' or math.abs(a.arms[f][i]-b.arms[f][i])>1e-7 then return false end
   end end
   if a.arms.natural~=b.arms.natural or math.abs((a.arms.bend or 0)-(b.arms.bend or 0))>1e-7 then return false end
+  if math.abs((a.arms.elbowWidth or 0)-(b.arms.elbowWidth or 0))>1e-7 then return false end
   return true
 end
 local function prepare(c,preview)

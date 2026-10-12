@@ -2,7 +2,7 @@
   <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.1.0 beta</span>
+      <span class="hotw-version" aria-label="Mod version">v0.2.0 beta</span>
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
@@ -49,6 +49,10 @@
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
         <SettingRow :icon="icons.move" title="Edit mode" description="Move or rotate the seated driver before adjusting the hands."><BngSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Body edit mode" /></SettingRow>
         <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" aria-label="Fine body adjustment" /></SettingRow>
+        <div class="hotw-setting hotw-range-row">
+          <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow width</strong><span>Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place.</span></div>
+          <div class="hotw-range hotw-width-range"><input :value="draft.arms.elbowWidth" type="range" min="-0.25" max="0.25" step="0.005" :disabled="locked || !session" aria-label="Elbow width" @input="widthInput" @change="flushSoon"><output>{{(draft.arms.elbowWidth>=0?'+':'')+(draft.arms.elbowWidth*100).toFixed(1)}} cm</output></div>
+        </div>
         <SettingRow :icon="icons.person" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked || !session" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">
           <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow bend</strong><span>Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.</span></div>
@@ -59,6 +63,8 @@
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.eyeOutlineOpened" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow :icon="icons.eyeOutlineOpened" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.person" title="Body" description="Show or hide the torso and legs." switch-row><BngSwitch v-model="interfaceSettings.visibility.body" aria-label="Show body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow :icon="icons.eyeOutlineOpened" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
     </div>
@@ -115,9 +121,9 @@ async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;
 const selectConfig={label:option=>option.label,value:option=>option.value}
 const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Debug',value:'debug',icon:icons.bug}]
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
-const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08}})
-const defaultInterface=()=>({visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
-function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08)}return result}
+const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
+const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,head:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
 const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),grid=ref(null),panel=ref(null)
@@ -142,6 +148,7 @@ async function loadInterface(){try{const data=check(await lua('getInterfaceSetti
 function interfaceChanged(){clearTimeout(interfaceTimer);interfaceTimer=setTimeout(async()=>{try{check(await lua('applyInterfaceSettings',copy(interfaceSettings.value)))}catch(e){error(e)}},0)}function armOptionChanged(){Promise.resolve().then(()=>{if(!draft.value.arms.natural){bendPending.value=false;bendDraft.value=draft.value.arms.bend;}editOptionsChanged('arms')})}
 async function editOptionsChanged(scope){if(disposed||locked.value||!session.value)return;const serial=errorSerial;try{await paintBusy('Updating preview, please wait...');if(disposed)return;schedule(scope);await flush();if(serial===errorSerial)notify('Preview is ready.','success')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 function bendInput(e){if(disposed || locked.value || !session.value || !draft.value.arms.natural)return;bendDraft.value=clamp(Number(e.target.value),.25);bendPending.value=Math.abs(bendDraft.value-draft.value.arms.bend)>.000001;}
+function widthInput(e){if(disposed || locked.value || !session.value)return;draft.value.arms.elbowWidth=clamp(Number(e.target.value),.25);schedule('arms')}
 async function applyBend(){if(disposed || locked.value || !session.value || !bendPending.value || !draft.value.arms.natural)return;try{await paintBusy('Applying elbow bend, please wait...');await flush();if(disposed)return;const value=copy(draft.value);value.arms.bend=bendDraft.value;const data=check(await lua('previewArmEditor',session.value,value));bendPending.value=false;accept(data);notify('Elbow bend applied.','success');}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false;}}
 function queuePump(){if(frameRequest!==null||disposed)return;frameRequest=requestAnimationFrame(()=>{frameRequest=null;pump()})}function schedule(scope=activeScope.value){if(disposed||!session.value)return;pending={scope,id:session.value,values:copy(draft.value),side:side.value,mode:mode.value,revision:++revision};state.value={...state.value,origin:'Unsaved changes',dirty:true};message.value='';queuePump()}
 function pump(){if(disposed||inflight||!pending)return;const item=pending;pending=null;updating.value=true;const run=(async()=>{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;const data=check(await(item.scope==='arms'?lua('previewArmEditor',item.id,item.values):lua('previewHandEditor',item.id,item.values,item.side,item.mode)));if(!disposed&&session.value===item.id&&revision===item.revision)accept(data)})();const tracked=run.catch(error).finally(()=>{if(inflight===tracked)inflight=null;if(!disposed){updating.value=false;if(pending)queuePump()}});inflight=tracked}
@@ -232,6 +239,8 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-range { display: grid; grid-template-columns: minmax(0,1fr) 42px; gap: 10px; align-items: center; }
 .hotw-range input { width: 100%; margin: 0; accent-color: var(--accent); }
 .hotw-range output { font: 12px var(--fnt-mono, monospace); text-align: right; font-variant-numeric: tabular-nums; }
+.hotw-width-range { grid-template-columns: minmax(0,1fr) max-content; }
+.hotw-width-range output { white-space: nowrap; }
 .hotw-saved-wheel { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px 7px 7px 4px; background: var(--card); color: #f2f2f2; font-size: 12px; line-height: 1.55; }
 .hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 var(--fnt-mono, monospace); }
 .hotw-values strong { color: #f2f2f2; font: 700 14px var(--fnt-defs, 'Noto Sans'); margin-bottom: 2px; }

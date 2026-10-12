@@ -36,8 +36,7 @@ assert(data.directoriesLoaded[2]=='/hotw/')
 mod.inject(nil,42,data); assert(data.props[2]==nil)
 arms.pid=7
 for i=1,200 do mod.draw(vehicle,data,nil,nil,nil,true) end
-assert(reportWrites==1 and report.prop.lookups.setVisible=='function')
-assert(report.prop.lookups.setBoneTransform=='nil')
+assert(reportWrites==0,'Normal rendering must not write obsolete capability reports')
 assert(not visible and alpha==0)
 assert(copiedAnchor=='native wheel mesh pivot','Copy the source mesh pivot rather than the neutral mesh origin')
 mod.hide(); assert(not visible)
@@ -50,7 +49,7 @@ actor.clear=function() clears=clears+1; originalClear() end
 local before=mod.diagnostics().status
 for i=100,200 do mod.reset(i); mod.vehicleSwitched(i,i+1,1) end
 assert(mod.diagnostics().status==before and clears==0)
-mod.reset(42); assert(clears==1); mod.clear()
+mod.reset(42); assert(clears==0,'Reset must reuse the loaded scene model'); mod.clear(); assert(clears==1)
 local custom={props={[0]={mesh='unknown',func='steering'}}}
 mod.inject(nil,43,custom); assert(custom.props[1].mesh=='hotw_arms_prop')
 local ambiguous={props={[0]=wheel,[1]=deepcopy(wheel)}}

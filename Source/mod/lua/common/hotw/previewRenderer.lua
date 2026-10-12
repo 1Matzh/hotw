@@ -1,26 +1,32 @@
 -- Native animated rig, positioned from a cabin-bound prop reference.
 local M={}
-local capabilities=require('hotw/rigCapabilities')
 local actor=require('hotw/animatedActor')
+actor.fullBodyActive=true
+local fullBody=require('hotw/fullBodyRenderer')
 local actorFailed=false
 local owner,pid,anchorWheelPid
 local stats={backend='vehicle prop',pose='neutral'}
 local meshName='hotw_arms_prop'
 function M.hide()
   actor.hide()
+  fullBody.hide()
   if owner and pid then
     local vehicle=be:getObjectByID(owner)
     local prop=vehicle and vehicle:getProp(pid)
     if prop then prop:setVisible(false) end
   end
 end
-function M.clear() M.hide(); actor.clear(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
+function M.clear() M.hide(); actor.clear(); fullBody.clear(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
 function M.reset(vehicleId)
-  if vehicleId==nil or vehicleId==owner then M.clear() end
+  if vehicleId==nil or vehicleId==owner then
+    -- The native scene model survives a vehicle reset. Only prop handles and
+    -- need refreshing; keep the original seat binding and loaded DAE.
+    M.hide(); fullBody.reset(vehicleId); pid,anchorWheelPid=nil,nil; actorFailed=false
+  end
 end
 function M.vehicleSwitched(oldId,newId,player)
   if player~=nil and player~=0 then return end
-  if oldId==owner and newId~=owner then M.clear() end
+  if oldId==owner and newId~=owner then M.hide(); fullBody.detach(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
 end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
@@ -47,7 +53,7 @@ function M.inject(_,objID,vehicle)
 end
 function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   local current=vehicle:getID()
-  if current~=owner then M.clear() end
+  if current~=owner then M.hide(); fullBody.detach(); pid,anchorWheelPid=nil,nil; actorFailed=false end
   owner=current
   pid=nil
   local binding
@@ -73,22 +79,29 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
       else prop:setBaseTranslationGlobal(anchor) end
       anchorWheelPid=wheel.pid
     end
-    capabilities.capture(vehicle,prop)
     prop:setAlpha(0) -- Vehicle props.lua restores visibility every physics update.
   end
   if prop then
     if not actorFailed then
       local ok,position,angle=pcall(function()
+        local active,editing
         if steering and steering.wheelKey then
           local wheelSettings=require('hotw/wheelSettings')
-          local active=wheelSettings.activate(steering.wheelKey)
-          actor.setAsset(active,wheelSettings.currentEditorConfig())
+          active=wheelSettings.activate(steering.wheelKey)
+          editing=wheelSettings.currentEditorConfig()
+          actor.fullBodyActive=true
+          actor.setAsset(active,editing)
         end
         local values=require('hotw/wheelSettings').currentValues()
-        return actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis)
+        actor.fullBodyActive=true
+        local phase,angle=actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis)
+        if active and visible and phase then
+          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing)
+        end
+        return phase,angle
       end)
       actorFailed=not ok
-      if not ok then actor.clear(); log('E','hotw','Animated actor failed: '..tostring(position))
+      if not ok then actor.clear(); fullBody.clear(); log('E','hotw','Animated actor failed: '..tostring(position))
       else stats.backend='native rig animation'; stats.pose='hotw_steer'; stats.clipPosition=position; stats.angle=angle end
     end
     if actorFailed then stats.backend='unavailable'; stats.pose='none' end
@@ -97,5 +110,5 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering)
   stats.drawing=visible==true and prop~=nil
   stats.status=actorFailed and 'Static fallback: native animation failed' or 'Native steering clip active'
 end
-function M.diagnostics() return stats end
+function M.diagnostics() stats.fullBody=fullBody.diagnostics(); return stats end
 return M

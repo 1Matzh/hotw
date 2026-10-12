@@ -9,6 +9,7 @@ spec = importlib.util.spec_from_file_location('export_wheel_defaults', root / 't
 exporter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(exporter)
 bundled = json.loads((root / 'mod/hotw/wheelDefaults.json').read_text())
+for profile in bundled.values():profile['arms'].setdefault('elbowWidth',0)
 assert bundled, 'The release must contain wheel configurations'
 with tempfile.TemporaryDirectory() as directory:
     settings, output = Path(directory) / 'wheels.json', Path(directory) / 'defaults.json'
@@ -17,6 +18,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert json.loads(output.read_text()) == bundled, 'Every packaged configuration passes the runtime validator'
     original = settings.read_bytes()
     profile = next(iter(bundled.values()))
+    profile['arms']['elbowWidth']=.12
     settings.write_text(json.dumps({'schema': 1, 'wheels': {'vehicle::new_wheel': profile}}))
     exporter.export(settings, output)
     merged = json.loads(output.read_text())

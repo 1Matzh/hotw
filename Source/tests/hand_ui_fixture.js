@@ -1,5 +1,5 @@
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),clone=x=>JSON.parse(JSON.stringify(x));
-const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08}});
+const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}});
 let saved=zero(),values=zero(),configured=false,bundled=false,wheelKey='pickup_steeringwheel',lease=0,active=null,calls=[],app,failBend=false;
 const notifications=[];const errors=[];window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.addEventListener('error',e=>errors.push(e.message));
 const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfiguration:configured,hasDefaultConfiguration:bundled,origin:configured?'Saved':'Default'});
@@ -34,6 +34,8 @@ async function runTests(){try{
   await settled();
   assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hands|Debug','Body is the first tab');
   assert(document.querySelector('.hotw-tabs button.active').textContent==='Body','Body opens first');
+  assert(document.querySelector('.hotw-version').textContent==='v0.2.0 beta','UI shows the release version');
+  assert(document.querySelector('[aria-label="Elbow width"]').disabled,'Width is disabled before editing');
   assert(document.querySelector('[aria-label="Body edit mode"]').disabled && document.querySelector('[aria-label="Elbow bend"]').disabled,'Calibration controls are disabled before editing');
   assert(document.querySelector('.hotw-grid').getAttribute('tabindex')==='-1','Disabled grid cannot receive keyboard focus');
   assert(document.querySelector('.hotw-options.hotw-disabled'),'Disabled calibration is visibly gray');
@@ -84,6 +86,12 @@ async function runTests(){try{
     const twist=document.querySelector('.hotw-slider');twist.value=10;twist.dispatchEvent(new Event('input',{bubbles:true}));await settled();
     assert(values[scope].rotation[mapping.axes[2]]===10*mapping.directions[2],'Twist sign stays unchanged');
   }
+  const width=document.querySelector('[aria-label="Elbow width"]');
+  for(const chosen of [.15,-.1]){
+    width.value=chosen;width.dispatchEvent(new Event('input',{bubbles:true}));await settled();
+    assert(values.arms.elbowWidth===chosen,'Width previews both signs live');
+    assert(!button('Save').disabled,'Width does not need Apply');
+  }
   const elbow=document.querySelector('[aria-label="Elbow bend"]');
   const beforeBendCalls=calls.filter(c=>c.name==='previewArmEditor').length;
   for(let i=9;i<=20;i++){elbow.value=i/100;elbow.dispatchEvent(new Event('input',{bubbles:true}))}await settled();
@@ -102,8 +110,11 @@ async function runTests(){try{
   button('Apply').click();await settled();assert(values.arms.bend===-.15,'Apply accepts negative bend');
   elbow.value=.1;elbow.dispatchEvent(new Event('input',{bubbles:true}));await sleep(30);button('Cancel').click();await settled();
   assert(values.arms.bend===.08,'Cancel restores the previous elbow configuration');
+  assert(values.arms.elbowWidth===0,'Cancel restores width');
   document.querySelector('[aria-label="Enable editing"]').click();await settled();
+  const savedWidth=document.querySelector('[aria-label="Elbow width"]');savedWidth.value=.12;savedWidth.dispatchEvent(new Event('input',{bubbles:true}));await settled();
   button('Save').click();await settled();button('Debug').click();await sleep(50);
+  assert(saved.arms.elbowWidth===.12,'Save keeps width');
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
   assert(!calls.some(call=>call.name==='setHandEditorView'),'Editing and changing tabs never reposition the camera');
   assert(errors.length===0,'No Vue errors: '+errors.join(' / '));

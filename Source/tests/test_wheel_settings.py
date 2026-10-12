@@ -45,6 +45,7 @@ package.loaded['hotw/animatedActor']={setAsset=function(a) selected=a end,setPre
 package.loaded['hotw/handGizmo']={hide=function() end,worldAxis=function(axis) local v={0,0,0}; v[axis]=1; return v end}
 local m=require('hotw/wheelSettings')
 local initial=m.state(); assert(initial.available)
+assert(m.validate(initial.values).arms.elbowWidth==0,'Old profiles retain their original pose')
 assert(initial.hasSavedConfiguration==false,'An uncalibrated wheel reports no saved configuration')
 local key=initial.key
 local cfg=deepcopy(initial.values); cfg.L.position[1]=.02; cfg.R.position[2]=-.07300000000000001; cfg.R.rotation[3]=5
@@ -94,6 +95,17 @@ local n=builds; m.previewEditor(opened.session,value); assert(builds==n,'Identic
 local aligned=deepcopy(value); aligned.arms.position={.03,-.02,.01}; aligned.arms.rotation={3,-4,7}
 local armBuilds=builds; local armPreview=m.previewArmEditor(opened.session,aligned)
 assert(armPreview.values and builds==armBuilds,'Arm mesh alignment must update without rebuilding the rig')
+for _,width in ipairs({-.25,-.1,0,.05,.15,.25}) do
+  aligned.arms.elbowWidth=width
+  local spread=m.previewArmEditor(opened.session,aligned)
+  assert(spread.success~=false and spread.values.arms.elbowWidth==width and not spread.rebuilt and builds==armBuilds,'Elbow width must update without rebuilding')
+  assert(m.state().dirty,'Elbow width must participate in dirty tracking')
+end
+for _,width in ipairs({-.251,.251,math.huge,0/0,'bad'}) do
+  aligned.arms.elbowWidth=width
+  assert(m.previewArmEditor(opened.session,aligned).success==false,'Reject invalid width without changing the active pose')
+end
+aligned.arms.elbowWidth=.12
 aligned.arms.bend=.12; m.previewArmEditor(opened.session,aligned)
 assert(builds==armBuilds+1,'Natural elbow changes must rebuild the IK animation once')
 aligned.arms.bend=-.15; local negative=m.previewArmEditor(opened.session,aligned)
@@ -103,14 +115,25 @@ assert(m.closeEditor(opened.session,false).success)
 assert(not m.previewEditor(opened.session,value).success,'Closed menu rejects delayed callbacks')
 assert(not m.setEditorView(opened.session,'top').success and cameraStarts==1,'Closed menu cannot move the camera')
 assert(m.state().values.L.position[1]==.02,'Close discards changes')
+assert(m.state().values.arms.elbowWidth==0,'Cancel restores the original width')
 local next=m.openEditor(); assert(next.session~=opened.session)
 local stopped=cameraStops
 m.previewEditor(next.session,value)
+value.arms.elbowWidth=.15
+m.previewArmEditor(next.session,value)
 m.closeEditor(opened.session,false)
 assert(cameraStops==stopped,'An old menu cannot release the current camera')
 assert(m.state().values.L.position[1]==.034,'Old unmount cannot discard the new editor')
 assert(m.closeEditor(next.session,true).success)
 assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[3]==-.019)
+assert(disk['/settings/hotw/wheels.json'].wheels[key].arms.elbowWidth==.15,'Save persists width per wheel')
+local widthSession=m.openEditor()
+local widthOnly=deepcopy(m.state().values); local widthBuilds=builds
+widthOnly.arms.elbowWidth=.16
+local widthDirty=m.previewArmEditor(widthSession.session,widthOnly)
+assert(widthDirty.dirty and builds==widthBuilds,'A width-only change is dirty without a rebuild')
+assert(m.resetArmEditor(widthSession.session).values.arms.elbowWidth==0,'Reset restores the bundled width')
+assert(m.closeEditor(widthSession.session,false).values.arms.elbowWidth==.15,'Cancel after Reset keeps the personal width')
 local session=m.openEditor(); wheel.mesh='different_wheel'
 assert(not m.previewEditor(session.session,value).success,'Vehicle/wheel changes invalidate writes')
 m.closeEditor(session.session,false)

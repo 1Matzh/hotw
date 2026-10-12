@@ -6,6 +6,10 @@ $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $modRoot = Join-Path $projectRoot 'Source\mod'
 $distRoot = Join-Path $projectRoot 'Dist'
 $archivePath = Join-Path $distRoot $ArchiveName
+$manifest = @(Get-Content -LiteralPath (Join-Path $projectRoot 'Source/package-files.txt') | Where-Object { $_ -and -not $_.StartsWith('#') })
+$actual = @(Get-ChildItem -LiteralPath $modRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($modRoot.Length + 1).Replace('\', '/') })
+$differences = @(Compare-Object $manifest $actual)
+if ($differences.Count) { throw ('Runtime files differ from Source/package-files.txt: ' + (($differences | ForEach-Object InputObject) -join ', ')) }
 $temporaryPath = Join-Path $distRoot 'handsonthewheel.build.zip'
 New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 
@@ -26,7 +30,7 @@ try {
     foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'lua/common/hotw/motionBlurWarning.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
-    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/arms_neutral.dae', 'hotw/model.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/rigged/driver.dae', 'hotw/rigged/skeleton.json', 'hotw/rigged/grip.json', 'hotw/wheelDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'ui/ui-vue/mods/hotw/Calibration.vue')) {
+    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/rigged/driver.dae', 'hotw/rigged/skeleton.json', 'hotw/rigged/grip.json', 'hotw/wheelDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'hotw/rigged/fullbody.dae', 'hotw/fullbody.materials.json', 'lua/common/hotw/fullBodyRenderer.lua', 'lua/common/hotw/fullBodyRig.lua', 'lua/common/hotw/seatAnchor.lua')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
     Write-Output "Verified $($check.Entries.Count) package entries."

@@ -1,0 +1,152 @@
+local M={}
+local rig=require('hotw/fullBodyRig')
+local m=require('hotw/clipIK').rigMath
+local seat=require('hotw/seatAnchor')
+local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
+local serial,tick=0,0
+local previous,visibilityKey={},nil
+local meshList
+local root='/temp/hotw/full-body/'
+local poseScript,inspectScript,currentPose
+local frameTimer
+local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
+function M.hide() if obj then obj:setHidden(true) end; diagnostics.drawing=false end
+function M.reset() M.hide(); bodyFrame,debugPose,currentPose=nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); bodyFrame,debugPose,currentPose=nil,nil,nil end
+function M.clear()
+  M.reset()
+  seat.clear()
+  if obj then obj:delete(); obj=nil end
+  if definition then definition:delete(); definition=nil end
+  if constructor then constructor:delete(); constructor=nil end
+  spec,sourceAsset,poseScript,inspectScript=nil,nil,nil,nil; previous={}; visibilityKey=nil
+end
+local function create()
+  if obj then return end
+  FS:directoryCreate(root,true)
+  for _,file in ipairs(FS:findFiles(root,'*',0,false,false) or {}) do
+    if file:match('^/temp/hotw/full%-body/body%-%d+%-%d+[_.%w]*$') then FS:removeFile(file) end
+  end
+  serial=serial+1
+  local stem=root..'body-'..os.time()..'-'..serial
+  local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
+  assert(writeFile(asset,rig.shape())~=false,'Could not write full-body shape')
+  assert(writeFile(stem..'.cs','function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};')~=false)
+  local script=[[function hotwApplyDriverPose(%shape,%driver) {
+    %ok=true;
+    for (%i=0; %i<%driver.getFieldValue("hotwDirtyCount",0); %i++) {
+      %ok=%shape.setNodeTransform(%driver.getFieldValue("hotwDirtyBone" @ %i,0),%driver.getFieldValue("hotwDirtyPose" @ %i,0),false) && %ok;
+    }
+    %driver.setFieldValue("hotwPoseValid",%ok,0);
+  }
+  function hotwInspectDriverPose(%shape,%driver) {
+    %driver.setFieldValue("hotwNativePose",%shape.getNodeTransform(%driver.getFieldValue("hotwInspectBone",0),true),0);
+  }
+]]..'datablock StaticShapeData(hotwFullBodyDefinition) {shapeFile="'..asset..'";}; new StaticShape(hotwFullBodyDriver) {dataBlock=hotwFullBodyDefinition;position="0 0 -10000";scale="1 1 1";};'
+  assert(writeFile(stem..'_actor.cs',script)~=false)
+  loadJsonMaterialsFile('/hotw/fullbody.materials.json'); TorqueScriptLua.exec(stem..'_actor.cs')
+  obj=assert(scenetree.findObject('hotwFullBodyDriver'))
+  definition=assert(scenetree.findObject('hotwFullBodyDefinition'))
+  constructor=assert(scenetree.findObject(name),'Missing native pose controller')
+  poseScript=stem..'_pose.cs'
+  assert(writeFile(poseScript,'hotwApplyDriverPose('..name..',hotwFullBodyDriver);')~=false)
+  inspectScript=stem..'_inspect.cs'
+  assert(writeFile(inspectScript,'hotwInspectDriverPose('..name..',hotwFullBodyDriver);')~=false)
+  obj.canSave=false; obj:setHidden(true)
+  if scenetree.MissionGroup then scenetree.MissionGroup:add(obj.obj) end
+  assert(obj:playThread(0,'hotw_pose')==true); obj:setThreadTimeScale(0,0)
+  diagnostics.builds=diagnostics.builds+1
+  meshList=assert(jsonReadFile('/hotw/rigged/fullbody.json')).meshes
+end
+local function visibility(preferences,interior)
+  local key=tostring(preferences.body)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)
+  if key==visibilityKey then return end; visibilityKey=key
+  for _,mesh in ipairs(meshList) do
+    local name=mesh.name; local show
+    if name:find('rig_hotw_gloves_',1,true) then show=preferences.hands
+    elseif name:find('rig_hotw_sleeves_',1,true) then show=preferences.arms
+    elseif name:find('rig_hotw_head_',1,true) then show=preferences.head and not interior
+    else show=preferences.body end
+    obj:setMeshHidden(name,not show)
+  end
+end
+local function transform(a)
+  local matrix=MatrixF(true)
+  matrix:setColumn(0,vec3(a[1],a[5],a[9])); matrix:setColumn(1,vec3(a[2],a[6],a[10])); matrix:setColumn(2,vec3(a[3],a[7],a[11]))
+  matrix:setColumn(3,vec3(a[4],a[8],a[12]))
+  local r=quat(matrix:toQuatF()):toTorqueQuat()
+  return string.format('%.9g %.9g %.9g %.9g %.9g %.9g %.9g',a[4],a[8],a[12],r.x,r.y,r.z,math.rad(r.w))
+end
+function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit)
+  frameTimer=frameTimer or hptimer()
+  frameTimer:stopAndReset()
+  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset))); sourceAsset=asset end
+  create()
+  local frame=require('hotw/animatedActor').getFrame()
+  local wheel=prop:getLiveTransformWorld()
+  local wheelRotation=require('hotw/wheelFrame').rotation(vehicle,quat(wheel:toQuatF()),axis)
+  local base,kind=seat.update(vehicle,data,wheel:getColumn(3)+vehicle:getPosition(),wheelRotation,alignment)
+  if not base then M.hide(); return false end
+  local bodyRotation=quat(base:toQuatF()); local origin=base:getColumn(3)
+  local inverse=bodyRotation:inversed()
+  local relative=MatrixF(true)
+  for i=0,2 do local a=vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0); relative:setColumn(i,inverse*(frame.rotation*a)) end
+  local delta=inverse*(frame.origin-origin); relative:setColumn(3,delta)
+  local rotation={}
+  for i=0,2 do local a=relative:getColumn(i); rotation[i+1]=a end
+  local wheelM={rotation[1].x,rotation[2].x,rotation[3].x,delta.x,rotation[1].y,rotation[2].y,rotation[3].y,delta.y,rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
+  local _,positions=require('hotw/animatedActor').getEditorState()
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth)
+  local changed=false
+  local dirty=0
+  for i,b in ipairs(spec.meta.bones) do
+    local value=locals[i]
+    local different=not previous[i]
+    if not different then for n=1,12 do if math.abs(previous[i][n]-value[n])>1e-7 then different=true; break end end end
+    if different then
+      -- TransformF isn't bound to Lua in 0.39. Pass scalar pose fields to a
+      -- cached native script, which sets this private shape's bone transforms.
+      obj:setField('hotwDirtyBone'..dirty,0,b.id)
+      obj:setField('hotwDirtyPose'..dirty,0,transform(value)); dirty=dirty+1
+      previous[i]=value; changed=true; diagnostics.nodeWrites=diagnostics.nodeWrites+1
+    end
+  end
+  if changed then
+    obj:setField('hotwDirtyCount',0,tostring(dirty))
+    TorqueScriptLua.exec(poseScript)
+    assert(obj:getField('hotwPoseValid',0)=='1','Native full-body pose rejected')
+    tick=1-tick; obj:setThreadPosition(0,tick==0 and .25 or .75); diagnostics.poseUpdates=diagnostics.poseUpdates+1
+  end
+  obj:setTransform(base); obj:setPosition(origin)
+  local preferences=require('hotw/uiSettings').get().visibility
+  local interior=core_camera.getActiveCamName(0)=='driver'
+  visibility(preferences,interior)
+  local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
+  obj:setHidden(not visible)
+  bodyFrame={origin=origin,rotation=bodyRotation}; currentPose=pose; debugPose=rig.skeleton(spec,pose)
+  diagnostics.bodyOrigin={origin.x,origin.y,origin.z}; diagnostics.bodyAxes={}
+  for i=0,2 do local a=base:getColumn(i); diagnostics.bodyAxes[i+1]={a.x,a.y,a.z} end
+  diagnostics.shoulders={}; diagnostics.hands={}
+  for _,side in ipairs({'L','R'}) do
+    local s=origin+bodyRotation*vec3(debugPose[side].shoulder)
+    local w=origin+bodyRotation*vec3(debugPose[side].wrist)
+    diagnostics.shoulders[side]={target={s.x,s.y,s.z},delta={delta.x,delta.y,delta.z}}
+    diagnostics.hands[side]={wrist={w.x,w.y,w.z}}
+  end
+  diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1
+  diagnostics.wheelDelta={delta.x,delta.y,delta.z}; diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
+  return true
+end
+function M.getDebugSkeleton() return debugPose,bodyFrame end
+local function nativeBone(name)
+  if obj and currentPose then
+    local index=assert(spec.names[name],'Unknown driver bone')
+    obj:setField('hotwInspectBone',0,spec.meta.bones[index].id)
+    TorqueScriptLua.exec(inspectScript)
+    return obj:getField('hotwNativePose',0),currentPose[index]
+  end
+end
+function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
+function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
+function M.diagnostics() return diagnostics end
+return M

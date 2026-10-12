@@ -16,14 +16,18 @@ function M.draw(values)
   local debug=preferences.debug
   if not debug.enabled or type(values)~='table' then return end
   local actor=require('hotw/animatedActor')
-  local frame=actor.getFrame()
+  local body=require('hotw/fullBodyRenderer')
+  local skeleton,frame=body.getDebugSkeleton()
+  if not skeleton then frame=actor.getFrame() end
   if not frame then return end
   local clipIK=require('hotw/clipIK')
   local edit,positions=actor.getEditorState()
-  local ok,skeleton
-  if edit and positions then ok,skeleton=pcall(clipIK.debugEditorSkeleton,edit,positions,frame.steeringAngle)
-  else ok,skeleton=pcall(clipIK.debugSkeleton,values,frame.steeringAngle) end
-  if not ok or not skeleton then return end
+  if not skeleton then
+    local ok
+    if edit and positions then ok,skeleton=pcall(clipIK.debugEditorSkeleton,edit,positions,frame.steeringAngle)
+    else ok,skeleton=pcall(clipIK.debugSkeleton,values,frame.steeringAngle) end
+    if not ok or not skeleton then return end
+  end
   if debug.skeleton then
     for index,bone in ipairs(skeleton.bones or {}) do
       local point=world(frame,bone.position)

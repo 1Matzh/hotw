@@ -13,3 +13,5 @@ Source/experiments/ac_driver/
 Source/mod/hotw/ac_preview.json
 Dist/handsonthewheels.zip
 Dist/handsonthewheel.zip
+
+Source/experiments/fullbody-test-*/
