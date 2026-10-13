@@ -2,9 +2,11 @@
 hotw/arms_vehicle.dae
 hotw/fullbody.materials.json
 hotw/main.materials.json
+hotw/pedalContacts.json
 hotw/profiles.json
 hotw/rigged/actor.cs
 hotw/rigged/driver.dae
+hotw/rigged/feet.json
 hotw/rigged/fullbody.dae
 hotw/rigged/fullbody.json
 hotw/rigged/grip.json
@@ -26,6 +28,7 @@ lua/common/hotw/fullBodyRenderer.lua
 lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/motionBlurWarning.lua
+lua/common/hotw/pedalTargets.lua
 lua/common/hotw/previewRenderer.lua
 lua/common/hotw/rigCache.lua
 lua/common/hotw/seatAnchor.lua

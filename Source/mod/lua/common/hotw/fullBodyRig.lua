@@ -18,7 +18,7 @@ local function globals(poses,phase)
 end
 function M.prepare(calibrated)
   meta=meta or assert(jsonReadFile('/hotw/rigged/skeleton.json'))
-  local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,poses={},names={},sides={}}
+  local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
     local raw=assert(calibrated:match('id="'..b.id..'_anim_pose_array"[^>]*>(.-)</float_array>'))
     local values={}; for v in raw:gmatch('%S+') do values[#values+1]=assert(tonumber(v)) end
@@ -44,9 +44,61 @@ function M.prepare(calibrated)
   local right=spec.rest[spec.names['DRIVER:RIG_Arm_R']]
   local lateral=m.sub(m.pos(left),m.pos(right))
   spec.lateral=m.scale(lateral,1/m.length(lateral))
+  spec.feet=assert(jsonReadFile('/hotw/rigged/feet.json'),'Missing sole contacts').contacts
+  spec.legs={}
+  for _,side in ipairs({'L','R'}) do
+    spec.legs[side]={hip=spec.names['DRIVER:RIG_Leg_'..side],knee=spec.names['DRIVER:RIG_Shin_'..side],
+      ankle=spec.names['DRIVER:RIG_Hill_'..side],toe=spec.names['DRIVER:RIG_Foot_'..side]}
+  end
   return spec
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth)
+local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
+local function unit(v) return m.scale(v,1/math.max(1e-12,m.length(v))) end
+local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1]} end
+local function basis(forward,up)
+  if m.length(up)<1e-7 then up=cross(forward,math.abs(forward[1])<.8 and {1,0,0} or {0,1,0}) end
+  up=unit(up)
+  forward=m.sub(forward,m.scale(up,dot(forward,up)))
+  if m.length(forward)<1e-7 then forward=cross(up,math.abs(up[1])<.8 and {1,0,0} or {0,1,0}) end
+  forward=unit(forward)
+  local x=unit(cross(forward,up))
+  return {x[1],forward[1],up[1],x[2],forward[2],up[2],x[3],forward[3],up[3]}
+end
+-- Match the measured ball/sole contact to a moving pad, not the ankle to its
+-- pivot. The foot's forward direction follows the pad's length, toes upward.
+function M.footFrame(spec,side,pad)
+  local contact=spec.feet[side]
+  local rotation=m.mul(basis(pad.forward,pad.normal),m.inverse(basis(contact.forward,contact.up)))
+  return m.matrix(rotation,m.sub(pad.position,m.apply(rotation,contact.position)))
+end
+local function legs(spec,out,targets)
+  for _,side in ipairs({'L','R'}) do
+    local target=targets and targets[side]
+    if target then
+      local indices=spec.legs[side]
+      local b,c=spec.rest[indices.knee],spec.rest[indices.ankle]
+      local knee,w=m.pos(b),m.pos(c)
+      local ankle=target.ankle or M.footFrame(spec,side,target)
+      target.originalCalfLength=m.length(m.sub(w,knee))
+      target.calfLength=m.length(m.sub(m.pos(ankle),knee))
+      local contact=m.pos(ankle)
+      -- Keep the authored thigh transform and knee position exactly. Only
+      -- the calf turns from this fixed knee to follow the foot; the continuous
+      -- skin stretches as needed instead of solving another seated posture.
+      -- Carry the boot's roll into the calf, then swing it toward the ankle.
+      -- A shortest swing of the calf alone left its cuff twisted relative to
+      -- the boot. Matching roll keeps their shared weighted skin coherent.
+      local carry=m.mul(m.rot(ankle),m.inverse(m.rot(c)))
+      local shin=m.mul(carry,m.rot(b))
+      local direction=m.sub(contact,knee)
+      if m.length(direction)>1e-7 then shin=m.mul(m.between(m.apply(carry,m.sub(w,knee)),direction),shin) end
+      out[indices.knee]=m.matrix(shin,knee)
+      out[indices.ankle]=ankle
+      out[indices.toe]=m.compose(ankle,m.relative(c,spec.rest[indices.toe]))
+    end
+  end
+end
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -99,8 +151,9 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth)
     elseif b.name=='DRIVER:RIG_Arm_'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s)
     elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e)
     else out[i]=m.compose(wheel,authored[i]) end
-    locals[i]=b.parent>0 and m.relative(out[b.parent],out[i]) or out[i]
   end
+  legs(spec,out,feet)
+  for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i]) or out[i] end
   return locals,out
 end
 function M.skeleton(spec,pose) return m.skeleton(pose) end

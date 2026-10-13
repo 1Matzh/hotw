@@ -16,6 +16,8 @@ Os assets são locais do Assetto Corsa; autorização de redistribuição não v
 
 ## Documentação
 
+- [Pés nos pedais: postura, contatos e validação manual](Source/docs/PES-E-PEDAIS.md)
+
 - [Como testar a versão atual](Source/docs/TESTE-0.2.0.md)
 - [Arquitetura do corpo completo](Source/docs/FULL-BODY-EXPERIMENTAL.md)
 - [Padrão de skins, visibilidade e fechamento do pescoço](Source/docs/SKINS-E-VISIBILIDADE.md)

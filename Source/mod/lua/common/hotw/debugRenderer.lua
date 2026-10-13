@@ -51,6 +51,15 @@ function M.draw(values)
       label(elbow,side,'elbow',pose.elbow,color)
       label(target,side,'target',pose.target,ColorF(1,.75,0,1))
     end
+    local foot=skeleton.feet and skeleton.feet[side]
+    if foot and foot.target then
+      local point=world(frame,foot.target)
+      if debug.targets then
+        debugDrawer:drawSphere(point,.012,ColorF(1,.75,0,1),false)
+        debugDrawer:drawLine(world(frame,foot.contact),point,color,false)
+      end
+      if debug.values then label(point,side,'pedal',foot.target,color) end
+    end
   end
 end
 

@@ -2,6 +2,7 @@ local M={}
 local rig=require('hotw/fullBodyRig')
 local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
+local pedals=require('hotw/pedalTargets')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
 local previous,visibilityKey={},nil
@@ -11,11 +12,12 @@ local poseScript,inspectScript,currentPose
 local frameTimer
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; diagnostics.drawing=false end
-function M.reset() M.hide(); bodyFrame,debugPose,currentPose=nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); bodyFrame,debugPose,currentPose=nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); bodyFrame,debugPose,currentPose=nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); bodyFrame,debugPose,currentPose=nil,nil,nil end
 function M.clear()
   M.reset()
   seat.clear()
+  pedals.clear()
   if obj then obj:delete(); obj=nil end
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
@@ -79,7 +81,15 @@ local function transform(a)
   local r=quat(matrix:toQuatF()):toTorqueQuat()
   return string.format('%.9g %.9g %.9g %.9g %.9g %.9g %.9g',a[4],a[8],a[12],r.x,r.y,r.z,math.rad(r.w))
 end
-function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit)
+local function relativeMatrix(base,inverse,origin)
+  local rotation={}
+  for i=0,2 do rotation[i+1]=inverse*base:getColumn(i) end
+  local delta=inverse*(base:getColumn(3)-origin)
+  return {rotation[1].x,rotation[2].x,rotation[3].x,delta.x,
+    rotation[1].y,rotation[2].y,rotation[3].y,delta.y,
+    rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
+end
+function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt)
   frameTimer=frameTimer or hptimer()
   frameTimer:stopAndReset()
   if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset))); sourceAsset=asset end
@@ -87,7 +97,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit)
   local frame=require('hotw/animatedActor').getFrame()
   local wheel=prop:getLiveTransformWorld()
   local wheelRotation=require('hotw/wheelFrame').rotation(vehicle,quat(wheel:toQuatF()),axis)
-  local base,kind=seat.update(vehicle,data,wheel:getColumn(3)+vehicle:getPosition(),wheelRotation,alignment)
+  local base,kind,cabin=seat.update(vehicle,data,wheel:getColumn(3)+vehicle:getPosition(),wheelRotation,alignment)
   if not base then M.hide(); return false end
   local bodyRotation=quat(base:toQuatF()); local origin=base:getColumn(3)
   local inverse=bodyRotation:inversed()
@@ -98,10 +108,17 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit)
   for i=0,2 do local a=relative:getColumn(i); rotation[i+1]=a end
   local wheelM={rotation[1].x,rotation[2].x,rotation[3].x,delta.x,rotation[1].y,rotation[2].y,rotation[3].y,delta.y,rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
   local _,positions=require('hotw/animatedActor').getEditorState()
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth)
+  local feet=pedals.update(vehicle,data,origin,inverse,dt)
+  -- An unoccupied foot remains in its original cabin/floor pose, even when
+  -- Body settings move the driver farther away. Never invent a clutch pedal.
+  local floor=relativeMatrix(cabin,inverse,origin)
+  for _,side in ipairs({'L','R'}) do
+    if not feet[side] then feet[side]={ankle=m.compose(floor,spec.rest[spec.legs[side].ankle]),resting=true} end
+  end
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet)
   local changed=false
   local dirty=0
-  for i,b in ipairs(spec.meta.bones) do
+  for i,b in ipairs(spec.nodes) do
     local value=locals[i]
     local different=not previous[i]
     if not different then for n=1,12 do if math.abs(previous[i][n]-value[n])>1e-7 then different=true; break end end end
@@ -137,6 +154,16 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit)
   end
   diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1
   diagnostics.wheelDelta={delta.x,delta.y,delta.z}; diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
+  diagnostics.feet={}; diagnostics.pedals={}
+  for _,side in ipairs({'L','R'}) do
+    local ankle=pose[spec.legs[side].ankle]
+    local contact=m.add(m.pos(ankle),m.apply(m.rot(ankle),spec.feet[side].position))
+    diagnostics.feet[side]={contact=contact,target=feet[side].position,
+      calfLength=feet[side].calfLength,originalCalfLength=feet[side].originalCalfLength,
+      mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
+  end
+  for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
+  debugPose.feet=diagnostics.feet
   return true
 end
 function M.getDebugSkeleton() return debugPose,bodyFrame end
@@ -150,5 +177,6 @@ local function nativeBone(name)
 end
 function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
 function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
+function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end
 function M.diagnostics() return diagnostics end
 return M

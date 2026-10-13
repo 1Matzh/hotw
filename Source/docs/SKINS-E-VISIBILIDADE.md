@@ -4,6 +4,8 @@ Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o
 
 ## Regras de apresentação
 
+Pés também devem usar o contato medido na sola de cada skin. Depois de trocar botas/geometria/pesos, regenere `hotw/rigged/feet.json` com `Source/tools/export_pedal_contacts.py` e confira pedais suspensos e de piso, além da transferência direta entre acelerador e freio. O processo e os critérios estão em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
+
 O personagem deve continuar sendo um único modelo com esqueleto compartilhado. As divisões de malha servem para materiais e visibilidade; não devem criar outro objeto de braços, outro motorista ou física própria. Corpo e ombros acompanham a cabine; mãos acompanham o volante. Ocultar uma parte não remove seus ossos nem muda a animação, a calibração ou o contato das mãos.
 
 Todas as skins devem seguir esta mesma tabela. Uma parte só aparece quando a preferência correspondente do jogador está ligada.
@@ -35,7 +37,7 @@ Reutilizar a geometria, o esqueleto, as partições e o fechamento já preparado
 
 ### Skin que troca o modelo
 
-1. Preparar o modelo para o rig compatível com o mod, verificando coordenadas, escala, hierarquia, pesos e inverse binds. O rig atual tem 55 ossos; um modelo com outro rig precisa de adaptação antes de usar a animação existente.
+1. Preparar o modelo para o rig compatível com o mod, verificando coordenadas, escala, hierarquia, pesos e inverse binds. A animação e a skin usam os mesmos 55 ossos originais. Um modelo com outro rig precisa de adaptação antes de usar a animação existente.
 2. Particionar mãos, mangas, corpo, cabeça, pescoço e acessórios conforme seus papéis na tabela. Preservar todos os triângulos originais, especialmente na ligação entre braços e tronco. Não cortar definitivamente o pescoço: ele deve reaparecer nas câmeras externas.
 3. Inspecionar o resultado com cabeça, pescoço e acessórios próximos da câmera ocultos. Golas altas, cachecóis e outros elementos que possam ocupar a visão precisam de uma partição apropriada; não devem permanecer misturados ao torso visível em primeira pessoa.
 4. Se a ocultação abrir o torso, gerar um fechamento rente à borda, sem reconstruir um pescoço alto que volte a obstruir a visão. Integrar esse fechamento ao mesmo modelo e esqueleto, com visibilidade exclusiva da câmera do motorista. Se o torso já estiver fechado, não é necessário criar uma tampa adicional.

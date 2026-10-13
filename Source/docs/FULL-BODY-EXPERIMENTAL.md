@@ -6,7 +6,7 @@ As regras de apresentação e o processo para preparar novas skins estão no [pa
 
 ## Personagem contínuo
 
-Um único `StaticShape` contém a geometria completa e um esqueleto compartilhado de 55 ossos. As divisões por material e visibilidade mantêm os pesos originais e os triângulos de ligação entre mangas e tronco. Não há um segundo objeto de braços nem física ou colisão própria.
+Um único `StaticShape` contém a geometria completa e os 55 ossos originais. As divisões por material e visibilidade mantêm os triângulos de ligação entre mangas e tronco. Não há um segundo objeto de braços nem física ou colisão própria.
 
 `fullBodyRig.lua` amostra continuamente a animação calibrada da beta 0.1.0. Corpo e ombros permanecem na pose sentada; palmas, dedos e orientação dos pulsos recebem a transformação completa do volante, incluindo translação e inclinação após uma colisão. Os cotovelos são resolvidos entre esses pontos. Se o volante ultrapassar o alcance normal, os segmentos se estendem para preservar a ligação das mangas e o contato das mãos.
 
@@ -15,6 +15,8 @@ O motor controla a deformação da malha. Lua calcula transforms dos ossos; não
 **Elbow width** desloca os cotovelos lateralmente no referencial do motorista sentado. O menu indica porcentagens inteiras de −25% a 25%, mantendo internamente o campo em metros (−0,25 a +0,25 por cotovelo), para preservar calibrações anteriores. Valores positivos abrem os braços; negativos os aproximam do tronco. Ombros, pulsos e dedos mantêm suas posições. As mangas contínuas podem esticar para acomodar o ajuste, inclusive quando o volante está além do alcance original. Funciona também com Natural elbows desligado. O slider mantém um valor pendente; Apply atualiza a pose sem reconstruir o clip ou o modelo. Save fica bloqueado enquanto largura ou bend aguardam Apply; Save grava `arms.elbowWidth` por volante. Perfis antigos sem esse campo usam zero. A exportação dos padrões também preserva o campo.
 
 ## Controle nativo da pose
+
+As coxas e os joelhos mantêm a postura original. Os pés se ajustam aos pedais reais e apenas a canela gira a partir do joelho fixo para acompanhar o tornozelo. O pé esquerdo segue a embreagem quando equipada; o direito alterna entre acelerador e freio. Os pés permanecem no referencial dos pedais ao ajustar Body, com adaptação da malha abaixo dos joelhos quando necessário. Contatos das botas, pedais oficiais e ciclo de vida estão documentados em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
 
 No BeamNG 0.39, `TSShapeConstructor.setNodeTransform` funciona em TorqueScript, mas seu tipo `TransformF` não está disponível no binding Lua. O renderer usa um script nativo privado, criado uma vez com o modelo, para aplicar somente os ossos que mudaram. Campos escalares do objeto levam a pose ao script; não há escrita de arquivo ou importação COLLADA por frame.
 
@@ -44,4 +46,4 @@ Na validação final de 12/10/2026, o renderer mediu médias de 0,90 ms em repou
 
 ## Limites
 
-Motion blur mantém o comportamento e o aviso da beta. Não há IK de pedais ou animação de câmbio. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar as mangas ou atravessar elementos da cabine; preservar contato tem prioridade sobre limites anatômicos. A medição do renderer não substitui um benchmark comparativo de FPS.
+Motion blur mantém o comportamento e o aviso da beta. Os pés acompanham os pedais, sem IK que reposicione os joelhos; a animação de câmbio ainda não foi implementada. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar as mangas ou atravessar elementos da cabine; preservar contato tem prioridade sobre limites anatômicos. A medição do renderer não substitui um benchmark comparativo de FPS.

@@ -98,7 +98,8 @@ shape=E.fromstring(rig.shape())
 source=E.parse(root/'mod/hotw/rigged/fullbody.dae')
 def bind_globals(document):
     out=[]
-    for b in meta['bones']:
+    native_bones=meta['bones']
+    for b in native_bones:
         a=np.fromstring(document.find(f'.//c:node[@id="{b["id"]}"]/c:matrix',ns).text,sep=' ').reshape(4,4)
         out.append(out[b['parent']-1]@a if b['parent'] else a)
     return out
@@ -111,7 +112,8 @@ for skin in source.findall('.//c:skin',ns):
         old=np.fromstring(array.text,sep=' ').reshape(-1,4,4)
         new=np.fromstring(converted.text,sep=' ').reshape(-1,4,4)
         assert len(old)==len(joints)
-        ids={b['id']:i for i,b in enumerate(meta['bones'])}
+        native_bones=meta['bones']
+        ids={b['id']:i for i,b in enumerate(native_bones)}
         for n,name in enumerate(joints):
             i=ids[name]
             np.testing.assert_allclose(after[i]@new[n],before[i]@old[n],atol=2e-6)

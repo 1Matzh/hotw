@@ -1,6 +1,6 @@
 local M={}
 local elapsed,stage,at=0,0,0
-local authorized,interiorOnly,replayOnly=false,false,false
+local authorized,interiorOnly,replayOnly,pedalsOnly=false,false,false,false
 local function authorize()
   local path="/settings/hotw_full_body_test_request.json"
   local request=jsonReadFile(path)
@@ -8,6 +8,7 @@ local function authorize()
   authorized=request and type(request.expires)=="number" and os.time()<request.expires
   interiorOnly=authorized and request.interiorOnly==true
   replayOnly=authorized and request.replayOnly==true
+  pedalsOnly=authorized and request.pedalsOnly==true
 end
 M.onExtensionLoaded=authorize
 local report={finished=false,stages={}}
@@ -79,6 +80,39 @@ local function checkHands()
   end
 end
 local busWidthBase,busWidthKey,busWidthBuilds,busAsset,busData
+local pedalBuilds
+local function pedalCamera()
+  local actor=assert(scenetree.findObject('hotwFullBodyDriver'))
+  local r=quat(actor:getTransform():toQuatF())
+  local v=be:getPlayerVehicle(0)
+  local target=actor:getPosition()+r*vec3(body().feet.R.contact)
+  local pos=target+r*vec3(.42,.2,.22)
+  core_camera.setByName(0,'free',false)
+  core_camera.setPosition(0,pos)
+  core_camera.setRotation(v:getID(),quatFromDir(target-pos,v:getDirectionVectorUp()))
+  core_camera.setFOV(v:getID(),60)
+end
+local function checkPedal(signal)
+  assert(body().drawing,'Character vanished during pedal test')
+  checkHands()
+  local renderer=require('hotw/fullBodyRenderer')
+  local f=body().feet.R
+  assert((vec3(f.contact)-vec3(f.target)):length()<.002,'Sole lost pedal contact')
+  assert(f.mesh==body().pedals[signal].mesh,'Wrong active pedal')
+  local raw,expected=renderer.getNativeFoot('R')
+  local values={};for n in raw:gmatch('%S+') do values[#values+1]=assert(tonumber(n)) end
+  assert(#values==7,'Native foot pose missing')
+  assert((vec3(values[1],values[2],values[3])-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native ankle does not follow its target')
+  local rotation=quatFromAxisAngle(vec3(values[4],values[5],values[6]),values[7])
+  local sole=jsonReadFile('/hotw/rigged/feet.json').contacts.R
+  local forward=rotation*vec3(sole.forward)
+  local v=be:getPlayerVehicle(0)
+  assert(forward:dot(vec3(body().pedals[signal].forward))>.99,'Shoe does not follow pedal orientation')
+  assert((rotation*vec3(sole.up)):dot(vec3(body().pedals[signal].normal))>.99,'Sole does not face the pedal')
+  report.pedalChecks=report.pedalChecks or {}
+  report.pedalChecks[#report.pedalChecks+1]={vehicle=v:getJBeamFilename(),signal=signal,feet=deepcopy(body().feet),builds=body().builds}
+  pedalCamera()
+end
 local function replaySnapshot()
   local vehicle=be:getPlayerVehicle(0)
   local p=vehicle:getPosition()
@@ -141,9 +175,39 @@ function M.onUpdate(dt)
       preferences=deepcopy(require('hotw/uiSettings').get())
       vehicleId=be:getPlayerVehicle(0):getID()
       core_camera.setByName(0,'driver',false)
-      if replayOnly then nextStage(40,'preparing replay recording')
+      if pedalsOnly then core_vehicles.replaceVehicle('sbr',{});nextStage(50,'loading SBR pedal test')
+      elseif replayOnly then nextStage(40,'preparing replay recording')
       elseif interiorOnly then nextStage(30,'driver camera looking down')
       else nextStage(3,'interior full body') end
+    elseif (stage==50 or stage==60) and elapsed-at>16 and body().drawing then
+      local v=be:getPlayerVehicle(0)
+      v:queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('brake',0,1); input.event('throttle',0.7,1)")
+      pedalBuilds=body().builds
+      nextStage(stage+1,'pressing accelerator')
+    elseif (stage==51 or stage==61) and elapsed-at>3 then
+      checkPedal('throttle');nextStage(stage+1,'capturing accelerator')
+    elseif (stage==52 or stage==62) and elapsed-at>2 then
+      capture(stage==52 and 'pedals_throttle' or 'etkc_throttle')
+      be:getPlayerVehicle(0):queueLuaCommand("input.event('throttle',0,1); input.event('brake',1,1)")
+      nextStage(stage+1,'pressing brake')
+    elseif (stage==53 or stage==63) and elapsed-at>3 then
+      checkPedal('brake');nextStage(stage+1,'capturing brake')
+    elseif (stage==54 or stage==64) and elapsed-at>2 then
+      capture(stage==54 and 'pedals_brake' or 'etkc_brake')
+      if stage==64 then report.success=true;report.finished=true;report.phase='complete';write()
+      else
+        be:getPlayerVehicle(0):queueLuaCommand("input.event('brake',0,1)")
+        nextStage(55,'returning to accelerator')
+      end
+    elseif stage==55 and elapsed-at>3 then
+      checkPedal('throttle');nextStage(56,'capturing return')
+    elseif stage==56 and elapsed-at>2 then
+      capture('pedals_return');be:getPlayerVehicle(0):reset();nextStage(57,'checking pedal reset')
+    elseif stage==57 and elapsed-at>8 then
+      assert(body().builds==pedalBuilds,'Reset rebuilt the pedal character')
+      checkPedal('throttle');nextStage(58,'capturing reset')
+    elseif stage==58 and elapsed-at>2 then
+      capture('pedals_reset');core_vehicles.replaceVehicle('etkc',{});nextStage(60,'loading ETK pedal test')
     elseif stage==30 and elapsed-at>4 then
       assert(core_camera.getActiveCamName(0)=='driver','Look-down test is not in the driver camera')
       checkHands(); capture('look_down')

@@ -249,7 +249,8 @@ function M.debugSkeleton(settings,steeringAngle)
   for i,b in ipairs(meta.bones) do
     local side=boneSide(b.name)
     result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
-      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
+      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil
+        or b.name:find('RIG_Leg_')~=nil or b.name:find('RIG_Shin_')~=nil or b.name:find('RIG_Hill_')~=nil or b.name:find('RIG_Foot_')~=nil}
   end
   return result
 end
