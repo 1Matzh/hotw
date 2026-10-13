@@ -1,12 +1,13 @@
 local M={}
 local elapsed,stage,at=0,0,0
-local authorized,interiorOnly=false,false
+local authorized,interiorOnly,replayOnly=false,false,false
 local function authorize()
   local path="/settings/hotw_full_body_test_request.json"
   local request=jsonReadFile(path)
   FS:removeFile(path)
   authorized=request and type(request.expires)=="number" and os.time()<request.expires
   interiorOnly=authorized and request.interiorOnly==true
+  replayOnly=authorized and request.replayOnly==true
 end
 M.onExtensionLoaded=authorize
 local report={finished=false,stages={}}
@@ -78,6 +79,24 @@ local function checkHands()
   end
 end
 local busWidthBase,busWidthKey,busWidthBuilds,busAsset,busData
+local function replaySnapshot()
+  local vehicle=be:getPlayerVehicle(0)
+  local p=vehicle:getPosition()
+  local seat=require('hotw/seatAnchor').diagnostics()
+  local data=core_vehicle_manager.getVehicleData(vehicle:getID()).vdata
+  local props={}
+  for _,v in pairs(data.props or {}) do
+    if v.func=='steering' or (v.originalMesh or v.mesh)=='hotw_arms_prop' then
+      local prop=vehicle:getProp(v.pid)
+      if prop then
+        local live=prop:getLiveTransformWorld():getColumn(3)
+        local rest=prop:getBaseTranslationGlobal()
+        props[#props+1]={name=v.originalMesh or v.mesh,pid=v.pid,live={live.x,live.y,live.z},rest={rest.x,rest.y,rest.z}}
+      end
+    end
+  end
+  return {body=deepcopy(body()),seat=seat,vehicle={id=vehicle:getID(),position={p.x,p.y,p.z}},props=props,replay=deepcopy(core_replay.state)}
+end
 local function checkWidth(width)
   local renderer=require('hotw/fullBodyRenderer')
   local skeleton=renderer.getDebugSkeleton()
@@ -122,7 +141,8 @@ function M.onUpdate(dt)
       preferences=deepcopy(require('hotw/uiSettings').get())
       vehicleId=be:getPlayerVehicle(0):getID()
       core_camera.setByName(0,'driver',false)
-      if interiorOnly then nextStage(30,'driver camera looking down')
+      if replayOnly then nextStage(40,'preparing replay recording')
+      elseif interiorOnly then nextStage(30,'driver camera looking down')
       else nextStage(3,'interior full body') end
     elseif stage==30 and elapsed-at>4 then
       assert(core_camera.getActiveCamName(0)=='driver','Look-down test is not in the driver camera')
@@ -139,6 +159,36 @@ function M.onUpdate(dt)
       checkHands(); capture('neck_external')
       nextStage(33,'capturing external neck and collar')
     elseif stage==33 and elapsed-at>2 then
+      report.success=true; report.finished=true; report.phase='complete'; write()
+    elseif stage==40 and elapsed-at>3 then
+      report.live=replaySnapshot()
+      rigidReference=rigidState()
+      camera({-.65,.6,.2},{0,.35,-.2})
+      local started=core_replay.startRecording(); assert(started.success,started.message)
+      report.recordedFile=started.filename
+      local v=be:getPlayerVehicle(0); local velocity=v:getDirectionVector()*10
+      v:applyClusterVelocityScaleAdd(v:getRefNodeId(),0,velocity.x,velocity.y,velocity.z)
+      nextStage(41,'recording moving vehicle')
+    elseif stage==41 and elapsed-at>8 then
+      report.recorded=replaySnapshot(); capture('replay_live')
+      local stopped=core_replay.stopRecording({autoplayAfterStopping=true}); assert(stopped.success,stopped.message)
+      nextStage(42,'loading replay playback')
+    elseif stage==42 and elapsed-at>8 then
+      assert(core_replay.getState()=='playback','Replay did not start')
+      assert(be:getPlayerVehicle(0),'No player replay vehicle')
+      report.playback=replaySnapshot()
+      core_replay.pause(true)
+      camera({-.65,.6,.2},{0,.35,-.2})
+      nextStage(43,'capturing replay playback')
+    elseif stage==43 and elapsed-at>3 then
+      capture('replay_playback'); checkHands()
+      nextStage(44,'checking replay body reference')
+    elseif stage==44 and elapsed-at>2 then
+      report.playback=replaySnapshot()
+      local original=vec3(report.live.seat.offset)
+      local current=vec3(report.playback.seat.offset)
+      report.replaySeatDrift=(original-current):length()
+      assert(report.replaySeatDrift<.025,'Replay rebound the body to the wrong cabin reference')
       report.success=true; report.finished=true; report.phase='complete'; write()
     elseif stage==3 and elapsed-at>4 then
       capture('interior'); report.initial=deepcopy(body())

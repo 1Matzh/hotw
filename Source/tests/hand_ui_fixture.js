@@ -87,11 +87,21 @@ async function runTests(){try{
     assert(values[scope].rotation[mapping.axes[2]]===10*mapping.directions[2],'Twist sign stays unchanged');
   }
   const width=document.querySelector('[aria-label="Elbow width"]');
+  const widthApply=()=>document.querySelector('[aria-label="Apply elbow width"]');
+  const bendApply=()=>document.querySelector('[aria-label="Apply elbow bend"]');
+  assert(width.parentElement.querySelector('output').textContent==='0%','Width starts at an integer percentage without a plus sign');
   for(const chosen of [.15,-.1]){
+    const previous=values.arms.elbowWidth,beforeWidthCalls=calls.filter(c=>c.name==='previewArmEditor').length;
     width.value=chosen;width.dispatchEvent(new Event('input',{bubbles:true}));await settled();
-    assert(values.arms.elbowWidth===chosen,'Width previews both signs live');
-    assert(!button('Save').disabled,'Width does not need Apply');
+    assert(values.arms.elbowWidth===previous && calls.filter(c=>c.name==='previewArmEditor').length===beforeWidthCalls,'Dragging width does not apply itself');
+    assert(width.parentElement.querySelector('output').textContent===Math.round(chosen*100)+'%','Width shows integer percentages without a plus sign');
+    assert(button('Save').disabled && !widthApply().disabled,'Pending width requires Apply before saving');
+    document.querySelector('.hotw-grid').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await settled();
+    assert(Number(width.value)===chosen && values.arms.elbowWidth===previous,'Other previews preserve the unapplied width draft');
+    widthApply().click();await settled();
+    assert(values.arms.elbowWidth===chosen && !button('Save').disabled,'Apply accepts both width signs');
   }
+  width.value=.07;width.dispatchEvent(new Event('input',{bubbles:true}));await settled();
   const elbow=document.querySelector('[aria-label="Elbow bend"]');
   const beforeBendCalls=calls.filter(c=>c.name==='previewArmEditor').length;
   for(let i=9;i<=20;i++){elbow.value=i/100;elbow.dispatchEvent(new Event('input',{bubbles:true}))}await settled();
@@ -100,19 +110,22 @@ async function runTests(){try{
   // Other previews must not apply the unconfirmed value or erase it.
   document.querySelector('.hotw-grid').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await settled();
   assert(Number(elbow.value)===.2 && values.arms.bend===.08,'Other previews preserve the unapplied elbow draft');
-  failBend=true;button('Apply').click();await settled();assert(button('Apply')&&!button('Apply').disabled && values.arms.bend===.08,'Failed apply keeps the draft available to retry');assert(notifications.at(-1).value?.type==='error'&&notifications.at(-1).value?.title==='Hands on the Wheel: Warnings','Rebuild error appears as a notification');
+  failBend=true;bendApply().click();await settled();assert(bendApply()&&!bendApply().disabled && values.arms.bend===.08,'Failed apply keeps the draft available to retry');assert(notifications.at(-1).value?.type==='error'&&notifications.at(-1).value?.title==='Hands on the Wheel: Warnings','Rebuild error appears as a notification');
   const applyCalls=calls.filter(c=>c.name==='previewArmEditor').length;
-  button('Apply').click();await sleep(100);assert(notifications.at(-1).value?.msg==='Applying elbow bend, please wait...','Apply sends a progress notification');await settled();
+  bendApply().click();await sleep(100);assert(notifications.at(-1).value?.msg==='Applying elbow bend, please wait...','Apply sends a progress notification');await settled();
   assert(values.arms.bend===.2 && calls.filter(c=>c.name==='previewArmEditor').length===applyCalls+1,'Apply rebuilds once with the chosen elbow value');
-  assert(!button('Save').disabled && button('Apply').disabled,'Successful apply clears the pending change');
+  assert(button('Save').disabled && bendApply().disabled && Number(width.value)===.07 && values.arms.elbowWidth===-.1,'Applying bend preserves pending width');
   elbow.value=-.15;elbow.dispatchEvent(new Event('input',{bubbles:true}));await settled();
+  widthApply().click();await settled();
+  assert(values.arms.elbowWidth===.07 && values.arms.bend===.2 && Number(elbow.value)===-.15 && button('Save').disabled,'Applying width preserves pending bend');
   assert(values.arms.bend===.2 && Number(elbow.value)===-.15,'Negative draft does not apply itself');
-  button('Apply').click();await settled();assert(values.arms.bend===-.15,'Apply accepts negative bend');
+  bendApply().click();await settled();assert(values.arms.bend===-.15,'Apply accepts negative bend');
   elbow.value=.1;elbow.dispatchEvent(new Event('input',{bubbles:true}));await sleep(30);button('Cancel').click();await settled();
   assert(values.arms.bend===.08,'Cancel restores the previous elbow configuration');
   assert(values.arms.elbowWidth===0,'Cancel restores width');
   document.querySelector('[aria-label="Enable editing"]').click();await settled();
   const savedWidth=document.querySelector('[aria-label="Elbow width"]');savedWidth.value=.12;savedWidth.dispatchEvent(new Event('input',{bubbles:true}));await settled();
+  widthApply().click();await settled();
   button('Save').click();await settled();button('Debug').click();await sleep(50);
   assert(saved.arms.elbowWidth===.12,'Save keeps width');
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');

@@ -12,7 +12,7 @@ Um único `StaticShape` contém a geometria completa e um esqueleto compartilhad
 
 O motor controla a deformação da malha. Lua calcula transforms dos ossos; não faz skinning ou upload de vértices. A escala constante da raiz é incorporada às translações e inverse binds, preservando a deformação original, porque o setter nativo de ossos aceita somente posição e rotação.
 
-**Elbow width** desloca os cotovelos lateralmente no referencial do motorista sentado. O menu indica −25% a +25%, mantendo internamente o campo em metros (−0,25 a +0,25 por cotovelo), para preservar calibrações anteriores. Valores positivos abrem os braços; negativos os aproximam do tronco. Ombros, pulsos e dedos mantêm suas posições. As mangas contínuas podem esticar para acomodar o ajuste, inclusive quando o volante está além do alcance original. Funciona também com Natural elbows desligado. O slider atualiza a pose sem reconstruir o clip ou o modelo; Save grava `arms.elbowWidth` por volante. Perfis antigos sem esse campo usam zero. A exportação dos padrões também preserva o campo.
+**Elbow width** desloca os cotovelos lateralmente no referencial do motorista sentado. O menu indica porcentagens inteiras de −25% a 25%, mantendo internamente o campo em metros (−0,25 a +0,25 por cotovelo), para preservar calibrações anteriores. Valores positivos abrem os braços; negativos os aproximam do tronco. Ombros, pulsos e dedos mantêm suas posições. As mangas contínuas podem esticar para acomodar o ajuste, inclusive quando o volante está além do alcance original. Funciona também com Natural elbows desligado. O slider mantém um valor pendente; Apply atualiza a pose sem reconstruir o clip ou o modelo. Save fica bloqueado enquanto largura ou bend aguardam Apply; Save grava `arms.elbowWidth` por volante. Perfis antigos sem esse campo usam zero. A exportação dos padrões também preserva o campo.
 
 ## Controle nativo da pose
 
@@ -24,7 +24,7 @@ A amostragem da animação é reaproveitada enquanto direção e valores do edit
 
 ## Referência e ciclo de vida
 
-- `seatAnchor.lua` guarda uma referência no sistema rígido da cabine, rejeitando o transform inicial no root. O corpo não herda movimento dos nós deformáveis da câmera ou da coluna.
+- `seatAnchor.lua` guarda uma referência no sistema rígido da cabine, aguardando o volante sair das coordenadas provisórias do root e apresentar três amostras estáveis. O filtro de root usa tolerância de 1 cm: transforms iniciais de replay podem ser ligeiramente diferentes de zero por precisão das coordenadas globais e não devem virar uma referência permanente de banco. Até existir uma referência válida, o personagem permanece oculto. O corpo não herda movimento dos nós deformáveis da câmera ou da coluna.
 - Reset reutiliza o modelo, a calibração e a referência original do banco. Apenas os handles dos props são renovados. Não gera DAE nem importa COLLADA novamente.
 - Sair/reentrar preserva a referência do veículo. Uma reconstrução dos dados JBeam invalida o vínculo antigo; referências fracas evitam reter os dados de veículos removidos.
 - Cabeça, pescoço e suporte HANS ocultos em primeira pessoa. O exportador particiona os triângulos do pescoço e da sua transição por influência dos ossos Head/Nek, mantendo todas as faces, pesos e o esqueleto compartilhado; câmeras externas exibem o conjunto completo. Corpo, cabeça, braços e mãos têm visibilidade independente. Sair do veículo oculta o personagem inteiro.

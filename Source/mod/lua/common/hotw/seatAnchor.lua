@@ -17,9 +17,11 @@ function M.update(vehicle,data,origin,rotation,alignment)
   end
   if not binding or binding.owner~=vehicle:getID() then
     local localOrigin=chassis:inversed()*(origin-position)
-    -- On first spawn the helper prop can still be at the vehicle root. Wait
-    -- for three consistent, non-root transforms before saving its rest offset.
-    if localOrigin:squaredLength()<1e-10 then pending=nil; return end
+    -- Replay/spawn can publish the helper at the vehicle root before the
+    -- recorded prop transform is ready. World-coordinate float rounding makes
+    -- that placeholder slightly nonzero, so an exact-zero check can latch it
+    -- as the permanent seat. Wait for a real offset and three stable samples.
+    if localOrigin:squaredLength()<.01*.01 then pending=nil; return end
     if not pending or pending.owner~=vehicle:getID() or (localOrigin-pending.offset):length()>.005 then
       pending={owner=vehicle:getID(),offset=localOrigin,samples=1}; return
     end
@@ -40,5 +42,7 @@ function M.update(vehicle,data,origin,rotation,alignment)
   out=out:mul(offset); out:setColumn(3,world)
   return out,'rigid cabin'
 end
-function M.diagnostics() return binding and {owner=binding.owner,kind='rigid cabin'} end
+function M.diagnostics()
+  if binding then return {owner=binding.owner,kind='rigid cabin',offset={binding.offset.x,binding.offset.y,binding.offset.z}} end
+end
 return M
