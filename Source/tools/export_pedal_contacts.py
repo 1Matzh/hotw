@@ -209,12 +209,27 @@ def foot_contacts():
         up=-unit(sum(n*a for t,p,n,a in sole['faces']))
         forward=unit(hint-up*(hint@up))
         center=sum(p*a for t,p,n,a in sole['faces'])/sole['area']
-        # Use the actual broad sole patch (forefoot) instead of projecting a
-        # joint onto a percentile plane that may lie outside the shoe.
-        contact=center
+        # Use a point on the forward sole, 8 mm behind its leading edge.
+        # Clip the measured sole triangles instead of projecting an arbitrary
+        # point outside the boot or using the ankle/whole-sole centroid.
+        leading=max(float(p@forward) for t,c,n,a in sole['faces'] for p in t)
+        plane=leading-.008
+        front_faces=[]
+        for tri,_,_,_ in sole['faces']:
+            polygon=[]
+            for a,b in zip(tri,np.roll(tri,-1,axis=0)):
+                da,db=float(a@forward-plane),float(b@forward-plane)
+                if da>=0:polygon.append(a)
+                if (da>=0)!=(db>=0):polygon.append(a+(b-a)*(da/(da-db)))
+            for i in range(1,len(polygon)-1):
+                t=np.array([polygon[0],polygon[i],polygon[i+1]])
+                area=np.linalg.norm(np.cross(t[1]-t[0],t[2]-t[0]))*.5
+                if area>1e-10:front_faces.append((t.mean(axis=0),area))
+        assert front_faces,'Missing toe sole contact'
+        contact=sum(p*a for p,a in front_faces)/sum(a for p,a in front_faces)
         scale=np.linalg.norm(ankle[:3,0])
         inv=np.linalg.inv(ankle[:3,:3]/scale)
-        result[side]={'position':(inv@(contact-ankle[:3,3])).tolist(), 'forward':unit(inv@forward).tolist(), 'up':unit(inv@up).tolist(), 'soleArea':float(sole['area'])}
+        result[side]={'position':(inv@(contact-ankle[:3,3])).tolist(), 'forward':unit(inv@forward).tolist(), 'up':unit(inv@up).tolist(), 'soleArea':float(sole['area']), 'contactRegion':'toe', 'toeInset':float(leading-contact@forward)}
     (folder/'feet.json').write_text(json.dumps({'schema':1,'source':'Current full-body skin, neutral sole contact relative to RIG_Hill', 'contacts':result},indent=2)+'\n',encoding='utf-8')
 
 def main():

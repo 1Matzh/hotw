@@ -1,0 +1,85 @@
+"""Foot editor leases, persistence, unknown surfaces and live pedal binding."""
+from pathlib import Path
+import sys
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'tools/vendor'))
+from lupa.luajit21 import LuaRuntime
+lua=LuaRuntime(unpack_returned_tuples=True)
+lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
+lua.execute('''
+function deepcopy(v) if type(v)~='table' then return v end;local out={};for k,x in pairs(v) do out[k]=deepcopy(x) end;return out end
+local files={['/settings/hotw/pedals.json']={pedals={legacy={position={1,2,3}}},custom='keep',poses={other={position={.1,0,0},rotation={0,0,0}}}}}
+local writes=0;local failWrite=false
+FS={fileExists=function(_,p) return files[p]~=nil end,directoryCreate=function() end,removeFile=function(_,p) files[p]=nil end}
+function jsonReadFile(p) return deepcopy(files[p]) end
+function jsonWriteFile(p,v) writes=writes+1;if failWrite then files[p]={poses={}} else files[p]=deepcopy(v) end end
+function readFile(p) return deepcopy(files[p]) end
+function writeFile(p,v) files[p]=deepcopy(v) end
+local vector={};vector.__index=vector
+function vec3(x,y,z) if type(x)=='table' then x,y,z=x[1],x[2],x[3] end;return setmetatable({x=x or 0,y=y or 0,z=z or 0},vector) end
+function vector.__add(a,b) return vec3(a.x+b.x,a.y+b.y,a.z+b.z) end
+function vector.__sub(a,b) return vec3(a.x-b.x,a.y-b.y,a.z-b.z) end
+function vector.__unm(a) return vec3(-a.x,-a.y,-a.z) end
+function vector:squaredLength() return self.x^2+self.y^2+self.z^2 end
+local rotation=setmetatable({}, {__mul=function(_,v) return v end})
+function rotation:inversed() return self end
+function quat() return rotation end
+function quatFromDir() return rotation end
+local revision=0;local discovered={}
+package.loaded['hotw/pedalGeometry']={request=function() return discovered end,revision=function() return revision end,clear=function() end}
+local function native(x,z,value)
+  local matrix={getColumn=function(_,i) if i==3 then return vec3(x,-.4,z) end;return vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0) end,toQuatF=function() return {} end}
+  return {getLiveTransformWorld=function() return matrix end,getDataValue=function() return value end}
+end
+local props={native(-.1,.2,0),native(.05,.2,0),native(.2,.2,0)}
+local vehicle={getID=function() return 1 end,getPosition=function() return vec3() end,getProp=function(_,id) return props[id] end,getDirectionVector=function() return vec3(0,-1,0) end,getDirectionVectorUp=function() return vec3(0,0,1) end}
+local data={vehicleDirectory='/vehicles/custom/',props={{mesh='gas',func='throttle',pid=1},{mesh='brake',func='brake_input',pid=2},{mesh='clutch',func='clutch',pid=3}}}
+be={getPlayerVehicle=function() return vehicle end}
+core_vehicle_manager={getVehicleData=function() return {vdata=data} end}
+local walking=false;gameplay_walk={isWalking=function() return walking end}
+local settings=require('hotw/pedalSettings');local targets=require('hotw/pedalTargets')
+local function update() return targets.update(vehicle,data,vec3(),rotation,.2) end
+local function near(a,b) assert(math.abs(a-b)<1e-7,tostring(a)..' ~= '..tostring(b)) end
+local state=settings.state();assert(state.available and #state.pedals==3 and not state.pedals[1].automatic)
+assert(not update().R and not update().L,'Unknown pads should keep the legs resting before calibration')
+local opened=settings.openEditor();local id=opened.session;local values=deepcopy(opened.values)
+assert(id and update().R.mesh=='gas','Unknown real props must be editable without a measured surface')
+values.brake.position={.02,.03,.04};values.brake.rotation={15,20,-30}
+assert(settings.previewEditor(id,values,'brake').success)
+local pose=update();assert(pose.R.mesh=='brake','Editor must hold the released brake')
+near(pose.R.position[1],.05-.02);near(pose.R.position[2],-.4+.04);near(pose.R.position[3],.2+.03)
+props[2]=native(.05,.1,1);near(update().R.position[3],.1+.03)
+assert(writes==0,'Opening and dragging must not write files')
+assert(settings.closeEditor(id,true).success)
+local doc=files['/settings/hotw/pedals.json'];assert(doc.custom=='keep' and doc.pedals.legacy and doc.poses.other)
+local key=settings.keyFor(data,'brake','brake');assert(doc.poses[key].contact and doc.poses[key].rotation[3]==-30)
+assert(not doc.poses[settings.keyFor(data,'gas','throttle')],'Untouched pedals must retain automatic discovery')
+assert(update().R.mesh=='brake' and not update().L,'Saved unknown contact must work outside editor')
+targets.reset();settings.clear();near(update().R.position[3],.13)
+local reopened=settings.openEditor();values=deepcopy(reopened.values);values.brake.position[1]=.3
+assert(settings.previewEditor(reopened.session,values,'brake').success)
+assert(settings.closeEditor(reopened.session,false).success);near(update().R.position[1],.03)
+assert(not settings.previewEditor(id,values,'brake').success,'Stale callbacks must not edit new sessions')
+local oldMenu=settings.openEditor();values=deepcopy(oldMenu.values);values.brake.position[1]=.09
+assert(settings.previewEditor(oldMenu.session,values,'brake').success)
+local newMenu=settings.openEditor();near(newMenu.values.brake.position[1],.02)
+assert(settings.closeEditor(oldMenu.session,false).success and settings.selected(),'Closing an old menu must not close the new lease')
+assert(settings.closeEditor(newMenu.session,false).success)
+local reset=settings.openEditor();assert(settings.resetEditor(reset.session,'brake').success)
+near(update().R.position[3],.1);assert(settings.closeEditor(reset.session,false).success);near(update().R.position[3],.13)
+local invalid=settings.openEditor();values=deepcopy(invalid.values);values.brake.rotation[1]=0/0
+assert(not settings.previewEditor(invalid.session,values,'brake').success)
+values=deepcopy(invalid.values);values.brake.position[1]=.04
+assert(settings.previewEditor(invalid.session,values,'brake').success)
+failWrite=true;assert(not settings.closeEditor(invalid.session,true).success)
+assert(settings.selected()=='brake' and files['/settings/hotw/pedals.json'].poses[key].position[1]==.02,'Failed save must keep the draft and restore the file')
+failWrite=false;assert(settings.closeEditor(invalid.session,false).success)
+props[2]=native(.05,0/0,1);assert(not update().R,'Invalid native transforms must keep the foot resting')
+props[2]=native(.05,.1,1)
+local changed=settings.openEditor();data.props[2].mesh='replacement';targets.reset();update()
+assert(not settings.selected() and not settings.previewEditor(changed.session,changed.values,'brake').success,'Part changes must expire the lease')
+local noClutch=settings.openEditor();walking=true;assert(not settings.state().available and not settings.selected());walking=false
+data.props[3]=nil;targets.reset();assert(#settings.state().pedals==2,'Absent clutch must not appear in the selector')
+local before=writes;for i=1,100 do update() end;assert(writes==before,'Rendering may not save settings')
+''')
+print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery and stale-session protection.')

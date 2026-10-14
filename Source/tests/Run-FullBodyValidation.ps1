@@ -1,4 +1,4 @@
-param([switch]$InteriorOnly,[switch]$ReplayOnly,[switch]$PedalsOnly)
+param([switch]$InteriorOnly,[switch]$ReplayOnly,[switch]$PedalsOnly,[switch]$ModsOnly,[switch]$TroubleMods,[switch]$FeetOnly)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot=(Resolve-Path -LiteralPath 'G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current').Path
@@ -12,13 +12,13 @@ $gameProcess=$null
 $report=$null
 $stableArchive=if(Test-Path -LiteralPath "$root/Dist/handsonthewheel.zip"){'handsonthewheel.zip'}else{'handsonthewheel-beta-0.1.0.zip'}
 $originalFiles=@{}
-foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json')) {
+foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json')) {
   $path=Join-Path $userRoot $relative
   $originalFiles[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
 try {
   & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheel-full-body-test.zip'
-  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;interiorOnly=[bool]$InteriorOnly;replayOnly=[bool]$ReplayOnly;pedalsOnly=[bool]$PedalsOnly} | ConvertTo-Json | Set-Content -LiteralPath $requestPath -Encoding ASCII
+  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;interiorOnly=[bool]$InteriorOnly;replayOnly=[bool]$ReplayOnly;pedalsOnly=[bool]$PedalsOnly;modsOnly=[bool]$ModsOnly;troubleMods=[bool]$TroubleMods;feetOnly=[bool]$FeetOnly} | ConvertTo-Json | Set-Content -LiteralPath $requestPath -Encoding ASCII
   $gameProcess=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Full body validation PID $($gameProcess.Id)"
   while (((Get-Date)-$started).TotalSeconds -lt 600 -and -not $gameProcess.HasExited) {
@@ -49,7 +49,7 @@ try {
     elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
   }
   & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName $stableArchive
-  foreach($name in @('interior','external','displaced','steering','bastion','moving','braking','impact','native_pose_mismatch','elbow_wide_bus','elbow_narrow_bus','look_down','neck_external','replay_live','replay_playback','pedals_throttle','pedals_brake','pedals_return','pedals_reset','etkc_throttle','etkc_brake')) {
+  foreach($name in @('feet_disabled','feet_editor','feet_saved','feet_unknown','interior','external','displaced','steering','bastion','moving','braking','impact','native_pose_mismatch','elbow_wide_bus','elbow_narrow_bus','look_down','neck_external','replay_live','replay_playback','pedals_throttle','pedals_brake','pedals_return','pedals_reset','etkc_throttle','etkc_brake','clutch_1','clutch_2','clutch_3')) {
     $path=Join-Path $userRoot "settings/hotw_fullbody_$name.png"
     if((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path).LastWriteTime -gt $started) {
       Copy-Item -LiteralPath $path -Destination $evidence

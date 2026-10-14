@@ -1,17 +1,19 @@
 <template>
-  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating">
+  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating || feetBusy">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
       <span class="hotw-version" aria-label="Mod version">v0.2.0 beta</span>
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
-      <button v-for="item in tabs" :key="item.value" type="button" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
+      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
         <BngIcon :type="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
 
-    <p v-if="!state.available && tab!=='debug'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
+    <p v-if="!state.available && tab!=='debug' && tab!=='feet'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
+
+    <FeetCalibration v-if="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @selection="selectedPedal=$event" />
 
     <div v-if="state.available && tab==='hands'" class="hotw-body">
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
@@ -71,6 +73,7 @@
 
     <div v-if="tab==='debug'" class="hotw-body">
       <p v-if="state.available" class="hotw-saved-wheel" role="status">{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p>
+      <p v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal" role="status">{{pedalStatus.label}} pedal {{pedalStatus.hasCalibration?'has a saved foot configuration.':'has no saved foot configuration.'}}</p>
       <h3 class="hotw-section-title"><span>Debug overlay</span></h3>
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
@@ -113,13 +116,17 @@
 import {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,BngIcon,BngSelect,BngSwitch,ACCENTS,icons} from '@/common/components/base'
+import FeetCalibration from './FeetCalibration.vue'
 
 const SettingRow=defineComponent({props:{icon:Object,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(BngIcon,{type:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
 const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
-const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Debug',value:'debug',icon:icons.bug}]
+const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
+const feetBusy=ref(false)
+const selectedPedal=ref('throttle'),pedalStatus=ref(null)
+async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.pedals?.find(p=>p.value===selectedPedal.value) || data.pedals?.[0] || null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
 const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,head:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
@@ -160,8 +167,8 @@ function depthInput(e){if(disposed||actionBusy.value||!session.value)return;acti
 async function close(saveChanges){if(actionBusy.value||!session.value||(saveChanges&&(bendPending.value||widthPending.value)))return;const id=session.value;try{await paintBusy(saveChanges?'Saving, please wait...':'Closing, please wait...');if(saveChanges)await flush();else{pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}if(inflight)await inflight.catch(()=>{})}if(disposed)return;const data=check(await lua('closeHandEditor',id,saveChanges));bendPending.value=false;widthPending.value=false;accept(data);session.value=null;notify(saveChanges?'Configuration saved.':'Changes discarded.','success')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}const save=()=>close(true),cancel=()=>close(false)
 async function reset(){if(actionBusy.value||!session.value)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{await paintBusy('Resetting, please wait...');if(inflight)await inflight;if(disposed)return;const data=check(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value));bendPending.value=false;widthPending.value=false;accept(data);notify('Default settings restored. Save to keep this change.','success')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
-watch(tab,()=>nextTick(()=>{for(let element=panel.value;element;element=element.parentElement)element.scrollTop=0}))
-onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration)}}}catch(e){error(e)}},1000)})
+watch(tab,async value=>{if(value==='feet' && session.value)await close(false);if(value==='debug')await refreshPedalStatus();await nextTick();for(let element=panel.value;element;element=element.parentElement)element.scrollTop=0})
+onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
 </script>
 

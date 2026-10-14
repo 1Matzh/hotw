@@ -10,4 +10,5 @@ with zipfile.ZipFile(root/'Dist/handsonthewheel-full-body-test.zip','w',zipfile.
             data+=b"\nextensions.load('hotwFullBodyTest')\nsetExtensionUnloadMode('hotwFullBodyTest','manual')\n"
         z.writestr(name,data)
     z.writestr('lua/ge/extensions/hotwFullBodyTest.lua',(root/'Source/tests/game_full_body_validation.lua').read_bytes())
+    z.writestr('ui/ui-vue/mods/hotw/index.js',(root/'Source/tests/game_feet_ui.js').read_bytes())
 print('Built full-body integration validation package, separate from beta 0.1.0.')

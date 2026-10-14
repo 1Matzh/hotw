@@ -124,6 +124,7 @@ M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession();
 M.onPreRender = onPreRender
 local diagnosticTime,warningTime=0,0
 M.onUpdate = function(dt)
+  require('hotw/pedalGeometry').step()
   warningTime=warningTime+(dt or 0)
   if warningTime>=1 then
     local actorState=require('hotw/animatedActor').diagnostics()
@@ -144,7 +145,7 @@ end
 M.onVehicleResetted = preview.reset
 M.onVehicleSwitched = preview.vehicleSwitched
 M.onBeforeWalkingModeToggled = function(walking)
-  if walking then require('hotw/editorCamera').stop(true); preview.hide() end
+  if walking then require('hotw/pedalSettings').clearSession(); require('hotw/editorCamera').stop(true); preview.hide() end
 end
 M.reload = loadProfiles
 M.diagnostics = diagnostics
@@ -157,6 +158,11 @@ M.previewArmEditor = wheelSettings.previewArmEditor
 M.resetHandEditor = wheelSettings.resetEditor
 M.resetArmEditor = wheelSettings.resetArmEditor
 M.closeHandEditor = wheelSettings.closeEditor
+M.getPedalSettings = require('hotw/pedalSettings').state
+M.openFootEditor = require('hotw/pedalSettings').openEditor
+M.previewFootEditor = require('hotw/pedalSettings').previewEditor
+M.resetFootEditor = require('hotw/pedalSettings').resetEditor
+M.closeFootEditor = require('hotw/pedalSettings').closeEditor
 M.getInterfaceSettings = require('hotw/uiSettings').state
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getWheelSettings = wheelSettings.state

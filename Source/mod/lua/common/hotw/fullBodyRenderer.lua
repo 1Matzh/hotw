@@ -109,11 +109,10 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt)
   local wheelM={rotation[1].x,rotation[2].x,rotation[3].x,delta.x,rotation[1].y,rotation[2].y,rotation[3].y,delta.y,rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
   local _,positions=require('hotw/animatedActor').getEditorState()
   local feet=pedals.update(vehicle,data,origin,inverse,dt)
-  -- An unoccupied foot remains in its original cabin/floor pose, even when
-  -- Body settings move the driver farther away. Never invent a clutch pedal.
+  -- Rest in the cabin frame; without a clutch, the left boot rests laterally.
   local floor=relativeMatrix(cabin,inverse,origin)
   for _,side in ipairs({'L','R'}) do
-    if not feet[side] then feet[side]={ankle=m.compose(floor,spec.rest[spec.legs[side].ankle]),resting=true} end
+    if not feet[side] then feet[side]={ankle=rig.restFoot(spec,side,floor,feet.hasClutch),resting=true} end
   end
   local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet)
   local changed=false

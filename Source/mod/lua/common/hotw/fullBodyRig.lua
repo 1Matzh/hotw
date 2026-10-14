@@ -55,6 +55,14 @@ end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
 local function unit(v) return m.scale(v,1/math.max(1e-12,m.length(v))) end
 local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1]} end
+function M.restFoot(spec,side,floor,hasClutch)
+  local ankle=m.compose(floor,spec.rest[spec.legs[side].ankle])
+  if side=='L' and not hasClutch then
+    local offset=m.apply(m.rot(floor),m.scale(spec.lateral,.12))
+    ankle=m.matrix(m.rot(ankle),m.add(m.pos(ankle),offset))
+  end
+  return ankle
+end
 local function basis(forward,up)
   if m.length(up)<1e-7 then up=cross(forward,math.abs(forward[1])<.8 and {1,0,0} or {0,1,0}) end
   up=unit(up)

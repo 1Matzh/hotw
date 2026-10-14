@@ -1,0 +1,174 @@
+-- Small live pose offsets: no animation/mesh rebuilds while editing feet.
+local M={}
+local path='/settings/hotw/pedals.json'
+local document,editor,serial=nil,nil,0
+local cache={}
+local signals={'throttle','brake','clutch'}
+local function zero() return {position={0,0,0},rotation={0,0,0}} end
+local function load()
+  if document then return end
+  document=FS:fileExists(path) and jsonReadFile(path) or {}
+  if type(document)~='table' then document={} end
+  if type(document.poses)~='table' then document.poses={} end
+end
+local function validate(value)
+  assert(type(value)=='table','Invalid foot settings.')
+  local clean=zero()
+  for _,field in ipairs({'position','rotation'}) do
+    assert(type(value[field])=='table','Missing foot adjustment.')
+    for axis=1,3 do
+      local n=tonumber(value[field][axis]);local limit=field=='position' and .5 or 180
+      assert(n and n==n and math.abs(n)<=limit,'Foot adjustment is out of range.')
+      clean[field][axis]=tonumber(string.format(field=='position' and '%.5f' or '%.2f',n))
+    end
+  end
+  return clean
+end
+function M.keyFor(data,mesh,signal)
+  return tostring(data.vehicleDirectory or '')..'::'..mesh..'::'..signal
+end
+function M.signature(vehicle,props)
+  local parts={tostring(vehicle:getID())}
+  for _,signal in ipairs(signals) do
+    local p=props[signal];parts[#parts+1]=p and (p.key..':'..tostring(p.pid)) or '-'
+  end
+  return table.concat(parts,'|')
+end
+function M.checkOwner(key)
+  if editor and editor.key~=key then editor=nil end
+end
+function M.calibration(key)
+  load()
+  if editor then
+    for signal,p in pairs(editor.props) do
+      if p.key==key then
+        local value=editor.values[signal]
+        return {position=value.position,rotation=value.rotation,contact=editor.contacts[signal]}
+      end
+    end
+  end
+  local value=document.poses[key]
+  if cache[key]~=nil then return cache[key] or nil end
+  if type(value)~='table' then return end
+  local ok,clean=pcall(validate,value)
+  if ok then clean.contact=value.contact;cache[key]=clean;return clean end
+  cache[key]=false
+end
+function M.selected() return editor and editor.selected end
+local function resolve()
+  if gameplay_walk and gameplay_walk.isWalking() then return nil,'Enter a vehicle to adjust your feet.' end
+  local vehicle=be:getPlayerVehicle(0)
+  if not vehicle then return nil,'Enter a vehicle to adjust your feet.' end
+  local bundle=core_vehicle_manager.getVehicleData(vehicle:getID())
+  if not bundle or not bundle.vdata then return nil,'Waiting for vehicle pedals.' end
+  local props=require('hotw/pedalTargets').editorProps(vehicle,bundle.vdata)
+  if not next(props) then return nil,'No animated pedals found in this vehicle.' end
+  local key=M.signature(vehicle,props);M.checkOwner(key)
+  return {key=key,props=props}
+end
+function M.state()
+  load();local context,reason=resolve()
+  if not context then editor=nil;return {success=true,available=false,message=reason} end
+  local values,pedals={},{}
+  local labels={throttle='Accelerator',brake='Brake',clutch='Clutch'}
+  for _,signal in ipairs(signals) do
+    local p=context.props[signal]
+    if p then
+      local saved=document.poses[p.key];local ok,value=pcall(validate,saved)
+      values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
+      pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic}
+    end
+  end
+  return {success=true,available=true,key=context.key,values=values,pedals=pedals,session=editor and editor.id,selected=editor and editor.selected}
+end
+local function active(id)
+  local context=resolve()
+  return editor and editor.id==id and context and context.key==editor.key
+end
+function M.openEditor()
+  editor=nil -- a new menu lease always starts from saved settings
+  local state=M.state();if not state.available then return state end
+  local context=assert(resolve())
+  serial=serial+1
+  local contacts={}
+  for signal,p in pairs(context.props) do
+    -- Freeze the starting contact for this session and its saved calibration.
+    -- Late automatic discovery must not move a manually placed foot.
+    local saved=M.calibration(p.key)
+    contacts[signal]=deepcopy(saved and saved.contact or p.contact or p.fallback)
+  end
+  editor={id=serial,key=context.key,props=context.props,contacts=contacts,
+    values=deepcopy(state.values),selected=state.pedals[1].value,changed={}}
+  return M.state()
+end
+function M.previewEditor(id,values,selected)
+  if not active(id) then return {success=false,message='This foot editor is no longer active.'} end
+  local ok,result=pcall(function()
+    assert(editor.props[selected],'This pedal is not equipped.')
+    local clean={}
+    for signal in pairs(editor.props) do clean[signal]=validate(values[signal]) end
+    for signal,value in pairs(clean) do
+      local old=editor.values[signal]
+      for _,field in ipairs({'position','rotation'}) do for axis=1,3 do
+        if old[field][axis]~=value[field][axis] then editor.changed[signal]=true end
+      end end
+    end
+    editor.values,editor.selected=clean,selected
+    return M.state()
+  end)
+  return ok and result or {success=false,message=tostring(result)}
+end
+function M.resetEditor(id,selected)
+  if not active(id) or not editor.props[selected] then return {success=false,message='This foot editor is no longer active.'} end
+  local p=editor.props[selected]
+  editor.values[selected]=zero();editor.contacts[selected]=deepcopy(p.contact or p.fallback)
+  editor.changed[selected]=true;editor.selected=selected
+  return M.state()
+end
+function M.closeEditor(id,save)
+  if not editor or editor.id~=id then return {success=true} end
+  if not save then editor=nil;return M.state() end
+  if not active(id) then return {success=false,message='Vehicle pedals changed. Reopen the foot editor.'} end
+  local ok,result=pcall(function()
+    -- Merge with the current file: preserve legacy surface overrides and
+    -- calibrations belonging to other cars, as well as unrelated metadata.
+    local original=FS:fileExists(path) and readFile(path) or nil
+    local nextDocument=original and jsonReadFile(path) or {}
+    assert(type(nextDocument)=='table','Could not read your pedal settings.')
+    nextDocument=deepcopy(nextDocument)
+    if type(nextDocument.poses)~='table' then nextDocument.poses={} end
+    for signal,p in pairs(editor.props) do
+      if editor.changed[signal] then
+        local value=validate(editor.values[signal]);value.contact=deepcopy(editor.contacts[signal])
+        nextDocument.poses[p.key]=value
+      end
+    end
+    FS:directoryCreate('/settings/hotw',true)
+    local written,err=pcall(function()
+      jsonWriteFile(path,nextDocument,true)
+      local verify=assert(jsonReadFile(path),'Could not verify saved foot settings.')
+      for signal,p in pairs(editor.props) do if editor.changed[signal] then
+        local value=validate(verify.poses and verify.poses[p.key])
+        for _,field in ipairs({'position','rotation'}) do for axis=1,3 do
+          assert(math.abs(value[field][axis]-editor.values[signal][field][axis])<1e-6,'Could not verify saved foot settings.')
+        end end
+        local contact=verify.poses[p.key].contact
+        for _,field in ipairs({'position','normal','forward'}) do for axis=1,3 do
+          assert(contact and contact[field] and type(contact[field][axis])=='number' and math.abs(contact[field][axis]-editor.contacts[signal][field][axis])<1e-6,'Could not verify the pedal contact.')
+        end end
+      end end
+      document=verify;cache={}
+    end)
+    if not written then
+      if original then writeFile(path,original) else FS:removeFile(path) end
+      error(err)
+    end
+    editor=nil
+    return M.state()
+  end)
+  return ok and result or {success=false,message=tostring(result)}
+end
+function M.clearSession() editor=nil end
+function M.clear() document,editor=nil,nil;cache={} end
+M.validate=validate
+return M

@@ -1,6 +1,10 @@
 local M={}
 local elapsed,stage,at=0,0,0
-local authorized,interiorOnly,replayOnly,pedalsOnly=false,false,false,false
+local authorized,interiorOnly,replayOnly,pedalsOnly,modsOnly=false,false,false,false,false
+local troubleMods=false
+local feetOnly=false
+local troubleIndex=1
+local troubleVehicles={{model='camarokene',config='/vehicles/camarokene/ssm.pc'},{model='slivki',config='/vehicles/slivki/Silvia Spec-R (M).pc'},{model='jagftype15kene',config='/vehicles/jagftype15kene/S M.pc'}}
 local function authorize()
   local path="/settings/hotw_full_body_test_request.json"
   local request=jsonReadFile(path)
@@ -9,6 +13,18 @@ local function authorize()
   interiorOnly=authorized and request.interiorOnly==true
   replayOnly=authorized and request.replayOnly==true
   pedalsOnly=authorized and request.pedalsOnly==true
+  modsOnly=authorized and request.modsOnly==true
+  troubleMods=authorized and request.troubleMods==true
+  feetOnly=authorized and request.feetOnly==true
+  modsOnly=modsOnly or troubleMods or feetOnly
+  if modsOnly then
+    local available={}
+    local function inspect(prefix,source)
+      for key,value in pairs(source) do if type(key)=='string' and key:lower():find('compress',1,true) then available[prefix..key]=type(value) end end
+    end
+    inspect('',_G);if type(Engine)=='table' then inspect('Engine.',Engine);for key,value in pairs(Engine) do if type(value)=='table' then inspect('Engine.'..tostring(key)..'.',value) end end end
+    jsonWriteFile('/settings/hotw_native_compression.json',available,true)
+  end
 end
 M.onExtensionLoaded=authorize
 local report={finished=false,stages={}}
@@ -113,6 +129,39 @@ local function checkPedal(signal)
   report.pedalChecks[#report.pedalChecks+1]={vehicle=v:getJBeamFilename(),signal=signal,feet=deepcopy(body().feet),builds=body().builds}
   pedalCamera()
 end
+local function checkClutch(pressed)
+  local f=assert(body().feet.L)
+  local pad=assert(body().pedals.clutch,'Clutch prop not detected')
+  assert(not f.resting and f.mesh==pad.mesh,'Left foot is not on clutch')
+  assert((vec3(f.contact)-vec3(f.target)):length()<.002,'Toe lost clutch contact')
+  if pressed then assert(pad.value>.9,'Clutch did not animate') end
+  local raw=require('hotw/fullBodyRenderer').getNativeFoot('L')
+  assert(raw and raw~='','Native clutch foot missing')
+  report.clutchChecks=report.clutchChecks or {}
+  report.clutchChecks[#report.clutchChecks+1]={vehicle=be:getPlayerVehicle(0):getJBeamFilename(),pressed=pressed,foot=deepcopy(f),pad=deepcopy(pad)}
+end
+function M.footUI(result) report.footUI=result;write();return true end
+function M.manualFootUI(result) report.manualFootUI=result;write();return true end
+function M.verifyFeet()
+  checkHands()
+  local renderer=require('hotw/fullBodyRenderer')
+  local contacts=jsonReadFile('/hotw/rigged/feet.json').contacts
+  for _,side in ipairs({'L','R'}) do
+    local raw,expected=renderer.getNativeFoot(side);local values={}
+    for n in raw:gmatch('%S+') do values[#values+1]=assert(tonumber(n)) end
+    assert(#values==7,'Native foot missing')
+    local position=vec3(values[1],values[2],values[3])
+    local rotation=quatFromAxisAngle(vec3(values[4],values[5],values[6]),values[7])
+    assert((position-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native foot differs from editor pose')
+    assert((position+rotation*vec3(contacts[side].position)-vec3(body().feet[side].contact)):length()<.002,'Native toe differs from editor contact')
+    for axis=1,3 do
+      local direction=vec3(axis==1 and 1 or 0,axis==2 and 1 or 0,axis==3 and 1 or 0)
+      assert((rotation*direction-vec3(expected[axis],expected[axis+4],expected[axis+8])):length()<.002,'Native foot rotation differs from editor')
+    end
+  end
+  return {success=true,builds=body().builds,actorCount=body().actorCount,feet=deepcopy(body().feet)}
+end
+local footSession,footValues
 local function replaySnapshot()
   local vehicle=be:getPlayerVehicle(0)
   local p=vehicle:getPosition()
@@ -162,7 +211,7 @@ function M.onUpdate(dt)
     if stage==0 and elapsed>5 then
       freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json')
       nextStage(1,'waiting for initial map and vehicle')
-    elseif stage==1 and elapsed-at>45 and be:getPlayerVehicle(0) then
+    elseif stage==1 and elapsed-at>(modsOnly and 8 or 45) and be:getPlayerVehicle(0) then
       core_vehicles.replaceVehicle('scintilla',{})
       nextStage(2,'waiting for Scintilla first spawn')
     elseif stage==2 and elapsed-at>20 and be:getPlayerVehicle(0) then
@@ -175,16 +224,63 @@ function M.onUpdate(dt)
       preferences=deepcopy(require('hotw/uiSettings').get())
       vehicleId=be:getPlayerVehicle(0):getID()
       core_camera.setByName(0,'driver',false)
-      if pedalsOnly then core_vehicles.replaceVehicle('sbr',{});nextStage(50,'loading SBR pedal test')
+      if feetOnly then guihooks.trigger('HotwFeetUIStart');nextStage(90,'validating foot editor UI')
+      elseif troubleMods then local entry=troubleVehicles[troubleIndex];core_vehicles.replaceVehicle(entry.model,{config=entry.config});nextStage(50,'loading '..entry.model)
+      elseif modsOnly then core_vehicles.replaceVehicle('lc300ken',{});nextStage(50,'loading mod pedal test')
+      elseif pedalsOnly then core_vehicles.replaceVehicle('sbr',{});nextStage(50,'loading SBR pedal test')
       elseif replayOnly then nextStage(40,'preparing replay recording')
       elseif interiorOnly then nextStage(30,'driver camera looking down')
       else nextStage(3,'interior full body') end
+    elseif stage==90 and report.footUI and report.footUI.finished then
+      assert(report.footUI.success,report.footUI.error)
+      core_vehicles.replaceVehicle('camarokene',{config='/vehicles/camarokene/ssm.pc'})
+      nextStage(91,'loading unknown clutch for manual editor')
+    elseif stage==91 and elapsed-at>20 and body().drawing then
+      guihooks.trigger('HotwManualFeetUIStart');nextStage(96,'checking left-foot editor UI')
+    elseif stage==96 and report.manualFootUI and report.manualFootUI.finished then
+      assert(report.manualFootUI.success,report.manualFootUI.error)
+      -- Exercise a real, valid animated prop with its automatic surface
+      -- withheld. A missing mesh in a third-party vehicle cannot validate
+      -- pedal motion, so emulate only the unsupported-surface condition.
+      local vehicle=be:getPlayerVehicle(0)
+      local data=core_vehicle_manager.getVehicleData(vehicle:getID()).vdata
+      local blocked
+      for _,p in pairs(data.props) do local name,signal=require('hotw/pedalTargets').candidate(p);if signal=='clutch' then blocked=name end end
+      assert(blocked,'Manual vehicle has no animated clutch')
+      local geometry=require('hotw/pedalGeometry');local request=geometry.request
+      geometry.request=function(...) local result=deepcopy(request(...));result[blocked]=nil;return result end
+      require('hotw/pedalTargets').reset()
+      local settings=require('hotw/pedalSettings')
+      local opened=settings.openEditor();footSession=assert(opened.session,opened.message)
+      report.manualPedals=deepcopy(opened.pedals)
+      assert(opened.values.clutch,'Equipped unmeasured clutch absent from editor')
+      for _,p in ipairs(opened.pedals) do if p.value=='clutch' then assert(not p.automatic,'Fixture did not withhold the clutch surface') end end
+      footValues=deepcopy(opened.values);footValues.clutch.position={.01,.02,-.03};footValues.clutch.rotation={12,-8,20}
+      assert(settings.previewEditor(footSession,footValues,'clutch').success)
+      pedalBuilds=body().builds
+      nextStage(92,'checking manual clutch pose')
+    elseif stage==92 and elapsed-at>2 then
+      report.unknownPedal=M.verifyFeet();checkClutch(false)
+      assert(require('hotw/pedalSettings').closeEditor(footSession,true).success)
+      require('hotw/pedalSettings').clear()
+      be:getPlayerVehicle(0):queueLuaCommand("controller.mainController.setGearboxMode('realistic'); input.event('clutch',1,1)")
+      nextStage(93,'checking saved clutch motion')
+    elseif stage==93 and elapsed-at>3 then
+      M.verifyFeet();checkClutch(true);capture('feet_unknown')
+      be:getPlayerVehicle(0):reset();nextStage(94,'checking saved foot pose after reset')
+    elseif stage==94 and elapsed-at>8 then
+      M.verifyFeet();checkClutch(false)
+      assert(body().builds==pedalBuilds,'Foot editor/reset rebuilt the character')
+      assert(require('hotw/pedalSettings').state().values.clutch.rotation[3]==20,'Saved clutch rotation lost on reset')
+      report.success=true;report.finished=true;report.phase='complete';write()
     elseif (stage==50 or stage==60) and elapsed-at>16 and body().drawing then
       local v=be:getPlayerVehicle(0)
       v:queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('brake',0,1); input.event('throttle',0.7,1)")
       pedalBuilds=body().builds
       nextStage(stage+1,'pressing accelerator')
     elseif (stage==51 or stage==61) and elapsed-at>3 then
+      report.currentBody=deepcopy(body());write()
+      if troubleMods then checkClutch(false) end
       checkPedal('throttle');nextStage(stage+1,'capturing accelerator')
     elseif (stage==52 or stage==62) and elapsed-at>2 then
       capture(stage==52 and 'pedals_throttle' or 'etkc_throttle')
@@ -194,7 +290,10 @@ function M.onUpdate(dt)
       checkPedal('brake');nextStage(stage+1,'capturing brake')
     elseif (stage==54 or stage==64) and elapsed-at>2 then
       capture(stage==54 and 'pedals_brake' or 'etkc_brake')
-      if stage==64 then report.success=true;report.finished=true;report.phase='complete';write()
+      if troubleMods then
+        be:getPlayerVehicle(0):queueLuaCommand("input.event('brake',0,1); input.event('clutch',1,1)")
+        nextStage(70,'pressing clutch')
+      elseif stage==64 then report.success=true;report.finished=true;report.phase='complete';write()
       else
         be:getPlayerVehicle(0):queueLuaCommand("input.event('brake',0,1)")
         nextStage(55,'returning to accelerator')
@@ -207,7 +306,18 @@ function M.onUpdate(dt)
       assert(body().builds==pedalBuilds,'Reset rebuilt the pedal character')
       checkPedal('throttle');nextStage(58,'capturing reset')
     elseif stage==58 and elapsed-at>2 then
-      capture('pedals_reset');core_vehicles.replaceVehicle('etkc',{});nextStage(60,'loading ETK pedal test')
+      capture('pedals_reset')
+      if troubleMods then
+        troubleIndex=troubleIndex+1
+        if troubleIndex>#troubleVehicles then report.success=true;report.finished=true;report.phase='complete';write()
+        else local entry=troubleVehicles[troubleIndex];core_vehicles.replaceVehicle(entry.model,{config=entry.config});nextStage(50,'loading '..entry.model) end
+      else core_vehicles.replaceVehicle(modsOnly and 'G20_Domestic' or 'etkc',{});nextStage(60,'loading second pedal test') end
+    elseif stage==70 and elapsed-at>3 then
+      checkClutch(true);checkPedal('throttle');nextStage(71,'capturing clutch')
+    elseif stage==71 and elapsed-at>2 then
+      capture('clutch_'..troubleIndex)
+      be:getPlayerVehicle(0):queueLuaCommand("input.event('clutch',0,1)")
+      nextStage(55,'returning to accelerator')
     elseif stage==30 and elapsed-at>4 then
       assert(core_camera.getActiveCamName(0)=='driver','Look-down test is not in the driver camera')
       checkHands(); capture('look_down')

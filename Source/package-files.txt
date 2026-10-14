@@ -29,6 +29,8 @@ lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/motionBlurWarning.lua
 lua/common/hotw/pedalTargets.lua
+lua/common/hotw/pedalSettings.lua
+lua/common/hotw/pedalGeometry.lua
 lua/common/hotw/previewRenderer.lua
 lua/common/hotw/rigCache.lua
 lua/common/hotw/seatAnchor.lua
@@ -41,4 +43,5 @@ lua/ge/extensions/hotw.lua
 mod_info/handsonthewheel/info.json
 scripts/hotw/modScript.lua
 ui/ui-vue/mods/hotw/CalibrationMain.vue
+ui/ui-vue/mods/hotw/FeetCalibration.vue
 ui/ui-vue/mods/hotw/assets/bmc-logo.png

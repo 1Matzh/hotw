@@ -39,7 +39,7 @@ export async function onLoad(){
       await until(panelNow,'Mod panel missing')
       const panel=panelNow(),button=text=>Array.from(panel.querySelectorAll('button')).find(element=>element.textContent.trim().endsWith(text))
       interfaceBefore=await lua('extensions.hotw.getInterfaceSettings()')
-      assert(Array.from(panel.querySelectorAll('.hotw-tabs button')).map(element=>element.lastElementChild.textContent.trim()).join('|')==='Body|Hands|Debug','Tab order')
+      assert(Array.from(panel.querySelectorAll('.hotw-tabs button')).map(element=>element.lastElementChild.textContent.trim()).join('|')==='Body|Hands|Feet|Debug','Tab order')
       assert(panel.querySelector('.hotw-tabs .active').textContent.trim().endsWith('Body'),'Default tab')
       assert(panel.querySelector('.hotw-grid').getAttribute('tabindex')==='-1','Disabled grid focus')
       assert(panel.querySelector('.hotw-options.hotw-disabled')&&panel.querySelector('[aria-label="Elbow bend"]').disabled,'Calibration must be gray and disabled')
