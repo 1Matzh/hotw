@@ -70,16 +70,20 @@ function M.state()
   load();local context,reason=resolve()
   if not context then editor=nil;return {success=true,available=false,message=reason} end
   local values,pedals={},{}
+  local configured=false
   local labels={throttle='Accelerator',brake='Brake',clutch='Clutch'}
   for _,signal in ipairs(signals) do
     local p=context.props[signal]
     if p then
       local saved=document.poses[p.key];local ok,value=pcall(validate,saved)
+      configured=configured or ok
       values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
-      pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic}
+      local contact=editor and editor.contacts[signal] or ok and saved.contact or p.contact or p.fallback
+      pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic,
+        editorBasis=require('hotw/pedalTargets').editorBasis(editor and editor.props[signal] or p,contact)}
     end
   end
-  return {success=true,available=true,key=context.key,values=values,pedals=pedals,session=editor and editor.id,selected=editor and editor.selected}
+  return {success=true,available=true,key=context.key,values=values,pedals=pedals,hasSavedConfiguration=configured,session=editor and editor.id,selected=editor and editor.selected}
 end
 local function active(id)
   local context=resolve()

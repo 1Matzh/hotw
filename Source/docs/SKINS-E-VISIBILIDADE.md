@@ -4,7 +4,7 @@ Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o
 
 ## Regras de apresentação
 
-Pés também devem usar o contato medido na ponta da sola de cada skin. Depois de trocar botas/geometria/pesos, regenere `hotw/rigged/feet.json` com `Source/tools/export_pedal_contacts.py` e confira pedais suspensos e de piso, a transferência direta entre acelerador e freio e rotações no editor Feet. Rotacionar deve preservar o contato da ponta; nunca usar a posição do osso do tornozelo como contato. O processo e os critérios estão em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
+Pés também devem usar o contato medido na ponta da sola de cada skin, incluindo pontas curvas que não fazem parte da maior superfície plana. Depois de trocar botas/geometria/pesos, regenere `hotw/rigged/feet.json` com `Source/tools/export_pedal_contacts.py` e confira ambos os pés, pedais suspensos/de piso e rotações no editor Feet. Rotacionar deve preservar o contato da ponta; nunca usar a posição do osso do tornozelo como contato. Confira também o deslocamento lateral limitado dos joelhos e a ligação entre calça e bota. O processo e os critérios estão em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
 
 O personagem deve continuar sendo um único modelo com esqueleto compartilhado. As divisões de malha servem para materiais e visibilidade; não devem criar outro objeto de braços, outro motorista ou física própria. Corpo e ombros acompanham a cabine; mãos acompanham o volante. Ocultar uma parte não remove seus ossos nem muda a animação, a calibração ou o contato das mãos.
 

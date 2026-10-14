@@ -159,6 +159,30 @@ function M.verifyFeet()
       assert((rotation*direction-vec3(expected[axis],expected[axis+4],expected[axis+8])):length()<.002,'Native foot rotation differs from editor')
     end
   end
+  -- Verify the requested edit, not just agreement between the smoothed rig
+  -- and its debug pose. This catches animations stuck at dtSim=0 in menus.
+  local settings=require('hotw/pedalSettings')
+  local selected=settings.selected()
+  if selected then
+    local v=be:getPlayerVehicle(0)
+    local data=core_vehicle_manager.getVehicleData(v:getID()).vdata
+    local targets=require('hotw/pedalTargets')
+    local p=assert(targets.editorProps(v,data)[selected])
+    local calibration=assert(settings.calibration(p.key))
+    local contact=assert(calibration.contact)
+    local live=v:getProp(p.pid):getLiveTransformWorld();local rotation=quat(live:toQuatF())
+    local _,frame=renderer.getDebugSkeleton();local inverse=frame.rotation:inversed()
+    local position=inverse*(live:getColumn(3)+v:getPosition()+rotation*vec3(contact.position)-frame.origin)
+    local normal,forward=inverse*(rotation*vec3(contact.normal)),inverse*(rotation*vec3(contact.forward))
+    local wanted=targets.adjust({position={position.x,position.y,position.z},normal={normal.x,normal.y,normal.z},forward={forward.x,forward.y,forward.z}},calibration)
+    local side=selected=='clutch' and 'L' or 'R'
+    assert((vec3(body().feet[side].contact)-vec3(wanted.position)):length()<.002,'Paused editor did not reach the requested toe offset')
+    local raw=renderer.getNativeFoot(side);local fields={}
+    for n in raw:gmatch('%S+') do fields[#fields+1]=assert(tonumber(n)) end
+    local footRotation=quatFromAxisAngle(vec3(fields[4],fields[5],fields[6]),fields[7])
+    assert((footRotation*vec3(contacts[side].up)):dot(vec3(wanted.normal))>.999,'Paused editor did not reach requested foot rotation')
+    assert((footRotation*vec3(contacts[side].forward)):dot(vec3(wanted.forward))>.999,'Paused editor did not reach requested foot direction')
+  end
   return {success=true,builds=body().builds,actorCount=body().actorCount,feet=deepcopy(body().feet)}
 end
 local footSession,footValues

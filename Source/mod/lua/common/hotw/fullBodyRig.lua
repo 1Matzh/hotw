@@ -87,19 +87,30 @@ local function legs(spec,out,targets)
       local b,c=spec.rest[indices.knee],spec.rest[indices.ankle]
       local knee,w=m.pos(b),m.pos(c)
       local ankle=target.ankle or M.footFrame(spec,side,target)
-      target.originalCalfLength=m.length(m.sub(w,knee))
+      if not target.resting then
+        -- A small lateral response from the original seated knee, rather
+        -- than a new whole-leg posture or a fixed knee twisting in place.
+        local lateral=spec.lateral
+        local delta=m.pos(ankle);local displacement=dot(m.sub(delta,w),lateral)
+        local shift=math.max(-.06,math.min(.06,displacement*.35))
+        knee=m.add(knee,m.scale(lateral,shift))
+        local hip=spec.rest[indices.hip]
+        local h=m.pos(hip)
+        out[indices.hip]=m.matrix(m.mul(m.between(m.sub(m.pos(b),h),m.sub(knee,h)),m.rot(hip)),h)
+        target.kneeOffset=shift
+      end
+      target.originalCalfLength=m.length(m.sub(w,m.pos(b)))
       target.calfLength=m.length(m.sub(m.pos(ankle),knee))
       local contact=m.pos(ankle)
-      -- Keep the authored thigh transform and knee position exactly. Only
-      -- the calf turns from this fixed knee to follow the foot; the continuous
-      -- skin stretches as needed instead of solving another seated posture.
+      -- Keep the seated bend/height, letting the knee follow laterally by a
+      -- bounded amount. The continuous skin adapts from this knee to the foot.
       -- Carry the boot's roll into the calf, then swing it toward the ankle.
       -- A shortest swing of the calf alone left its cuff twisted relative to
       -- the boot. Matching roll keeps their shared weighted skin coherent.
       local carry=m.mul(m.rot(ankle),m.inverse(m.rot(c)))
       local shin=m.mul(carry,m.rot(b))
       local direction=m.sub(contact,knee)
-      if m.length(direction)>1e-7 then shin=m.mul(m.between(m.apply(carry,m.sub(w,knee)),direction),shin) end
+      if m.length(direction)>1e-7 then shin=m.mul(m.between(m.apply(carry,m.sub(w,m.pos(b))),direction),shin) end
       out[indices.knee]=m.matrix(shin,knee)
       out[indices.ankle]=ankle
       out[indices.toe]=m.compose(ankle,m.relative(c,spec.rest[indices.toe]))

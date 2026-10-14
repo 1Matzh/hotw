@@ -1,4 +1,4 @@
-"""Direct pedal contact, original seated thighs/knees, no auxiliary bones."""
+"""Direct pedal contact, seated knees with bounded lateral response, no auxiliary bones."""
 from pathlib import Path
 import json,sys
 import numpy as np
@@ -37,14 +37,18 @@ for name,pad in pads.items():
         for side in ('L','R'):
             indices=spec.legs[side]
             hip,knee,ankle=indices.hip,indices.knee,indices.ankle
-            np.testing.assert_allclose(matrix(pose[hip]),matrix(spec.rest[hip]),atol=1e-7)
-            np.testing.assert_allclose(matrix(pose[knee])[:3,3],matrix(spec.rest[knee])[:3,3],atol=1e-7)
+            np.testing.assert_allclose(matrix(pose[hip])[:3,3],matrix(spec.rest[hip])[:3,3],atol=1e-7)
+            knee_delta=matrix(pose[knee])[:3,3]-matrix(spec.rest[knee])[:3,3]
+            lateral=vector(spec.lateral)
+            amount=knee_delta@lateral
+            assert abs(amount)<=.060001
+            np.testing.assert_allclose(knee_delta-lateral*amount,0,atol=1e-7)
             frame=matrix(pose[ankle]);contact=spec.feet[side]
             np.testing.assert_allclose(frame[:3,3]+frame[:3,:3]@vector(contact.position),position,atol=1e-7)
             np.testing.assert_allclose(frame[:3,:3]@vector(contact.up),np.array(pad['normal'])/np.linalg.norm(pad['normal']),atol=1e-6)
             parent=matrix(pose[knee]);np.testing.assert_allclose(parent@matrix(locals_[ankle]),frame,atol=1e-7)
         cases+=1
-print(f'PASS: {cases} direct pedal poses; exact sole contact, fixed thighs/knees, original 55 bones.')
+print(f'PASS: {cases} direct pedal poses; exact sole contact, fixed hips, bounded lateral knees, original 55 bones.')
 
 targets=lua.eval("require('hotw/pedalTargets')")
 rng=np.random.default_rng(39)

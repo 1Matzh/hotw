@@ -51,7 +51,7 @@ function M.inject(_,objID,vehicle)
   table.insert(vehicle.directoriesLoaded,'/hotw/')
   loadJsonMaterialsFile('/hotw/main.materials.json')
 end
-function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt)
+function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   local current=vehicle:getID()
   if current~=owner then M.hide(); fullBody.detach(); pid,anchorWheelPid=nil,nil; actorFailed=false end
   owner=current
@@ -96,7 +96,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt)
         actor.fullBodyActive=true
         local phase,angle=actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis)
         if active and visible and phase then
-          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing,dt)
+          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing,dt,dtReal)
         end
         return phase,angle
       end)

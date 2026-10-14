@@ -89,7 +89,7 @@ local function relativeMatrix(base,inverse,origin)
     rotation[1].y,rotation[2].y,rotation[3].y,delta.y,
     rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
 end
-function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt)
+function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   frameTimer=frameTimer or hptimer()
   frameTimer:stopAndReset()
   if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset))); sourceAsset=asset end
@@ -108,7 +108,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt)
   for i=0,2 do local a=relative:getColumn(i); rotation[i+1]=a end
   local wheelM={rotation[1].x,rotation[2].x,rotation[3].x,delta.x,rotation[1].y,rotation[2].y,rotation[3].y,delta.y,rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
   local _,positions=require('hotw/animatedActor').getEditorState()
-  local feet=pedals.update(vehicle,data,origin,inverse,dt)
+  local feet=pedals.update(vehicle,data,origin,inverse,dt,dtReal)
   -- Rest in the cabin frame; without a clutch, the left boot rests laterally.
   local floor=relativeMatrix(cabin,inverse,origin)
   for _,side in ipairs({'L','R'}) do

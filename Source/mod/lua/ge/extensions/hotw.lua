@@ -28,7 +28,7 @@ local function loadProfiles()
   wheelSettings.register()
 end
 
-local function drawMarkers(dt)
+local function drawMarkers(dt,dtReal)
   if not enabled or failed then return end
   if gameplay_walk and gameplay_walk.isWalking() then
     require('hotw/editorCamera').stop(false)
@@ -67,7 +67,7 @@ local function drawMarkers(dt)
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
   if not armsFailed then
-    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)},dt)
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)},dt,dtReal)
     if not ok then
       armsFailed = true
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
@@ -91,7 +91,7 @@ end
 
 local function onPreRender(dtReal,dtSim)
   if failed then return end
-  local ok, err = pcall(drawMarkers,dtSim or dtReal or 0)
+  local ok, err = pcall(drawMarkers,dtSim or dtReal or 0,dtReal)
   if ok and err ~= true then preview.hide() end
   if not ok then
     preview.hide()

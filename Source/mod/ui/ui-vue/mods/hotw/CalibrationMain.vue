@@ -13,8 +13,6 @@
 
     <p v-if="!state.available && tab!=='debug' && tab!=='feet'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
 
-    <FeetCalibration v-if="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @selection="selectedPedal=$event" />
-
     <div v-if="state.available && tab==='hands'" class="hotw-body">
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
@@ -71,9 +69,13 @@
 
     </div>
 
+    <FeetCalibration v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" />
+
     <div v-if="tab==='debug'" class="hotw-body">
-      <p v-if="state.available" class="hotw-saved-wheel" role="status">{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p>
-      <p v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal" role="status">{{pedalStatus.label}} pedal {{pedalStatus.hasCalibration?'has a saved foot configuration.':'has no saved foot configuration.'}}</p>
+      <div class="hotw-configurations" aria-label="Configuration status">
+        <div v-if="state.available" class="hotw-saved-wheel hotw-config-card" role="status"><strong><BngIcon :type="icons.steeringWheelCommon" />Steering wheel<span class="hotw-config-badge" :class="{'is-configured':state.hasSavedConfiguration || state.hasDefaultConfiguration}">{{state.hasSavedConfiguration?'Saved':state.hasDefaultConfiguration?'Included':'Not configured'}}</span></strong><p>{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p></div>
+        <div v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal hotw-config-card" role="status"><strong><BngIcon :type="icons.move" />Feet<span class="hotw-config-badge" :class="{'is-configured':pedalStatus.hasSavedConfiguration}">{{pedalStatus.hasSavedConfiguration?'Saved':'Not configured'}}</span></strong><p>{{pedalStatus.hasSavedConfiguration?'This vehicle has a saved feet configuration.':'This vehicle has no saved feet configuration.'}}</p></div>
+      </div>
       <h3 class="hotw-section-title"><span>Debug overlay</span></h3>
       <fieldset class="hotw-options">
         <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
@@ -123,10 +125,10 @@ const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
-const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
+const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hand',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
 const feetBusy=ref(false)
-const selectedPedal=ref('throttle'),pedalStatus=ref(null)
-async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.pedals?.find(p=>p.value===selectedPedal.value) || data.pedals?.[0] || null}catch(e){error(e)}}
+const pedalStatus=ref(null)
+async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
 const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,head:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
@@ -248,6 +250,13 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-range input { width: 100%; margin: 0; accent-color: var(--accent); }
 .hotw-range output { font: 12px var(--fnt-mono, monospace); text-align: right; font-variant-numeric: tabular-nums; }
 .hotw-saved-wheel { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px 7px 7px 4px; background: var(--card); color: #f2f2f2; font-size: 12px; line-height: 1.55; }
+.hotw-configurations { display: grid; gap: 8px; margin-bottom: 20px; }
+.hotw-config-card { margin: 0; border-left: 1px solid var(--border); border-radius: 7px; }
+.hotw-config-card strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.hotw-config-card strong .icon-base { --bng-icon-size: 17px; --bng-icon-color: var(--muted); }
+.hotw-config-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.hotw-config-badge { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
+.hotw-config-badge.is-configured { color: var(--accent); background: rgba(255,102,0,.07); }
 .hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 var(--fnt-mono, monospace); }
 .hotw-values strong { color: #f2f2f2; font: 700 14px var(--fnt-defs, 'Noto Sans'); margin-bottom: 2px; }
 .hotw-values span { overflow-wrap: anywhere; }

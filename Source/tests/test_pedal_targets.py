@@ -40,9 +40,33 @@ local count=requests
 for i=1,100 do targets.update(vehicle,data,vec3(),rotation,.02) end
 assert(requests==count,'Normal rendering rescanned custom meshes')
 props[2]=native(.05,1)
-assert(targets.update(vehicle,data,vec3(),rotation,.2).R.mesh=='custom_brake')
+local previous=ready.R.position[1]
+local samples={}
+for i=1,12 do
+  local foot=targets.update(vehicle,data,vec3(),rotation,.02).R
+  assert(foot.position[1]>=previous and foot.position[1]<=.05)
+  samples[i]=foot.position[1]-previous;previous=foot.position[1]
+end
+assert(samples[1]<samples[6] and samples[12]<samples[6],'Transfer must ease in and out')
+assert(targets.update(vehicle,data,vec3(),rotation,.02).R.mesh=='custom_brake')
 props[2]=native(.05,0)
-assert(targets.update(vehicle,data,vec3(),rotation,.2).R.mesh=='custom_gas')
+assert(targets.update(vehicle,data,vec3(),rotation,.25).R.mesh=='custom_gas')
+-- Rapid reversal starts at the current pose, rather than snapping endpoints.
+props[2]=native(.05,1)
+local mid=targets.update(vehicle,data,vec3(),rotation,.1).R.position[1]
+props[2]=native(.05,0)
+local reversed=targets.update(vehicle,data,vec3(),rotation,0).R.position[1]
+assert(math.abs(mid-reversed)<1e-9)
+assert(targets.update(vehicle,data,vec3(),rotation,.25).R.mesh=='custom_gas')
+-- A paused replay holds its phase; seeking initializes at the recorded pedal.
+core_replay={state={state='playback',loadedFile='test',positionSeconds=1}}
+targets.update(vehicle,data,vec3(),rotation,.02)
+props[2]=native(.05,1);core_replay.state.positionSeconds=1.1
+local paused=targets.update(vehicle,data,vec3(),rotation,.02).R.position[1]
+assert(targets.update(vehicle,data,vec3(),rotation,.1).R.position[1]==paused)
+core_replay.state.positionSeconds=4
+assert(targets.update(vehicle,data,vec3(),rotation,.02).R.mesh=='custom_brake')
+core_replay=nil;props[2]=native(.05,0)
 targets.reset()
 assert(targets.update(vehicle,data,vec3(),rotation,.2).R.mesh=='custom_gas')
 assert(requests==count+1,'Reset did not reuse the existing contact cache')

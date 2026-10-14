@@ -5,7 +5,7 @@ const notifications=[];const errors=[];window.addEventListener('unhandledrejecti
 const state=()=>({available:true,key:wheelKey,values:clone(values),hasSavedConfiguration:configured,hasDefaultConfiguration:bundled,origin:configured?'Saved':'Default'});
 const feetZero=()=>({throttle:{position:[0,0,0],rotation:[0,0,0]},brake:{position:[0,0,0],rotation:[0,0,0]}});
 let footValues=feetZero(),footSaved=feetZero(),footLease=null,selectedPedal='throttle',footConfigured=false;
-const footState=()=>({success:true,available:true,key:'fixture-pedals',values:clone(footValues),session:footLease,selected:selectedPedal,pedals:[{value:'throttle',label:'Accelerator',mesh:'gas',automatic:true,hasCalibration:footConfigured},{value:'brake',label:'Brake',mesh:'brake',automatic:true,hasCalibration:footConfigured}]});
+const footState=()=>({success:true,available:true,key:'fixture-pedals',hasSavedConfiguration:footConfigured,values:clone(footValues),session:footLease,selected:selectedPedal,pedals:[{value:'throttle',label:'Accelerator',mesh:'gas',automatic:true,hasCalibration:footConfigured},{value:'brake',label:'Brake',mesh:'brake',automatic:true,hasCalibration:footConfigured}]});
 function useBridge(){return {events:{emit(name,value){notifications.push({name,value})}},api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
 case 'copySupportLink':result={success:true,url:'https://buymeacoffee.com/1matzh',message:'Link copied! Paste it into your browser to support the project.'};break;
 case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
@@ -40,7 +40,7 @@ async function settled(){
 function pointer(type,x,y){document.querySelector('.hotw-grid').dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))}
 async function runTests(){try{
   await settled();
-  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hands|Feet|Debug','Body is the first tab');
+  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hand|Feet|Debug','Body is the first tab');
   assert(document.querySelector('.hotw-tabs button.active').textContent==='Body','Body opens first');
   assert(document.querySelector('.hotw-version').textContent==='v0.2.0 beta','UI shows the release version');
   assert(document.querySelector('[aria-label="Elbow width"]').disabled,'Width is disabled before editing');
@@ -66,7 +66,7 @@ async function runTests(){try{
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Shared saved wheel remains configured');
   wheelKey='etk800_steer';configured=false;bundled=false;await sleep(1150);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has no configuration'),'Changing to another wheel updates configured status');
-  button('Hands').click();await sleep(50);
+  button('Hand').click();await sleep(50);
   assert(!document.querySelector('.hotw-saved-wheel'),'Wheel status belongs only in Debug');
   const edit=document.querySelector('[aria-label="Enable editing"]');edit.checked=true;edit.dispatchEvent(new Event('change',{bubbles:true}));await sleep(100);assert(notifications.some(n=>n.value?.msg==='Loading, please wait...'),'Loading appears as a notification');assert(!document.querySelector('.hotw-loading,.hotw-message'),'No transient menu notices');await settled();
   const grid=document.querySelector('.hotw-grid');grid.setPointerCapture=()=>{};grid.focus();await sleep(50);const r=grid.getBoundingClientRect();

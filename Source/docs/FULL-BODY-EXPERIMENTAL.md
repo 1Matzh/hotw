@@ -16,7 +16,7 @@ O motor controla a deformação da malha. Lua calcula transforms dos ossos; não
 
 ## Controle nativo da pose
 
-As coxas e os joelhos mantêm a postura original. Os pés se ajustam aos pedais reais e apenas a canela gira a partir do joelho fixo para acompanhar o tornozelo. O pé esquerdo segue a embreagem quando equipada; o direito alterna entre acelerador e freio. Os pés permanecem no referencial dos pedais ao ajustar Body, com adaptação da malha abaixo dos joelhos quando necessário. Contatos das botas, pedais oficiais e ciclo de vida estão documentados em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
+O quadril e a dobra sentada mantêm a postura original. O joelho acompanha levemente o deslocamento lateral do pé, limitado a 6 cm, enquanto a canela preserva a compensação de orientação anterior. O pé esquerdo segue a embreagem quando equipada; o direito alterna entre acelerador e freio. Ambos usam o contato na ponta da bota; a medição inclui a seção curva da bota esquerda. Contatos, editor Feet e ciclo de vida estão documentados em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
 
 No BeamNG 0.39, `TSShapeConstructor.setNodeTransform` funciona em TorqueScript, mas seu tipo `TransformF` não está disponível no binding Lua. O renderer usa um script nativo privado, criado uma vez com o modelo, para aplicar somente os ossos que mudaram. Campos escalares do objeto levam a pose ao script; não há escrita de arquivo ou importação COLLADA por frame.
 
@@ -46,4 +46,4 @@ Na validação final de 12/10/2026, o renderer mediu médias de 0,90 ms em repou
 
 ## Limites
 
-Motion blur mantém o comportamento e o aviso da beta. Os pés acompanham os pedais, sem IK que reposicione os joelhos; a animação de câmbio ainda não foi implementada. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar as mangas ou atravessar elementos da cabine; preservar contato tem prioridade sobre limites anatômicos. A medição do renderer não substitui um benchmark comparativo de FPS.
+Motion blur mantém o comportamento e o aviso da beta. Os pés acompanham os pedais com uma resposta lateral limitada dos joelhos; a animação de câmbio ainda não foi implementada. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar as mangas ou atravessar elementos da cabine; preservar contato tem prioridade sobre limites anatômicos. A medição do renderer não substitui um benchmark comparativo de FPS.

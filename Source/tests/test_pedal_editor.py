@@ -38,7 +38,7 @@ be={getPlayerVehicle=function() return vehicle end}
 core_vehicle_manager={getVehicleData=function() return {vdata=data} end}
 local walking=false;gameplay_walk={isWalking=function() return walking end}
 local settings=require('hotw/pedalSettings');local targets=require('hotw/pedalTargets')
-local function update() return targets.update(vehicle,data,vec3(),rotation,.2) end
+local function update() return targets.update(vehicle,data,vec3(),rotation,.25) end
 local function near(a,b) assert(math.abs(a-b)<1e-7,tostring(a)..' ~= '..tostring(b)) end
 local state=settings.state();assert(state.available and #state.pedals==3 and not state.pedals[1].automatic)
 assert(not update().R and not update().L,'Unknown pads should keep the legs resting before calibration')
@@ -46,6 +46,18 @@ local opened=settings.openEditor();local id=opened.session;local values=deepcopy
 assert(id and update().R.mesh=='gas','Unknown real props must be editable without a measured surface')
 values.brake.position={.02,.03,.04};values.brake.rotation={15,20,-30}
 assert(settings.previewEditor(id,values,'brake').success)
+local start=targets.update(vehicle,data,vec3(),rotation,0).pads.brake
+near(start.position[1],.05)
+local eased=targets.update(vehicle,data,vec3(),rotation,.03).pads.brake
+assert(eased.position[1]<.05 and eased.position[1]>.03,'Editor must interpolate the requested offset')
+-- Prop movement stays exact while its local calibration offset eases.
+props[2]=native(.05,.1,1)
+local moving=targets.update(vehicle,data,vec3(),rotation,0).pads.brake
+near(moving.position[3]-eased.position[3],-.1)
+props[2]=native(.05,.2,0)
+local paused=targets.update(vehicle,data,vec3(),rotation,0,.25)
+assert(paused.R.mesh=='brake','Paused menu must finish its pedal selection using real time')
+near(paused.R.position[1],.03)
 local pose=update();assert(pose.R.mesh=='brake','Editor must hold the released brake')
 near(pose.R.position[1],.05-.02);near(pose.R.position[2],-.4+.04);near(pose.R.position[3],.2+.03)
 props[2]=native(.05,.1,1);near(update().R.position[3],.1+.03)

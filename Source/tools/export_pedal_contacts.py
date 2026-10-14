@@ -209,13 +209,25 @@ def foot_contacts():
         up=-unit(sum(n*a for t,p,n,a in sole['faces']))
         forward=unit(hint-up*(hint@up))
         center=sum(p*a for t,p,n,a in sole['faces'])/sole['area']
+        # The left boot has a separate curved toe section, not coplanar with
+        # its largest sole patch. Do not mistake the end of that patch for
+        # the tip of the complete shoe. Keep already-correct contacts intact.
+        faces=[t for t,_,_,_ in sole['faces']]
+        toe_faces=[]
+        for tri in surfaces[side]:
+            normal=np.cross(tri[1]-tri[0],tri[2]-tri[0]);size=np.linalg.norm(normal)
+            height=(tri.mean(axis=0)-center)@up
+            if size>1e-9 and normal@up/size<-.25 and -.005<height<.035:toe_faces.append(tri)
+        patch_end=max(float(p@forward) for t in faces for p in t)
+        if toe_faces and max(float(p@forward) for t in toe_faces for p in t)>patch_end+.03:
+            faces=toe_faces
         # Use a point on the forward sole, 8 mm behind its leading edge.
         # Clip the measured sole triangles instead of projecting an arbitrary
         # point outside the boot or using the ankle/whole-sole centroid.
-        leading=max(float(p@forward) for t,c,n,a in sole['faces'] for p in t)
+        leading=max(float(p@forward) for t in faces for p in t)
         plane=leading-.008
         front_faces=[]
-        for tri,_,_,_ in sole['faces']:
+        for tri in faces:
             polygon=[]
             for a,b in zip(tri,np.roll(tri,-1,axis=0)):
                 da,db=float(a@forward-plane),float(b@forward-plane)
