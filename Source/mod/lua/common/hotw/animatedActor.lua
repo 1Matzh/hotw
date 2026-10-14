@@ -61,6 +61,7 @@ function M.create()
       TorqueScriptLua.exec('/hotw/rigged/actor.cs')
     else
       assert(require('hotw/rigCache').owned(asset),'Unexpected rig path')
+      local shape=require('hotw/rigCache').nativeShape(asset)
       local declaration=''
       if editorConfig then
         local objectName='hotwRigConstructor'..asset:gsub('%W','_')
@@ -76,16 +77,16 @@ function M.create()
           local priority=40-slot
           declaration=declaration..'%this.setSequenceBlend("'..clip.name..'",true,"'..steering.name..'",'..steering.neutral..');%this.setSequenceCyclic("'..clip.name..'",false);%this.setSequencePriority("'..clip.name..'",'..priority..');'
         end
-        declaration=declaration..'} singleton TSShapeConstructor('..objectName..') { baseShape="'..asset..'"; }; '
-        -- A matching basename is the native constructor sidecar. The Collada
-        -- importer executes it only after the temporary DAE has become a
-        -- loaded TSShape, which is when setSequenceBlend is valid.
-        local constructorScript=asset:gsub('%.dae$','.cs')
+        declaration=declaration..'} singleton TSShapeConstructor('..objectName..') { baseShape="'..shape..'"; }; '
+        -- Bind the constructor to the explicit binary rather than its DAE.
+        -- The clips exist after compilation, when setSequenceBlend is valid.
+        local constructorScript=shape:gsub('%.cdae$','.cs')
         assert(writeFile(constructorScript,declaration)~=false and readFile(constructorScript)==declaration,'Failed to save editor constructor')
+        TorqueScriptLua.exec(constructorScript)
         declaration=''
         editorConfig.constructorName=objectName
       end
-      declaration=declaration..'datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..asset..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
+      declaration=declaration..'datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..shape..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
       local script=asset:gsub('%.dae$','_actor.cs')
       assert(writeFile(script,declaration)~=false and readFile(script)==declaration,'Failed to save actor declaration')
       TorqueScriptLua.exec(script)

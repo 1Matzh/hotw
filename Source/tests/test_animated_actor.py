@@ -31,7 +31,7 @@ function jsonReadFile() return {neutral_frame=50,frame_count=100,degrees_per_fra
 local files={}
 function writeFile(path,data) files[path]=data return true end
 function readFile(path) return files[path] end
-package.loaded['hotw/rigCache']={owned=function(path) return path=='/settings/hotw/cache/editor.dae' end,clean=function() end}
+package.loaded['hotw/rigCache']={owned=function(path) return path=='/settings/hotw/cache/editor.dae' end,clean=function() end,nativeShape=function(path) return path:gsub('%.dae$','.cdae') end}
 local prop={getLiveTransformWorld=function()
  local p=vec3(1,2,3)
  return {getColumn=function() return p end,setColumn=function(_,_,v) p=v end,toQuatF=function() end}

@@ -3,21 +3,72 @@
 local M={}
 local root='/temp/hotw/rig-cache/'
 local serial=0
-local function owned(path)
-  if type(path)~='string' then return false end
-  path=path:gsub('\\','/')
-  local name=path:match('^/temp/hotw/rig%-cache/(.+)$') or path:match('^/settings/hotw/rig%-cache/(.+)$')
-  return name and (name:match('^driver%-%d+%-%d+%.dae$') or name:match('^driver%-%d+%-%d+_actor%.cs$') or name:match('^driver%-%d+%-%d+%.cs$') or name:match('^driver%-%d+%-%d+%.cdae$'))~=nil
+local groups={
+  rig={root=root,prefix='driver',suffixes={'.dae','.cdae','.cs','_actor.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso'}},
+  body={root='/temp/hotw/full-body/',prefix='body',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
+  pedals={root='/temp/hotw/pedals/',prefix='probe',suffixes={'.dae','.cdae','.cs','_copy.cs','_source.dae','_source.cdae','_source.cs','.dae.asset.json','.cdae.asset.json','_source.dae.asset.json','_source.cdae.asset.json','.cs.dso','_copy.cs.dso','_source.cs.dso'}}
+}
+for _,rule in pairs(groups) do
+  for _,suffix in ipairs({'_native.cdae','_native.cs','_native.cs.dso','_native.cdae.asset.json','_materials.json'}) do rule.suffixes[#rule.suffixes+1]=suffix end
 end
-function M.clean(keep,extra)
-  for _,folder in ipairs({root,'/settings/hotw/rig-cache/','/temp/settings/hotw/rig-cache/','/temp/temp/hotw/rig-cache/'}) do
+local function canonical(path)
+  if type(path)~='string' then return '' end
+  path=path:gsub('\\','/')
+  if path:sub(1,1)~='/' then path='/'..path end
+  return path:gsub('^/temp/settings/','/settings/'):gsub('^/temp/temp/','/temp/')
+end
+local function stem(path,group)
+  path=canonical(path)
+  local rule=groups[group]
+  local folder=rule.root
+  if group=='rig' and path:sub(1,#'/settings/hotw/rig-cache/')=='/settings/hotw/rig-cache/' then folder='/settings/hotw/rig-cache/' end
+  if path:sub(1,#folder)~=folder then return end
+  local name=path:sub(#folder+1)
+  local base,suffix=name:match('^('..rule.prefix..'%-%d+%-%d+)(.+)$')
+  if not base then return end
+  for _,allowed in ipairs(rule.suffixes) do if suffix==allowed then return folder..base end end
+end
+local function prune(folder)
+  if type(FS.directoryRemove)=='function' and FS:directoryExists(folder) and #(FS:findFiles(folder,'*',-1,false,true) or {})==0 then FS:directoryRemove(folder) end
+end
+local function clean(group,keep,extra)
+  local folder=groups[group].root
+  local folders={folder,'/temp'..folder}
+  if group=='rig' then folders[#folders+1]='/settings/hotw/rig-cache/';folders[#folders+1]='/temp/settings/hotw/rig-cache/' end
+  local kept,second=stem(keep,group),stem(extra,group)
+  for _,folder in ipairs(folders) do
     for _,path in ipairs(FS:findFiles(folder,'*',0,false,false) or {}) do
-      path=path:gsub('\\','/')
-      local canonical=path:gsub('^/temp/settings/','/settings/'):gsub('^/temp/temp/','/temp/')
-      local stem=canonical:gsub('_actor%.cs$','.dae'):gsub('%.cdae$','.dae'):gsub('%.cs$','.dae')
-      if owned(canonical) and stem~=keep and stem~=extra then FS:removeFile(path) end
+      local asset=stem(path,group)
+      if asset and asset~=kept and asset~=second then FS:removeFile(path) end
     end
   end
+  -- Remove only empty legacy HOTW folders; never remove the game's temp root
+  -- or a folder containing unrelated files/subdirectories.
+  prune('/temp'..groups[group].root);prune('/temp/temp/hotw/')
+end
+function M.clean(keep,extra) clean('rig',keep,extra) end
+function M.cleanFullBody(keep,extra) clean('body',keep,extra) end
+function M.cleanPedals(keep,extra) clean('pedals',keep,extra) end
+function M.nativeShape(asset)
+  -- Loading a DAE makes the importer prepend /temp/ to its virtual path.
+  -- Compile explicitly, then load the binary so all files share one folder.
+  assert(stem(asset,'rig') or stem(asset,'body') or stem(asset,'pedals'),'Unexpected temporary shape path')
+  assert(asset:sub(-4)=='.dae','Expected a temporary COLLADA source')
+  -- A distinct binary basename prevents Resource2 from treating it as a
+  -- cached DAE and importing the source again through its legacy cache path.
+  local compiled=asset:sub(1,-5)..'_native.cdae'
+  local folder=asset:match('^(.*/)');local materials=folder..'main.materials.json'
+  local original=FS:fileExists(materials) and readFile(materials) or nil
+  local ok,result=pcall(compileCollada,asset,compiled,'',false)
+  if original then assert(writeFile(materials,original)~=false,'Could not restore temporary material metadata')
+  elseif FS:fileExists(materials) then assert(FS:renameFile(materials,asset:sub(1,-5)..'_materials.json')==0,'Could not organize temporary material metadata') end
+  -- compileCollada may itself leave an intermediate cache beside its input.
+  -- Once the explicit binary exists, that mirrored intermediate is unused.
+  local mirror='/temp'..asset:sub(1,-5)
+  for _,suffix in ipairs({'.cdae','.dae.asset.json','.cdae.asset.json'}) do FS:removeFile(mirror..suffix) end
+  prune('/temp'..folder);prune('/temp/temp/hotw/')
+  assert(ok and result==0 and FS:fileExists(compiled),'Could not compile the temporary model: '..tostring(result))
+  return compiled
 end
 function M.write(xml,current)
   serial=serial+1
@@ -27,5 +78,5 @@ function M.write(xml,current)
   assert(writeFile(asset,xml)~=false and readFile(asset)==xml,'Could not prepare the hand preview.')
   return asset
 end
-M.owned=owned
+function M.owned(path) return stem(path,'rig')~=nil end
 return M

@@ -44,6 +44,22 @@ local function summarizeCosts()
   end
 end
 local function write() jsonWriteFile('/settings/hotw_full_body_test.json',report,true) end
+local function temporarySnapshot()
+  local out={body={files={},stems={}},rig={files={},stems={}},pedals={files={},stems={}}}
+  for group,folder in pairs({body='/temp/hotw/full-body/',rig='/temp/hotw/rig-cache/',pedals='/temp/hotw/pedals/'}) do
+    local seen={}
+    for _,root in ipairs({folder,'/temp'..folder}) do for _,path in ipairs(FS:findFiles(root,'*',0,false,false) or {}) do
+      if not seen[path] then
+        assert(not path:find('/temp/temp/hotw/',1,true),'Importer created a second temporary folder: '..path)
+        seen[path]=true;out[group].files[#out[group].files+1]=path
+        local name=path:match('([^/\\]+)$');local stem=name and name:match('^([%a]+%-%d+%-%d+)[_.]')
+        if stem then out[group].stems[stem]=true end
+      end
+    end end
+    local count=0;for _ in pairs(out[group].stems) do count=count+1 end;out[group].count=count
+  end
+  return out
+end
 local function nextStage(n,name) stage=n; at=elapsed; report.phase=name; report.elapsed=elapsed; log("I","hotwFullBodyTest",name); report.stages[#report.stages+1]=name; write() end
 local function capture(name) screenshot.doScreenshot(nil,nil,'/settings/hotw_fullbody_'..name,'png') end
 local function camera(offset,targetOffset)
@@ -296,6 +312,25 @@ function M.onUpdate(dt)
       M.verifyFeet();checkClutch(false)
       assert(body().builds==pedalBuilds,'Foot editor/reset rebuilt the character')
       assert(require('hotw/pedalSettings').state().values.clutch.rotation[3]==20,'Saved clutch rotation lost on reset')
+      report.cacheLoaded=temporarySnapshot()
+      assert(report.cacheLoaded.body.count==1,'Compiled full-body generations accumulated')
+      assert(report.cacheLoaded.rig.count<=2,'Compiled rig generations accumulated')
+      assert(report.cacheLoaded.pedals.count==0,'Pedal extraction left temporary shapes')
+      extensions.hotw.setEnabled(false);require('hotw/previewRenderer').clear();require('hotw/wheelSettings').clearSession()
+      nextStage(97,'checking native cache cleanup after unload')
+    elseif stage==97 and elapsed-at>2 then
+      report.cacheAfterUnload=temporarySnapshot()
+      for _,group in ipairs({'body','rig','pedals'}) do assert(report.cacheAfterUnload[group].count==0,'Unload left '..group..' temporary generations') end
+      extensions.hotw.setEnabled(true);nextStage(98,'checking cache recreation after unload')
+    elseif stage==98 and elapsed-at>3 and body().drawing then
+      checkHands();M.verifyFeet()
+      report.cacheReloaded=temporarySnapshot()
+      assert(report.cacheReloaded.body.count==1 and report.cacheReloaded.rig.count<=2 and report.cacheReloaded.pedals.count==0,'Reload grew the temporary cache')
+      extensions.hotw.setEnabled(false);require('hotw/previewRenderer').clear();require('hotw/wheelSettings').clearSession()
+      nextStage(99,'checking final temporary cleanup')
+    elseif stage==99 and elapsed-at>2 then
+      report.cacheFinal=temporarySnapshot()
+      for _,group in ipairs({'body','rig','pedals'}) do assert(report.cacheFinal[group].count==0,'Final unload left '..group..' temporary generations') end
       report.success=true;report.finished=true;report.phase='complete';write()
     elseif (stage==50 or stage==60) and elapsed-at>16 and body().drawing then
       local v=be:getPlayerVehicle(0)

@@ -21,19 +21,20 @@ function M.clear()
   if obj then obj:delete(); obj=nil end
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
+  require('hotw/rigCache').cleanFullBody()
   spec,sourceAsset,poseScript,inspectScript=nil,nil,nil,nil; previous={}; visibilityKey=nil
 end
 local function create()
   if obj then return end
   FS:directoryCreate(root,true)
-  for _,file in ipairs(FS:findFiles(root,'*',0,false,false) or {}) do
-    if file:match('^/temp/hotw/full%-body/body%-%d+%-%d+[_.%w]*$') then FS:removeFile(file) end
-  end
+  require('hotw/rigCache').cleanFullBody()
   serial=serial+1
   local stem=root..'body-'..os.time()..'-'..serial
   local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
   assert(writeFile(asset,rig.shape())~=false,'Could not write full-body shape')
-  assert(writeFile(stem..'.cs','function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};')~=false)
+  asset=require('hotw/rigCache').nativeShape(asset)
+  assert(writeFile(stem..'_native.cs','function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};')~=false)
+  TorqueScriptLua.exec(stem..'_native.cs')
   local script=[[function hotwApplyDriverPose(%shape,%driver) {
     %ok=true;
     for (%i=0; %i<%driver.getFieldValue("hotwDirtyCount",0); %i++) {

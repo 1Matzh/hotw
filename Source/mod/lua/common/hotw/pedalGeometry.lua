@@ -17,34 +17,46 @@ local function nativeCopy(path,wanted,sourceRaw)
   -- Let the engine decode compressed/renamed shapes. Copy only the requested
   -- rigid meshes into a private, small cache shape; never change the vehicle.
   local root='/temp/hotw/pedals/';FS:directoryCreate(root,true)
+  local cleanup=require('hotw/rigCache').cleanPedals
+  cleanup()
   serial=serial+1;local stem=root..'probe-'..os.time()..'-'..serial
   local source='hotwPedalSource'..serial;local target='hotwPedalProbe'..serial
-  local sourcePath=stem..'_source.cdae'
-  binaryWrite(sourcePath,sourceRaw)
-  local seed=[[<?xml version="1.0"?><COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><unit meter="1"/><up_axis>Z_UP</up_axis></asset><library_geometries><geometry id="seed"><mesh><source id="positions"><float_array id="positions_array" count="9">0 0 0 .001 0 0 0 .001 0</float_array><technique_common><accessor source="#positions_array" count="3" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source><vertices id="vertices"><input semantic="POSITION" source="#positions"/></vertices><triangles count="1"><input semantic="VERTEX" source="#vertices" offset="0"/><p>0 1 2</p></triangles></mesh></geometry></library_geometries><library_visual_scenes><visual_scene id="Scene"><node id="seednode" name="seednode"><instance_geometry url="#seed"/></node></visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>]]
-  assert(writeFile(stem..'.dae',seed)~=false)
-  assert(writeFile(stem..'_source.cs','singleton TSShapeConstructor('..source..') {baseShape='..quoted(sourcePath)..';};')~=false)
-  assert(writeFile(stem..'.cs','singleton TSShapeConstructor('..target..') {baseShape='..quoted(stem..'.dae')..';};')~=false)
-  local script={}
-  for _,item in ipairs({{source,sourcePath},{target,stem..'.dae'}}) do
-    script[#script+1]='datablock StaticShapeData('..item[1]..'Data) {shapeFile='..quoted(item[2])..';collisionType="None";}; new StaticShape('..item[1]..'Loader) {dataBlock='..item[1]..'Data;position="0 0 -10000";};'
-  end
-  script[#script+1]=target..'.removeObject("seednode");'
-  local count=0
-  for name in pairs(wanted) do
-    count=count+1;local node='pad'..count;local q=quoted(name)
-    script[#script+1]='if ('..source..'.getObjectIndex('..q..') >= 0) {'..target..'.addNode('..quoted(node)..',"",'..source..'.getNodeTransform('..source..'.getObjectNode('..q..'),true),true);'..target..'.addMesh('..quoted(name..'0')..','..quoted(sourcePath)..','..source..'.getMeshName('..q..',0));'..target..'.setObjectNode('..q..','..quoted(node)..');}'
-  end
-  script[#script+1]=target..'.saveShape('..quoted(stem..'.cdae')..');'
-  -- A script sharing the DAE stem is auto-loaded by the importer. Keep the
-  -- extraction script separate so loading the seed cannot execute it again.
-  assert(writeFile(stem..'_copy.cs',table.concat(script,'\n'))~=false)
-  TorqueScriptLua.exec(stem..'_copy.cs')
-  local raw=binaryRead(stem..'.cdae')
-  for _,name in ipairs({source,target}) do for _,suffix in ipairs({'Loader','Data',''}) do local object=scenetree.findObject(name..suffix);if object then object:delete() end end end
-  for _,suffix in ipairs({'.dae','.cdae','.cs','_copy.cs','_source.dae','_source.cdae','_source.cs','.dae.asset.json','.cdae.asset.json','_source.dae.asset.json','_source.cdae.asset.json'}) do FS:removeFile(stem..suffix) end
-  assert(type(raw)=='string','Could not extract native pedal meshes')
-  return raw
+  local ok,result=pcall(function()
+    local sourcePath=stem..'_source.cdae'
+    binaryWrite(sourcePath,sourceRaw)
+    local seed=[[<?xml version="1.0"?><COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><unit meter="1"/><up_axis>Z_UP</up_axis></asset><library_geometries><geometry id="seed"><mesh><source id="positions"><float_array id="positions_array" count="9">0 0 0 .001 0 0 0 .001 0</float_array><technique_common><accessor source="#positions_array" count="3" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source><vertices id="vertices"><input semantic="POSITION" source="#positions"/></vertices><triangles count="1"><input semantic="VERTEX" source="#vertices" offset="0"/><p>0 1 2</p></triangles></mesh></geometry></library_geometries><library_visual_scenes><visual_scene id="Scene"><node id="seednode" name="seednode"><instance_geometry url="#seed"/></node></visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>]]
+    assert(writeFile(stem..'.dae',seed)~=false)
+    local shape=require('hotw/rigCache').nativeShape(stem..'.dae')
+    assert(writeFile(stem..'_source.cs','singleton TSShapeConstructor('..source..') {baseShape='..quoted(sourcePath)..';};')~=false)
+    assert(writeFile(stem..'_native.cs','singleton TSShapeConstructor('..target..') {baseShape='..quoted(shape)..';};')~=false)
+    TorqueScriptLua.exec(stem..'_source.cs');TorqueScriptLua.exec(stem..'_native.cs')
+    local script={}
+    for _,item in ipairs({{source,sourcePath},{target,shape}}) do
+      script[#script+1]='datablock StaticShapeData('..item[1]..'Data) {shapeFile='..quoted(item[2])..';collisionType="None";}; new StaticShape('..item[1]..'Loader) {dataBlock='..item[1]..'Data;position="0 0 -10000";};'
+    end
+    script[#script+1]=target..'.removeObject("seednode");'
+    local count=0
+    for name in pairs(wanted) do
+      count=count+1;local node='pad'..count;local q=quoted(name)
+      script[#script+1]='if ('..source..'.getObjectIndex('..q..') >= 0) {'..target..'.addNode('..quoted(node)..',"",'..source..'.getNodeTransform('..source..'.getObjectNode('..q..'),true),true);'..target..'.addMesh('..quoted(name..'0')..','..quoted(sourcePath)..','..source..'.getMeshName('..q..',0));'..target..'.setObjectNode('..q..','..quoted(node)..');}'
+    end
+    script[#script+1]=target..'.saveShape('..quoted(stem..'.cdae')..');'
+    -- A script sharing the DAE stem is auto-loaded by the importer. Keep the
+    -- extraction script separate so loading the seed cannot execute it again.
+    assert(writeFile(stem..'_copy.cs',table.concat(script,'\n'))~=false)
+    TorqueScriptLua.exec(stem..'_copy.cs')
+    local raw=binaryRead(stem..'.cdae')
+    assert(type(raw)=='string','Could not extract native pedal meshes')
+    return raw
+  end)
+  -- Also release partial native objects/files if import or extraction fails.
+  -- CDAE output can be mirrored by the engine into /temp/temp/hotw/.
+  for _,name in ipairs({source,target}) do for _,suffix in ipairs({'Loader','Data',''}) do
+    local object=scenetree.findObject(name..suffix);if object then pcall(function() object:delete() end) end
+  end end
+  cleanup()
+  if not ok then error(result) end
+  return result
 end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
 local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1]} end
@@ -247,5 +259,5 @@ function M.step()
   elseif log then log('W','hotw','Pedal surface unavailable in '..path..': '..tostring(result)) end
 end
 function M.revision() return revision end
-function M.clear() cache,jobs,revision={},{},revision+1 end
+function M.clear() cache,jobs,revision={},{},revision+1;require('hotw/rigCache').cleanPedals() end
 return M
