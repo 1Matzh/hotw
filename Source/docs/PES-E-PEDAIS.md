@@ -1,6 +1,6 @@
 # Pés e pedais — beta 0.2.0
 
-O personagem continua sendo um único StaticShape, com a malha e os 55 ossos originais. O quadril e a dobra sentada permanecem como referência. Os pés se posicionam diretamente nos pedais; o joelho acompanha levemente o deslocamento lateral do tornozelo, e a canela gira para manter a ligação com o pé. Não há ossos novos nem remapeamento dos pesos da skin.
+O personagem continua sendo um único StaticShape, com a malha e os 55 ossos originais. O quadril fica no banco e o joelho permanece perto da pose sentada. A ponta acompanha o pedal, com pequenos ajustes da perna. A canela usa deformação axial linear; a torção da bota fica restrita à faixa final do punho da calça. Isso permite estender/comprimir o segmento sem a dobra artificial provocada pela mistura de rotações em uma faixa longa. A pose neutra foi preservada; não há ossos novos, remapeamento por frame ou upload de vértices. Pesquisa e critérios em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
 
 ## Comportamento
 
@@ -8,7 +8,11 @@ O personagem continua sendo um único StaticShape, com a malha e os 55 ossos ori
 
 - O pé direito fica no acelerador por padrão. O freio tem prioridade quando acionado, inclusive se ambos estiverem pressionados. Histerese de 3% para começar e 1% para terminar evita oscilações perto do zero.
 
-- A transferência entre acelerador e freio dura aproximadamente 0,14 s, interpolando diretamente a posição e a orientação dos dois pedais. Com apenas um pedal reconhecido, o pé direito fica nele.
+- A pose padrão vem dos três pedais do SBR ajustados e aprovados pelo usuário, armazenada no ZIP em `hotw/pedalDefaults.json`. Posição e orientação foram convertidas para o referencial canônico da superfície. Os offsets laterais/longitudinais escalam pela largura/comprimento da face; profundidade permanece em metros. Assim os mesmos ajustes se adaptam a pedais com tamanhos e eixos diferentes. Contatos legados sem dimensões usam escala pela raiz da razão de áreas, ou escala unitária se a área também estiver ausente.
+
+- A transferência acelerador/freio dura 0,24 s com ease-in-out e acompanha os props equipados. A referência de giro pelo apoio anterior permanece como fallback se o arquivo de padrões estiver ausente/inválido. A pose aprovada do SBR tem prioridade sobre esses antigos limites de giro automáticos.
+
+- As calibrações pessoais existentes continuam definindo uma pose absoluta por pedal. Abrir o editor sem calibração usa a pose automática atual como referência, sem mudar a posição/orientação do pé. Reset this pedal restaura essa referência automática; o jogador pode escolher uma pose diferente e salvá-la normalmente. Cancel devolve o comportamento automático quando não há configuração salva.
 
 - Posição e orientação vêm de `getLiveTransformWorld()` do prop realmente equipado; `getDataValue()` decide a transferência. Não há eventos de input simulados, consulta assíncrona à física ou alteração dos pedais.
 
@@ -16,11 +20,15 @@ O personagem continua sendo um único StaticShape, com a malha e os 55 ossos ori
 
 - Reset descarta os vínculos dos pedais, mas reaproveita o personagem carregado. O debug e a malha usam a mesma pose; Targets/Values incluem os contatos dos pés.
 
-- O joelho acompanha 35% do deslocamento lateral do tornozelo em relação à pose sentada, limitado a 6 cm por lado. Não recebe deslocamento vertical/longitudinal nem uma nova dobra completa. A coxa aponta do quadril fixo ao joelho ajustado; a canela mantém a compensação de orientação usada anteriormente. O pé em repouso não recebe esse ajuste.
+- O joelho acompanha discretamente o pé, sem tentar preservar um comprimento rígido da canela a qualquer custo. A subida é limitada a 2 cm acima da pose base; profundidade varia até 2,5 cm e lateral até 3 cm. A canela mantém sua referência proximal de roll; os pesos distais fazem a borda da calça seguir a torção da bota. Um pé de descanso deslocado também recebe a compensação; a postura original é preservada quando o tornozelo não muda de lugar. Ajustes extremos podem estender/comprimir a roupa para preservar o contato.
 
 ## Contatos e skins
 
-`hotw/pedalContacts.json` contém 137 registros medidos das superfícies dos pedais oficiais em metros locais, sem incluir o pivot novamente. O runtime transforma esses vetores pelo prop a cada frame; não lê geometrias nem grava arquivos nessa etapa. Hastes, braços auxiliares e freio de estacionamento não são escolhidos como apoio. Quando existem pads separados, eles têm prioridade.
+A referência lateral do joelho recebe 20% do deslocamento da ponta, limitada a 3 cm da pose original, inclusive no descanso sem embreagem. Esses limites são ajustes visuais desta skin, não limites anatômicos universais. `feet.json` registra ponta e calcanhar. `leg_skin.py` deixa a bota rigidamente ligada ao osso Hill e reaproveita o nó Foot existente como extremo de extensão da canela. Esse extremo acompanha a posição do tornozelo com o mesmo delta de rotação da canela; pesos lineares produzem extensão axial. Só a faixa final de 94%–98% do comprimento passa à orientação da bota. O debug mostra o extremo físico da bota, em vez de apresentar esse nó de controle como ponta do pé.
+
+A referência original está em `Source/assets/foot_reference/sbr-pedals.json`. `Source/tools/export_foot_defaults.py` regenera os padrões a partir dela, sem ler ou alterar as configurações pessoais. `test_foot_defaults.py` verifica reprodução exata dos três ajustes aprovados, 120 referenciamentos/tamanhos diferentes, aplicação no runtime e prioridade de uma pose pessoal.
+
+`hotw/pedalContacts.json` contém 137 superfícies oficiais medidas em metros locais, incluindo largura e comprimento, sem adicionar o pivot novamente. O runtime transforma os contatos pelo prop a cada frame; não lê geometrias nem grava arquivos nessa etapa. Hastes, braços auxiliares e freio de estacionamento não são escolhidos como apoio. Quando existem pads separados, eles têm prioridade. A descoberta de superfícies de mods também registra largura/comprimento para adaptar a pose padrão.
 
 Pedais desconhecidos são identificados pelos props de `throttle`, `brake` e `clutch`, incluindo os aliases `*_input`. `pedalGeometry.lua` mede as faces da malha equipada, sem depender de uma lista de marcas ou de nomes específicos de mods. Malhas XML e Cached Collada são suportadas, inclusive arquivos binários com extensão `.dae`. Para Cached Collada comprimido, o próprio motor extrai os pedais para uma malha temporária pequena; os objetos de leitura não têm colisão, ficam fora da cena visível e são apagados depois. As malhas do veículo e o rig do personagem permanecem intactos.
 
@@ -72,7 +80,7 @@ Pausa → Mods → HOTW Settings → **Feet** oferece o mesmo padrão de ediçã
 
 O componente Feet permanece montado e com os dados atualizados entre abas. Sair descarta a sessão de preview, preservando a seleção e o estado carregado; voltar não mostra uma mensagem provisória de veículo ausente. A mensagem de entrar no veículo só aparece após uma resposta real do backend. Os nomes das abas são Body, Hands, Feet e Debug.
 
-Validação desta revisão: `Source/experiments/fullbody-test-20261014-114449`. O teste no BeamNG passou por trocas repetidas de aba mantendo o mesmo grid, ausência da mensagem provisória, status geral dos pés em Debug, edição independente do esquerdo/direito, Save/Cancel/Reset e pose nativa após reset, com um único personagem e sem novos imports. Os testes locais cobrem 411 destinos de pedais e 120 ajustes de posição/rotação, com quadril fixo, contato exato na ponta e deslocamento do joelho restrito à lateral e ao limite de 6 cm.
+Validação da revisão anterior, ainda com joelhos limitados à lateral: `Source/experiments/fullbody-test-20261014-114449`. O teste no BeamNG passou por trocas repetidas de aba mantendo o mesmo grid, ausência da mensagem provisória, status geral dos pés em Debug, edição independente do esquerdo/direito, Save/Cancel/Reset e pose nativa após reset, com um único personagem e sem novos imports. Os testes locais cobrem 411 destinos de pedais e 120 ajustes de posição/rotação, com quadril fixo, contato exato na ponta e deslocamento do joelho restrito à lateral e ao limite de 6 cm.
 
 Os offsets ficam no referencial do contato do pedal: X lateral, Y ao longo da superfície e Z normal/profundidade, em metros; rotações XYZ em graus. A orientação é `Rz * Ry * Rx`. A rotação ocorre em torno do contato na ponta da bota, mantendo-o no lugar. Posição e rotação continuam acompanhando o prop equipado durante todo o curso e após reset; editar não reconstrói a malha nem grava arquivos por frame.
 
@@ -92,15 +100,19 @@ O arquivo pessoal `settings/hotw/pedals.json` recebe uma seção `poses`, com ch
 
 ## Validação manual antes do release
 
+A revisão `Source/experiments/fullbody-test-20261014-183432` passou com o SBR manual: acelerador, freio, embreagem solta/pressionada, retorno e reset; depois validou acelerador/freio do ETK-C usando os padrões incluídos. Foram sete checkpoints do pé direito e dois da embreagem. Os transforms nativos dos pés, joelhos e extremos de extensão coincidiram com a pose, com um único modelo. A simulação foi retomada explicitamente no teste e as assistências foram desativadas apenas na sessão isolada; configurações e pacote foram restaurados ao final. O arquivo pessoal dos pedais manteve exatamente o mesmo SHA-256. A primeira tentativa não mediu os inputs porque a interface estava pausada; não foi tratada como validação da animação. Os testes locais adicionais confirmam as três poses aprovadas, transferência entre 120 bases/tamanhos, prioridade pessoal e correspondência dos vértices da canela à extensão axial linear em 18 poses, sem a curvatura artificial da revisão anterior.
+
+A revisão `Source/experiments/fullbody-test-20261014-161227` validou a versão anterior com comprimentos rígidos. A revisão atual `Source/experiments/fullbody-test-20261014-165047` passou no BeamNG com SBR e ETK-C: aceleração, freio, retorno, reset, ossos nativos, ponta em contato, altura limitada a 2 cm, profundidade/lateral limitadas e um único personagem sem reconstrução no reset. Não foram capturadas screenshots; a avaliação visual fica com o usuário. Os testes locais cobrem 411 destinos, 120 ajustes arbitrários e 549 etapas de transferência. `test_leg_skin.py` verifica 1.399 vértices neutros preservados, punhos da calça até 0,3 mm do movimento das botas em 18 poses de compressão/extensão/torção e contatos de ponta/calcanhar regenerados sem mudança. Editor, controles, pescoço fechado, animação das mãos e inverse binds também passaram.
+
 1. Em um veículo manual, olhe para os pés ao acelerar, frear e pressionar/soltar a embreagem. Confira contato e orientação da sola no início e fim do curso.
 
-2. Pressione acelerador e freio juntos: apenas o pé direito deve assumir o freio. Solte o freio e confira a volta suave ao acelerador, com a sola alinhada à superfície de cada pedal.
+2. Pressione acelerador e freio juntos: apenas o pé direito deve assumir o freio. Solte o freio e confira a volta suave ao acelerador. Sem calibração pessoal, o pé deve ficar reto no freio e diagonal no acelerador, com a ponta no pedal e o calcanhar próximo do apoio atrás do freio. Confira também o acompanhamento lateral discreto do joelho e o encaixe da calça na bota.
 
 3. Em um automático e no Citybus, confirme que o pé esquerdo permanece em repouso e não procura uma embreagem inexistente.
 
 4. Compare pedais suspensos, pedais de piso e o pedalbox de corrida da Scintilla. Inclua Hopper e H-Series, que têm malhas compiladas.
 
-5. Afaste/rotacione o corpo em Body, inclusive além do alcance original: pés permanecem nos pedais e mãos permanecem no volante. O joelho responde apenas lateralmente e dentro do limite, sem trocar a dobra sentada por outra postura. Abaixo dele a malha pode se estender quando necessário. Cancel/Reset restauram a calibração.
+5. Afaste/rotacione o corpo em Body: pés permanecem nos pedais e mãos no volante. Aproxime o pé no editor Feet e confira que o joelho permanece perto da pose base e a calça acompanha a bota, inclusive com giro. A subida não deve passar de 2 cm. Cancel/Reset restauram a calibração.
 
 6. Teste reset do carro, troca de peças/transmissão, impactos e saída/reentrada. Não deve haver recriação do modelo por frame nem colisão com o personagem.
 

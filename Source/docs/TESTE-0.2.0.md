@@ -16,6 +16,8 @@ Autor: **1Matzh**. Pacote: `Dist/handsonthewheel-beta-0.2.0.zip`.
 
 ## Teste manual
 
+Sem pose pessoal salva, os pés usam os três ajustes aprovados do SBR, incluídos no ZIP e adaptados à orientação e ao tamanho de cada superfície. Os joelhos ficam perto da postura original: lateral até 3 cm, profundidade até 2,5 cm e subida até 2 cm. A canela estende/comprime axialmente; a torção da bota fica restrita ao punho da calça. Configurações pessoais têm prioridade; Reset this pedal permite usar o padrão no editor. Veja [referências e procedimento](ERGONOMIA-DOS-PEDAIS.md).
+
 1. Abra Pausa → Mods → HOTW Settings → Body e ative Editing mode.
 2. Arraste Elbow width para um valor positivo, especialmente em ônibus/caminhões, e clique em Apply. Os cotovelos devem se afastar do tronco, mantendo o contato das mãos com o volante. Valores negativos fazem o movimento contrário; zero volta à pose base.
 3. Gire o volante e confira as mangas em câmera externa. Teste também com Natural elbows desligado.

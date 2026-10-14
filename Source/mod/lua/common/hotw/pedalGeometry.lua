@@ -109,7 +109,13 @@ local function measure(triangles,rotation,twoSided)
   if not best then return not twoSided and measure(triangles,rotation,true) or nil end
   local normal=unit(best.norm);local up=m.apply(inverse,{0,0,1});local forward=m.sub(up,m.scale(normal,dot(up,normal)))
   if m.length(forward)<.15 then up=m.apply(inverse,{0,-1,0});forward=m.sub(up,m.scale(normal,dot(up,normal))) end
-  return {position=m.scale(best.center,1/best.area),normal=normal,forward=unit(forward),area=best.area}
+  forward=unit(forward);local side=unit(cross(forward,normal))
+  local x0,x1,y0,y1=math.huge,-math.huge,math.huge,-math.huge
+  for _,p in ipairs(best.vertices) do
+    local x,y=dot(p,side),dot(p,forward)
+    x0=math.min(x0,x);x1=math.max(x1,x);y0=math.min(y0,y);y1=math.max(y1,y)
+  end
+  return {position=m.scale(best.center,1/best.area),normal=normal,forward=forward,area=best.area,width=x1-x0,length=y1-y0}
 end
 local function xml(raw,wanted,contexts)
   local result={};local first=raw:find('<library_visual_scenes',1,true)

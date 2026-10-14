@@ -27,6 +27,7 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
+    if ($null -eq $check.GetEntry('hotw/pedalDefaults.json')) { throw 'Missing approved default foot poses.' }
     foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'lua/common/hotw/motionBlurWarning.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/FeetCalibration.vue', 'lua/common/hotw/pedalSettings.lua', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }

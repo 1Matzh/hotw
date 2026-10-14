@@ -3,6 +3,7 @@ hotw/arms_vehicle.dae
 hotw/fullbody.materials.json
 hotw/main.materials.json
 hotw/pedalContacts.json
+hotw/pedalDefaults.json
 hotw/profiles.json
 hotw/rigged/actor.cs
 hotw/rigged/driver.dae

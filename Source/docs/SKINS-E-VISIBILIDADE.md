@@ -4,7 +4,7 @@ Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o
 
 ## Regras de apresentação
 
-Pés também devem usar o contato medido na ponta da sola de cada skin, incluindo pontas curvas que não fazem parte da maior superfície plana. Depois de trocar botas/geometria/pesos, regenere `hotw/rigged/feet.json` com `Source/tools/export_pedal_contacts.py` e confira ambos os pés, pedais suspensos/de piso e rotações no editor Feet. Rotacionar deve preservar o contato da ponta; nunca usar a posição do osso do tornozelo como contato. Confira também o deslocamento lateral limitado dos joelhos e a ligação entre calça e bota. O processo e os critérios estão em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
+Pés também devem usar o contato medido na ponta da sola de cada skin, incluindo pontas curvas. Depois de trocar botas/geometria/pesos, regenere `hotw/rigged/feet.json` com `Source/tools/export_pedal_contacts.py` e confira ambos os pés, pedais suspensos/de piso e rotações no editor. Rotacionar deve preservar o contato da ponta; o osso do tornozelo não é o contato. Prepare a ligação calça/bota com mistura gradual entre os ossos existentes da canela e do tornozelo, preservando a aparência neutra, como em `leg_skin.py`. O joelho permanece próximo da pose base, com subida até 2 cm e acompanhamento lateral discreto. Confira a roupa comprimida, estendida e torcida, sem um punho rígido ultrapassando a bota. Processo e critérios em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
 
 O personagem deve continuar sendo um único modelo com esqueleto compartilhado. As divisões de malha servem para materiais e visibilidade; não devem criar outro objeto de braços, outro motorista ou física própria. Corpo e ombros acompanham a cabine; mãos acompanham o volante. Ocultar uma parte não remove seus ossos nem muda a animação, a calibração ou o contato das mãos.
 
@@ -58,6 +58,10 @@ Malhas sem classificação reconhecida atualmente recebem a preferência Body. N
 
 ## Validação de uma nova skin
 
+Na preparação atual, os pesos Foot da bota são incorporados a Hill preservando a aparência neutra. O nó Foot existente passa a controlar a extensão da canela com o mesmo delta de rotação de Shin, sem a torção do pé. A região longa recebe pesos lineares para uma deformação axial; só a faixa final do punho mistura a orientação de Hill. `fullbody.json` registra `calfSkin.footNodeRole = calf_extension`, permitindo que o medidor de sola considere apenas Hill como influência física da bota. Não adicionar esse nó de controle à medição da sola nem apresentá-lo como ponta física no debug. Adaptar esse papel se uma futura skin precisar de articulação independente dos dedos dos pés.
+
+Regenerar também os contatos em `hotw/rigged/feet.json`: ponta, direção da sola, normal e calcanhar. O comprimento da bota orienta o apoio acelerador/freio; não reutilizar medidas de outra skin. A lateral do joelho varia até 3 cm da pose base, profundidade até 2,5 cm e subida entre zero e 2 cm. Adaptar a mistura de pesos de `leg_skin.py` à geometria da nova calça, mantendo até quatro influências e a aparência neutra. Essas são escolhas visuais da skin atual, não limites anatômicos universais.
+
 Antes de integrar uma skin, conferir:
 
 - Primeira pessoa olhando totalmente para baixo, para ambos os lados e para trás: sem cabeça, pescoço, gola ou acessórios obstruindo a visão; torso fechado e aparência da roupa consistente.
@@ -70,6 +74,7 @@ Referências de verificação:
 
 - [test_neck_cover.py](../tests/test_neck_cover.py): posições e pesos da borda, fechamento topológico e geometria finita. Adaptar as expectativas de quantidade para cada novo asset, preservando essas invariantes.
 - [test_full_body_export.py](../tests/test_full_body_export.py): compatibilidade dos inverse binds.
+- [test_leg_skin.py](../tests/test_leg_skin.py): aparência neutra preservada, punhos da calça acompanhando as botas em compressão/extensão/torção, contatos da sola regenerados sem alteração.
 - [test_full_body_rig.py](../tests/test_full_body_rig.py): corpo/ombros fixos, mãos preservadas, deformação e largura dos cotovelos.
 - [Run-FullBodyValidation.ps1](../tests/Run-FullBodyValidation.ps1) com `-InteriorOnly`: captura da visão olhando para baixo e da aparência externa no jogo, restaurando pacote e configurações ao finalizar. O teste padrão também cobre ciclo de vida, colisão e editor.
 

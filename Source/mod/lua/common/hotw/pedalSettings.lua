@@ -78,7 +78,7 @@ function M.state()
       local saved=document.poses[p.key];local ok,value=pcall(validate,saved)
       configured=configured or ok
       values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
-      local contact=editor and editor.contacts[signal] or ok and saved.contact or p.contact or p.fallback
+      local contact=editor and editor.contacts[signal] or ok and saved.contact or p.poseContact or p.contact or p.fallback
       pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic,
         editorBasis=require('hotw/pedalTargets').editorBasis(editor and editor.props[signal] or p,contact)}
     end
@@ -99,7 +99,7 @@ function M.openEditor()
     -- Freeze the starting contact for this session and its saved calibration.
     -- Late automatic discovery must not move a manually placed foot.
     local saved=M.calibration(p.key)
-    contacts[signal]=deepcopy(saved and saved.contact or p.contact or p.fallback)
+    contacts[signal]=deepcopy(saved and saved.contact or p.poseContact or p.contact or p.fallback)
   end
   editor={id=serial,key=context.key,props=context.props,contacts=contacts,
     values=deepcopy(state.values),selected=state.pedals[1].value,changed={}}
@@ -125,7 +125,7 @@ end
 function M.resetEditor(id,selected)
   if not active(id) or not editor.props[selected] then return {success=false,message='This foot editor is no longer active.'} end
   local p=editor.props[selected]
-  editor.values[selected]=zero();editor.contacts[selected]=deepcopy(p.contact or p.fallback)
+  editor.values[selected]=zero();editor.contacts[selected]=deepcopy(p.poseContact or p.contact or p.fallback)
   editor.changed[selected]=true;editor.selected=selected
   return M.state()
 end

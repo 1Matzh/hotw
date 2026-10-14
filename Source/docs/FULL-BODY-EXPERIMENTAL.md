@@ -16,7 +16,9 @@ O motor controla a deformação da malha. Lua calcula transforms dos ossos; não
 
 ## Controle nativo da pose
 
-O quadril e a dobra sentada mantêm a postura original. O joelho acompanha levemente o deslocamento lateral do pé, limitado a 6 cm, enquanto a canela preserva a compensação de orientação anterior. O pé esquerdo segue a embreagem quando equipada; o direito alterna entre acelerador e freio. Ambos usam o contato na ponta da bota; a medição inclui a seção curva da bota esquerda. Contatos, editor Feet e ciclo de vida estão documentados em [PES-E-PEDAIS.md](PES-E-PEDAIS.md).
+O acompanhamento lateral das pernas permanece próximo da pose original: o joelho recebe 20% do deslocamento lateral da ponta, limitado a 3 cm para cada lado. O pé direito usa apoio próximo do freio, fica reto nele e gira para o acelerador. Poses pessoais do editor têm prioridade sobre esse padrão automático.
+
+O quadril fica fixo no banco. O joelho acompanha discretamente o pé, com subida máxima de 2 cm, profundidade até 2,5 cm e lateral até 3 cm da pose sentada. `leg_skin.py` prepara 354 vértices da skin atual preservando a aparência neutra: pesos da bota são incorporados a Hill, e Foot é reaproveitado como extremo de extensão da canela. Esse extremo acompanha o tornozelo com o mesmo delta de rotação de Shin. Pesos lineares produzem extensão axial, com a torção da bota restrita ao punho final, evitando a dobra artificial no segmento longo. O esqueleto continua com 55 ossos. A pose padrão dos três pedais vem do SBR aprovado pelo usuário, adaptada aos eixos e tamanhos das superfícies, com prioridade para poses pessoais. Contatos, editor e ciclo de vida em [PES-E-PEDAIS.md](PES-E-PEDAIS.md); pesquisa e interpretação em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
 
 No BeamNG 0.39, `TSShapeConstructor.setNodeTransform` funciona em TorqueScript, mas seu tipo `TransformF` não está disponível no binding Lua. O renderer usa um script nativo privado, criado uma vez com o modelo, para aplicar somente os ossos que mudaram. Campos escalares do objeto levam a pose ao script; não há escrita de arquivo ou importação COLLADA por frame.
 
@@ -46,4 +48,4 @@ Na validação final de 12/10/2026, o renderer mediu médias de 0,90 ms em repou
 
 ## Limites
 
-Motion blur mantém o comportamento e o aviso da beta. Os pés acompanham os pedais com uma resposta lateral limitada dos joelhos; a animação de câmbio ainda não foi implementada. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar as mangas ou atravessar elementos da cabine; preservar contato tem prioridade sobre limites anatômicos. A medição do renderer não substitui um benchmark comparativo de FPS.
+Motion blur mantém o comportamento e o aviso da beta. Os pés acompanham os pedais com resposta discreta das pernas e deformação gradual da calça; a animação de câmbio ainda não foi implementada. A pose sentada depende da configuração do volante e pode precisar de ajuste por veículo. Colisões extremas ou larguras exageradas podem esticar a roupa ou atravessar elementos da cabine; preservar contato tem prioridade. A medição do renderer não substitui um benchmark comparativo de FPS.

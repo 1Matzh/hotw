@@ -13,6 +13,7 @@ local function authorize()
   interiorOnly=authorized and request.interiorOnly==true
   replayOnly=authorized and request.replayOnly==true
   pedalsOnly=authorized and request.pedalsOnly==true
+  if pedalsOnly then settings.setValue('autoClutch',false);settings.setValue('autoThrottle',false) end
   modsOnly=authorized and request.modsOnly==true
   troubleMods=authorized and request.troubleMods==true
   feetOnly=authorized and request.feetOnly==true
@@ -61,7 +62,7 @@ local function temporarySnapshot()
   return out
 end
 local function nextStage(n,name) stage=n; at=elapsed; report.phase=name; report.elapsed=elapsed; log("I","hotwFullBodyTest",name); report.stages[#report.stages+1]=name; write() end
-local function capture(name) screenshot.doScreenshot(nil,nil,'/settings/hotw_fullbody_'..name,'png') end
+local function capture(name) if not pedalsOnly then screenshot.doScreenshot(nil,nil,'/settings/hotw_fullbody_'..name,'png') end end
 local function camera(offset,targetOffset)
   local v=be:getPlayerVehicle(0)
   local frame=require('hotw/animatedActor').getFrame()
@@ -124,6 +125,16 @@ local function pedalCamera()
   core_camera.setRotation(v:getID(),quatFromDir(target-pos,v:getDirectionVectorUp()))
   core_camera.setFOV(v:getID(),60)
 end
+local function calfCamera(offset)
+  local actor=assert(scenetree.findObject('hotwFullBodyDriver'))
+  local rotation=quat(actor:getTransform():toQuatF())
+  local target=actor:getPosition()+rotation*((vec3(body().feet.L.contact)+vec3(body().feet.R.contact))*.5)
+  local position=target+rotation*vec3(offset)
+  local v=be:getPlayerVehicle(0)
+  core_camera.setByName(0,'free',false);core_camera.setPosition(0,position)
+  core_camera.setRotation(v:getID(),quatFromDir(target-position,v:getDirectionVectorUp()))
+  core_camera.setFOV(v:getID(),65)
+end
 local function checkPedal(signal)
   assert(body().drawing,'Character vanished during pedal test')
   checkHands()
@@ -141,6 +152,7 @@ local function checkPedal(signal)
   local v=be:getPlayerVehicle(0)
   assert(forward:dot(vec3(body().pedals[signal].forward))>.99,'Shoe does not follow pedal orientation')
   assert((rotation*vec3(sole.up)):dot(vec3(body().pedals[signal].normal))>.99,'Sole does not face the pedal')
+  M.verifyFeet()
   report.pedalChecks=report.pedalChecks or {}
   report.pedalChecks[#report.pedalChecks+1]={vehicle=v:getJBeamFilename(),signal=signal,feet=deepcopy(body().feet),builds=body().builds}
   pedalCamera()
@@ -168,6 +180,25 @@ function M.verifyFeet()
     assert(#values==7,'Native foot missing')
     local position=vec3(values[1],values[2],values[3])
     local rotation=quatFromAxisAngle(vec3(values[4],values[5],values[6]),values[7])
+    local kneeRaw,kneeExpected=renderer.getNativeKnee(side);local kneeValues={}
+    for n in kneeRaw:gmatch('%S+') do kneeValues[#kneeValues+1]=assert(tonumber(n)) end
+    assert(#kneeValues==7,'Native knee missing')
+    local kneePosition=vec3(kneeValues[1],kneeValues[2],kneeValues[3])
+    assert((kneePosition-vec3(kneeExpected[4],kneeExpected[8],kneeExpected[12])):length()<.002,'Native knee differs from leg IK')
+    local leg=body().feet[side]
+    assert(kneePosition.z>=leg.kneeBase[3]-.002,'Knee dropped below its seated baseline')
+    assert(math.abs(kneePosition.x-leg.kneeBase[1])<=.032,'Leg spread outside its original seated stance')
+    assert(kneePosition.z<=leg.kneeBase[3]+leg.kneeRiseLimit+.002,'Knee rose too far from its seated stance')
+    assert(math.abs(kneePosition.y-leg.kneeBase[2])<=leg.kneeDepthLimit+.002,'Knee moved too far in depth')
+    local endpointRaw,endpointExpected=renderer.getNativeCalfEndpoint(side);local endpoint={}
+    for n in endpointRaw:gmatch('%S+') do endpoint[#endpoint+1]=assert(tonumber(n)) end
+    assert(#endpoint==7,'Native calf endpoint missing')
+    assert((vec3(endpoint[1],endpoint[2],endpoint[3])-vec3(endpointExpected[4],endpointExpected[8],endpointExpected[12])):length()<.002,'Calf extension endpoint lost its target')
+    local endpointRotation=quatFromAxisAngle(vec3(endpoint[4],endpoint[5],endpoint[6]),endpoint[7])
+    for axis=1,3 do
+      local direction=vec3(axis==1 and 1 or 0,axis==2 and 1 or 0,axis==3 and 1 or 0)
+      assert((endpointRotation*direction-vec3(endpointExpected[axis],endpointExpected[axis+4],endpointExpected[axis+8])):length()<.002,'Native calf endpoint rotation differs from axial stretch')
+    end
     assert((position-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native foot differs from editor pose')
     assert((position+rotation*vec3(contacts[side].position)-vec3(body().feet[side].contact)):length()<.002,'Native toe differs from editor contact')
     for axis=1,3 do
@@ -267,7 +298,7 @@ function M.onUpdate(dt)
       if feetOnly then guihooks.trigger('HotwFeetUIStart');nextStage(90,'validating foot editor UI')
       elseif troubleMods then local entry=troubleVehicles[troubleIndex];core_vehicles.replaceVehicle(entry.model,{config=entry.config});nextStage(50,'loading '..entry.model)
       elseif modsOnly then core_vehicles.replaceVehicle('lc300ken',{});nextStage(50,'loading mod pedal test')
-      elseif pedalsOnly then core_vehicles.replaceVehicle('sbr',{});nextStage(50,'loading SBR pedal test')
+      elseif pedalsOnly then core_vehicles.replaceVehicle('sbr',{config='/vehicles/sbr/base_RWD_M.pc'});nextStage(50,'loading SBR manual pedal test')
       elseif replayOnly then nextStage(40,'preparing replay recording')
       elseif interiorOnly then nextStage(30,'driver camera looking down')
       else nextStage(3,'interior full body') end
@@ -312,6 +343,23 @@ function M.onUpdate(dt)
       M.verifyFeet();checkClutch(false)
       assert(body().builds==pedalBuilds,'Foot editor/reset rebuilt the character')
       assert(require('hotw/pedalSettings').state().values.clutch.rotation[3]==20,'Saved clutch rotation lost on reset')
+      local settings=require('hotw/pedalSettings');local opened=settings.openEditor()
+      footSession=assert(opened.session);footValues=deepcopy(opened.values)
+      footValues.brake.position={0,-.06,.08};footValues.brake.rotation={0,26,0}
+      assert(settings.previewEditor(footSession,footValues,'brake').success)
+      nextStage(101,'checking calf attachment with a retracted and rotated foot')
+    elseif stage==101 and elapsed-at>2 then
+      report.retractedLegs=M.verifyFeet()
+      assert(body().builds==pedalBuilds,'Leg IK rebuilt the character')
+      calfCamera({.38,.24,.18});nextStage(102,'capturing retracted legs from the side')
+    elseif stage==102 and elapsed-at>1 then
+      capture('legs_retracted_side');nextStage(104,'waiting for side leg capture')
+    elseif stage==104 and elapsed-at>1 then
+      calfCamera({0,.48,.34});nextStage(103,'capturing retracted legs from above')
+    elseif stage==103 and elapsed-at>1 then
+      capture('legs_retracted_front');nextStage(105,'waiting for front leg capture')
+    elseif stage==105 and elapsed-at>1 then
+      assert(require('hotw/pedalSettings').closeEditor(footSession,false).success)
       report.cacheLoaded=temporarySnapshot()
       assert(report.cacheLoaded.body.count==1,'Compiled full-body generations accumulated')
       assert(report.cacheLoaded.rig.count<=2,'Compiled rig generations accumulated')
@@ -333,13 +381,19 @@ function M.onUpdate(dt)
       for _,group in ipairs({'body','rig','pedals'}) do assert(report.cacheFinal[group].count==0,'Final unload left '..group..' temporary generations') end
       report.success=true;report.finished=true;report.phase='complete';write()
     elseif (stage==50 or stage==60) and elapsed-at>16 and body().drawing then
+      -- A restored pause/settings route can suppress vehicle input processing.
+      -- Resume only this isolated test session before exercising live pedals.
+      if pedalsOnly then
+        guihooks.trigger('HotwDriveTestResume');simTimeAuthority.clearPauseStack();be:setPhysicsRunning(true)
+        require('hotw/pedalSettings').clearSession()
+      end
       local v=be:getPlayerVehicle(0)
       v:queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('brake',0,1); input.event('throttle',0.7,1)")
       pedalBuilds=body().builds
       nextStage(stage+1,'pressing accelerator')
     elseif (stage==51 or stage==61) and elapsed-at>3 then
       report.currentBody=deepcopy(body());write()
-      if troubleMods then checkClutch(false) end
+      if troubleMods or (pedalsOnly and stage==51) then checkClutch(false) end
       checkPedal('throttle');nextStage(stage+1,'capturing accelerator')
     elseif (stage==52 or stage==62) and elapsed-at>2 then
       capture(stage==52 and 'pedals_throttle' or 'etkc_throttle')
@@ -349,7 +403,7 @@ function M.onUpdate(dt)
       checkPedal('brake');nextStage(stage+1,'capturing brake')
     elseif (stage==54 or stage==64) and elapsed-at>2 then
       capture(stage==54 and 'pedals_brake' or 'etkc_brake')
-      if troubleMods then
+      if troubleMods or (pedalsOnly and stage==54) then
         be:getPlayerVehicle(0):queueLuaCommand("input.event('brake',0,1); input.event('clutch',1,1)")
         nextStage(70,'pressing clutch')
       elseif stage==64 then report.success=true;report.finished=true;report.phase='complete';write()

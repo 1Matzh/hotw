@@ -11,6 +11,7 @@ import numpy as np
 from read_kn5 import read
 from ac_wheel_reference import wheel_reference
 from neck_cover import build_cover
+from leg_skin import calf_skin
 
 root=Path(__file__).resolve().parents[1]
 ns='http://www.collada.org/2005/11/COLLADASchema'
@@ -54,6 +55,12 @@ for container in (geos,controllers,visual):
         if child.get('id','').startswith(('rig_hotw_ac_sleeves','rig_hotw_ac_gloves')):container.remove(child)
 materials={}
 report={'meshes':[],'source':'assets/ac_sdk/driver.kn5','armSeamTrianglesDropped':0}
+neutral={}
+clip_ids={element.get('id'):element for element in doc.iter() if element.get('id')}
+for bone in meta['bones']:
+    local=np.fromstring(clip_ids[bone['id']+'_anim_pose_array'].text,sep=' ').reshape(-1,4,4)[meta['neutral']-1]
+    neutral[bone['name']]=(neutral[meta['bones'][bone['parent']-1]['name']]@local) if bone['parent'] else local
+report['calfSkin']={'method':'linear axial stretch using existing shin/foot nodes; ankle twist only at cuff; authored neutral preserved','footNodeRole':'calf_extension','vertices':0,'newBones':0}
 
 def export_mesh(node,indices,name,material):
     if not indices:return
@@ -89,10 +96,14 @@ def export_mesh(node,indices,name,material):
     # Skeleton local axes were converted as C * bind * inverse(C).
     # Vertices use T * C, but inverse binds also need the trailing inverse(C).
     inverse=[np.linalg.inv(transform@binds[b]@np.linalg.inv(conversion)) for b in bone_names]
+    vertex_influences=[[(0,1.)] if rigid else [(int(j),w) for j,w in zip(vertex[15:19],vertex[11:15]) if w>0] for vertex in vertices]
+    if not rigid and material=='hotw_sleeves':
+        report['calfSkin']['vertices']+=calf_skin(positions,normals,vertex_influences,bone_names,inverse,neutral)
+    mesh.find(q('source')+'[@id="'+name+'_pos"]/'+q('float_array')).text=nums(np.array(positions).ravel())
+    mesh.find(q('source')+'[@id="'+name+'_norm"]/'+q('float_array')).text=nums(np.array(normals).ravel())
     source(skin,name+'_binds',np.array(inverse).ravel(),16,[('TRANSFORM','float4x4')])
     weights=[]; pairs=[]; counts=[]
-    for vertex in vertices:
-        influences=[(0,1.)] if rigid else [(int(j),w) for j,w in zip(vertex[15:19],vertex[11:15]) if w>0]
+    for influences in vertex_influences:
         assert abs(sum(w for _,w in influences)-1)<.002
         counts.append(len(influences))
         for bone,w in influences:
@@ -140,7 +151,8 @@ for n in model['nodes']:
         for i in range(0,len(n['indices']),3):
             face=n['indices'][i:i+3]
             # Keep the neck and its transition faces independently hideable in
-            # the driver camera. Preserve every face and original skin weight.
+            # the driver camera. Preserve every face; calf weights are prepared
+            # separately below, with neutral geometry preserved.
             part=neck if max(neck_weight[j] for j in face)>=.5 else arm if min(arm_weight[j] for j in face)>=.5 else body
             part.extend(face)
         for side,indices in split_sides(n,arm).items():export_mesh(n,indices,'rig_hotw_sleeves_'+side+'0','hotw_sleeves')

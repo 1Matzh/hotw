@@ -87,33 +87,46 @@ local function legs(spec,out,targets)
       local b,c=spec.rest[indices.knee],spec.rest[indices.ankle]
       local knee,w=m.pos(b),m.pos(c)
       local ankle=target.ankle or M.footFrame(spec,side,target)
-      if not target.resting then
-        -- A small lateral response from the original seated knee, rather
-        -- than a new whole-leg posture or a fixed knee twisting in place.
-        local lateral=spec.lateral
-        local delta=m.pos(ankle);local displacement=dot(m.sub(delta,w),lateral)
-        local shift=math.max(-.06,math.min(.06,displacement*.35))
-        knee=m.add(knee,m.scale(lateral,shift))
-        local hip=spec.rest[indices.hip]
-        local h=m.pos(hip)
+      local hip=spec.rest[indices.hip];local h=m.pos(hip)
+      local upper=m.length(m.sub(knee,h))
+      if not target.resting or m.length(m.sub(m.pos(ankle),w))>1e-7 then
+        local contact=m.pos(ankle)
+        -- Seated driving is ankle-led. Keep the knee near its authored
+        -- posture, allowing only a small upward/backward and lateral response.
+        -- The prepared calf skin blends this bone into the ankle, so contact
+        -- does not require raising the thigh to preserve a rigid shin length.
+        local sole=spec.feet[side]
+        local toe=m.add(contact,m.apply(m.rot(ankle),sole.position))
+        local originalToe=m.add(w,m.apply(m.rot(c),sole.position))
+        local lateral=dot(m.sub(toe,originalToe),spec.lateral)*.2
+        local depth=(contact[2]-w[2])*.15
+        local rise=math.max(0,(contact[3]-w[3])*.15+(contact[2]-w[2])*.1)
+        knee={b[4]+math.max(-.03,math.min(.03,lateral)),
+          b[8]+math.max(-.025,math.min(.025,depth)),b[12]+math.min(.02,rise)}
         out[indices.hip]=m.matrix(m.mul(m.between(m.sub(m.pos(b),h),m.sub(knee,h)),m.rot(hip)),h)
-        target.kneeOffset=shift
+        target.kneeOffset=dot(m.sub(knee,m.pos(b)),spec.lateral)
+        target.thighLength=m.length(m.sub(knee,h));target.originalThighLength=upper
       end
+      target.kneeRiseLimit=.02;target.kneeDepthLimit=.025;target.kneeLateralLimit=.03
       target.originalCalfLength=m.length(m.sub(w,m.pos(b)))
       target.calfLength=m.length(m.sub(m.pos(ankle),knee))
       local contact=m.pos(ankle)
-      -- Keep the seated bend/height, letting the knee follow laterally by a
-      -- bounded amount. The continuous skin adapts from this knee to the foot.
-      -- Carry the boot's roll into the calf, then swing it toward the ankle.
-      -- A shortest swing of the calf alone left its cuff twisted relative to
-      -- the boot. Matching roll keeps their shared weighted skin coherent.
-      local carry=m.mul(m.rot(ankle),m.inverse(m.rot(c)))
-      local shin=m.mul(carry,m.rot(b))
+      -- Keep the proximal calf's authored roll; the prepared skin blends
+      -- progressively into the ankle so its cuff follows the shoe's twist.
+      -- Calf length changes are absorbed by those fixed asset weights.
+      local shin=m.rot(b)
       local direction=m.sub(contact,knee)
-      if m.length(direction)>1e-7 then shin=m.mul(m.between(m.apply(carry,m.sub(w,m.pos(b))),direction),shin) end
+      if m.length(direction)>1e-7 then shin=m.mul(m.between(m.sub(w,m.pos(b)),direction),shin) end
       out[indices.knee]=m.matrix(shin,knee)
       out[indices.ankle]=ankle
-      out[indices.toe]=m.compose(ankle,m.relative(c,spec.rest[indices.toe]))
+      -- The prepared boot is rigidly weighted to Hill. Reuse its existing
+      -- Foot node as a positional calf endpoint with the same rotation delta
+      -- as Shin. Linear skin weights then stretch the calf along its length
+      -- without folding it when the pedal rotates the shoe.
+      local delta=m.mul(shin,m.inverse(m.rot(b)))
+      local toe=spec.rest[indices.toe]
+      out[indices.toe]=m.matrix(m.mul(delta,m.rot(toe)),
+        m.add(contact,m.apply(delta,m.sub(m.pos(toe),w))))
     end
   end
 end
@@ -175,7 +188,16 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet)
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i]) or out[i] end
   return locals,out
 end
-function M.skeleton(spec,pose) return m.skeleton(pose) end
+function M.skeleton(spec,pose)
+  local result=m.skeleton(pose)
+  for _,side in ipairs({'L','R'}) do
+    local indices=spec.legs[side]
+    -- Display the physical boot endpoint, not the reused calf-extension node.
+    local toe=m.compose(pose[indices.ankle],m.relative(spec.rest[indices.ankle],spec.rest[indices.toe]))
+    result.bones[indices.toe].position=m.pos(toe)
+  end
+  return result
+end
 function M.shape()
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.

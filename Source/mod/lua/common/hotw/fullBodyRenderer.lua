@@ -160,6 +160,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
     local contact=m.add(m.pos(ankle),m.apply(m.rot(ankle),spec.feet[side].position))
     diagnostics.feet[side]={contact=contact,target=feet[side].position,
       calfLength=feet[side].calfLength,originalCalfLength=feet[side].originalCalfLength,
+      hip=m.pos(spec.rest[spec.legs[side].hip]),knee=m.pos(pose[spec.legs[side].knee]),kneeBase=m.pos(spec.rest[spec.legs[side].knee]),
+      kneeRiseLimit=feet[side].kneeRiseLimit,kneeDepthLimit=feet[side].kneeDepthLimit,kneeLateralLimit=feet[side].kneeLateralLimit,
       mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
@@ -178,5 +180,7 @@ end
 function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
 function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
 function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end
+function M.getNativeKnee(side) return nativeBone('DRIVER:RIG_Shin_'..side) end
+function M.getNativeCalfEndpoint(side) return nativeBone('DRIVER:RIG_Foot_'..side) end
 function M.diagnostics() return diagnostics end
 return M

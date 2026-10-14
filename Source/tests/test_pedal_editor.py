@@ -93,5 +93,25 @@ assert(not settings.selected() and not settings.previewEditor(changed.session,ch
 local noClutch=settings.openEditor();walking=true;assert(not settings.state().available and not settings.selected());walking=false
 data.props[3]=nil;targets.reset();assert(#settings.state().pedals==2,'Absent clutch must not appear in the selector')
 local before=writes;for i=1,100 do update() end;assert(writes==before,'Rendering may not save settings')
+-- Newly measured pads use the heel stance in driving and keep exactly the
+-- same pose on opening a zero-offset editor. Existing saved poses stay absolute.
+discovered.gas={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}
+discovered.replacement=deepcopy(discovered.gas);revision=revision+1
+targets.reset();settings.clear();props[2]=native(.05,.2,0)
+local automatic=update();local opened=settings.openEditor()
+local editing=update()
+for _,field in ipairs({'position','normal','forward'}) do for axis=1,3 do near(editing.R[field][axis],automatic.R[field][axis]) end end
+assert(settings.closeEditor(opened.session,false).success)
+local saved=settings.openEditor();local values=deepcopy(saved.values)
+values.brake.rotation={10,-15,20};values.brake.position={.02,0,0}
+settings.previewEditor(saved.session,values,'brake')
+local preview=update().pads.brake
+assert(settings.closeEditor(saved.session,true).success)
+local persisted=update().pads.brake
+for _,field in ipairs({'position','normal','forward'}) do for axis=1,3 do near(preview[field][axis],persisted[field][axis]) end end
+local reset=settings.openEditor();settings.resetEditor(reset.session,'brake')
+local restored=update().pads.brake;settings.closeEditor(reset.session,false)
+local reference=targets.editorProps(vehicle,data).brake.poseContact
+near(restored.forward[1],reference.forward[1]);near(restored.forward[2],reference.forward[2]);near(restored.forward[3],reference.forward[3])
 ''')
 print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery and stale-session protection.')

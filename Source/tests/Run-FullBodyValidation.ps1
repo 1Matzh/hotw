@@ -49,10 +49,14 @@ try {
     elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
   }
   & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName $stableArchive
-  foreach($name in @('feet_disabled','feet_editor','feet_saved','feet_unknown','interior','external','displaced','steering','bastion','moving','braking','impact','native_pose_mismatch','elbow_wide_bus','elbow_narrow_bus','look_down','neck_external','replay_live','replay_playback','pedals_throttle','pedals_brake','pedals_return','pedals_reset','etkc_throttle','etkc_brake','clutch_1','clutch_2','clutch_3')) {
+  foreach($name in @('legs_retracted_side','legs_retracted_front','feet_disabled','feet_editor','feet_saved','feet_unknown','interior','external','displaced','steering','bastion','moving','braking','impact','native_pose_mismatch','elbow_wide_bus','elbow_narrow_bus','look_down','neck_external','replay_live','replay_playback','pedals_throttle','pedals_brake','pedals_return','pedals_reset','etkc_throttle','etkc_brake','clutch_1','clutch_2','clutch_3')) {
     $path=Join-Path $userRoot "settings/hotw_fullbody_$name.png"
     if((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path).LastWriteTime -gt $started) {
       Copy-Item -LiteralPath $path -Destination $evidence
+      if($name -like 'legs_retracted_*') {
+        if((Get-Item -LiteralPath $path).DirectoryName -ne (Join-Path $userRoot 'settings')) { throw 'Unexpected leg capture path.' }
+        Remove-Item -LiteralPath $path
+      }
     }
   }
 }

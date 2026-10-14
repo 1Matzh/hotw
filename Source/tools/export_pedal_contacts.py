@@ -108,7 +108,9 @@ def measure_triangles(tris,rotation):
     tangent = up-normal*(up @ normal)
     if np.linalg.norm(tangent) < .15:
         up = rotation.T @ np.array([0.,-1.,0.]); tangent = up-normal*(up @ normal)
-    return {'position': center.tolist(), 'normal': normal.tolist(), 'forward': unit(tangent).tolist(), 'area': float(group['area'])}
+    forward=unit(tangent);side=unit(np.cross(forward,normal));vertices=np.array(group['vertices'])
+    return {'position': center.tolist(), 'normal': normal.tolist(), 'forward': forward.tolist(), 'area': float(group['area']),
+            'width':float(np.ptp(vertices@side)), 'length':float(np.ptp(vertices@forward))}
 
 def cached_pads(raw,wanted):
     _,doc=read_cdae(raw);v=doc['vectors']
@@ -158,7 +160,9 @@ def foot_contacts():
         world[bone['name']] = a; by_id[bone['id']] = a
     geometries = {g.get('id'):g for g in doc.findall('.//'+Q('geometry'))}
     surfaces = {'L':[], 'R':[]}
-    foot_ids={side:{b['id'] for b in meta['bones'] if b['name'].endswith(('Hill_'+side,'Foot_'+side))} for side in ('L','R')}
+    info_path=folder/'fullbody.json'
+    extension=info_path.exists() and json.loads(info_path.read_text()).get('calfSkin',{}).get('footNodeRole')=='calf_extension'
+    foot_ids={side:{b['id'] for b in meta['bones'] if b['name'].endswith(('Hill_'+side,) if extension else ('Hill_'+side,'Foot_'+side))} for side in ('L','R')}
     for skin in doc.findall('.//'+Q('skin')):
         mesh = geometries[skin.get('source')[1:]].find(Q('mesh')); data = arrays(mesh)
         positions = data[next(iter(mesh.findall(Q('vertices')))).get('id')]
@@ -241,7 +245,8 @@ def foot_contacts():
         contact=sum(p*a for p,a in front_faces)/sum(a for p,a in front_faces)
         scale=np.linalg.norm(ankle[:3,0])
         inv=np.linalg.inv(ankle[:3,:3]/scale)
-        result[side]={'position':(inv@(contact-ankle[:3,3])).tolist(), 'forward':unit(inv@forward).tolist(), 'up':unit(inv@up).tolist(), 'soleArea':float(sole['area']), 'contactRegion':'toe', 'toeInset':float(leading-contact@forward)}
+        heel=contact-forward*(contact@forward-min(float(p@forward) for t in faces for p in t))
+        result[side]={'position':(inv@(contact-ankle[:3,3])).tolist(), 'forward':unit(inv@forward).tolist(), 'up':unit(inv@up).tolist(), 'heel':(inv@(heel-ankle[:3,3])).tolist(), 'soleArea':float(sole['area']), 'contactRegion':'toe', 'toeInset':float(leading-contact@forward)}
     (folder/'feet.json').write_text(json.dumps({'schema':1,'source':'Current full-body skin, neutral sole contact relative to RIG_Hill', 'contacts':result},indent=2)+'\n',encoding='utf-8')
 
 def main():

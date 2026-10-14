@@ -1,6 +1,6 @@
 -- Follow the actual animated pads, never the vehicle root or an input proxy.
 local M={}
-local contacts,overrides,binding
+local contacts,overrides,binding,soleLength,defaults
 local m=require('hotw/clipIK').rigMath
 local geometry=require('hotw/pedalGeometry')
 local settings=require('hotw/pedalSettings')
@@ -31,11 +31,46 @@ end
 local function load()
   if contacts then return end
   contacts=(jsonReadFile('/hotw/pedalContacts.json') or {}).pedals or {}
+  local foot=((jsonReadFile('/hotw/rigged/feet.json') or {}).contacts or {}).R
+  soleLength=foot and vector(foot.heel) and m.length(m.sub(foot.position,foot.heel)) or .24
+  local base=jsonReadFile('/hotw/pedalDefaults.json')
+  if type(base)=='table' and base.schema==1 and type(base.poses)=='table' then
+    local ok=true
+    for _,signal in ipairs({'throttle','brake','clutch'}) do
+      local p=base.poses[signal]
+      ok=ok and type(p)=='table' and vector(p.position) and type(p.rotation)=='table'
+        and finite(p.width) and p.width>0 and finite(p.length) and p.length>0
+      if ok then
+        for i=1,9 do if not finite(p.rotation[i]) then ok=false end end
+        if ok then
+          local x,y,z=m.apply(p.rotation,{1,0,0}),m.apply(p.rotation,{0,1,0}),m.apply(p.rotation,{0,0,1})
+          ok=math.abs(dot(x,x)-1)<.001 and math.abs(dot(y,y)-1)<.001 and math.abs(dot(z,z)-1)<.001
+            and math.abs(dot(x,y))<.001 and dot(cross(x,y),z)>.999
+        end
+      end
+    end
+    if ok then defaults=base.poses end
+  end
   local file=FS:fileExists('/settings/hotw/pedals.json') and jsonReadFile('/settings/hotw/pedals.json')
   overrides=type(file)=='table' and type(file.pedals)=='table' and file.pedals or {}
 end
 function M.reset() binding=nil end
-function M.clear() binding,contacts,overrides=nil,nil,nil;geometry.clear();settings.clear() end
+function M.clear() binding,contacts,overrides,soleLength,defaults=nil,nil,nil,nil,nil;geometry.clear();settings.clear() end
+function M.defaultContact(contact,signal)
+  load()
+  local base=defaults and defaults[signal]
+  if not base or not valid(contact) then return contact,false end
+  local frame=basis(contact)
+  local area=finite(contact.area) and contact.area>0 and finite(base.area) and base.area>0
+    and math.sqrt(contact.area/base.area) or 1
+  local width=finite(contact.width) and contact.width>0 and contact.width/base.width or area
+  local length=finite(contact.length) and contact.length>0 and contact.length/base.length or area
+  local offset={base.position[1]*width,base.position[2]*length,base.position[3]}
+  local rotation=m.mul(frame,base.rotation)
+  return {position=m.add(contact.position,m.apply(frame,offset)),
+    normal=m.apply(rotation,{0,0,1}),forward=m.apply(rotation,{0,1,0}),
+    width=contact.width,length=contact.length,area=contact.area},true
+end
 local function candidate(p)
   local name=p.originalMesh or p.mesh
   if type(name)~='string' or name=='' or not signals[p.func] or p.pid==nil or p.disabled or p.hidden then return end
@@ -83,7 +118,7 @@ local function select(vehicle,data)
         local old=selected[signal]
         if not old or score>old.score or (score==old.score and id<old.id) then
           selected[signal]={pid=p.pid,contact=automatic and c or nil,mesh=name,score=score,id=id,
-            automatic=automatic,key=settings.keyFor(data,name,signal)}
+            automatic=automatic,signal=signal,key=settings.keyFor(data,name,signal)}
         end
       end
     end
@@ -92,6 +127,7 @@ local function select(vehicle,data)
   -- facing the driver, and let the player move the toe onto its pad.
   local cabin=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
   for _,p in pairs(selected) do
+    p.poseContact,p.hasDefault=M.defaultContact(p.contact,p.signal)
     local obj=vehicle:getProp(p.pid)
     if obj then
       local inverse=quat(obj:getLiveTransformWorld():toQuatF()):inversed()
@@ -142,7 +178,7 @@ local function sameContact(a,b)
 end
 local function calibration(p,dt)
   local goal=settings.calibration(p.key)
-  local contact=goal and valid(goal.contact) and goal.contact or p.contact
+  local contact=goal and valid(goal.contact) and goal.contact or p.poseContact or p.contact
   if not valid(contact) then p.smooth=nil;return goal end
   local requested={position=goal and goal.position or {0,0,0},rotation=goal and goal.rotation or {0,0,0}}
   local s=p.smooth
@@ -165,7 +201,7 @@ local function calibration(p,dt)
     if field=='rotation' then delta=(delta+180)%360-180 end
     s.value[field][i]=s.elapsed==.12 and s.goal[field][i] or s.from[field][i]+delta*w
   end end
-  return {position=s.value.position,rotation=s.value.rotation,contact=contact}
+  return {position=s.value.position,rotation=s.value.rotation,contact=contact,custom=goal~=nil}
 end
 local function target(vehicle,p,origin,inverse,dt)
   if not p then return end
@@ -191,9 +227,56 @@ local function target(vehicle,p,origin,inverse,dt)
   -- that foot resting rather than passing NaNs into the shared character.
   if not vector(point) or not facing or not along or math.abs(dot(facing,along))>.95 then return end
   local value=tonumber(obj:getDataValue()) or 0
-  return M.adjust({position=point,
+  local pad=M.adjust({position=point,
     normal=facing,forward=along,
     value=math.max(0,math.min(1,value)),mesh=p.mesh},calibration)
+  pad.calibrated=calibration and calibration.custom==true
+  -- Keep the unedited surface separately, so Reset and opening the editor
+  -- use the same automatic stance without incorporating saved offsets.
+  local automatic
+  if valid(p.contact) then
+    local base=p.hasDefault and p.poseContact or p.contact
+    local v=inverse*(pivot+vehicle:getPosition()+rotation*vec3(base.position)-origin)
+    local n=inverse*(rotation*vec3(base.normal));local f=inverse*(rotation*vec3(base.forward))
+    automatic={position={v.x,v.y,v.z},normal={n.x,n.y,n.z},forward={f.x,f.y,f.z}}
+  end
+  local axes={}
+  for i=0,2 do
+    local v=inverse*(rotation*vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0))
+    axes[i+1]={v.x,v.y,v.z}
+  end
+  p.bodyRotation={axes[1][1],axes[2][1],axes[3][1],axes[1][2],axes[2][2],axes[3][2],axes[1][3],axes[2][3],axes[3][3]}
+  return pad,automatic
+end
+-- A common heel support behind the brake makes accelerating a diagonal
+-- turn of the toe, rather than a parallel translation of the whole boot.
+-- A wide/high pedal may require a small heel shift: toe contact wins over
+-- stretching the shoe. Pitch always leaves the heel behind the toe.
+function M.pivot(throttle,brake,up,front,length)
+  up=unit(up);front=unit(m.sub(front,m.scale(up,dot(front,up))))
+  local side=unit(cross(front,up))
+  local function inclination(pad)
+    return math.asin(math.max(math.sin(math.rad(15)),math.min(math.sin(math.rad(80)),dot(unit(pad.forward),up))))
+  end
+  local pitch=inclination(brake)
+  local straight=m.add(m.scale(front,math.cos(pitch)),m.scale(up,math.sin(pitch)))
+  local heel=m.sub(brake.position,m.scale(straight,length))
+  for _,pad in ipairs({throttle,brake}) do
+    local delta=m.sub(pad.position,heel)
+    -- A fixed heel can demand 60-90 degrees of yaw on a short shoe or wide
+    -- pedalbox. Allow support to slide instead of forcing that rotation.
+    -- This 25-degree visual limit is a mod tuning choice, not a universal
+    -- anatomical threshold. Each pedal retains its live inclination.
+    local yaw=pad==brake and 0 or math.atan2(dot(delta,side),dot(delta,front))
+    yaw=math.max(-math.rad(25),math.min(math.rad(25),yaw))
+    local along=m.add(m.scale(front,math.cos(yaw)),m.scale(side,math.sin(yaw)))
+    local angle=inclination(pad)
+    local direction=m.add(m.scale(along,math.cos(angle)),m.scale(up,math.sin(angle)))
+    -- Do not flatten the leg/foot to match a pedal face: the ball of the
+    -- sole touches the pad while the heel remains on its shared support.
+    local normal=direction and unit(m.sub(up,m.scale(direction,dot(up,direction))))
+    if direction and normal then pad.forward,pad.normal=direction,normal;pad.heelPivot=heel end
+  end
 end
 local function blend(a,b,t)
   local weight=t
@@ -218,8 +301,20 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   else binding.replayTime,binding.replayFile=nil,nil end
   dt=math.max(0,math.min(.25,dt or 0))
   dtReal=math.max(0,math.min(.25,dtReal or dt))
-  local pads={}
-  for signal,p in pairs(binding.props) do pads[signal]=target(vehicle,p,origin,inverse,dtReal) end
+  local pads,automatic={},{}
+  for signal,p in pairs(binding.props) do pads[signal],automatic[signal]=target(vehicle,p,origin,inverse,dtReal) end
+  if automatic.throttle and automatic.brake and not (binding.props.throttle.hasDefault or binding.props.brake.hasDefault) then
+    local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
+    M.pivot(automatic.throttle,automatic.brake,{up.x,up.y,up.z},{front.x,front.y,front.z},soleLength)
+  end
+  for signal,pad in pairs(automatic) do
+    local p=binding.props[signal];local inverseRotation=m.inverse(p.bodyRotation)
+    if not p.hasDefault then p.poseContact={position={unpack(p.contact.position)},normal=m.apply(inverseRotation,pad.normal),forward=m.apply(inverseRotation,pad.forward)} end
+    if pads[signal] and not pads[signal].calibrated then
+      pads[signal].normal,pads[signal].forward=pad.normal,pad.forward
+      pads[signal].heelPivot=pad.heelPivot
+    end
+  end
   local throttle,brake=pads.throttle,pads.brake
   local desired=brake and ((brake.value>(binding.braking and .01 or .03)) or not throttle) or false
   binding.braking=desired

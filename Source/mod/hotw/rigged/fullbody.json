@@ -86,5 +86,11 @@
     }
   ],
   "source": "assets/ac_sdk/driver.kn5",
-  "armSeamTrianglesDropped": 0
+  "armSeamTrianglesDropped": 0,
+  "calfSkin": {
+    "method": "linear axial stretch using existing shin/foot nodes; ankle twist only at cuff; authored neutral preserved",
+    "footNodeRole": "calf_extension",
+    "vertices": 354,
+    "newBones": 0
+  }
 }

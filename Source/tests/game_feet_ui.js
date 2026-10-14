@@ -9,6 +9,7 @@ const difference=(a,b)=>a.map((v,i)=>v-b[i])
 async function until(predicate,message){for(let i=0;i<180;i++){if(await predicate())return;await sleep(150)}throw Error(message)}
 export async function onLoad(){
   const {api,events}=useBridge()
+  events.on('HotwDriveTestResume',async()=>{await window.bngVue.gotoGameState('play')})
   const lua=code=>new Promise(resolve=>api.engineLua(code,resolve))
   const report=data=>lua('extensions.hotwFullBodyTest.footUI(jsonDecode([=['+JSON.stringify(data)+']=]))')
   const state=()=>lua('extensions.hotw.getPedalSettings()')
