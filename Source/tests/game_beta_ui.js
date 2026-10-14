@@ -39,7 +39,7 @@ export async function onLoad(){
       await until(panelNow,'Mod panel missing')
       const panel=panelNow(),button=text=>Array.from(panel.querySelectorAll('button')).find(element=>element.textContent.trim().endsWith(text))
       interfaceBefore=await lua('extensions.hotw.getInterfaceSettings()')
-      assert(Array.from(panel.querySelectorAll('.hotw-tabs button')).map(element=>element.lastElementChild.textContent.trim()).join('|')==='Body|Hand|Feet|Debug','Tab order')
+      assert(Array.from(panel.querySelectorAll('.hotw-tabs button')).map(element=>element.lastElementChild.textContent.trim()).join('|')==='Body|Hands|Feet|Debug','Tab order')
       assert(panel.querySelector('.hotw-tabs .active').textContent.trim().endsWith('Body'),'Default tab')
       assert(panel.querySelector('.hotw-grid').getAttribute('tabindex')==='-1','Disabled grid focus')
       assert(panel.querySelector('.hotw-options.hotw-disabled')&&panel.querySelector('[aria-label="Elbow bend"]').disabled,'Calibration must be gray and disabled')
@@ -80,7 +80,7 @@ export async function onLoad(){
       button('Cancel').click();await until(()=>!button('Save'),'Cancel failed')
       const cancelled=await lua('extensions.hotw.getWheelSettings()')
       assert(Math.abs(cancelled.values.arms.bend-original.values.arms.bend)<1e-6,'Cancel did not restore saved bend')
-      for(const tab of ['Hand','Debug']){
+      for(const tab of ['Hands','Debug']){
         Array.from(panel.querySelectorAll('.hotw-tabs button')).find(element=>element.textContent.trim().endsWith(tab)).click()
         await sleep(250)
         assert(!panel.querySelector('.icon-not-found'),tab+' contains an invalid icon')

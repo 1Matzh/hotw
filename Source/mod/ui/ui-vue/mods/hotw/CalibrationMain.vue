@@ -125,7 +125,7 @@ const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
-const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hand',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
+const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
 const feetBusy=ref(false)
 const pedalStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}

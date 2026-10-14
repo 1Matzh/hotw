@@ -40,7 +40,7 @@ async function settled(){
 function pointer(type,x,y){document.querySelector('.hotw-grid').dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))}
 async function runTests(){try{
   await settled();
-  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hand|Feet|Debug','Body is the first tab');
+  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hands|Feet|Debug','Body is the first tab');
   assert(document.querySelector('.hotw-tabs button.active').textContent==='Body','Body opens first');
   assert(document.querySelector('.hotw-version').textContent==='v0.2.0 beta','UI shows the release version');
   assert(document.querySelector('[aria-label="Elbow width"]').disabled,'Width is disabled before editing');
@@ -66,7 +66,7 @@ async function runTests(){try{
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Shared saved wheel remains configured');
   wheelKey='etk800_steer';configured=false;bundled=false;await sleep(1150);
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has no configuration'),'Changing to another wheel updates configured status');
-  button('Hand').click();await sleep(50);
+  button('Hands').click();await sleep(50);
   assert(!document.querySelector('.hotw-saved-wheel'),'Wheel status belongs only in Debug');
   const edit=document.querySelector('[aria-label="Enable editing"]');edit.checked=true;edit.dispatchEvent(new Event('change',{bubbles:true}));await sleep(100);assert(notifications.some(n=>n.value?.msg==='Loading, please wait...'),'Loading appears as a notification');assert(!document.querySelector('.hotw-loading,.hotw-message'),'No transient menu notices');await settled();
   const grid=document.querySelector('.hotw-grid');grid.setPointerCapture=()=>{};grid.focus();await sleep(50);const r=grid.getBoundingClientRect();

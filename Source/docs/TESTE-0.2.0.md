@@ -12,7 +12,7 @@ Autor: **1Matzh**. Pacote: `Dist/handsonthewheel-beta-0.2.0.zip`.
 - Cabeça, pescoço e suporte HANS ocultos na câmera do motorista, evitando obstrução ao olhar para baixo. Uma superfície do macacão fecha a abertura do pescoço nessa câmera, com os mesmos pesos da borda. O personagem permanece completo nas câmeras externas.
 - Largura salva por volante em `settings/hotw/wheels.json`. Perfis antigos mantêm o comportamento anterior com largura zero, e padrões do ZIP continuam respeitando as configurações pessoais.
 - Versão 0.2.0 beta no menu, nos metadados e nos logs do mod.
-- Abas Body, Hand, Feet e Debug. Feet mantém os dados carregados entre abas; Debug mostra cartões padronizados para configuração do volante e dos pés como conjunto.
+- Abas Body, Hands, Feet e Debug. Feet mantém os dados carregados entre abas; Debug mostra cartões padronizados para configuração do volante e dos pés como conjunto.
 
 ## Teste manual
 
