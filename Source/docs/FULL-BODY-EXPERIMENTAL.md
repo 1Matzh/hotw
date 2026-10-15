@@ -2,7 +2,7 @@
 
 Implementação da beta 0.2.0. O pacote publicado da beta 0.1.0 permanece preservado para referência e rollback.
 
-As regras de apresentação e o processo para preparar novas skins estão no [padrão de skins e visibilidade](SKINS-E-VISIBILIDADE.md), incluindo classificação das partes, fechamento do pescoço e validação por câmera.
+As regras de apresentação e o processo para preparar novos personagens estão no [padrão de personagens e visibilidade](CHARACTERS-E-VISIBILIDADE.md), incluindo classificação das partes, fechamento do pescoço e validação por câmera.
 
 ## Personagem contínuo
 
@@ -18,7 +18,7 @@ O motor controla a deformação da malha. Lua calcula transforms dos ossos; não
 
 O acompanhamento lateral das pernas permanece próximo da pose original: o joelho recebe 20% do deslocamento lateral da ponta, limitado a 3 cm para cada lado. O pé direito usa apoio próximo do freio, fica reto nele e gira para o acelerador. Poses pessoais do editor têm prioridade sobre esse padrão automático.
 
-O quadril fica fixo no banco. O joelho acompanha discretamente o pé, com subida máxima de 2 cm, profundidade até 2,5 cm e lateral até 3 cm da pose sentada. `leg_skin.py` prepara 354 vértices da skin atual preservando a aparência neutra: pesos da bota são incorporados a Hill, e Foot é reaproveitado como extremo de extensão da canela. Esse extremo acompanha o tornozelo com o mesmo delta de rotação de Shin. Pesos lineares produzem extensão axial, com a torção da bota restrita ao punho final, evitando a dobra artificial no segmento longo. O esqueleto continua com 55 ossos. A pose padrão dos três pedais vem do SBR aprovado pelo usuário, adaptada aos eixos e tamanhos das superfícies, com prioridade para poses pessoais. Contatos, editor e ciclo de vida em [PES-E-PEDAIS.md](PES-E-PEDAIS.md); pesquisa e interpretação em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
+O quadril fica fixo no banco. O joelho acompanha discretamente o pé, com subida máxima de 2 cm, profundidade até 2,5 cm e lateral até 3 cm da pose sentada. `leg_skin.py` prepara 354 vértices do personagem atual preservando a aparência neutra: pesos da bota são incorporados a Hill, e Foot é reaproveitado como extremo de extensão da canela. Esse extremo acompanha o tornozelo com o mesmo delta de rotação de Shin. Pesos lineares produzem extensão axial, com a torção da bota restrita ao punho final, evitando a dobra artificial no segmento longo. O esqueleto continua com 55 ossos. A pose padrão dos três pedais vem do SBR aprovado pelo usuário, adaptada aos eixos e tamanhos das superfícies, com prioridade para poses pessoais. Contatos, editor e ciclo de vida em [PES-E-PEDAIS.md](PES-E-PEDAIS.md); pesquisa e interpretação em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
 
 No BeamNG 0.39, `TSShapeConstructor.setNodeTransform` funciona em TorqueScript, mas seu tipo `TransformF` não está disponível no binding Lua. O renderer usa um script nativo privado, criado uma vez com o modelo, para aplicar somente os ossos que mudaram. Campos escalares do objeto levam a pose ao script; não há escrita de arquivo ou importação COLLADA por frame.
 

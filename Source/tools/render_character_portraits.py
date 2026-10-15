@@ -1,7 +1,7 @@
 """Render real textured model portraits offline with a small CPU z-buffer.
 
 This intentionally has no runtime/game or Blender dependency. Portraits are
-packaged PNGs, so opening the skin menu never spawns another character.
+packaged PNGs, so opening the character menu never spawns another character.
 """
 from pathlib import Path
 import numpy as np
@@ -76,7 +76,7 @@ def from_dae(folder):
     import json
     import xml.etree.ElementTree as E
     from export_pedal_contacts import arrays, Q
-    from export_skins import reference, ROOT
+    from export_characters import reference, ROOT
     _, meta, neutral, _ = reference()
     info=json.loads((Path(folder)/'fullbody.json').read_text())
     if info.get('nativeReady'):
@@ -120,5 +120,5 @@ def from_dae(folder):
 
 
 if __name__ == '__main__':
-    from export_skins import ROOT
-    render(from_dae(ROOT/'mod/hotw/rigged'),ROOT/'mod/ui/ui-vue/mods/hotw/assets/skins/default.png')
+    from export_characters import ROOT
+    render(from_dae(ROOT/'mod/hotw/rigged'),ROOT/'mod/ui/ui-vue/mods/hotw/assets/characters/default.png')

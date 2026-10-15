@@ -1,14 +1,14 @@
 {
-  "hotw_skin_brian_0": {
+  "hotw_character_brian_0": {
     "class": "Material",
-    "name": "hotw_skin_brian_0",
-    "mapTo": "hotw_skin_brian_0",
+    "name": "hotw_character_brian_0",
+    "mapTo": "hotw_character_brian_0",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/0.png",
+        "diffuseMap": "/hotw/characters/brian/textures/0.png",
         "diffuseColor": [
           1,
           1,
@@ -16,20 +16,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/1.png"
+        "normalMap": "/hotw/characters/brian/textures/1.png"
       }
     ]
   },
-  "hotw_skin_brian_1": {
+  "hotw_character_brian_1": {
     "class": "Material",
-    "name": "hotw_skin_brian_1",
-    "mapTo": "hotw_skin_brian_1",
+    "name": "hotw_character_brian_1",
+    "mapTo": "hotw_character_brian_1",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/2.png",
+        "diffuseMap": "/hotw/characters/brian/textures/2.png",
         "diffuseColor": [
           1,
           1,
@@ -37,20 +37,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/3.png"
+        "normalMap": "/hotw/characters/brian/textures/3.png"
       }
     ]
   },
-  "hotw_skin_brian_2": {
+  "hotw_character_brian_2": {
     "class": "Material",
-    "name": "hotw_skin_brian_2",
-    "mapTo": "hotw_skin_brian_2",
+    "name": "hotw_character_brian_2",
+    "mapTo": "hotw_character_brian_2",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/2.png",
+        "diffuseMap": "/hotw/characters/brian/textures/2.png",
         "diffuseColor": [
           1,
           1,
@@ -58,20 +58,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/4.png"
+        "normalMap": "/hotw/characters/brian/textures/4.png"
       }
     ]
   },
-  "hotw_skin_brian_3": {
+  "hotw_character_brian_3": {
     "class": "Material",
-    "name": "hotw_skin_brian_3",
-    "mapTo": "hotw_skin_brian_3",
+    "name": "hotw_character_brian_3",
+    "mapTo": "hotw_character_brian_3",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/2.png",
+        "diffuseMap": "/hotw/characters/brian/textures/2.png",
         "diffuseColor": [
           1,
           1,
@@ -79,20 +79,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/4.png"
+        "normalMap": "/hotw/characters/brian/textures/4.png"
       }
     ]
   },
-  "hotw_skin_brian_4": {
+  "hotw_character_brian_4": {
     "class": "Material",
-    "name": "hotw_skin_brian_4",
-    "mapTo": "hotw_skin_brian_4",
+    "name": "hotw_character_brian_4",
+    "mapTo": "hotw_character_brian_4",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/0.png",
+        "diffuseMap": "/hotw/characters/brian/textures/0.png",
         "diffuseColor": [
           1,
           1,
@@ -100,20 +100,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/3.png"
+        "normalMap": "/hotw/characters/brian/textures/3.png"
       }
     ]
   },
-  "hotw_skin_brian_5": {
+  "hotw_character_brian_5": {
     "class": "Material",
-    "name": "hotw_skin_brian_5",
-    "mapTo": "hotw_skin_brian_5",
+    "name": "hotw_character_brian_5",
+    "mapTo": "hotw_character_brian_5",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/brian/textures/0.png",
+        "diffuseMap": "/hotw/characters/brian/textures/0.png",
         "diffuseColor": [
           1,
           1,
@@ -121,7 +121,7 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/brian/textures/1.png"
+        "normalMap": "/hotw/characters/brian/textures/1.png"
       }
     ]
   }

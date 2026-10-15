@@ -1,6 +1,6 @@
 """Prepare taikoro3's authorized local KN5 drivers for the shared HOTW rig.
 
-No character geometry is generated in the game. Each skin has its own materials,
+No character geometry is generated in the game. Each character has its own materials,
 inverse-bind adaptation, visibility partitions and measured toe contacts.
 """
 from pathlib import Path
@@ -66,17 +66,17 @@ def reference():
     for node in list(visual):
         if node.find(Q('instance_controller')) is not None:
             visual.remove(node)
-    # Material identifiers are private to a skin. Keep no SDK material bindings.
+    # Material identifiers are private to a character. Keep no SDK material bindings.
     doc.find(Q('library_materials')).clear()
     doc.find(Q('library_effects')).clear()
     return doc, meta, neutral, binds
 
 
-def export_skin(path, skin_id, label):
+def export_character(path, character_id, label):
     model = read(path)
     doc, meta, neutral, reference_binds = reference()
     ids = {b['name']: b['id'] for b in meta['bones']}
-    folder = ROOT/'mod/hotw/skins'/skin_id
+    folder = ROOT/'mod/hotw/characters'/character_id
     folder.mkdir(parents=True, exist_ok=True)
     texture_folder = folder/'textures'
     texture_folder.mkdir(exist_ok=True)
@@ -114,10 +114,10 @@ def export_skin(path, skin_id, label):
             target = texture_folder/(str(len(textures))+'.png')
             image.save(target, optimize=True)
             textures[name] = target
-        return '/hotw/skins/'+skin_id+'/textures/'+textures[name].name
+        return '/hotw/characters/'+character_id+'/textures/'+textures[name].name
 
     def material(index):
-        name = 'hotw_skin_'+skin_id.replace('-','_')+'_'+str(index)
+        name = 'hotw_character_'+character_id.replace('-','_')+'_'+str(index)
         if name not in materials:
             original = model['materials'][index]
             stage = {'diffuseMap':texture(original['mappings']['txDiffuse']), 'diffuseColor':[1,1,1,1], 'specularPower':16}
@@ -164,7 +164,7 @@ def export_skin(path, skin_id, label):
         new_frames = [neutral[b] @ bind for b,bind in zip(names,inverse)]
         positions = (vertex_transform @ np.column_stack([vertices[:,:3], np.ones(len(vertices))]).T).T[:,:3]
         normals = (np.linalg.inv(vertex_transform[:3,:3]).T @ vertices[:,3:6].T).T
-        # Bake the different bind poses into geometry. All runtime skins then
+        # Bake the different bind poses into geometry. All runtime characters then
         # share the exact existing inverse binds and calibrated animation.
         for i,influences in enumerate(weights):
             old = sum(w*old_frames[j] for j,w in influences)
@@ -173,7 +173,7 @@ def export_skin(path, skin_id, label):
             normals[i] = np.linalg.solve(new[:3,:3], old[:3,:3] @ normals[i])
         report['calfSkin']['vertices'] += calf_skin(positions,normals,weights,names,inverse,neutral)
         normals /= np.maximum(1e-12,np.linalg.norm(normals,axis=1))[:,None]
-        name = 'rig_hotw_'+part+'_'+skin_id.replace('-','_')+'_'+str(serial)+'0'
+        name = 'rig_hotw_'+part+'_'+character_id.replace('-','_')+'_'+str(serial)+'0'
         mat = material(n['material'])
         geo = element(doc.find(Q('library_geometries')), 'geometry', id=name, name=name)
         mesh = element(geo, 'mesh')
@@ -246,50 +246,50 @@ def export_skin(path, skin_id, label):
             cover = build_cover(n,partitions['body'],partitions['neck'],close_open=True)
             export_mesh(cover,cover['indices'],'neck_cover',len(report['meshes']))
     assert sum(m['triangles'] for m in report['meshes'] if m['part']!='neck_cover') == report['sourceTriangles']
-    # Vehicle mesh discovery scans all *.dae under /hotw. Store inactive skin
+    # Vehicle mesh discovery scans all *.dae under /hotw. Store inactive character
     # sources as XML; the renderer writes only its selected source to temp DAE.
     E.ElementTree(doc).write(folder/'fullbody.xml',encoding='utf-8',xml_declaration=True)
     (folder/'fullbody.json').write_text(json.dumps(report,indent=2)+'\n')
     (folder/'materials.json').write_text(json.dumps(materials,indent=2)+'\n')
     foot_contacts(folder)
-    from native_skin_shape import prepare
+    from native_character_shape import prepare
     prepare(doc,meta,(ROOT/'mod/lua/common/hotw/fullBodyRig.lua').read_text())
     E.ElementTree(doc).write(folder/'fullbody.xml',encoding='utf-8',xml_declaration=True)
     report['nativeReady']=True
     (folder/'fullbody.json').write_text(json.dumps(report,indent=2)+'\n')
-    from render_skin_portraits import render
-    thumbnail = ROOT/'mod/ui/ui-vue/mods/hotw/assets/skins'/(skin_id+'.png')
+    from render_character_portraits import render
+    thumbnail = ROOT/'mod/ui/ui-vue/mods/hotw/assets/characters'/(character_id+'.png')
     render(preview,thumbnail)
-    print(skin_id,report['sourceTriangles'],'triangles;',report['calfSkin']['vertices'],'prepared calf vertices',flush=True)
-    return {'id':skin_id,'name':label,'author':'taikoro3','nativeReady':True,'model':'/hotw/skins/'+skin_id+'/fullbody.xml',
-            'meshes':'/hotw/skins/'+skin_id+'/fullbody.json','feet':'/hotw/skins/'+skin_id+'/feet.json',
-            'materials':'/hotw/skins/'+skin_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/skins/'+skin_id+'.png'}
+    print(character_id,report['sourceTriangles'],'triangles;',report['calfSkin']['vertices'],'prepared calf vertices',flush=True)
+    return {'id':character_id,'name':label,'author':'taikoro3','nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
+            'meshes':'/hotw/characters/'+character_id+'/fullbody.json','feet':'/hotw/characters/'+character_id+'/feet.json',
+            'materials':'/hotw/characters/'+character_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/'+character_id+'.png'}
 
 
 def main():
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--only',nargs='*',help='Regenerate selected skin IDs (catalog still includes every model).')
+    parser.add_argument('--only',nargs='*',help='Regenerate selected character IDs (catalog still includes every model).')
     args=parser.parse_args()
     catalog = [{'id':'default','name':'Original Driver','author':'Kunos Simulazioni',
                 'model':'/hotw/rigged/fullbody.dae','meshes':'/hotw/rigged/fullbody.json',
                 'feet':'/hotw/rigged/feet.json','materials':'/hotw/fullbody.materials.json',
-                'thumbnail':'/ui/ui-vue/mods/hotw/assets/skins/default.png'}]
-    for line in (ROOT/'assets/ac_skins/info.txt').read_text().splitlines():
+                'thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/default.png'}]
+    for line in (ROOT/'assets/ac_characters/info.txt').read_text().splitlines():
         if not line.strip():
             continue
         filename, title = line.split(' - ',1)
         title, author = title.rsplit(' - by ',1)
         assert author == 'taikoro3'
-        skin_id=Path(filename).stem
-        if args.only is None or skin_id in args.only:
-            entry=export_skin(ROOT/'assets/ac_skins'/filename,skin_id,title)
+        character_id=Path(filename).stem
+        if args.only is None or character_id in args.only:
+            entry=export_character(ROOT/'assets/ac_characters'/filename,character_id,title)
         else:
-            entry={'id':skin_id,'name':title,'author':'taikoro3','nativeReady':True,'model':'/hotw/skins/'+skin_id+'/fullbody.xml',
-                   'meshes':'/hotw/skins/'+skin_id+'/fullbody.json','feet':'/hotw/skins/'+skin_id+'/feet.json',
-                   'materials':'/hotw/skins/'+skin_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/skins/'+skin_id+'.png'}
+            entry={'id':character_id,'name':title,'author':'taikoro3','nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
+                   'meshes':'/hotw/characters/'+character_id+'/fullbody.json','feet':'/hotw/characters/'+character_id+'/feet.json',
+                   'materials':'/hotw/characters/'+character_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/'+character_id+'.png'}
         catalog.append(entry)
-    (ROOT/'mod/hotw/skins.json').write_text(json.dumps({'schema':1,'skins':catalog},indent=2)+'\n')
+    (ROOT/'mod/hotw/characters.json').write_text(json.dumps({'schema':1,'characters':catalog},indent=2)+'\n')
 
 
 if __name__ == '__main__':

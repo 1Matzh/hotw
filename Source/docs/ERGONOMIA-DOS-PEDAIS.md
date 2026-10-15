@@ -10,7 +10,7 @@
 
 ## Aplicação no mod
 
-- A pose sentada é a referência. O joelho acompanha discretamente a ponta lateralmente, até 3 cm; profundidade varia até 2,5 cm; subida fica entre zero e 2 cm. Esses limites são escolhas de animação para esta skin, não limites anatômicos extraídos dos estudos.
+- A pose sentada é a referência. O joelho acompanha discretamente a ponta lateralmente, até 3 cm; profundidade varia até 2,5 cm; subida fica entre zero e 2 cm. Esses limites são escolhas de animação para esto personagem, não limites anatômicos extraídos dos estudos.
 - A revisão anterior limitava o giro automático a 25° e a inclinação a 15°–80°, permitindo mudar o apoio. Esse método permanece como fallback; o padrão atual reproduz os três ajustes aprovados do SBR, em coordenadas relativas à superfície e com offsets adaptados ao tamanho de cada pad.
 - Ponta permanece no contato animado; quadril fica no banco. Uma calibração pessoal continua tendo prioridade e pode escolher outra pose.
 - A calça recebe mistura gradual entre os ossos existentes da canela e do tornozelo. Isso acomoda variações de comprimento sem exigir uma subida grande do joelho. A preparação preserva a aparência neutra, os triângulos, os inverse binds e os 55 ossos; não há trabalho de vértices ou arquivos por frame.

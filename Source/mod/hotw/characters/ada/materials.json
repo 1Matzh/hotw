@@ -1,14 +1,14 @@
 {
-  "hotw_skin_ada_0": {
+  "hotw_character_ada_0": {
     "class": "Material",
-    "name": "hotw_skin_ada_0",
-    "mapTo": "hotw_skin_ada_0",
+    "name": "hotw_character_ada_0",
+    "mapTo": "hotw_character_ada_0",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/0.png",
+        "diffuseMap": "/hotw/characters/ada/textures/0.png",
         "diffuseColor": [
           1,
           1,
@@ -16,20 +16,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/1.png"
+        "normalMap": "/hotw/characters/ada/textures/1.png"
       }
     ]
   },
-  "hotw_skin_ada_1": {
+  "hotw_character_ada_1": {
     "class": "Material",
-    "name": "hotw_skin_ada_1",
-    "mapTo": "hotw_skin_ada_1",
+    "name": "hotw_character_ada_1",
+    "mapTo": "hotw_character_ada_1",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/2.png",
+        "diffuseMap": "/hotw/characters/ada/textures/2.png",
         "diffuseColor": [
           1,
           1,
@@ -37,20 +37,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/3.png"
+        "normalMap": "/hotw/characters/ada/textures/3.png"
       }
     ]
   },
-  "hotw_skin_ada_2": {
+  "hotw_character_ada_2": {
     "class": "Material",
-    "name": "hotw_skin_ada_2",
-    "mapTo": "hotw_skin_ada_2",
+    "name": "hotw_character_ada_2",
+    "mapTo": "hotw_character_ada_2",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/4.png",
+        "diffuseMap": "/hotw/characters/ada/textures/4.png",
         "diffuseColor": [
           1,
           1,
@@ -58,20 +58,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/5.png"
+        "normalMap": "/hotw/characters/ada/textures/5.png"
       }
     ]
   },
-  "hotw_skin_ada_3": {
+  "hotw_character_ada_3": {
     "class": "Material",
-    "name": "hotw_skin_ada_3",
-    "mapTo": "hotw_skin_ada_3",
+    "name": "hotw_character_ada_3",
+    "mapTo": "hotw_character_ada_3",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/6.png",
+        "diffuseMap": "/hotw/characters/ada/textures/6.png",
         "diffuseColor": [
           1,
           1,
@@ -79,20 +79,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/7.png"
+        "normalMap": "/hotw/characters/ada/textures/7.png"
       }
     ]
   },
-  "hotw_skin_ada_4": {
+  "hotw_character_ada_4": {
     "class": "Material",
-    "name": "hotw_skin_ada_4",
-    "mapTo": "hotw_skin_ada_4",
+    "name": "hotw_character_ada_4",
+    "mapTo": "hotw_character_ada_4",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/8.png",
+        "diffuseMap": "/hotw/characters/ada/textures/8.png",
         "diffuseColor": [
           1,
           1,
@@ -100,20 +100,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/9.png"
+        "normalMap": "/hotw/characters/ada/textures/9.png"
       }
     ]
   },
-  "hotw_skin_ada_5": {
+  "hotw_character_ada_5": {
     "class": "Material",
-    "name": "hotw_skin_ada_5",
-    "mapTo": "hotw_skin_ada_5",
+    "name": "hotw_character_ada_5",
+    "mapTo": "hotw_character_ada_5",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/10.png",
+        "diffuseMap": "/hotw/characters/ada/textures/10.png",
         "diffuseColor": [
           1,
           1,
@@ -124,16 +124,16 @@
       }
     ]
   },
-  "hotw_skin_ada_6": {
+  "hotw_character_ada_6": {
     "class": "Material",
-    "name": "hotw_skin_ada_6",
-    "mapTo": "hotw_skin_ada_6",
+    "name": "hotw_character_ada_6",
+    "mapTo": "hotw_character_ada_6",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/11.png",
+        "diffuseMap": "/hotw/characters/ada/textures/11.png",
         "diffuseColor": [
           1,
           1,
@@ -141,20 +141,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/12.png"
+        "normalMap": "/hotw/characters/ada/textures/12.png"
       }
     ]
   },
-  "hotw_skin_ada_7": {
+  "hotw_character_ada_7": {
     "class": "Material",
-    "name": "hotw_skin_ada_7",
-    "mapTo": "hotw_skin_ada_7",
+    "name": "hotw_character_ada_7",
+    "mapTo": "hotw_character_ada_7",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/8.png",
+        "diffuseMap": "/hotw/characters/ada/textures/8.png",
         "diffuseColor": [
           1,
           1,
@@ -162,20 +162,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/9.png"
+        "normalMap": "/hotw/characters/ada/textures/9.png"
       }
     ]
   },
-  "hotw_skin_ada_8": {
+  "hotw_character_ada_8": {
     "class": "Material",
-    "name": "hotw_skin_ada_8",
-    "mapTo": "hotw_skin_ada_8",
+    "name": "hotw_character_ada_8",
+    "mapTo": "hotw_character_ada_8",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/13.png",
+        "diffuseMap": "/hotw/characters/ada/textures/13.png",
         "diffuseColor": [
           1,
           1,
@@ -183,20 +183,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/14.png"
+        "normalMap": "/hotw/characters/ada/textures/14.png"
       }
     ]
   },
-  "hotw_skin_ada_9": {
+  "hotw_character_ada_9": {
     "class": "Material",
-    "name": "hotw_skin_ada_9",
-    "mapTo": "hotw_skin_ada_9",
+    "name": "hotw_character_ada_9",
+    "mapTo": "hotw_character_ada_9",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/15.png",
+        "diffuseMap": "/hotw/characters/ada/textures/15.png",
         "diffuseColor": [
           1,
           1,
@@ -204,20 +204,20 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/16.png"
+        "normalMap": "/hotw/characters/ada/textures/16.png"
       }
     ]
   },
-  "hotw_skin_ada_10": {
+  "hotw_character_ada_10": {
     "class": "Material",
-    "name": "hotw_skin_ada_10",
-    "mapTo": "hotw_skin_ada_10",
+    "name": "hotw_character_ada_10",
+    "mapTo": "hotw_character_ada_10",
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
     "Stages": [
       {
-        "diffuseMap": "/hotw/skins/ada/textures/17.png",
+        "diffuseMap": "/hotw/characters/ada/textures/17.png",
         "diffuseColor": [
           1,
           1,
@@ -225,7 +225,7 @@
           1
         ],
         "specularPower": 16,
-        "normalMap": "/hotw/skins/ada/textures/18.png"
+        "normalMap": "/hotw/characters/ada/textures/18.png"
       }
     ]
   }

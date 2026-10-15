@@ -31,7 +31,7 @@ end
 local function load()
   if contacts then return end
   contacts=(jsonReadFile('/hotw/pedalContacts.json') or {}).pedals or {}
-  local foot=((jsonReadFile(require('hotw/skins').current().feet) or {}).contacts or {}).R
+  local foot=((jsonReadFile(require('hotw/characters').current().feet) or {}).contacts or {}).R
   soleLength=foot and vector(foot.heel) and m.length(m.sub(foot.position,foot.heel)) or .24
   local base=jsonReadFile('/hotw/pedalDefaults.json')
   if type(base)=='table' and base.schema==1 and type(base.poses)=='table' then

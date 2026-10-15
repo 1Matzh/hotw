@@ -1,4 +1,4 @@
-param([switch]$InteriorOnly,[switch]$ReplayOnly,[switch]$PedalsOnly,[switch]$ModsOnly,[switch]$TroubleMods,[switch]$FeetOnly,[switch]$SkinsOnly)
+param([switch]$InteriorOnly,[switch]$ReplayOnly,[switch]$PedalsOnly,[switch]$ModsOnly,[switch]$TroubleMods,[switch]$FeetOnly,[switch]$CharactersOnly)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot=(Resolve-Path -LiteralPath 'G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current').Path
@@ -12,13 +12,13 @@ $gameProcess=$null
 $report=$null
 $stableArchive=if(Test-Path -LiteralPath "$root/Dist/handsonthewheel.zip"){'handsonthewheel.zip'}else{'handsonthewheel-beta-0.1.0.zip'}
 $originalFiles=@{}
-foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/skin.json')) {
+foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json')) {
   $path=Join-Path $userRoot $relative
   $originalFiles[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
 try {
   & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName 'handsonthewheel-full-body-test.zip'
-  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;interiorOnly=[bool]$InteriorOnly;replayOnly=[bool]$ReplayOnly;pedalsOnly=[bool]$PedalsOnly;modsOnly=[bool]$ModsOnly;troubleMods=[bool]$TroubleMods;feetOnly=[bool]$FeetOnly;skinsOnly=[bool]$SkinsOnly} | ConvertTo-Json | Set-Content -LiteralPath $requestPath -Encoding ASCII
+  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;interiorOnly=[bool]$InteriorOnly;replayOnly=[bool]$ReplayOnly;pedalsOnly=[bool]$PedalsOnly;modsOnly=[bool]$ModsOnly;troubleMods=[bool]$TroubleMods;feetOnly=[bool]$FeetOnly;charactersOnly=[bool]$CharactersOnly} | ConvertTo-Json | Set-Content -LiteralPath $requestPath -Encoding ASCII
   $gameProcess=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Full body validation PID $($gameProcess.Id)"
   while (((Get-Date)-$started).TotalSeconds -lt 600 -and -not $gameProcess.HasExited) {

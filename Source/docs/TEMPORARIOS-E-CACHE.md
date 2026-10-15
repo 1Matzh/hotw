@@ -18,6 +18,14 @@ As versões anteriores deixavam o CDAE compilado em `/temp/temp/hotw/`, separada
 
 Uma interrupção abrupta pode deixar a geração ativa ou uma extração incompleta. A próxima carga do mod remove esses resíduos. Esse comportamento não depende de executar uma limpeza em cada frame.
 
+## Pasta duplicada e materiais gerados pelo jogo
+
+`current/temp/temp` pertence ao espaço de cache do BeamNG. O importador pode recriar a árvore `temp/temp/hotw` durante uma compilação; remover os intermediários próprios altera a data das pastas mesmo que elas apareçam vazias depois. A rotina automática nunca remove `current/temp` nem `current/temp/temp`. Remove somente arquivos de gerações reconhecidas do HOTW e diretórios privados vazios. Arquivos de outros mods, subpastas com conteúdo e extensões desconhecidas são preservados.
+
+O importador também pode gravar `main.materials.json` junto do caminho virtual de um DAE distribuído. Esses arquivos aparecem fisicamente em `current/hotw/rigged` ou, nos primeiros testes da 0.3.0, em `current/hotw/skins/<id>`. Na inspeção de 15/10/2026, os materiais dos seis personagens ainda tinham a data daquela primeira importação. São descrições de materiais geradas pelo motor, não novos personagens ou configurações do jogador. A limpeza automática do cache não apaga essa árvore. As fontes adicionais atuais usam `.xml`, e só a escolhida é compilada em `temp/hotw/full-body`; isso evita importar os seis DAEs inativos.
+
+`test_rig_cache.py` inclui sentinelas de outro mod em `temp/temp`, materiais fora do cache, nomes com extensões parecidas, caminhos com `..` e subdiretórios com conteúdo. Todos devem sobreviver às 100 trocas e 100 importações simuladas. A validação nativa dos sete personagens também mantém apenas uma geração do corpo.
+
 ## Problema identificado em 14/10/2026
 
 Foram encontrados 161 CDAEs antigos do corpo em `temp/temp/hotw/full-body`, somando 196.782.360 bytes (187,67 MiB), e 28 probes compilados de pedais. O renderer limpava apenas a pasta dos arquivos de origem. A rotina antiga dos probes também não cobria o espelho do importador nem erros intermediários. A revisão passou a limpar ambos.

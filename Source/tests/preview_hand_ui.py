@@ -38,13 +38,13 @@ const BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],tem
    feet_script=feet_script.replace("const emit=defineEmits(['busy','selection'])",'const emit=context.emit').replace('const props=defineProps({active:Boolean})','const props=Vue.reactive(properties)')
    feet_names='state ready draft session side footOptions pedalOptions pedal mode fine grid busy updating dragging locked selectConfig modeOptions vector axes directions extent step dotStyle format icons ACCENTS setEditing keyDown startGrid moveGrid endGrid depthInput flushSoon reset close'
    stubs+='\nconst FeetCalibration={template:'+json.dumps(feet_template)+",emits:['busy','selection'],props:['active'],components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(properties,context){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;"+feet_script+';return {'+','.join(feet_names.split())+'}}};\n'
-   skin=(mod/'CharacterPanel.vue').read_text(encoding='utf-8')
-   skin_template=skin.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
-   skin_script=re.sub(r'^import .*$', '',skin.split('<script setup>')[1].split('</script>')[0],flags=re.M)
-   skin_script=skin_script.replace("const emit=defineEmits(['busy'])",'const emit=context.emit').replace('const props=defineProps({disabled:Boolean})','const props=Vue.reactive(properties)')
-   css+='\n'+skin.split('<style>')[1].split('</style>')[0]
-   stubs+='\nconst CharacterPanel={template:'+json.dumps(skin_template)+",emits:['busy'],props:['disabled'],components:{BngButton,BngIcon},setup(properties,context){const {ref,onMounted,onBeforeUnmount,nextTick}=Vue;"+skin_script+';return {skins,selected,busy,failed,icons,ACCENTS,select,load}}};\n'
-   stubs+='\nconst fixtureSkinCatalog='+json.dumps(json.loads((root/'mod/hotw/skins.json').read_text())['skins'])+';\n'
+   character=(mod/'CharacterPanel.vue').read_text(encoding='utf-8')
+   character_template=character.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
+   character_script=re.sub(r'^import .*$', '',character.split('<script setup>')[1].split('</script>')[0],flags=re.M)
+   character_script=character_script.replace("const emit=defineEmits(['busy'])",'const emit=context.emit').replace('const props=defineProps({disabled:Boolean})','const props=Vue.reactive(properties)')
+   css+='\n'+character.split('<style>')[1].split('</style>')[0]
+   stubs+='\nconst CharacterPanel={template:'+json.dumps(character_template)+",emits:['busy'],props:['disabled'],components:{BngButton,BngIcon},setup(properties,context){const {ref,onMounted,onBeforeUnmount,nextTick}=Vue;"+character_script+';return {characters,selected,busy,failed,icons,ACCENTS,select,load}}};\n'
+   stubs+='\nconst fixtureCharacterCatalog='+json.dumps(json.loads((root/'mod/hotw/characters.json').read_text())['characters'])+';\n'
    body='<html><head><meta charset="utf-8"><style>body{margin:0;background:#0b0e12;color:white;font-family:Segoe UI}#host{width:440px;margin:16px}.fixture-bng-icon{display:inline-block;margin-right:7px;color:#f60}select{padding:7px;background:#14171b;color:white}#results{position:fixed;left:480px;top:30px;white-space:pre-wrap;font:14px monospace;max-width:600px}'+css+'</style></head><body><div id="host"></div><pre id="results">UI fixture ready</pre><button id="run-tests" style="position:fixed;left:480px;top:150px">Run interaction tests</button><script src="/vue.js"></script><script>'+stubs+fixture+'\nconst Component={template:'+json.dumps(template)+',components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;'+script+';return {'+','.join(names.split())+'}}}; mount(); document.querySelector("#run-tests").addEventListener("click",()=>runTests().catch(console.error));</script></body></html>'
    body=body.replace('const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;', 'const {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick}=Vue;')
    # The production SFC compiler registers setup components; this runtime

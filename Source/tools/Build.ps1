@@ -17,12 +17,12 @@ New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 Get-ChildItem -LiteralPath $modRoot -Recurse -Filter '*.json' | ForEach-Object {
   Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
 }
-$skinCatalog = Get-Content -LiteralPath (Join-Path $modRoot 'hotw/skins.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($skinCatalog.schema -ne 1 -or -not $skinCatalog.skins -or -not ($skinCatalog.skins | Where-Object id -EQ 'default')) { throw 'Invalid driver skin catalog.' }
-foreach ($skin in $skinCatalog.skins) {
+$characterCatalog = Get-Content -LiteralPath (Join-Path $modRoot 'hotw/characters.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($characterCatalog.schema -ne 1 -or -not $characterCatalog.characters -or -not ($characterCatalog.characters | Where-Object id -EQ 'default')) { throw 'Invalid driver character catalog.' }
+foreach ($character in $characterCatalog.characters) {
   foreach ($field in @('model','meshes','feet','materials','thumbnail')) {
-    $entry = $skin.$field.TrimStart('/')
-    if ($entry.Contains('..') -or $entry.Contains('\') -or $entry -notin $manifest) { throw "Missing packaged skin asset: $entry" }
+    $entry = $character.$field.TrimStart('/')
+    if ($entry.Contains('..') -or $entry.Contains('\') -or $entry -notin $manifest) { throw "Missing packaged character asset: $entry" }
   }
 }
 try {
@@ -35,7 +35,7 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
-    foreach ($required in @('hotw/skins.json','lua/common/hotw/skins.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
+    foreach ($required in @('hotw/characters.json','lua/common/hotw/characters.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing character selection asset: $required" }
     }
     if ($null -eq $check.GetEntry('hotw/pedalDefaults.json')) { throw 'Missing approved default foot poses.' }

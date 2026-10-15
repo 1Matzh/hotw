@@ -8,8 +8,8 @@ let footValues=feetZero(),footSaved=feetZero(),footLease=null,selectedPedal='thr
 const footState=()=>({success:true,available:true,key:'fixture-pedals',hasSavedConfiguration:footConfigured,values:clone(footValues),session:footLease,selected:selectedPedal,pedals:[{value:'throttle',label:'Accelerator',mesh:'gas',automatic:true,hasCalibration:footConfigured},{value:'brake',label:'Brake',mesh:'brake',automatic:true,hasCalibration:footConfigured}]});
 function useBridge(){return {events:{emit(name,value){notifications.push({name,value})}},api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
 case 'copySupportLink':result={success:true,url:'https://buymeacoffee.com/1matzh',message:'Link copied! Paste it into your browser to support the project.'};break;
-case 'getSkins':result={success:true,selected:window.fixtureSelectedSkin||'default',skins:fixtureSkinCatalog};break;
-case 'selectSkin':window.fixtureSelectedSkin=args[0];result={success:true,selected:args[0],skins:fixtureSkinCatalog};break;
+case 'getCharacters':result={success:true,selected:window.fixtureSelectedCharacter||'default',characters:fixtureCharacterCatalog};break;
+case 'selectCharacter':window.fixtureSelectedCharacter=args[0];result={success:true,selected:args[0],characters:fixtureCharacterCatalog};break;
 case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
 case 'applyInterfaceSettings':result={success:true};break;
 case 'setHandEditorView':throw Error('The editor must leave the game camera unchanged');
@@ -141,17 +141,17 @@ async function runTests(){try{
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
   assert(!calls.some(call=>call.name==='setHandEditorView'),'Editing and changing tabs never reposition the camera');
   button('Character').click();await settled();
-  const skinCards=()=>[...document.querySelectorAll('.hotw-skin-card')];
-  assert(skinCards().length===7,'All seven skin cards are present');
-  assert(skinCards().filter(card=>card.querySelector('.hotw-skin-author')?.textContent==='by taikoro3').length===6,'Each additional character has its own author credit');
+  const skinCards=()=>[...document.querySelectorAll('.hotw-character-card')];
+  assert(skinCards().length===7,'All seven character cards are present');
+  assert(skinCards().filter(card=>card.querySelector('.hotw-character-author')?.textContent==='by taikoro3').length===6,'Each additional character has its own author credit');
   assert(skinCards().every(card=>card.querySelector('img').naturalWidth===256),'All model thumbnails load');
   skinCards().find(card=>card.getAttribute('aria-label')==='007 James Bond').click();await settled();
-  assert(document.querySelector('.hotw-skin-card[aria-pressed="true"]').textContent.includes('007 James Bond'),'Selected skin is highlighted');
-  const skinCalls=calls.filter(call=>call.name==='selectSkin').length;
+  assert(document.querySelector('.hotw-character-card[aria-pressed="true"]').textContent.includes('007 James Bond'),'Selected character is highlighted');
+  const skinCalls=calls.filter(call=>call.name==='selectCharacter').length;
   button('Body').click();button('Character').click();await settled();
-  assert(calls.filter(call=>call.name==='selectSkin').length===skinCalls,'Changing tabs does not reload the character');
+  assert(calls.filter(call=>call.name==='selectCharacter').length===skinCalls,'Changing tabs does not reload the character');
   skinCards().find(card=>card.getAttribute('aria-label')==='Original Driver').click();await settled();
-  assert(document.querySelector('.hotw-skin-card[aria-pressed="true"]').textContent.includes('Original Driver'),'Original driver can be restored');
+  assert(document.querySelector('.hotw-character-card[aria-pressed="true"]').textContent.includes('Original Driver'),'Original driver can be restored');
   assert(errors.length===0,'No Vue errors: '+errors.join(' / '));
   app.unmount();await settled();assert(active===null,'Closing releases editor lease');assert(notifications.at(-1).name==='toastrClose','Closing the menu dismisses its notification');mount();await settled();button('Debug').click();
   const result='PASS: beta layout, disabled editing, progress/error notifications, deferred elbow Apply/retry/Cancel, support link, character cards/selection, wheel status, hand/sit grid and rotation, Save and editor lease; no Vue errors.';

@@ -10,8 +10,23 @@ local disk={['/settings/hotw/wheels.json']='profile',
  ['/settings/hotw/rig-cache/readme.txt']='keep',
  ['/settings/hotw/rig-cache/driver-1-1.dae']='old',
  ['/settings/hotw/rig-cache/driver-1-1_actor.cs']='old',
- ['/temp/settings/hotw/rig-cache/driver-1-1.cdae']='old'}
+ ['/temp/settings/hotw/rig-cache/driver-1-1.cdae']='old',
+ ['/temp/temp/another-mod/body-4-1.cdae']='foreign',
+ ['/temp/temp/hotw/full-body/notes/readme.txt']='foreign',
+ ['/temp/hotw/full-body/body-1-1.cdae.backup']='foreign',
+ ['/temp/hotw/full-body/../another-mod/body-1-1.cdae']='foreign',
+ ['/hotw/characters/brian/materials.json']='packaged',
+ ['/hotw/rigged/main.materials.json']='importer-generated'}
+local directories={['/temp/temp/']=true,['/temp/temp/hotw/']=true,
+ ['/temp/temp/hotw/full-body/']=true,['/temp/temp/hotw/pedals/']=true,
+ ['/temp/temp/hotw/rig-cache/']=true}
 FS={directoryCreate=function() end,fileExists=function(_,p) return disk[p]~=nil end,
+directoryExists=function(_,p) return directories[p]==true end,
+directoryRemove=function(_,p)
+ assert(p:match('^/temp/temp/hotw/'),'Cleanup must never delete the game temp roots')
+ for name in pairs(disk) do assert(name:sub(1,#p)~=p,'Cleanup deleted a nonempty directory') end
+ directories[p]=nil
+end,
 renameFile=function(_,from,to) disk[to]=assert(disk[from]);disk[from]=nil;return 0 end,
 findFiles=function(_,folder) local r={} for p in pairs(disk) do if p:sub(1,#folder)==folder then r[#r+1]=p end end return r end,
 removeFile=function(_,p) disk[p]=nil end}
@@ -88,5 +103,15 @@ for i=1,100 do
   assert(count==7,'Full-body import cache is growing')
 end
 cache.cleanFullBody()
+assert(directories['/temp/temp/'] and directories['/temp/temp/hotw/full-body/'],'Unrelated content must preserve its parent directories')
+assert(not directories['/temp/temp/hotw/pedals/'],'Empty owned mirror should be removed')
+for path,expected in pairs({
+ ['/temp/temp/another-mod/body-4-1.cdae']='foreign',
+ ['/temp/temp/hotw/full-body/notes/readme.txt']='foreign',
+ ['/temp/hotw/full-body/body-1-1.cdae.backup']='foreign',
+ ['/temp/hotw/full-body/../another-mod/body-1-1.cdae']='foreign',
+ ['/hotw/characters/brian/materials.json']='packaged',
+ ['/hotw/rigged/main.materials.json']='importer-generated'
+}) do assert(disk[path]==expected,'Cache cleanup changed an unowned file: '..path) end
 ''')
 print('PASS: 100 rig swaps and 100 body imports stay bounded, including compiled mirrors/metadata; loaded models and unrelated files preserved.')
