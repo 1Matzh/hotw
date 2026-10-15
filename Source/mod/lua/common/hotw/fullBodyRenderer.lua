@@ -6,7 +6,7 @@ local pedals=require('hotw/pedalTargets')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
 local previous,visibilityKey={},nil
-local meshList
+local meshList,activeSkin
 local root='/temp/hotw/full-body/'
 local poseScript,inspectScript,currentPose
 local frameTimer
@@ -22,16 +22,16 @@ function M.clear()
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
   require('hotw/rigCache').cleanFullBody()
-  spec,sourceAsset,poseScript,inspectScript=nil,nil,nil,nil; previous={}; visibilityKey=nil
+  spec,sourceAsset,poseScript,inspectScript,activeSkin,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil
 end
-local function create()
+local function create(skin)
   if obj then return end
   FS:directoryCreate(root,true)
   require('hotw/rigCache').cleanFullBody()
   serial=serial+1
   local stem=root..'body-'..os.time()..'-'..serial
   local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
-  assert(writeFile(asset,rig.shape())~=false,'Could not write full-body shape')
+  assert(writeFile(asset,rig.shape(skin.model,skin.nativeReady))~=false,'Could not write full-body shape')
   asset=require('hotw/rigCache').nativeShape(asset)
   assert(writeFile(stem..'_native.cs','function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};')~=false)
   TorqueScriptLua.exec(stem..'_native.cs')
@@ -47,7 +47,7 @@ local function create()
   }
 ]]..'datablock StaticShapeData(hotwFullBodyDefinition) {shapeFile="'..asset..'";}; new StaticShape(hotwFullBodyDriver) {dataBlock=hotwFullBodyDefinition;position="0 0 -10000";scale="1 1 1";};'
   assert(writeFile(stem..'_actor.cs',script)~=false)
-  loadJsonMaterialsFile('/hotw/fullbody.materials.json'); TorqueScriptLua.exec(stem..'_actor.cs')
+  loadJsonMaterialsFile(skin.materials); TorqueScriptLua.exec(stem..'_actor.cs')
   obj=assert(scenetree.findObject('hotwFullBodyDriver'))
   definition=assert(scenetree.findObject('hotwFullBodyDefinition'))
   constructor=assert(scenetree.findObject(name),'Missing native pose controller')
@@ -59,7 +59,19 @@ local function create()
   if scenetree.MissionGroup then scenetree.MissionGroup:add(obj.obj) end
   assert(obj:playThread(0,'hotw_pose')==true); obj:setThreadTimeScale(0,0)
   diagnostics.builds=diagnostics.builds+1
-  meshList=assert(jsonReadFile('/hotw/rigged/fullbody.json')).meshes
+  meshList=assert(jsonReadFile(skin.meshes)).meshes
+  activeSkin=skin.id
+end
+function M.setSkin(skin)
+  if activeSkin==skin.id then return end
+  -- Prepare before destroying the actor, so malformed metadata cannot remove
+  -- the working driver. A native import failure is rolled back by skins.select.
+  local asset=sourceAsset
+  local nextSpec=asset and rig.prepare(assert(readFile(asset)),skin.feet) or nil
+  if not obj then spec=nextSpec;return end
+  M.clear()
+  spec,sourceAsset=nextSpec,asset
+  create(skin)
 end
 local function visibility(preferences,interior)
   local key=tostring(preferences.body)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)
@@ -93,8 +105,10 @@ end
 function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   frameTimer=frameTimer or hptimer()
   frameTimer:stopAndReset()
-  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset))); sourceAsset=asset end
-  create()
+  local skin=require('hotw/skins').current()
+  if activeSkin and activeSkin~=skin.id then M.setSkin(skin) end
+  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset)),skin.feet); sourceAsset=asset end
+  create(skin)
   local frame=require('hotw/animatedActor').getFrame()
   local wheel=prop:getLiveTransformWorld()
   local wheelRotation=require('hotw/wheelFrame').rotation(vehicle,quat(wheel:toQuatF()),axis)
@@ -152,7 +166,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
     diagnostics.shoulders[side]={target={s.x,s.y,s.z},delta={delta.x,delta.y,delta.z}}
     diagnostics.hands[side]={wrist={w.x,w.y,w.z}}
   end
-  diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1
+  diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.skin=skin.id
   diagnostics.wheelDelta={delta.x,delta.y,delta.z}; diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
   diagnostics.feet={}; diagnostics.pedals={}
   for _,side in ipairs({'L','R'}) do

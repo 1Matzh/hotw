@@ -8,6 +8,8 @@ let footValues=feetZero(),footSaved=feetZero(),footLease=null,selectedPedal='thr
 const footState=()=>({success:true,available:true,key:'fixture-pedals',hasSavedConfiguration:footConfigured,values:clone(footValues),session:footLease,selected:selectedPedal,pedals:[{value:'throttle',label:'Accelerator',mesh:'gas',automatic:true,hasCalibration:footConfigured},{value:'brake',label:'Brake',mesh:'brake',automatic:true,hasCalibration:footConfigured}]});
 function useBridge(){return {events:{emit(name,value){notifications.push({name,value})}},api:{engineLua(code,callback){const name=code.match(/extensions.hotw.(\w+)/)[1],raw=code.match(/jsonDecode\(\[=\[([\s\S]*?)\]=\]\)/)[1],args=JSON.parse(raw);calls.push({name,args});setTimeout(()=>{let result;switch(name){
 case 'copySupportLink':result={success:true,url:'https://buymeacoffee.com/1matzh',message:'Link copied! Paste it into your browser to support the project.'};break;
+case 'getSkins':result={success:true,selected:window.fixtureSelectedSkin||'default',skins:fixtureSkinCatalog};break;
+case 'selectSkin':window.fixtureSelectedSkin=args[0];result={success:true,selected:args[0],skins:fixtureSkinCatalog};break;
 case 'getInterfaceSettings':result={visibility:{hands:true,arms:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}};break;
 case 'applyInterfaceSettings':result={success:true};break;
 case 'setHandEditorView':throw Error('The editor must leave the game camera unchanged');
@@ -40,9 +42,9 @@ async function settled(){
 function pointer(type,x,y){document.querySelector('.hotw-grid').dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:y,button:0,buttons:type==='pointerup'?0:1,bubbles:true}))}
 async function runTests(){try{
   await settled();
-  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hands|Feet|Debug','Body is the first tab');
+  assert([...document.querySelectorAll('.hotw-tabs button')].map(b=>b.textContent.trim()).join('|')==='Body|Hands|Feet|Character|Debug','Body is the first tab');
   assert(document.querySelector('.hotw-tabs button.active').textContent==='Body','Body opens first');
-  assert(document.querySelector('.hotw-version').textContent==='v0.2.0 beta','UI shows the release version');
+  assert(document.querySelector('.hotw-version').textContent==='v0.3.0 beta','UI shows the release version');
   assert(document.querySelector('[aria-label="Elbow width"]').disabled,'Width is disabled before editing');
   assert(document.querySelector('[aria-label="Body edit mode"]').disabled && document.querySelector('[aria-label="Elbow bend"]').disabled,'Calibration controls are disabled before editing');
   assert(document.querySelector('.hotw-grid').getAttribute('tabindex')==='-1','Disabled grid cannot receive keyboard focus');
@@ -138,8 +140,20 @@ async function runTests(){try{
   assert(saved.arms.elbowWidth===.12,'Save keeps width');
   assert(document.querySelector('.hotw-saved-wheel').textContent.includes('has a saved configuration'),'Save immediately updates Debug');
   assert(!calls.some(call=>call.name==='setHandEditorView'),'Editing and changing tabs never reposition the camera');
+  button('Character').click();await settled();
+  const skinCards=()=>[...document.querySelectorAll('.hotw-skin-card')];
+  assert(skinCards().length===7,'All seven skin cards are present');
+  assert(skinCards().filter(card=>card.querySelector('.hotw-skin-author')?.textContent==='by taikoro3').length===6,'Each additional character has its own author credit');
+  assert(skinCards().every(card=>card.querySelector('img').naturalWidth===256),'All model thumbnails load');
+  skinCards().find(card=>card.getAttribute('aria-label')==='007 James Bond').click();await settled();
+  assert(document.querySelector('.hotw-skin-card[aria-pressed="true"]').textContent.includes('007 James Bond'),'Selected skin is highlighted');
+  const skinCalls=calls.filter(call=>call.name==='selectSkin').length;
+  button('Body').click();button('Character').click();await settled();
+  assert(calls.filter(call=>call.name==='selectSkin').length===skinCalls,'Changing tabs does not reload the character');
+  skinCards().find(card=>card.getAttribute('aria-label')==='Original Driver').click();await settled();
+  assert(document.querySelector('.hotw-skin-card[aria-pressed="true"]').textContent.includes('Original Driver'),'Original driver can be restored');
   assert(errors.length===0,'No Vue errors: '+errors.join(' / '));
   app.unmount();await settled();assert(active===null,'Closing releases editor lease');assert(notifications.at(-1).name==='toastrClose','Closing the menu dismisses its notification');mount();await settled();button('Debug').click();
-  const result='PASS: beta layout, disabled editing, progress/error notifications, deferred elbow Apply/retry/Cancel, support link, wheel status, hand/sit grid and rotation, Save and editor lease; no Vue errors.';
+  const result='PASS: beta layout, disabled editing, progress/error notifications, deferred elbow Apply/retry/Cancel, support link, character cards/selection, wheel status, hand/sit grid and rotation, Save and editor lease; no Vue errors.';
   document.querySelector('#results').textContent=result;return result;
 }catch(e){document.querySelector('#results').textContent='FAIL: '+e.stack;throw e}}

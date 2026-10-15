@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "skins": [
+    {
+      "id": "default",
+      "name": "Original Driver",
+      "author": "Kunos Simulazioni",
+      "model": "/hotw/rigged/fullbody.dae",
+      "meshes": "/hotw/rigged/fullbody.json",
+      "feet": "/hotw/rigged/feet.json",
+      "materials": "/hotw/fullbody.materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/default.png"
+    },
+    {
+      "id": "ada",
+      "name": "Resident Evil 5 Movie Ada Wong",
+      "author": "taikoro3",
+      "model": "/hotw/skins/ada/fullbody.xml",
+      "meshes": "/hotw/skins/ada/fullbody.json",
+      "feet": "/hotw/skins/ada/feet.json",
+      "materials": "/hotw/skins/ada/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/ada.png",
+      "nativeReady": true
+    },
+    {
+      "id": "brian",
+      "name": "The Fast and The Furious Brian O'Conner",
+      "author": "taikoro3",
+      "model": "/hotw/skins/brian/fullbody.xml",
+      "meshes": "/hotw/skins/brian/fullbody.json",
+      "feet": "/hotw/skins/brian/feet.json",
+      "materials": "/hotw/skins/brian/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/brian.png",
+      "nativeReady": true
+    },
+    {
+      "id": "dummy_robot",
+      "name": "Dummy Robot",
+      "author": "taikoro3",
+      "model": "/hotw/skins/dummy_robot/fullbody.xml",
+      "meshes": "/hotw/skins/dummy_robot/fullbody.json",
+      "feet": "/hotw/skins/dummy_robot/feet.json",
+      "materials": "/hotw/skins/dummy_robot/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/dummy_robot.png",
+      "nativeReady": true
+    },
+    {
+      "id": "james_bond",
+      "name": "007 James Bond",
+      "author": "taikoro3",
+      "model": "/hotw/skins/james_bond/fullbody.xml",
+      "meshes": "/hotw/skins/james_bond/fullbody.json",
+      "feet": "/hotw/skins/james_bond/feet.json",
+      "materials": "/hotw/skins/james_bond/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/james_bond.png",
+      "nativeReady": true
+    },
+    {
+      "id": "rinoa",
+      "name": "Final Fantasy 8 Rinoa",
+      "author": "taikoro3",
+      "model": "/hotw/skins/rinoa/fullbody.xml",
+      "meshes": "/hotw/skins/rinoa/fullbody.json",
+      "feet": "/hotw/skins/rinoa/feet.json",
+      "materials": "/hotw/skins/rinoa/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/rinoa.png",
+      "nativeReady": true
+    },
+    {
+      "id": "t-800",
+      "name": "T-800 Terminator",
+      "author": "taikoro3",
+      "model": "/hotw/skins/t-800/fullbody.xml",
+      "meshes": "/hotw/skins/t-800/fullbody.json",
+      "feet": "/hotw/skins/t-800/feet.json",
+      "materials": "/hotw/skins/t-800/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/skins/t-800.png",
+      "nativeReady": true
+    }
+  ]
+}

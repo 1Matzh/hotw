@@ -1,6 +1,6 @@
 {
   "name": "Hands on the Wheel",
   "author": "1Matzh",
-  "version": "0.2.0",
-  "description": "Beta: animated full-body driver with per-wheel hand, body and elbow-width calibration in Pause > Mods > HOTW Settings."
+  "version": "0.3.0",
+  "description": "Beta: selectable full-body characters with steering and pedal animation, visibility options and calibration in Pause > Mods > HOTW Settings. Additional character models by taikoro3."
 }

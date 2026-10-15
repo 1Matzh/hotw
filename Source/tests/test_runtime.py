@@ -13,6 +13,7 @@ function jsonReadFile(path) return report end
 function log() end
 function deepcopy(t) if type(t)~='table' then return t end local c={} for k,v in pairs(t) do c[k]=deepcopy(v) end return c end
 function loadJsonMaterialsFile() end
+FS={findFiles=function() return {} end,directoryExists=function() return false end}
 wheel={mesh='pickup_steeringwheel',func='steering',idRef=1,idX=2,idY=3,baseRotation={x=-90,y=-90,z=0},rotation={x=0,y=1,z=0},translation={x=0,y=0,z=0},baseTranslation={x=-.05,y=0,z=0}}
 data={props={[0]=wheel},directoriesLoaded={'/vehicles/pickup/'}}
 visible=false

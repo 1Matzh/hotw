@@ -1,4 +1,4 @@
--- Hands on the Wheel 0.2.0 beta: continuous full-body driver and per-wheel calibration.
+-- Hands on the Wheel 0.3.0 beta: selectable full-body characters and per-wheel calibration.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -9,7 +9,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.2.0'
+local version = '0.3.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -165,6 +165,8 @@ M.resetFootEditor = require('hotw/pedalSettings').resetEditor
 M.closeFootEditor = require('hotw/pedalSettings').closeEditor
 M.getInterfaceSettings = require('hotw/uiSettings').state
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
+M.getSkins = require('hotw/skins').state
+M.selectSkin = require('hotw/skins').select
 M.getWheelSettings = wheelSettings.state
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore

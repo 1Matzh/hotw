@@ -17,6 +17,14 @@ New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 Get-ChildItem -LiteralPath $modRoot -Recurse -Filter '*.json' | ForEach-Object {
   Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
 }
+$skinCatalog = Get-Content -LiteralPath (Join-Path $modRoot 'hotw/skins.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($skinCatalog.schema -ne 1 -or -not $skinCatalog.skins -or -not ($skinCatalog.skins | Where-Object id -EQ 'default')) { throw 'Invalid driver skin catalog.' }
+foreach ($skin in $skinCatalog.skins) {
+  foreach ($field in @('model','meshes','feet','materials','thumbnail')) {
+    $entry = $skin.$field.TrimStart('/')
+    if ($entry.Contains('..') -or $entry.Contains('\') -or $entry -notin $manifest) { throw "Missing packaged skin asset: $entry" }
+  }
+}
 try {
   $zip = [IO.Compression.ZipFile]::Open($temporaryPath, [IO.Compression.ZipArchiveMode]::Create)
   try {
@@ -27,6 +35,9 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
+    foreach ($required in @('hotw/skins.json','lua/common/hotw/skins.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
+      if ($null -eq $check.GetEntry($required)) { throw "Missing character selection asset: $required" }
+    }
     if ($null -eq $check.GetEntry('hotw/pedalDefaults.json')) { throw 'Missing approved default foot poses.' }
     foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'lua/common/hotw/motionBlurWarning.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/FeetCalibration.vue', 'lua/common/hotw/pedalSettings.lua', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
@@ -36,7 +47,12 @@ try {
     }
     Write-Output "Verified $($check.Entries.Count) package entries."
   } finally { $check.Dispose() }
-  [IO.File]::Copy($temporaryPath, $archivePath, $true)
+  # Publish the verified ZIP atomically, including when a preview maps the old file.
+  if (Test-Path -LiteralPath $archivePath) {
+    [IO.File]::Replace($temporaryPath, $archivePath, [System.Management.Automation.Language.NullString]::Value)
+  } else {
+    [IO.File]::Move($temporaryPath, $archivePath)
+  }
 } finally {
   if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath }
 }

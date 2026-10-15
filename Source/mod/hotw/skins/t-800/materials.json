@@ -1,0 +1,128 @@
+{
+  "hotw_skin_t_800_0": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_0",
+    "mapTo": "hotw_skin_t_800_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_t_800_1": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_1",
+    "mapTo": "hotw_skin_t_800_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_t_800_2": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_2",
+    "mapTo": "hotw_skin_t_800_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_t_800_3": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_3",
+    "mapTo": "hotw_skin_t_800_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_t_800_4": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_4",
+    "mapTo": "hotw_skin_t_800_4",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/4.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/5.png"
+      }
+    ]
+  },
+  "hotw_skin_t_800_5": {
+    "class": "Material",
+    "name": "hotw_skin_t_800_5",
+    "mapTo": "hotw_skin_t_800_5",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/t-800/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/t-800/textures/1.png"
+      }
+    ]
+  }
+}

@@ -16,7 +16,7 @@ local function globals(poses,phase)
   end
   return out
 end
-function M.prepare(calibrated)
+function M.prepare(calibrated,feetPath)
   meta=meta or assert(jsonReadFile('/hotw/rigged/skeleton.json'))
   local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
@@ -44,7 +44,7 @@ function M.prepare(calibrated)
   local right=spec.rest[spec.names['DRIVER:RIG_Arm_R']]
   local lateral=m.sub(m.pos(left),m.pos(right))
   spec.lateral=m.scale(lateral,1/m.length(lateral))
-  spec.feet=assert(jsonReadFile('/hotw/rigged/feet.json'),'Missing sole contacts').contacts
+  spec.feet=assert(jsonReadFile(feetPath or '/hotw/rigged/feet.json'),'Missing sole contacts').contacts
   spec.legs={}
   for _,side in ipairs({'L','R'}) do
     spec.legs[side]={hip=spec.names['DRIVER:RIG_Leg_'..side],knee=spec.names['DRIVER:RIG_Shin_'..side],
@@ -198,10 +198,11 @@ function M.skeleton(spec,pose)
   end
   return result
 end
-function M.shape()
+function M.shape(modelPath,nativeReady)
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.
-  local source=assert(readFile('/hotw/rigged/fullbody.dae'))
+  local source=assert(readFile(modelPath or '/hotw/rigged/fullbody.dae'))
+  if nativeReady then return source end
   local bind,normBind={},{ }
   local scale
   for i,b in ipairs(meta.bones) do

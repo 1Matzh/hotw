@@ -3,7 +3,7 @@ from collections import defaultdict
 import numpy as np
 
 
-def build_cover(node, body, neck):
+def build_cover(node, body, neck, close_open=False):
     vertices = node['vertices']
     keys = [tuple(round(c, 6) for c in vertex[:3]) for vertex in vertices]
     body_edges = defaultdict(list)
@@ -18,6 +18,11 @@ def build_cover(node, body, neck):
                 else:
                     destination.add(edge)
     boundary = set(body_edges) & neck_edges
+    if close_open and not boundary:
+        # Segmented/robot models can have independent, already closed parts.
+        result = dict(node)
+        result['vertices'], result['indices'] = [], []
+        return result
     assert boundary, 'No neck opening found'
     adjacent = defaultdict(list)
     source_vertex = {}
@@ -28,6 +33,27 @@ def build_cover(node, body, neck):
         adjacent[keys[b]].append(keys[a])
         source_vertex.setdefault(keys[a], a)
         source_vertex.setdefault(keys[b], b)
+    if close_open:
+        # Open jackets can end the cut at two original mesh borders. Close
+        # each connected chain with a chord instead of bridging other layers.
+        visited = set()
+        for key in list(adjacent):
+            if key in visited:
+                continue
+            stack, component = [key], set()
+            while stack:
+                current = stack.pop()
+                if current in component:
+                    continue
+                component.add(current); stack.extend(adjacent[current])
+            visited.update(component)
+            ends = sorted(p for p in component if len(adjacent[p]) == 1)
+            if len(ends) == 2:
+                a, b = ends
+                edge = tuple(sorted((a, b)))
+                adjacent[a].append(b); adjacent[b].append(a)
+                boundary.add(edge)
+                body_edges[edge] = [(source_vertex[a], source_vertex[b])]
     assert all(len(neighbors) == 2 for neighbors in adjacent.values()), 'Open neck boundary'
 
     remaining = set(boundary)
@@ -55,6 +81,8 @@ def build_cover(node, body, neck):
             for joint, weight in zip(vertex[15:19], vertex[11:15]):
                 if weight > 0:
                     influences[int(joint)] += weight / len(samples)
+        if close_open and len(influences) > 4:
+            influences = dict(sorted(influences.items(), key=lambda item: -item[1])[:4])
         assert len(influences) <= 4, 'Neck cover exceeds source skin influence count'
         center[11:19] = [0] * 8
         total = sum(influences.values())

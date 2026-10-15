@@ -146,11 +146,12 @@ def cached_pads(raw,wanted):
         if measured:result[name]=measured
     return result
 
-def foot_contacts():
-    folder = ROOT/'mod/hotw/rigged'
-    doc = E.parse(folder/'fullbody.dae').getroot()
-    clip = E.parse(folder/'driver.dae').getroot()
-    meta = json.loads((folder/'skeleton.json').read_text())
+def foot_contacts(folder=None,write=True):
+    folder = Path(folder) if folder is not None else ROOT/'mod/hotw/rigged'
+    doc = E.parse(folder/('fullbody.xml' if (folder/'fullbody.xml').exists() else 'fullbody.dae')).getroot()
+    shared = ROOT/'mod/hotw/rigged'
+    clip = E.parse(shared/'driver.dae').getroot()
+    meta = json.loads((shared/'skeleton.json').read_text())
     ids = {e.get('id'):e for e in clip.iter() if e.get('id')}
     world = {}; by_id = {}
     for bone in meta['bones']:
@@ -161,7 +162,11 @@ def foot_contacts():
     geometries = {g.get('id'):g for g in doc.findall('.//'+Q('geometry'))}
     surfaces = {'L':[], 'R':[]}
     info_path=folder/'fullbody.json'
-    extension=info_path.exists() and json.loads(info_path.read_text()).get('calfSkin',{}).get('footNodeRole')=='calf_extension'
+    info=json.loads(info_path.read_text()) if info_path.exists() else {}
+    extension=info.get('calfSkin',{}).get('footNodeRole')=='calf_extension'
+    if info.get('nativeReady'):
+        scale=np.linalg.norm(next(iter(world.values()))[:3,0])
+        for matrix in world.values():matrix[:3,:3]/=scale
     foot_ids={side:{b['id'] for b in meta['bones'] if b['name'].endswith(('Hill_'+side,) if extension else ('Hill_'+side,'Foot_'+side))} for side in ('L','R')}
     for skin in doc.findall('.//'+Q('skin')):
         mesh = geometries[skin.get('source')[1:]].find(Q('mesh')); data = arrays(mesh)
@@ -247,7 +252,9 @@ def foot_contacts():
         inv=np.linalg.inv(ankle[:3,:3]/scale)
         heel=contact-forward*(contact@forward-min(float(p@forward) for t in faces for p in t))
         result[side]={'position':(inv@(contact-ankle[:3,3])).tolist(), 'forward':unit(inv@forward).tolist(), 'up':unit(inv@up).tolist(), 'heel':(inv@(heel-ankle[:3,3])).tolist(), 'soleArea':float(sole['area']), 'contactRegion':'toe', 'toeInset':float(leading-contact@forward)}
-    (folder/'feet.json').write_text(json.dumps({'schema':1,'source':'Current full-body skin, neutral sole contact relative to RIG_Hill', 'contacts':result},indent=2)+'\n',encoding='utf-8')
+    document={'schema':1,'source':'Current full-body skin, neutral sole contact relative to RIG_Hill','contacts':result}
+    if write:(folder/'feet.json').write_text(json.dumps(document,indent=2)+'\n',encoding='utf-8')
+    return document
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

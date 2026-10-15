@@ -11,16 +11,18 @@ class Handler(BaseHTTPRequestHandler):
   if path=='/vue.js': data=vue.read_bytes(); mime='text/javascript'
   elif path.startswith('/ui/ui-vue/mods/hotw/icons/'):
    data=(mod/'icons'/Path(path).name).read_bytes(); mime='image/svg+xml'
-  elif path=='/ui/ui-vue/mods/hotw/assets/bmc-logo.png':
-   data=(mod/'assets/bmc-logo.png').read_bytes(); mime='image/png'
+  elif path.startswith('/ui/ui-vue/mods/hotw/assets/'):
+   asset=(mod/'assets'/path.split('/assets/',1)[1]).resolve()
+   if not asset.is_relative_to((mod/'assets').resolve()):self.send_error(404);return
+   data=asset.read_bytes(); mime='image/png'
   elif path=='/reference': data=(root/'references/hand-placement.html').read_bytes(); mime='text/html'
   else:
    s=(mod/'CalibrationMain.vue').read_text(encoding='utf-8')
    template=s.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
    script=s.split('<script setup>')[1].split('</script>')[0]
    script=re.sub(r'^import .*$', '', script, flags=re.M)
-   css=s.split('<style>')[1].split('</style>')[0]
-   names='state draft session message side mode fine grid panel tab tabs feetBusy FeetCalibration pedalStatus armMode armFine interfaceSettings actionBusy updating dragging locked activeScope activeMode activeFine activeAxes activeDirections activeExtent activeStep activeVector depthControlValue dotStyle format vectorText icons ACCENTS BngButton BngIcon BngSelect BngSwitch SettingRow handOptions modeOptions selectConfig copySupport supportBusy open setEditing interfaceChanged armOptionChanged startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon bendDraft bendPending bendInput applyBend widthDraft widthPending widthInput applyWidth'
+   css=':root{--fnt-defs: "Segoe UI",sans-serif;}\n'+s.split('<style>')[1].split('</style>')[0]
+   names='state draft session message side mode fine grid panel tab tabs feetBusy FeetCalibration characterBusy CharacterPanel pedalStatus armMode armFine interfaceSettings actionBusy updating dragging locked activeScope activeMode activeFine activeAxes activeDirections activeExtent activeStep activeVector depthControlValue dotStyle format vectorText icons ACCENTS BngButton BngIcon BngSelect BngSwitch SettingRow handOptions modeOptions selectConfig copySupport supportBusy open setEditing interfaceChanged armOptionChanged startGrid moveGrid endGrid depthInput keyDown reset save cancel flushSoon bendDraft bendPending bendInput applyBend widthDraft widthPending widthInput applyWidth'
    fixture=(root/'tests/hand_ui_fixture.js').read_text()
    stubs='''
 const ACCENTS={main:'main',secondary:'secondary',outlined:'outlined'};
@@ -36,12 +38,23 @@ const BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],tem
    feet_script=feet_script.replace("const emit=defineEmits(['busy','selection'])",'const emit=context.emit').replace('const props=defineProps({active:Boolean})','const props=Vue.reactive(properties)')
    feet_names='state ready draft session side footOptions pedalOptions pedal mode fine grid busy updating dragging locked selectConfig modeOptions vector axes directions extent step dotStyle format icons ACCENTS setEditing keyDown startGrid moveGrid endGrid depthInput flushSoon reset close'
    stubs+='\nconst FeetCalibration={template:'+json.dumps(feet_template)+",emits:['busy','selection'],props:['active'],components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(properties,context){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;"+feet_script+';return {'+','.join(feet_names.split())+'}}};\n'
+   skin=(mod/'CharacterPanel.vue').read_text(encoding='utf-8')
+   skin_template=skin.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]
+   skin_script=re.sub(r'^import .*$', '',skin.split('<script setup>')[1].split('</script>')[0],flags=re.M)
+   skin_script=skin_script.replace("const emit=defineEmits(['busy'])",'const emit=context.emit').replace('const props=defineProps({disabled:Boolean})','const props=Vue.reactive(properties)')
+   css+='\n'+skin.split('<style>')[1].split('</style>')[0]
+   stubs+='\nconst CharacterPanel={template:'+json.dumps(skin_template)+",emits:['busy'],props:['disabled'],components:{BngButton,BngIcon},setup(properties,context){const {ref,onMounted,onBeforeUnmount,nextTick}=Vue;"+skin_script+';return {skins,selected,busy,failed,icons,ACCENTS,select,load}}};\n'
+   stubs+='\nconst fixtureSkinCatalog='+json.dumps(json.loads((root/'mod/hotw/skins.json').read_text())['skins'])+';\n'
    body='<html><head><meta charset="utf-8"><style>body{margin:0;background:#0b0e12;color:white;font-family:Segoe UI}#host{width:440px;margin:16px}.fixture-bng-icon{display:inline-block;margin-right:7px;color:#f60}select{padding:7px;background:#14171b;color:white}#results{position:fixed;left:480px;top:30px;white-space:pre-wrap;font:14px monospace;max-width:600px}'+css+'</style></head><body><div id="host"></div><pre id="results">UI fixture ready</pre><button id="run-tests" style="position:fixed;left:480px;top:150px">Run interaction tests</button><script src="/vue.js"></script><script>'+stubs+fixture+'\nconst Component={template:'+json.dumps(template)+',components:{BngButton,BngIcon,BngSelect,BngSwitch},setup(){const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;'+script+';return {'+','.join(names.split())+'}}}; mount(); document.querySelector("#run-tests").addEventListener("click",()=>runTests().catch(console.error));</script></body></html>'
    body=body.replace('const {ref,computed,watch,onMounted,onBeforeUnmount}=Vue;', 'const {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick}=Vue;')
    # The production SFC compiler registers setup components; this runtime
    # fixture explicitly registers the row component returned by setup().
-   body=body.replace('mount(); document.querySelector', "const rawSetup=Component.setup;Component.setup=function(){const result=rawSetup();Component.components.SettingRow=result.SettingRow;return result}; mount(); document.querySelector")
+   body=body.replace('mount(); document.querySelector', "const rawSetup=Component.setup;Component.setup=function(){const result=rawSetup();Component.components.SettingRow=result.SettingRow;Component.components.CharacterPanel=CharacterPanel;return result}; mount(); document.querySelector")
    data=body.encode(); mime='text/html'
   self.send_response(200); self.send_header('Content-Type',mime+'; charset=utf-8'); self.end_headers();self.wfile.write(data)
  def log_message(self,*a):pass
-ThreadingHTTPServer(('127.0.0.1',4178),Handler).serve_forever()
+if __name__=='__main__':
+ import argparse
+ parser=argparse.ArgumentParser()
+ parser.add_argument('--port',type=int,default=4178)
+ ThreadingHTTPServer(('127.0.0.1',parser.parse_args().port),Handler).serve_forever()

@@ -3,6 +3,7 @@ local elapsed,stage,at=0,0,0
 local authorized,interiorOnly,replayOnly,pedalsOnly,modsOnly=false,false,false,false,false
 local troubleMods=false
 local feetOnly=false
+local skinsOnly=false
 local troubleIndex=1
 local troubleVehicles={{model='camarokene',config='/vehicles/camarokene/ssm.pc'},{model='slivki',config='/vehicles/slivki/Silvia Spec-R (M).pc'},{model='jagftype15kene',config='/vehicles/jagftype15kene/S M.pc'}}
 local function authorize()
@@ -17,6 +18,7 @@ local function authorize()
   modsOnly=authorized and request.modsOnly==true
   troubleMods=authorized and request.troubleMods==true
   feetOnly=authorized and request.feetOnly==true
+  skinsOnly=authorized and request.skinsOnly==true
   modsOnly=modsOnly or troubleMods or feetOnly
   if modsOnly then
     local available={}
@@ -267,11 +269,70 @@ local function checkWidth(width)
   assert(require('hotw/animatedActor').diagnostics().asset==busAsset,'Width rebuilt the animation asset')
   checkHands()
 end
+local skinIndex,skinStage,skinAt=1,0,0
+local skinList,skinAsset,skinBuilds,skinVisibility
+local function skinStep()
+  local catalog=require('hotw/skins')
+  local renderer=require('hotw/fullBodyRenderer')
+  if skinStage==0 then
+    assert(body().drawing,'Original driver did not load')
+    skinList=catalog.state().skins
+    skinAsset=require('hotw/animatedActor').diagnostics().asset
+    skinVisibility=deepcopy(require('hotw/uiSettings').get())
+    core_camera.setByName(0,'driver',false)
+    report.skins={}
+    skinStage=1
+  elseif skinStage==1 then
+    local entry=skinList[skinIndex]
+    if not entry then
+      assert(catalog.select('default').success)
+      report.temporary=temporarySnapshot()
+      assert(report.temporary.body.count<=1,'Skin swaps accumulated temporary shapes')
+      report.success=true;report.finished=true;write();return
+    end
+    local result=catalog.select(entry.id)
+    assert(result.success,result.message)
+    assert(catalog.current().id==entry.id,'Skin choice not persisted')
+    skinBuilds=body().builds
+    assert(catalog.select(entry.id).success and body().builds==skinBuilds,'Same skin recreated actor')
+    report.phase='validating '..entry.id;write()
+    skinStage=2;skinAt=elapsed
+  elseif skinStage==2 and elapsed-skinAt>1 then
+    local entry=skinList[skinIndex]
+    assert(body().skin==entry.id and body().drawing,'Selected skin is not drawing')
+    assert(body().actorCount==1,'Multiple drivers created')
+    assert(require('hotw/animatedActor').diagnostics().asset==skinAsset,'Skin rebuilt calibrated hand animation')
+    for _,side in ipairs({'L','R'}) do
+      local raw,expected=renderer.getNativeFoot(side)
+      local p={};for v in raw:gmatch('%S+') do p[#p+1]=assert(tonumber(v)) end
+      local target={expected[4],expected[8],expected[12]}
+      assert((vec3(p[1],p[2],p[3])-vec3(target)):length()<.002,'Native ankle differs from skin IK')
+      assert(body().feet[side].resting or (vec3(body().feet[side].contact)-vec3(body().feet[side].target)):length()<.002,'Skin toe missed pedal')
+    end
+    core_camera.setByName(0,'orbit',false)
+    skinStage=3;skinAt=elapsed
+  elseif skinStage==3 and elapsed-skinAt>.5 then
+    assert(body().builds==skinBuilds,'Changing camera rebuilt skin')
+    core_camera.setByName(0,'driver',false)
+    be:getPlayerVehicle(0):reset()
+    skinStage=4;skinAt=elapsed
+  elseif skinStage==4 and elapsed-skinAt>1 then
+    assert(body().builds==skinBuilds and body().drawing,'Reset recreated or hid skin')
+    local after=require('hotw/uiSettings').get()
+    for _,key in ipairs({'hands','arms','body','head'}) do assert(after.visibility[key]==skinVisibility.visibility[key],'Skin changed visibility preference') end
+    report.skins[#report.skins+1]={id=skinList[skinIndex].id,builds=body().builds,feet=deepcopy(body().feet),actorCount=body().actorCount}
+    write();skinIndex=skinIndex+1;skinStage=1
+  end
+end
 function M.onUpdate(dt)
   if not authorized then return end
   elapsed=elapsed+(dt or 0)
   if report.finished then return end
   local ok,err=pcall(function()
+    if skinsOnly and stage>=2 then
+      if elapsed-at<20 or not be:getPlayerVehicle(0) then return end
+      skinStep();return
+    end
     recordCost()
     if stage==30 or stage==32 then
       local cameras=core_camera.getCameraDataById(be:getPlayerVehicle(0):getID())

@@ -1,17 +1,17 @@
 <template>
-  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating || feetBusy">
+  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating || feetBusy || characterBusy">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.2.0 beta</span>
+      <span class="hotw-version" aria-label="Mod version">v0.3.0 beta</span>
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
-      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
+      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy || characterBusy || (item.value==='character' && Boolean(session))" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
         <BngIcon :type="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
 
-    <p v-if="!state.available && tab!=='debug' && tab!=='feet'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
+    <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
 
     <div v-if="state.available && tab==='hands'" class="hotw-body">
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
@@ -70,6 +70,7 @@
     </div>
 
     <FeetCalibration v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" />
+    <CharacterPanel v-show="tab==='character'" :disabled="Boolean(session) || actionBusy || feetBusy" @busy="characterBusy=$event" />
 
     <div v-if="tab==='debug'" class="hotw-body">
       <div class="hotw-configurations" aria-label="Configuration status">
@@ -119,13 +120,15 @@ import {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick}
 import {useBridge} from '@/bridge'
 import {BngButton,BngIcon,BngSelect,BngSwitch,ACCENTS,icons} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
+import CharacterPanel from './CharacterPanel.vue'
 
 const SettingRow=defineComponent({props:{icon:Object,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(BngIcon,{type:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
 const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
-const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Debug',value:'debug',icon:icons.bug}]
+const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Character',value:'character',icon:icons.person},{label:'Debug',value:'debug',icon:icons.bug}]
+const characterBusy=ref(false)
 const feetBusy=ref(false)
 const pedalStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
@@ -198,9 +201,9 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-tabs { display: flex; gap: 4px; padding: 0 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
 .hotw-tabs button {
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
-  background: transparent; color: var(--muted); min-width: 0; flex: 1;
-  padding: 12px 8px; display: flex; align-items: center; justify-content: center;
-  gap: 8px; font: 600 14px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
+  background: transparent; color: var(--muted); min-width: 0; flex: 1 1 auto;
+  padding: 12px 5px; display: flex; align-items: center; justify-content: center;
+  gap: 5px; font: 600 13px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
 }
 .hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
@@ -235,7 +238,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hotw-point { position: absolute; transform: translate(-50%,-50%); width: 17px; height: 17px; border-radius: 50%; background: #f2f2f2; border: 3px solid var(--accent); box-shadow: 0 0 0 3px rgba(255,102,0,.12); pointer-events: none; }
 .hotw-readout { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 10px; }
-.hotw-readout > span { min-width: 0; flex: 1; }
+.hotw-readout > span { min-width: 0; flex: 1 1 auto; }
 .hotw-readout > span:last-child { text-align: right; }
 .hotw-readout b { display: block; margin-top: 2px; color: #f2f2f2; font: 12px var(--fnt-mono, monospace); font-variant-numeric: tabular-nums; }
 .hotw-depth { display: flex; flex-direction: column; align-items: center; gap: 9px; min-height: 0; padding-bottom: 30px; }
@@ -281,7 +284,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   .hotw-options .hotw-setting:not(.hotw-setting-switch) { grid-template-columns: 1fr; }
   .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
   .hotw-placement-card { padding: 12px; }
-  .hotw-tabs button { font-size: 12px; padding: 11px 5px; gap: 5px; }
+  .hotw-tabs button { flex-direction: column; font-size: 11px; padding: 10px 3px; gap: 4px; }
   .hotw-support-row { gap: 10px; }
   .hotw-support { padding: 12px; }
   .hotw-support-link { padding: 10px; gap: 10px; }

@@ -1,0 +1,443 @@
+{
+  "hotw_skin_rinoa_0": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_0",
+    "mapTo": "hotw_skin_rinoa_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_1": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_1",
+    "mapTo": "hotw_skin_rinoa_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_2": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_2",
+    "mapTo": "hotw_skin_rinoa_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_3": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_3",
+    "mapTo": "hotw_skin_rinoa_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/4.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/5.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_4": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_4",
+    "mapTo": "hotw_skin_rinoa_4",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_5": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_5",
+    "mapTo": "hotw_skin_rinoa_5",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/8.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/9.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_6": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_6",
+    "mapTo": "hotw_skin_rinoa_6",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/10.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/11.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_7": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_7",
+    "mapTo": "hotw_skin_rinoa_7",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/4.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/5.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_8": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_8",
+    "mapTo": "hotw_skin_rinoa_8",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_9": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_9",
+    "mapTo": "hotw_skin_rinoa_9",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_10": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_10",
+    "mapTo": "hotw_skin_rinoa_10",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_11": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_11",
+    "mapTo": "hotw_skin_rinoa_11",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_12": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_12",
+    "mapTo": "hotw_skin_rinoa_12",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_13": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_13",
+    "mapTo": "hotw_skin_rinoa_13",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_14": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_14",
+    "mapTo": "hotw_skin_rinoa_14",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/12.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/13.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_15": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_15",
+    "mapTo": "hotw_skin_rinoa_15",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_16": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_16",
+    "mapTo": "hotw_skin_rinoa_16",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_17": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_17",
+    "mapTo": "hotw_skin_rinoa_17",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_18": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_18",
+    "mapTo": "hotw_skin_rinoa_18",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_19": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_19",
+    "mapTo": "hotw_skin_rinoa_19",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_rinoa_20": {
+    "class": "Material",
+    "name": "hotw_skin_rinoa_20",
+    "mapTo": "hotw_skin_rinoa_20",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/rinoa/textures/14.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/rinoa/textures/15.png"
+      }
+    ]
+  }
+}

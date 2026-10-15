@@ -1,6 +1,20 @@
 # Padrão de skins e visibilidade do motorista
 
-Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o comportamento atual e os critérios para preparar futuras skins. A seleção de múltiplas skins ainda não está implementada.
+Referência estabelecida na beta 0.2.0, em 12/10/2026. Este documento registra o comportamento atual e os critérios para preparar futuras skins. A versão 0.3.0 inclui a aba Character, com o piloto original e seis modelos de taikoro3 cujo uso foi autorizado, conforme informado por 1Matzh.
+
+## Catálogo e troca de skin
+
+`hotw/skins.json` contém os nomes de `assets/ac_skins/info.txt`, autoria, miniatura e caminhos do modelo, materiais e contatos dos pés. A aba Character apresenta os cartões com imagem, nome e o autor individual vindo do catálogo. As imagens são renderizações locais dos modelos, preparadas antes da build; abrir a aba não cria um personagem de prévia no jogo.
+
+A seleção é global e fica em `settings/hotw/skin.json`. Não sobrescreve `wheels.json`, `pedals.json` ou `interface.json`. A troca substitui o único ator existente e mantém o clip calibrado de direção. Cada skin tem suas próprias medidas de contato da sola. Uma escolha removida do catálogo volta ao piloto original; uma falha de importação restaura a skin anterior e informa o erro pelas notificações do mod. Selecionar novamente a mesma opção não recria o ator. Mudanças de câmera e reset também não recriam a skin.
+
+`Source/tools/export_skins.py` prepara os seis KN5 locais. As poses de bind diferem apesar dos nomes dos ossos serem iguais: o exportador adapta a geometria e os pesos aos inverse binds canônicos, preservando os triângulos originais. Também aplica `leg_skin.py`, separa as partes por influência dos ossos, fecha os recortes necessários e mede novamente os contatos com `export_pedal_contacts.py`. Golas abertas podem formar cadeias de borda: o fechamento conecta somente as duas extremidades de cada cadeia, sem juntar camadas diferentes. Peças independentes já fechadas, como as do Dummy, não recebem tampa artificial.
+
+Cada malha e material usa um nome exclusivo por skin. Os 55 ossos permanecem compartilhados. As fontes COLLADA adicionais usam extensão `.xml` dentro de `hotw/skins/<id>/`, evitando a importação automática de todas as skins pela busca de malhas de veículos. O renderer lê apenas a escolhida, prepara o `.dae` temporário e usa a limpeza existente de `temp/hotw/full-body`. Não renomear essas fontes para `.dae` no pacote. Depois de preparar/revisar os modelos, atualizar `Source/package-files.txt` e gerar a build normalmente.
+
+As fontes adicionais já incluem a normalização dos binds e o único clock nativo, preparados por `native_skin_shape.py`; catálogo e inventário registram `nativeReady: true`. Isso evita percorrer e reescrever o XML grande de cada skin várias vezes durante a troca no jogo. A conversão usa a mesma definição do clock do renderer original. O medidor de contatos reconhece os binds normalizados e preserva as mesmas medidas físicas. Não marcar uma fonte não preparada como `nativeReady`.
+
+`Source/tools/render_skin_portraits.py` produz as miniaturas a partir dos modelos texturizados, sem IA e sem dependência de Blender. O comando sem argumentos regenera a miniatura do piloto original; o exportador de skins regenera as demais. Para atualizar apenas um modelo: `python Source/tools/export_skins.py --only dummy_robot`. Sem `--only`, todos são regenerados. `Source/tests/test_skins.py` verifica catálogo, materiais, unicidade das malhas, pesos, inverse binds, preservação dos triângulos, contatos dos pés e persistência/rollback. O teste nativo usa `Run-FullBodyValidation.ps1 -SkinsOnly`, sem capturas, restaurando build e configurações ao terminar.
 
 ## Regras de apresentação
 

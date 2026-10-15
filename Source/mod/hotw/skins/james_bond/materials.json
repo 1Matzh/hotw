@@ -1,0 +1,86 @@
+{
+  "hotw_skin_james_bond_0": {
+    "class": "Material",
+    "name": "hotw_skin_james_bond_0",
+    "mapTo": "hotw_skin_james_bond_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/james_bond/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/james_bond/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_james_bond_1": {
+    "class": "Material",
+    "name": "hotw_skin_james_bond_1",
+    "mapTo": "hotw_skin_james_bond_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/james_bond/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/james_bond/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_james_bond_2": {
+    "class": "Material",
+    "name": "hotw_skin_james_bond_2",
+    "mapTo": "hotw_skin_james_bond_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/james_bond/textures/4.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/james_bond/textures/5.png"
+      }
+    ]
+  },
+  "hotw_skin_james_bond_3": {
+    "class": "Material",
+    "name": "hotw_skin_james_bond_3",
+    "mapTo": "hotw_skin_james_bond_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/james_bond/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/james_bond/textures/7.png"
+      }
+    ]
+  }
+}

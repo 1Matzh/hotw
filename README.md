@@ -4,13 +4,15 @@ Mod beta para adicionar um motorista completo, com corpo no banco e mãos acompa
 
 Ao sair do veículo para caminhar, o motorista fica oculto até entrar novamente. A edição usa a câmera escolhida pelo jogador, sem reposicioná-la automaticamente. Os ajustes seguem o referencial frontal do volante, com controles separados de profundidade e twist. A animação de direção repete o ciclo a cada 360° e não impõe um limite de voltas; o ângulo disponível depende do veículo e da configuração de direção do jogo.
 
-**Estado:** 0.2.0 beta — personagem com modelo e esqueleto compartilhados, IK e ajustes por volante em **Pausa → Mods → HOTW Settings**. Abas Body, Hands e Debug, com prévia contínua e perfis salvos pelo jogador. O corpo mantém a referência rígida da cabine, enquanto as mãos acompanham o volante mesmo após deslocamento ou inclinação da coluna. As mangas permanecem ligadas ao tronco e podem esticar. O reset reutiliza o modelo; não há envio de polígonos por frame.
+**Estado:** 0.3.0 beta em desenvolvimento — seleção de personagens, IK e ajustes por volante em **Pausa → Mods → HOTW Settings**. Abas Body, Hands, Feet, Character e Debug, com prévia contínua e perfis salvos pelo jogador. O corpo mantém a referência rígida da cabine, enquanto as mãos acompanham o volante mesmo após deslocamento ou inclinação da coluna. As mangas permanecem ligadas ao tronco e podem esticar. O reset reutiliza o modelo; não há envio de polígonos por frame.
 
 Comece em **Body** para posicionar o motorista e depois ajuste cada mão em **Hands**. Ative **Editing mode**, junto da grade: os controles de calibração ficam desativados até a edição começar. Carregamento, aplicação, salvamento e erros aparecem nas notificações do jogo, sem mensagens de processamento no menu. O slider **Elbow bend** ajusta o afastamento dos ombros em relação ao volante; valores negativos afastam os ombros e valores maiores os aproximam do volante, respeitando o alcance dos braços. Arrastar esse slider não refaz a animação: clique em **Apply** para ver o resultado e depois em **Save** para gravar. **Cancel** descarta as alterações. Visibilidade e debug podem ser usados sem ativar a edição.
 
 O motion blur ainda pode borrar mãos e braços durante o movimento. Quando ele está ativo com intensidade maior que zero, o mod mostra uma notificação com o título **Hands on the Wheel: Warnings** no jogo, sugerindo desativá-lo ou reduzir sua intensidade em **Options → Graphics**. O mod não altera as opções gráficas automaticamente nem repete a notificação a cada troca de carro ou mapa.
 
-Os assets são locais do Assetto Corsa; autorização de redistribuição não verificada. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
+Os seis personagens adicionais são modelos de taikoro3, com uso autorizado conforme informado por 1Matzh. Os nomes e créditos estão em `Source/assets/ac_skins/info.txt` e no catálogo do mod. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
+
+Na aba **Character** permite escolher entre o piloto original e os seis modelos adicionais, com imagens dos próprios modelos e destaque da seleção. A escolha é salva em `settings/hotw/skin.json`; os ajustes de volante, pedais e visibilidade continuam independentes. Todas as opções usam o mesmo rig, animação, IK e regras de primeira pessoa. Somente o modelo escolhido é importado como personagem. A aba também pode receber um ajuste de matiz no futuro.
 
 **Elbow width**, em Body → Setup, abre ou fecha os cotovelos com indicação percentual, assim como Elbow bend. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e usa porcentagens inteiras, sem sinal positivo. Arraste o slider e clique em Apply para visualizar; Save fica bloqueado enquanto houver largura ou bend pendente. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la. A mudança de unidade exibida preserva o efeito dos valores já salvos.
 
@@ -18,7 +20,7 @@ Os assets são locais do Assetto Corsa; autorização de redistribuição não v
 
 - [Pés nos pedais: postura, contatos e validação manual](Source/docs/PES-E-PEDAIS.md)
 
-- [Como testar a versão atual](Source/docs/TESTE-0.2.0.md)
+- [Como testar a versão atual](Source/docs/TESTE-0.3.0.md)
 - [Arquitetura do corpo completo](Source/docs/FULL-BODY-EXPERIMENTAL.md)
 - [Padrão de skins, visibilidade e fechamento do pescoço](Source/docs/SKINS-E-VISIBILIDADE.md)
 - [Proposta, viabilidade e arquitetura](Source/docs/PROJETO.md)

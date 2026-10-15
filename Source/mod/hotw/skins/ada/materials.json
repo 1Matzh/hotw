@@ -1,0 +1,232 @@
+{
+  "hotw_skin_ada_0": {
+    "class": "Material",
+    "name": "hotw_skin_ada_0",
+    "mapTo": "hotw_skin_ada_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/0.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/1.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_1": {
+    "class": "Material",
+    "name": "hotw_skin_ada_1",
+    "mapTo": "hotw_skin_ada_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/2.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/3.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_2": {
+    "class": "Material",
+    "name": "hotw_skin_ada_2",
+    "mapTo": "hotw_skin_ada_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/4.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/5.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_3": {
+    "class": "Material",
+    "name": "hotw_skin_ada_3",
+    "mapTo": "hotw_skin_ada_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/6.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/7.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_4": {
+    "class": "Material",
+    "name": "hotw_skin_ada_4",
+    "mapTo": "hotw_skin_ada_4",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/8.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/9.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_5": {
+    "class": "Material",
+    "name": "hotw_skin_ada_5",
+    "mapTo": "hotw_skin_ada_5",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/10.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_skin_ada_6": {
+    "class": "Material",
+    "name": "hotw_skin_ada_6",
+    "mapTo": "hotw_skin_ada_6",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/11.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/12.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_7": {
+    "class": "Material",
+    "name": "hotw_skin_ada_7",
+    "mapTo": "hotw_skin_ada_7",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/8.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/9.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_8": {
+    "class": "Material",
+    "name": "hotw_skin_ada_8",
+    "mapTo": "hotw_skin_ada_8",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/13.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/14.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_9": {
+    "class": "Material",
+    "name": "hotw_skin_ada_9",
+    "mapTo": "hotw_skin_ada_9",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/15.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/16.png"
+      }
+    ]
+  },
+  "hotw_skin_ada_10": {
+    "class": "Material",
+    "name": "hotw_skin_ada_10",
+    "mapTo": "hotw_skin_ada_10",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/skins/ada/textures/17.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/skins/ada/textures/18.png"
+      }
+    ]
+  }
+}

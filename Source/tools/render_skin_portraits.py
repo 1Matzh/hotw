@@ -1,0 +1,124 @@
+"""Render real textured model portraits offline with a small CPU z-buffer.
+
+This intentionally has no runtime/game or Blender dependency. Portraits are
+packaged PNGs, so opening the skin menu never spawns another character.
+"""
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+
+def unit(v):
+    return np.asarray(v)/np.linalg.norm(v)
+
+
+def render(meshes, destination):
+    size = 384
+    up = unit([0,.37460658,.92718387])
+    view = unit([.24,-.92718387,.37460658])
+    right = unit(np.cross(up,view)); up = unit(np.cross(view,right))
+    points = np.concatenate([m['positions'] for m in meshes])
+    upper = np.quantile(points@up,.9995)+.025
+    height = .91
+    center_x = float(np.median(points@right))
+    scale = size/height
+    yy,xx = np.mgrid[0:size,0:size]
+    light = np.clip(1-np.sqrt(((xx-size*.5)/size)**2+((yy-size*.3)/size)**2),0,1)
+    color = np.stack([20+light*16,24+light*17,31+light*20],axis=-1)
+    depth = np.full((size,size),-np.inf)
+    illumination = unit(view+up*.9+right*.3)
+    images = {}
+    for mesh in meshes:
+        points = mesh['positions']
+        projected = np.column_stack([(points@right-center_x)*scale+size*.5,(upper-points@up)*scale,points@view])
+        path = str(mesh['texture'])
+        if path not in images:
+            image = Image.open(path).convert('RGBA')
+            image.thumbnail((2048,2048))
+            images[path] = np.asarray(image)
+        texture = images[path]; th,tw = texture.shape[:2]
+        for indices in mesh['indices']:
+            p = projected[indices]
+            x0 = max(0,int(np.floor(p[:,0].min())));x1 = min(size-1,int(np.ceil(p[:,0].max())))
+            y0 = max(0,int(np.floor(p[:,1].min())));y1 = min(size-1,int(np.ceil(p[:,1].max())))
+            if x1<x0 or y1<y0:
+                continue
+            a,b,c = p
+            denominator = (b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
+            if abs(denominator)<1e-6:
+                continue
+            y,x = np.mgrid[y0:y1+1,x0:x1+1];x=x+.5;y=y+.5
+            u = ((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/denominator
+            v = ((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/denominator
+            w = 1-u-v
+            z = u*a[2]+v*b[2]+w*c[2]
+            block = depth[y0:y1+1,x0:x1+1]
+            mask = (u>=0)&(v>=0)&(w>=0)&(z>block)
+            if not mask.any():
+                continue
+            uv = mesh['uv'][indices]
+            tx = np.clip(np.mod(u*uv[0,0]+v*uv[1,0]+w*uv[2,0],1)*tw,0,tw-1).astype(int)
+            ty = np.clip(np.mod(u*uv[0,1]+v*uv[1,1]+w*uv[2,1],1)*th,0,th-1).astype(int)
+            samples = texture[ty,tx]
+            if mesh.get('alphaTest',True):
+                mask &= samples[:,:,3]>=90
+            normal = np.cross(points[indices[1]]-points[indices[0]],points[indices[2]]-points[indices[0]])
+            shade = .6+.4*abs(float(normal@illumination))/max(1e-12,np.linalg.norm(normal))
+            rgb = np.clip(samples[:,:,:3].astype(float)*shade,0,255)
+            color[y0:y1+1,x0:x1+1][mask] = rgb[mask]
+            block[mask] = z[mask]
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    Image.fromarray(color.astype('uint8')).resize((256,256),Image.Resampling.LANCZOS).save(destination)
+
+
+def from_dae(folder):
+    import json
+    import xml.etree.ElementTree as E
+    from export_pedal_contacts import arrays, Q
+    from export_skins import reference, ROOT
+    _, meta, neutral, _ = reference()
+    info=json.loads((Path(folder)/'fullbody.json').read_text())
+    if info.get('nativeReady'):
+        scale=np.linalg.norm(next(iter(neutral.values()))[:3,0])
+        for matrix in neutral.values():matrix[:3,:3]/=scale
+    poses = {b['id']:neutral[b['name']] for b in meta['bones']}
+    doc = E.parse(Path(folder)/('fullbody.xml' if (Path(folder)/'fullbody.xml').exists() else 'fullbody.dae')).getroot()
+    materials_path = Path(folder)/'materials.json'
+    if not materials_path.exists():
+        materials_path = Path(folder).parent/'fullbody.materials.json'
+    materials = json.loads(materials_path.read_text())
+    materials.update(json.loads((ROOT/'mod/hotw/main.materials.json').read_text()))
+    meshes = {n.get('id'):n.find(Q('mesh')) for n in doc.findall('.//'+Q('geometry'))}
+    output = []
+    for skin in doc.findall('.//'+Q('skin')):
+        name = skin.get('source')[1:]
+        if 'neck_cover' in name:
+            continue
+        mesh = meshes[name]; data = arrays(mesh)
+        positions = data[mesh.find(Q('vertices')).get('id')]
+        sources = {s.get('id'):s for s in skin.findall(Q('source'))}
+        joints = skin.find(Q('joints'))
+        names = sources[joints.find(Q('input')+'[@semantic="JOINT"]').get('source')[1:]].find(Q('Name_array')).text.split()
+        inverse = np.fromstring(sources[joints.find(Q('input')+'[@semantic="INV_BIND_MATRIX"]').get('source')[1:]].find(Q('float_array')).text,sep=' ').reshape(-1,4,4)
+        frames = [poses[n]@b for n,b in zip(names,inverse)]
+        vw = skin.find(Q('vertex_weights'))
+        weight_source = vw.find(Q('input')+'[@semantic="WEIGHT"]').get('source')[1:]
+        weights = np.fromstring(sources[weight_source].find(Q('float_array')).text,sep=' ')
+        counts = np.fromstring(vw.find(Q('vcount')).text,sep=' ',dtype=int)
+        pairs = np.fromstring(vw.find(Q('v')).text,sep=' ',dtype=int).reshape(-1,2)
+        posed = []; start=0
+        for p,count in zip(positions,counts):
+            posed.append((sum(weights[w]*frames[j] for j,w in pairs[start:start+count]) @ np.r_[p,1])[:3]);start+=count
+        primitive = mesh.find(Q('triangles'))
+        uv_input = primitive.find(Q('input')+'[@semantic="TEXCOORD"]')
+        uv = data[uv_input.get('source')[1:]].copy();uv[:,1]=1-uv[:,1]
+        indices = np.fromstring(primitive.find(Q('p')).text,sep=' ',dtype=int).reshape(-1,3)[:,0].reshape(-1,3)
+        mat = materials[primitive.get('material')]
+        output.append({'positions':np.array(posed),'uv':uv,'indices':indices,'alphaTest':mat.get('alphaTest',False),'texture':ROOT/'mod'/mat['Stages'][0]['diffuseMap'].lstrip('/')})
+    return output
+
+
+if __name__ == '__main__':
+    from export_skins import ROOT
+    render(from_dae(ROOT/'mod/hotw/rigged'),ROOT/'mod/ui/ui-vue/mods/hotw/assets/skins/default.png')
