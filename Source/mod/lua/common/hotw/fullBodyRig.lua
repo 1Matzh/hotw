@@ -130,6 +130,27 @@ local function legs(spec,out,targets)
     end
   end
 end
+local function armElbow(shoulder,a,b,target,upper,lower)
+  local delta=m.sub(target,shoulder);local distance=m.length(delta)
+  local authored=m.sub(target,a)
+  local direction=unit(distance>1e-8 and delta or authored)
+  -- Transport the authored bend plane to the new shoulder/contact axis.
+  -- Using b-shoulder as the pole also changes the inferred bone lengths when
+  -- Body moves, and disagrees with the straight-arm reach test.
+  local hint=m.apply(m.between(authored,direction),m.sub(b,a))
+  local pole=m.sub(hint,m.scale(direction,dot(hint,direction)))
+  if m.length(pole)<1e-7 then pole=cross(direction,math.abs(direction[1])<.8 and {1,0,0} or {0,1,0}) end
+  -- Soft reach approaches full extension continuously. Stretch both segments
+  -- together to keep the hand exact instead of abruptly switching to a line.
+  local total=upper+lower;local soft=total*.08;local start=total-soft
+  local reach=distance
+  if reach>start then reach=start+soft*(1-math.exp(-(reach-start)/soft)) end
+  reach=math.max(math.abs(upper-lower)+1e-6,math.min(total-1e-6,reach))
+  local stretch=math.max(1,distance/reach)
+  local along=(upper*upper-lower*lower+reach*reach)/(2*reach)
+  local height=math.sqrt(math.max(0,upper*upper-along*along))
+  return m.add(shoulder,m.scale(m.add(m.scale(direction,along),m.scale(unit(pole),height)),stretch))
+end
 function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
@@ -159,15 +180,8 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet)
     local b=m.compose(wheel,authored[f]); local c=m.compose(wheel,authored[h])
     local upper=m.length(m.sub(m.pos(b),m.pos(a)))
     local lower=m.length(m.sub(m.pos(c),m.pos(b)))
-    local target=m.pos(c); local reach=m.length(m.sub(target,s))
-    local elbow
-    if reach>=upper+lower-1e-6 then
-      -- Contact takes priority beyond normal reach after a crash. Stretch both
-      -- segments together instead of moving the seated body or releasing hands.
-      elbow=m.add(s,m.scale(m.sub(target,s),upper/(upper+lower)))
-    else
-      elbow=ik.solve(s,m.pos(b),target,target,m.sub(m.pos(b),s))
-    end
+    local target=m.pos(c)
+    local elbow=armElbow(s,m.pos(a),m.pos(b),target,upper,lower)
     -- Width is measured in the seated driver's frame, so a tilted/deformed
     -- wheel cannot reverse it. Move only the elbow; fixed shoulders and exact
     -- palms take priority, with the continuous sleeve stretching as needed.

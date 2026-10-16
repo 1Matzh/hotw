@@ -6,13 +6,18 @@ import zipfile
 root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
+parser.add_argument('--elbows',action='store_true',help='Test the lowered Bolide through both steering directions')
 args=parser.parse_args()
 target=root/'Dist/handsonthewheel-hand-anchor-test.zip'
+extension='hotwElbowTest' if args.elbows else 'hotwHandAnchorTest'
 with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as out:
     for entry in source.infolist():
         data=source.read(entry)
         if entry.filename=='scripts/hotw/modScript.lua':
-            data+=b"\nextensions.load('hotwHandAnchorTest')\nsetExtensionUnloadMode('hotwHandAnchorTest','manual')\n"
+            data+=f"\nextensions.load('{extension}')\nsetExtensionUnloadMode('{extension}','manual')\n".encode()
         out.writestr(entry.filename,data)
-    out.writestr('lua/ge/extensions/hotwHandAnchorTest.lua',(root/'Source/tests/game_hand_anchor_validation.lua').read_bytes())
+    script='game_elbow_validation.lua' if args.elbows else 'game_hand_anchor_validation.lua'
+    out.writestr(f'lua/ge/extensions/{extension}.lua',(root/'Source/tests'/script).read_bytes())
+    if args.elbows:
+        out.writestr('hotw/testing/bolide_lowered_body.json',(root/'Source/tests/fixtures/bolide_lowered_body.json').read_bytes())
 print(target)

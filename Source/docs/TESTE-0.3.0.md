@@ -22,6 +22,7 @@ Pacote de desenvolvimento/revisão: `Dist/handsonthewheel-beta-0.3.0.zip`.
 6. Resetar o veículo, sair para caminhar e reentrar; não deve haver outro personagem, perda de contato ou recriação no reset.
 7. Reabrir menu e reiniciar jogo; conferir seleção persistente, calibrações pessoais preservadas e retorno ao Original Driver.
 8. Mover e girar Body, salvar, ajustar as duas mãos e salvar novamente. As mãos devem continuar no referencial do volante; só o corpo e a extensão dos braços acompanham Body. Ver [correção compartilhada com a 0.2.2](MAOS-E-CORPO-0.2.2.md).
+9. No Bolide, abaixar o corpo e girar o volante para os dois lados. Os cotovelos devem aproximar a extensão máxima gradualmente, sem a troca instantânea para um braço reto. O teste de continuidade e o perfil de reprodução estão em `test_elbow_continuity.py` e `tests/fixtures/bolide_lowered_body.json`.
 
 As malhas originais têm complexidades diferentes; Rinoa e T-800 são as opções mais detalhadas. Somente o personagem escolhido é importado. A troca pode precisar compilar o modelo, mas abrir a aba usa apenas miniaturas prontas. A preparação fixa dos binds é feita antes da build. A limpeza mantém apenas os arquivos temporários do ator atual em `temp/hotw/full-body`.
 
