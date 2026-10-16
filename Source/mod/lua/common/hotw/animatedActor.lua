@@ -179,16 +179,21 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
     matrix:setColumn(2,baseRotation*vec3(0,0,1))
     matrix:setColumn(3,origin)
   end
-  alignment=type(alignment)=='table' and alignment or {}
-  local position=type(alignment.position)=='table' and alignment.position or {0,0,0}
-  matrix:setColumn(3,matrix:getColumn(3)+vehicle:getPosition()+baseRotation*vec3(position[1] or 0,position[2] or 0,position[3] or 0))
-  local rotation=type(alignment.rotation)=='table' and alignment.rotation or {0,0,0}
-  if math.abs(rotation[1] or 0)+math.abs(rotation[2] or 0)+math.abs(rotation[3] or 0)>1e-8 then
-    local offset=MatrixF(true)
-    offset:setFromEuler(vec3(math.rad(rotation[1] or 0),math.rad(rotation[2] or 0),math.rad(rotation[3] or 0)))
-    local origin=matrix:getColumn(3)
-    matrix=matrix:mul(offset)
-    matrix:setColumn(3,origin)
+  -- Full-body placement belongs to seatAnchor. Hands and their editor remain
+  -- in the live wheel frame; the arm IK bridges the separately positioned body.
+  matrix:setColumn(3,matrix:getColumn(3)+vehicle:getPosition())
+  if not M.fullBodyActive then
+    alignment=type(alignment)=='table' and alignment or {}
+    local position=type(alignment.position)=='table' and alignment.position or {0,0,0}
+    matrix:setColumn(3,matrix:getColumn(3)+baseRotation*vec3(position[1] or 0,position[2] or 0,position[3] or 0))
+    local rotation=type(alignment.rotation)=='table' and alignment.rotation or {0,0,0}
+    if math.abs(rotation[1] or 0)+math.abs(rotation[2] or 0)+math.abs(rotation[3] or 0)>1e-8 then
+      local offset=MatrixF(true)
+      offset:setFromEuler(vec3(math.rad(rotation[1] or 0),math.rad(rotation[2] or 0),math.rad(rotation[3] or 0)))
+      local origin=matrix:getColumn(3)
+      matrix=matrix:mul(offset)
+      matrix:setColumn(3,origin)
+    end
   end
   frame={origin=matrix:getColumn(3),rotation=quat(matrix:toQuatF())}
   if obj then obj:setTransform(matrix) end

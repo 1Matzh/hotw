@@ -16,6 +16,8 @@ A aba **Character** permite escolher entre o piloto original e os seis modelos a
 
 A 0.3.0 inclui as otimizações de desempenho da 0.2.1: menos tabelas temporárias nos cálculos de pose, caches dos pedais e debug/diagnóstico sob demanda, sem reduzir a frequência da animação. Relatórios de suporte podem ser gravados explicitamente com `extensions.hotw.writeRenderDiagnostics()` no console Lua GE; o jogo normal não grava esses relatórios periodicamente.
 
+O ajuste de Body usa uma referência independente das mãos: mover ou girar o corpo mantém os contatos no volante, inclusive ao editar e salvar as mãos depois. Essa correção também faz parte da 0.2.2; detalhes e validação em [mãos e corpo](Source/docs/MAOS-E-CORPO-0.2.2.md).
+
 **Elbow width**, em Body → Setup, abre ou fecha os cotovelos com indicação percentual, assim como Elbow bend. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e usa porcentagens inteiras, sem sinal positivo. Arraste o slider e clique em Apply para visualizar; Save fica bloqueado enquanto houver largura ou bend pendente. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la. A mudança de unidade exibida preserva o efeito dos valores já salvos.
 
 ## Documentação
