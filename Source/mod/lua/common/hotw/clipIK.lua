@@ -21,8 +21,26 @@ local function inverse(a)
   for i=1,9 do c[i]=c[i]/d end; return c
 end
 local function matrix(r,p) return {r[1],r[2],r[3],p[1],r[4],r[5],r[6],p[2],r[7],r[8],r[9],p[3],0,0,0,1} end
-local function compose(a,b) return matrix(mul(rot(a),rot(b)),add(pos(a),apply(rot(a),pos(b)))) end
-local function relative(a,b) local inv=inverse(rot(a)); return matrix(mul(inv,rot(b)),apply(inv,sub(pos(b),pos(a)))) end
+-- Affine transforms without temporary rotations/vectors in the live pose loop.
+local function compose(a,b)
+  return {
+    a[1]*b[1]+a[2]*b[5]+a[3]*b[9],a[1]*b[2]+a[2]*b[6]+a[3]*b[10],a[1]*b[3]+a[2]*b[7]+a[3]*b[11],a[4]+a[1]*b[4]+a[2]*b[8]+a[3]*b[12],
+    a[5]*b[1]+a[6]*b[5]+a[7]*b[9],a[5]*b[2]+a[6]*b[6]+a[7]*b[10],a[5]*b[3]+a[6]*b[7]+a[7]*b[11],a[8]+a[5]*b[4]+a[6]*b[8]+a[7]*b[12],
+    a[9]*b[1]+a[10]*b[5]+a[11]*b[9],a[9]*b[2]+a[10]*b[6]+a[11]*b[10],a[9]*b[3]+a[10]*b[7]+a[11]*b[11],a[12]+a[9]*b[4]+a[10]*b[8]+a[11]*b[12],0,0,0,1}
+end
+local function relative(a,b)
+  -- Keep the full inverse: interpolated animation matrices need not be rigid.
+  local x1,x2,x3=a[6]*a[11]-a[7]*a[10],a[3]*a[10]-a[2]*a[11],a[2]*a[7]-a[3]*a[6]
+  local y1,y2,y3=a[7]*a[9]-a[5]*a[11],a[1]*a[11]-a[3]*a[9],a[3]*a[5]-a[1]*a[7]
+  local z1,z2,z3=a[5]*a[10]-a[6]*a[9],a[2]*a[9]-a[1]*a[10],a[1]*a[6]-a[2]*a[5]
+  local d=a[1]*x1+a[2]*y1+a[3]*z1;assert(math.abs(d)>1e-12,'Singular rig matrix')
+  x1,x2,x3,y1,y2,y3,z1,z2,z3=x1/d,x2/d,x3/d,y1/d,y2/d,y3/d,z1/d,z2/d,z3/d
+  local x,y,z=b[4]-a[4],b[8]-a[8],b[12]-a[12]
+  return {
+    x1*b[1]+x2*b[5]+x3*b[9],x1*b[2]+x2*b[6]+x3*b[10],x1*b[3]+x2*b[7]+x3*b[11],x1*x+x2*y+x3*z,
+    y1*b[1]+y2*b[5]+y3*b[9],y1*b[2]+y2*b[6]+y3*b[10],y1*b[3]+y2*b[7]+y3*b[11],y1*x+y2*y+y3*z,
+    z1*b[1]+z2*b[5]+z3*b[9],z1*b[2]+z2*b[6]+z3*b[10],z1*b[3]+z2*b[7]+z3*b[11],z1*x+z2*y+z3*z,0,0,0,1}
+end
 local function axisAngle(axis,angle)
   local x,y,z=unpack(unit(axis)); local c,s=math.cos(angle),math.sin(angle); local t=1-c
   return {t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c}

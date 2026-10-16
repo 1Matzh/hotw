@@ -14,6 +14,8 @@ Os seis personagens adicionais são modelos de taikoro3, com uso autorizado conf
 
 A aba **Character** permite escolher entre o piloto original e os seis modelos adicionais, com imagens dos próprios modelos e destaque da seleção. A escolha é salva em `settings/hotw/character.json`; os ajustes de volante, pedais e visibilidade continuam independentes. Todas as opções usam o mesmo rig, animação, IK e regras de primeira pessoa. Somente o modelo escolhido é importado como personagem. A aba também pode receber um ajuste de matiz no futuro.
 
+A 0.3.0 inclui as otimizações de desempenho da 0.2.1: menos tabelas temporárias nos cálculos de pose, caches dos pedais e debug/diagnóstico sob demanda, sem reduzir a frequência da animação. Relatórios de suporte podem ser gravados explicitamente com `extensions.hotw.writeRenderDiagnostics()` no console Lua GE; o jogo normal não grava esses relatórios periodicamente.
+
 **Elbow width**, em Body → Setup, abre ou fecha os cotovelos com indicação percentual, assim como Elbow bend. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e usa porcentagens inteiras, sem sinal positivo. Arraste o slider e clique em Apply para visualizar; Save fica bloqueado enquanto houver largura ou bend pendente. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la. A mudança de unidade exibida preserva o efeito dos valores já salvos.
 
 ## Documentação

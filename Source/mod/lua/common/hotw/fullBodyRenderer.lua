@@ -10,10 +10,12 @@ local meshList,activeCharacter
 local root='/temp/hotw/full-body/'
 local poseScript,inspectScript,currentPose
 local frameTimer
+local detailContext,detailsReady
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); bodyFrame,debugPose,currentPose=nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); bodyFrame,debugPose,currentPose=nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.isDrawing() return diagnostics.drawing end
 function M.clear()
   M.reset()
   seat.clear()
@@ -156,18 +158,27 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   visibility(preferences,interior)
   local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
   obj:setHidden(not visible)
-  bodyFrame={origin=origin,rotation=bodyRotation}; currentPose=pose; debugPose=rig.skeleton(spec,pose)
+  bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation
+  currentPose=pose;debugPose=nil;detailsReady=false
+  detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
+  diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id
+  diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
+  return true
+end
+local function details()
+  if detailsReady or not detailContext then return end
+  local base,delta,feet=detailContext.base,detailContext.delta,detailContext.feet
+  local origin,bodyRotation,pose=bodyFrame.origin,bodyFrame.rotation,currentPose
   diagnostics.bodyOrigin={origin.x,origin.y,origin.z}; diagnostics.bodyAxes={}
   for i=0,2 do local a=base:getColumn(i); diagnostics.bodyAxes[i+1]={a.x,a.y,a.z} end
   diagnostics.shoulders={}; diagnostics.hands={}
   for _,side in ipairs({'L','R'}) do
-    local s=origin+bodyRotation*vec3(debugPose[side].shoulder)
-    local w=origin+bodyRotation*vec3(debugPose[side].wrist)
+    local s=origin+bodyRotation*vec3(m.pos(pose[spec.names['DRIVER:RIG_Arm_'..side]]))
+    local w=origin+bodyRotation*vec3(m.pos(pose[spec.names['DRIVER:RIG_HAND_'..side]]))
     diagnostics.shoulders[side]={target={s.x,s.y,s.z},delta={delta.x,delta.y,delta.z}}
     diagnostics.hands[side]={wrist={w.x,w.y,w.z}}
   end
-  diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id
-  diagnostics.wheelDelta={delta.x,delta.y,delta.z}; diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
+  diagnostics.wheelDelta={delta.x,delta.y,delta.z}
   diagnostics.feet={}; diagnostics.pedals={}
   for _,side in ipairs({'L','R'}) do
     local ankle=pose[spec.legs[side].ankle]
@@ -179,10 +190,14 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
       mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
-  debugPose.feet=diagnostics.feet
-  return true
+  detailsReady=true
 end
-function M.getDebugSkeleton() return debugPose,bodyFrame end
+function M.getDebugSkeleton()
+  if currentPose and not debugPose then
+    details();debugPose=rig.skeleton(spec,currentPose);debugPose.feet=diagnostics.feet
+  end
+  return debugPose,bodyFrame
+end
 local function nativeBone(name)
   if obj and currentPose then
     local index=assert(spec.names[name],'Unknown driver bone')
@@ -196,5 +211,5 @@ function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) e
 function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end
 function M.getNativeKnee(side) return nativeBone('DRIVER:RIG_Shin_'..side) end
 function M.getNativeCalfEndpoint(side) return nativeBone('DRIVER:RIG_Foot_'..side) end
-function M.diagnostics() return diagnostics end
+function M.diagnostics() details();return diagnostics end
 return M

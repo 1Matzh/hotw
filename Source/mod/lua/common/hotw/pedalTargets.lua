@@ -148,8 +148,10 @@ end
 local function current(vehicle,data)
   if not binding or binding.owner~=vehicle:getID() or binding.data[1]~=data or binding.revision~=geometry.revision() then
     binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data),revision=geometry.revision()}
+    binding.signature=settings.signature(vehicle,binding.props)
+    binding.hasClutch=binding.props.clutch~=nil
   end
-  settings.checkOwner(settings.signature(vehicle,binding.props))
+  settings.checkOwner(binding.signature)
   return binding.props
 end
 function M.editorProps(vehicle,data) return current(vehicle,data) end
@@ -159,6 +161,8 @@ function M.editorBasis(p,contact)
 end
 function M.adjust(pad,value)
   if not value then return pad end
+  if value.position[1]==0 and value.position[2]==0 and value.position[3]==0
+    and value.rotation[1]==0 and value.rotation[2]==0 and value.rotation[3]==0 then return pad end
   local frame=basis(pad)
   pad.position=m.add(pad.position,m.apply(frame,value.position))
   local a,b,c=math.rad(value.rotation[1]),math.rad(value.rotation[2]),math.rad(value.rotation[3])
@@ -180,7 +184,8 @@ local function calibration(p,dt)
   local goal=settings.calibration(p.key)
   local contact=goal and valid(goal.contact) and goal.contact or p.poseContact or p.contact
   if not valid(contact) then p.smooth=nil;return goal end
-  local requested={position=goal and goal.position or {0,0,0},rotation=goal and goal.rotation or {0,0,0}}
+  local requested=goal or p.zero
+  if not requested then requested={position={0,0,0},rotation={0,0,0}};p.zero=requested end
   local s=p.smooth
   if not s or not sameContact(s.contact,contact) then
     s={value={position={unpack(requested.position)},rotation={unpack(requested.rotation)}},contact=contact}
@@ -201,7 +206,9 @@ local function calibration(p,dt)
     if field=='rotation' then delta=(delta+180)%360-180 end
     s.value[field][i]=s.elapsed==.12 and s.goal[field][i] or s.from[field][i]+delta*w
   end end
-  return {position=s.value.position,rotation=s.value.rotation,contact=contact,custom=goal~=nil}
+  s.result=s.result or {position=s.value.position,rotation=s.value.rotation,contact=contact}
+  s.result.custom=goal~=nil
+  return s.result
 end
 local function target(vehicle,p,origin,inverse,dt)
   if not p then return end
@@ -308,8 +315,11 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
     M.pivot(automatic.throttle,automatic.brake,{up.x,up.y,up.z},{front.x,front.y,front.z},soleLength)
   end
   for signal,pad in pairs(automatic) do
-    local p=binding.props[signal];local inverseRotation=m.inverse(p.bodyRotation)
-    if not p.hasDefault then p.poseContact={position={unpack(p.contact.position)},normal=m.apply(inverseRotation,pad.normal),forward=m.apply(inverseRotation,pad.forward)} end
+    local p=binding.props[signal]
+    if not p.hasDefault then
+      local inverseRotation=m.inverse(p.bodyRotation)
+      p.poseContact={position={unpack(p.contact.position)},normal=m.apply(inverseRotation,pad.normal),forward=m.apply(inverseRotation,pad.forward)}
+    end
     if pads[signal] and not pads[signal].calibrated then
       pads[signal].normal,pads[signal].forward=pad.normal,pad.forward
       pads[signal].heelPivot=pad.heelPivot
@@ -335,9 +345,7 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   local right
   if throttle and brake then right=blend(throttle,brake,binding.mix)
   else right=throttle or brake end
-  local hasClutch=false
-  for _,p in pairs(data.props or {}) do local _,signal=candidate(p);if signal=='clutch' then hasClutch=true;break end end
-  return {L=pads.clutch,R=right,pads=pads,braking=desired,hasClutch=hasClutch}
+  return {L=pads.clutch,R=right,pads=pads,braking=desired,hasClutch=binding.hasClutch}
 end
 M.candidate=candidate
 return M

@@ -122,19 +122,18 @@ M.onJbeamLoadingPhase2 = preview.inject
 M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); require('hotw/motionBlurWarning').clearSession() end
 M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
 M.onPreRender = onPreRender
-local diagnosticTime,warningTime=0,0
+local warningTime=0
 M.onUpdate = function(dt)
   require('hotw/pedalGeometry').step()
   warningTime=warningTime+(dt or 0)
   if warningTime>=1 then
-    local actorState=require('hotw/animatedActor').diagnostics()
-    local body=require('hotw/fullBodyRenderer').diagnostics()
-    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and ((actorState.actorAlive and not actorState.hidden) or body.drawing))
+    local visible=require('hotw/animatedActor').isDrawing() or require('hotw/fullBodyRenderer').isDrawing()
+    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and visible)
     warningTime=0
   end
-  diagnosticTime=diagnosticTime+(dt or 0)
-  if diagnosticTime<5 then return end
-  diagnosticTime=0
+end
+-- Detailed reports are opt-in; normal gameplay performs no periodic disk writes.
+M.writeRenderDiagnostics = function()
   local actorState=require('hotw/animatedActor').diagnostics()
   if actorState.actorAlive or require('hotw/fullBodyRenderer').diagnostics().drawing then
     jsonWriteFile('/settings/hotw_render_diagnostics.json',{

@@ -28,12 +28,14 @@ local function setHidden(value)
   end
 end
 function M.hide() setHidden(true) end
+function M.isDrawing() return actor~=nil and hidden~=true end
 function M.setPreview(value) previewPosition=value end
 function M.getFrame() return frame end
 function M.getEditorState() return editorConfig,editorPositions end
 function M.hasEditor() return editorConfig~=nil end
 function M.setPartVisibility(hands,arms)
   local changed=partVisibility.hands~=(hands==true) or partVisibility.arms~=(arms==true)
+  if not changed then return end
   partVisibility={hands=hands==true,arms=arms==true}
   if changed then counters.visibilityChanges=counters.visibilityChanges+1 end
   applyPartVisibility()
