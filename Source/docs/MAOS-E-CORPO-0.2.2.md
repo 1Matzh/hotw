@@ -36,3 +36,6 @@ No BeamNG, `build_hand_anchor_validation.py --elbows ARQUIVO.zip` prepara um pac
 ## Próximo trabalho: pedais
 
 Investigar separadamente a queda temporária de FPS durante a descoberta dos pedais, reproduzindo no Nissan Silvia S15 manual. A suspeita atual diz respeito à fase inicial de descoberta, diferente da medição de desempenho estável da 0.2.1. Priorizar a correção do custo; uma notificação de busca e possível queda de FPS é apenas alternativa se o custo não puder ser resolvido. Rever também a chave das calibrações para compartilhar a configuração por pedal, como acontece com os volantes. Essas mudanças não fazem parte da correção urgente das mãos.
+
+
+Decisão posterior para a 0.3.0: restaurar a descoberta original dos pedais e acrescentar apenas um aviso durante o carregamento. Os experimentos de ajuste opcional e automático das mãos foram retirados. A otimização da descoberta será reconsiderada depois; o pacote publicado da 0.2.2 não foi alterado.

@@ -10,7 +10,7 @@ def table(v):
     if isinstance(v,dict):return lua.table_from({k:table(x) for k,x in v.items()})
     if isinstance(v,list):return lua.table_from([table(x) for x in v])
     return v
-lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text()))
+lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text())) if (root/'mod'/p.lstrip('/')).exists() else None
 lua.execute("FS={fileExists=function() return false end};package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 targets=lua.eval("require('hotw/pedalTargets')")
 contacts=json.loads((root/'mod/hotw/pedalContacts.json').read_text())['pedals']

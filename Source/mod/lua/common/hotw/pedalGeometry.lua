@@ -2,6 +2,17 @@
 local M={}
 local m=require('hotw/clipIK').rigMath
 local cache,jobs,revision={},{},0
+local searching=false
+local function searchNotice(active)
+  if searching==active then return end
+  searching=active
+  if not guihooks then return end
+  if active then
+    guihooks.trigger('toastrMsg',{label='hotw-pedal-loading',type='info',title='Hands on the Wheel: Status',
+      msg='Finding pedals for this vehicle. Loading may temporarily reduce FPS.',
+      config={timeOut=0,closeButton=true}})
+  else guihooks.trigger('toastrClose','hotw-pedal-loading') end
+end
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 local serial=0
 local function binaryRead(path)
@@ -239,6 +250,7 @@ function M.request(data,wanted,contexts)
   if not entry then entry={contacts={},requested={}};cache[directory]=entry end
   local pending={};for name in pairs(wanted) do if not entry.requested[name] then entry.requested[name]=true;pending[name]=true end end
   if next(pending) then
+    searchNotice(true)
     local paths={};local seen={}
     local directories={directory}
     for _,path in ipairs(data.directoriesLoaded or {}) do if path~=directory and path:sub(1,10)=='/vehicles/' then directories[#directories+1]=path end end
@@ -251,7 +263,7 @@ end
 function M.step()
   local job=jobs[1];if not job then return end
   local path=job.paths[job.index];job.index=job.index+1
-  if not path or not next(job.wanted) then table.remove(jobs,1);return end
+  if not path or not next(job.wanted) then table.remove(jobs,1);if #jobs==0 then searchNotice(false) end;return end
   local raw=binaryRead(path)
   if type(raw)~='string' then return end
   local relevant=false;for name in pairs(job.wanted) do if raw:find(name,1,true) then relevant=true;break end end
@@ -263,7 +275,8 @@ function M.step()
   end
   if ok then for name,contact in pairs(result) do if contact then job.entry.contacts[name]=contact;job.wanted[name]=nil;revision=revision+1 end end
   elseif log then log('W','hotw','Pedal surface unavailable in '..path..': '..tostring(result)) end
+  if not next(job.wanted) then table.remove(jobs,1);if #jobs==0 then searchNotice(false) end end
 end
 function M.revision() return revision end
-function M.clear() cache,jobs,revision={},{},revision+1;require('hotw/rigCache').cleanPedals() end
+function M.clear() cache,jobs,revision={},{},revision+1;searchNotice(false);require('hotw/rigCache').cleanPedals() end
 return M

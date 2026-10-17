@@ -39,7 +39,7 @@ export async function onLoad(){
       assert(!panel.querySelector('.icon-not-found'),'Invalid Feet icon')
       const cachedGrid=panel.querySelector('[aria-label="Foot placement grid"]')
       for(let i=0;i<3;i++){tab('Hands').click();await sleep(80);tab('Feet').click();await sleep(80);assert(panel.querySelector('[aria-label="Foot placement grid"]')===cachedGrid,'Feet component remounted between tabs');assert(!panel.querySelector('.hotw-feet .hotw-empty'),'Transient enter-vehicle message')}
-      tab('Debug').click();await until(()=>panel.querySelector('.hotw-saved-pedal')?.textContent.includes('feet configuration.'),'General feet configuration status missing');assert(!panel.querySelector('.hotw-saved-pedal').textContent.includes('Accelerator'),'Status names one pedal instead of feet');tab('Feet').click();await sleep(150)
+      tab('Debug').click();await until(()=>panel.querySelector('.hotw-saved-pedal')?.textContent.includes('configuration.'),'General feet configuration status missing');assert(!panel.querySelector('.hotw-saved-pedal').textContent.includes('Accelerator'),'Status names one pedal instead of feet');tab('Feet').click();await sleep(150)
       assert(!panel.querySelector('.hotw-feet .hotw-saved-wheel'),'Foot configuration status belongs in Debug')
       assert(panel.querySelector('[aria-label="Editing foot"]').textContent.includes('Right foot'),'Right-foot selector missing')
       const original=await state();assert(original.available && original.pedals.length===2,'DCT should expose accelerator and brake only')
@@ -70,7 +70,7 @@ export async function onLoad(){
       const preview=await state();button('Save').click();await until(()=>!button('Save'),'Foot save failed')
       const saved=await state();assert(saved.pedals.every(p=>p.hasCalibration),'Edited pedals were not saved')
       assert(JSON.stringify(saved.values)===JSON.stringify(preview.values),'Saved foot pose differs from preview')
-      tab('Debug').click();await until(()=>panel.querySelector('.hotw-saved-pedal')?.textContent.includes('This vehicle has a saved feet configuration.'),'Saved pedal status missing from Debug')
+      tab('Debug').click();await until(()=>panel.querySelector('.hotw-saved-pedal')?.textContent.includes('These pedals have a saved configuration.'),'Saved pedal status missing from Debug')
       tab('Feet').click();await until(()=>panel.querySelector('[aria-label="Enable foot editing"]'),'Feet tab did not reopen')
       panel.querySelector('[aria-label="Enable foot editing"]').click();await until(()=>!!button('Save'),'Foot reopen failed')
       await choose('Editing pedal','Brake')

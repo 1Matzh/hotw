@@ -59,3 +59,12 @@ Para medir no jogo: `build_performance.py Dist/handsonthewheel-beta-0.3.0.zip` e
 - O esqueleto de debug teve zero construções durante a amostra com debug desligado. Ao final, mãos, tornozelos, joelhos, contatos dos pés, debug sob demanda e reset passaram (`poseAndResetVerified: true`), mantendo uma construção do modelo.
 - O intervalo global entre frames foi 18,102 ms em média, p99 de 18,331 ms e máximo de 18,359 ms nessa execução. Não comparar diretamente esses valores com rodadas de outros dias para atribuir diferenças de FPS ao mod.
 - Evidência do perfil: `Source/experiments/performance-0.3.0-integrated-20261016-110417/result.json`. Esses diretórios de evidência são locais e ficam fora do Git e do ZIP distribuído.
+
+
+## Busca original dos pedais com notificação
+
+A interface anterior foi restaurada: Editing mode, grade e ajustes manuais, sem automático das mãos ou opções de ativação. Em um mod sem contatos conhecidos (Silvia S15 manual), confirmar que a descoberta começa sozinha e mostra o aviso de carregamento/possível queda de FPS. O aviso deve fechar ao terminar. Reset com cache não deve criar novo aviso ou reconstruir o personagem. As configurações pessoais não devem ser gravadas pela descoberta.
+
+Rodar `test_pedal_loading_notice.py`, `test_pedal_targets.py`, `test_pedal_editor.py`, `test_pedal_geometry.py`, `test_pedal_cleanup.py`, `test_foot_defaults.py` e `test_idle_reporting.py`. Validação no motor: `build_hand_anchor_validation.py ARQUIVO.zip --pedal-loading`, depois `Run-HandAnchorValidation.ps1 -Variant 0.3.0-original-pedal-discovery`. O runner restaura instalação e settings.
+
+Validação nativa concluída: `Source/experiments/hand-anchor-0.3.0-original-pedal-discovery-20261016-234832/result.json` passou com a Silvia S15 manual. Os três contatos foram encontrados automaticamente; houve um aviso de busca e um fechamento. O reset manteve uma construção do personagem, contatos nativos corretos e nenhum novo aviso. Nenhuma calibração pessoal foi gravada. ZIP e settings anteriores foram restaurados pelo runner.

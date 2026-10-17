@@ -11,6 +11,12 @@ local function load()
   if type(document)~='table' then document={} end
   if type(document.poses)~='table' then document.poses={} end
 end
+local function savedPose(key)
+  -- Also read profiles saved by the interim shared-pedal builds. Keep the
+  -- original vehicle-specific format and never rewrite user files on load.
+  local shared=key:match('::([^:]+::[^:]+)$')
+  return document.poses[key] or shared and document.poses[shared]
+end
 local function validate(value)
   assert(type(value)=='table','Invalid foot settings.')
   local clean=zero()
@@ -47,7 +53,7 @@ function M.calibration(key)
       end
     end
   end
-  local value=document.poses[key]
+  local value=savedPose(key)
   if cache[key]~=nil then return cache[key] or nil end
   if type(value)~='table' then return end
   local ok,clean=pcall(validate,value)
@@ -75,7 +81,7 @@ function M.state()
   for _,signal in ipairs(signals) do
     local p=context.props[signal]
     if p then
-      local saved=document.poses[p.key];local ok,value=pcall(validate,saved)
+      local saved=savedPose(p.key);local ok,value=pcall(validate,saved)
       configured=configured or ok
       values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
       local contact=editor and editor.contacts[signal] or ok and saved.contact or p.poseContact or p.contact or p.fallback

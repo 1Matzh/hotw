@@ -113,5 +113,17 @@ local reset=settings.openEditor();settings.resetEditor(reset.session,'brake')
 local restored=update().pads.brake;settings.closeEditor(reset.session,false)
 local reference=targets.editorProps(vehicle,data).brake.poseContact
 near(restored.forward[1],reference.forward[1]);near(restored.forward[2],reference.forward[2]);near(restored.forward[3],reference.forward[3])
+
+-- Preserve profiles saved by the interim shared-key builds without migrating
+-- or rewriting the player's settings during this rollback.
+local beforeCompatibility=writes
+local legacyKey=settings.keyFor(data,'replacement','brake')
+files['/settings/hotw/pedals.json'].poses[legacyKey]=nil
+files['/settings/hotw/pedals.json'].poses['replacement::brake']={position={.07,0,0},rotation={0,0,0},contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}}
+settings.clear();near(settings.calibration(legacyKey).position[1],.07)
+near(settings.state().values.brake.position[1],.07)
+files['/settings/hotw/pedals.json'].poses[legacyKey]={position={.09,0,0},rotation={0,0,0}}
+settings.clear();near(settings.calibration(legacyKey).position[1],.09)
+assert(writes==beforeCompatibility,'Reading interim settings may not write or migrate them')
 ''')
 print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery and stale-session protection.')

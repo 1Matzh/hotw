@@ -125,3 +125,16 @@ O teste nativo `Run-FullBodyValidation.ps1 -ModsOnly` passou no Toyota Land Crui
 O teste nativo `Run-FullBodyValidation.ps1 -FeetOnly` passou com a interface real no BeamNG 0.39: seleção, movimento, rotação, Save/reabertura, Reset por pedal, Cancel e saída da aba. No Camaro manual, a superfície automática da embreagem foi omitida apenas pelo teste; a calibração manual acompanhou o prop animado, foi salva/recarregada e sobreviveu ao reset. Os ossos nativos mantiveram contato/orientação dentro de 2 mm, mãos no volante e um único personagem, sem novos imports. Evidência: `Source/experiments/fullbody-test-20261013-212646`. Testes locais adicionais cobrem 120 rotações/offsets arbitrários, falha de salvamento com recuperação, sessões antigas e transforms inválidos.
 
 Em 14/10/2026, a interface com seleção separada de pé/pedal e status em Debug passou no jogo, inclusive o seletor Left foot com apenas Clutch e edição independente do pé direito. Evidência: `Source/experiments/fullbody-test-20261014-013840`. A pedido do usuário, o experimento de giro pelo calcanhar e adaptação do joelho foi retirado; os cinco arquivos de pose/contatos/renderer foram comparados com a build anterior e restaurados integralmente. Permaneceram apenas os ajustes da interface.
+
+
+## 0.3.0 — descoberta original com aviso
+
+A pedido do autor, a 0.3.0 voltou ao fluxo de descoberta dos pedais usado antes dos experimentos de ajuste opcional, como na 0.2.2. `pedalGeometry.lua` e seu acionamento por `pedalTargets.lua` foram restaurados; não há ajuste automático das mãos nem opções/botões de busca na interface. A posição e a rotação base dos pés, as superfícies oficiais, os personagens e as correções de mãos/cotovelos permanecem intactos.
+
+Quando uma busca de superfície desconhecida começa, uma notificação informa: “Finding pedals for this vehicle. Loading may temporarily reduce FPS.” Ela é disparada antes da enumeração dos arquivos, fica aberta durante a fila e fecha ao concluir, esgotar os candidatos ou limpar o mod. Reiniciar um carro com contatos em cache não repete o aviso. A restauração não promete eliminar a queda de FPS da descoberta; sua otimização ficou para outra etapa.
+
+As calibrações pessoais continuam no formato original por veículo, malha e função. Registros de chave compartilhada criados nas builds intermediárias também são lidos como fallback, sem migrar nem regravar arquivos automaticamente. Um registro específico do veículo tem prioridade. O arquivo de preferências do jogador não é apagado; opções experimentais antigas são ignoradas pela interface restaurada.
+
+`test_pedal_loading_notice.py` cobre a ordem do aviso, término, busca sem resultado, limpeza e reutilização silenciosa do cache. As regressões de descoberta, editor, medidas, limpeza de temporários e pose base também foram executadas.
+
+Validação nativa concluída: `Source/experiments/hand-anchor-0.3.0-original-pedal-discovery-20261016-234832/result.json` passou com a Silvia S15 manual. Os três contatos foram encontrados automaticamente; houve um aviso de busca e um fechamento. O reset manteve uma construção do personagem, contatos nativos corretos e nenhum novo aviso. Nenhuma calibração pessoal foi gravada. ZIP e settings anteriores foram restaurados pelo runner.
