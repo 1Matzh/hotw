@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "characters": {
+    "default": [
+      {
+        "material": "hotw_full_0",
+        "group": "clothing",
+        "map": "/hotw/textures/HELMET_2012.png",
+        "source": "/hotw/textures/HELMET_2012.png"
+      },
+      {
+        "material": "hotw_full_1",
+        "group": "clothing",
+        "map": "/hotw/textures/HELMET_2012.png",
+        "source": "/hotw/textures/HELMET_2012.png"
+      },
+      {
+        "material": "hotw_full_2",
+        "group": "clothing",
+        "map": "/hotw/textures/Helmet_2012_Glass.png",
+        "source": "/hotw/textures/Helmet_2012_Glass.png"
+      },
+      {
+        "material": "hotw_full_3",
+        "group": "clothing",
+        "map": "/hotw/textures/Helmet_2012_Glass.png",
+        "source": "/hotw/textures/Helmet_2012_Glass.png"
+      },
+      {
+        "material": "hotw_full_4",
+        "group": "clothing",
+        "map": "/hotw/textures/HANS.png",
+        "source": "/hotw/textures/HANS.png"
+      },
+      {
+        "material": "hotw_full_5",
+        "group": "skin",
+        "map": "/hotw/textures/DRIVER_Face.png",
+        "source": "/hotw/textures/DRIVER_Face.png"
+      },
+      {
+        "material": "hotw_gloves",
+        "group": "clothing",
+        "map": "/hotw/textures/DRIVER_Gloves.dds",
+        "source": "/hotw/textures/DRIVER_Gloves_color.png"
+      },
+      {
+        "material": "hotw_sleeves",
+        "group": "clothing",
+        "map": "/hotw/textures/SUIT.dds",
+        "source": "/hotw/textures/SUIT_color.png"
+      }
+    ],
+    "ada": [
+      {
+        "material": "hotw_character_ada_0",
+        "group": "clothing",
+        "map": "/hotw/characters/ada/textures/0.png",
+        "source": "/hotw/characters/ada/textures/0.png"
+      },
+      {
+        "material": "hotw_character_ada_1",
+        "group": "clothing",
+        "map": "/hotw/characters/ada/textures/2.png",
+        "source": "/hotw/characters/ada/textures/2.png"
+      },
+      {
+        "material": "hotw_character_ada_10",
+        "group": "clothing",
+        "map": "/hotw/characters/ada/textures/17.png",
+        "source": "/hotw/characters/ada/textures/17.png"
+      },
+      {
+        "material": "hotw_character_ada_2",
+        "group": "clothing",
+        "map": "/hotw/characters/ada/textures/4.png",
+        "source": "/hotw/characters/ada/textures/4.png"
+      },
+      {
+        "material": "hotw_character_ada_3",
+        "group": "clothing",
+        "map": "/hotw/characters/ada/textures/6.png",
+        "source": "/hotw/characters/ada/textures/6.png"
+      },
+      {
+        "material": "hotw_character_ada_4",
+        "group": "skin",
+        "map": "/hotw/characters/ada/textures/8.png",
+        "source": "/hotw/characters/ada/textures/8.png"
+      },
+      {
+        "material": "hotw_character_ada_6",
+        "group": "skin",
+        "map": "/hotw/characters/ada/textures/11.png",
+        "source": "/hotw/characters/ada/textures/11.png"
+      },
+      {
+        "material": "hotw_character_ada_8",
+        "group": "skin",
+        "map": "/hotw/characters/ada/textures/13.png",
+        "source": "/hotw/characters/ada/textures/13.png"
+      },
+      {
+        "material": "hotw_character_ada_9",
+        "group": "skin",
+        "map": "/hotw/characters/ada/textures/15.png",
+        "source": "/hotw/characters/ada/textures/15.png"
+      }
+    ],
+    "brian": [
+      {
+        "material": "hotw_character_brian_0",
+        "group": "clothing",
+        "map": "/hotw/characters/brian/textures/0.png",
+        "source": "/hotw/characters/brian/textures/0.png"
+      },
+      {
+        "material": "hotw_character_brian_1",
+        "group": "skin",
+        "map": "/hotw/characters/brian/textures/2.png",
+        "source": "/hotw/characters/brian/textures/2.png"
+      },
+      {
+        "material": "hotw_character_brian_3",
+        "group": "skin",
+        "map": "/hotw/characters/brian/textures/2.png",
+        "source": "/hotw/characters/brian/textures/2.png"
+      },
+      {
+        "material": "hotw_character_brian_4",
+        "group": "skin",
+        "map": "/hotw/characters/brian/textures/0.png",
+        "source": "/hotw/characters/brian/textures/0.png"
+      },
+      {
+        "material": "hotw_character_brian_5",
+        "group": "skin",
+        "map": "/hotw/characters/brian/textures/0.png",
+        "source": "/hotw/characters/brian/textures/0.png"
+      }
+    ],
+    "dummy_robot": [
+      {
+        "material": "hotw_character_dummy_robot_0",
+        "group": "clothing",
+        "map": "/hotw/characters/dummy_robot/textures/0.png",
+        "source": "/hotw/characters/dummy_robot/textures/0.png"
+      },
+      {
+        "material": "hotw_character_dummy_robot_1",
+        "group": "clothing",
+        "map": "/hotw/characters/dummy_robot/textures/0.png",
+        "source": "/hotw/characters/dummy_robot/textures/0.png"
+      }
+    ],
+    "james_bond": [
+      {
+        "material": "hotw_character_james_bond_0",
+        "group": "clothing",
+        "map": "/hotw/characters/james_bond/textures/0.png",
+        "source": "/hotw/characters/james_bond/textures/0.png"
+      },
+      {
+        "material": "hotw_character_james_bond_1",
+        "group": "skin",
+        "map": "/hotw/characters/james_bond/textures/2.png",
+        "source": "/hotw/characters/james_bond/textures/2.png"
+      },
+      {
+        "material": "hotw_character_james_bond_3",
+        "group": "skin",
+        "map": "/hotw/characters/james_bond/textures/6.png",
+        "source": "/hotw/characters/james_bond/textures/6.png"
+      }
+    ],
+    "rinoa": [
+      {
+        "material": "hotw_character_rinoa_0",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/0.png",
+        "source": "/hotw/characters/rinoa/textures/0.png"
+      },
+      {
+        "material": "hotw_character_rinoa_1",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_10",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      },
+      {
+        "material": "hotw_character_rinoa_11",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      },
+      {
+        "material": "hotw_character_rinoa_12",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      },
+      {
+        "material": "hotw_character_rinoa_13",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_14",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/12.png",
+        "source": "/hotw/characters/rinoa/textures/12.png"
+      },
+      {
+        "material": "hotw_character_rinoa_15",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_16",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_17",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_18",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/0.png",
+        "source": "/hotw/characters/rinoa/textures/0.png"
+      },
+      {
+        "material": "hotw_character_rinoa_19",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_2",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/2.png",
+        "source": "/hotw/characters/rinoa/textures/2.png"
+      },
+      {
+        "material": "hotw_character_rinoa_20",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/14.png",
+        "source": "/hotw/characters/rinoa/textures/14.png"
+      },
+      {
+        "material": "hotw_character_rinoa_3",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/4.png",
+        "source": "/hotw/characters/rinoa/textures/4.png"
+      },
+      {
+        "material": "hotw_character_rinoa_4",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      },
+      {
+        "material": "hotw_character_rinoa_6",
+        "group": "clothing",
+        "map": "/hotw/characters/rinoa/textures/10.png",
+        "source": "/hotw/characters/rinoa/textures/10.png"
+      },
+      {
+        "material": "hotw_character_rinoa_8",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      },
+      {
+        "material": "hotw_character_rinoa_9",
+        "group": "skin",
+        "map": "/hotw/characters/rinoa/textures/6.png",
+        "source": "/hotw/characters/rinoa/textures/6.png"
+      }
+    ],
+    "t-800": [
+      {
+        "material": "hotw_character_t_800_0",
+        "group": "clothing",
+        "map": "/hotw/characters/t-800/textures/0.png",
+        "source": "/hotw/characters/t-800/textures/0.png"
+      },
+      {
+        "material": "hotw_character_t_800_1",
+        "group": "clothing",
+        "map": "/hotw/characters/t-800/textures/0.png",
+        "source": "/hotw/characters/t-800/textures/0.png"
+      },
+      {
+        "material": "hotw_character_t_800_4",
+        "group": "clothing",
+        "map": "/hotw/characters/t-800/textures/4.png",
+        "source": "/hotw/characters/t-800/textures/4.png"
+      },
+      {
+        "material": "hotw_character_t_800_5",
+        "group": "clothing",
+        "map": "/hotw/characters/t-800/textures/0.png",
+        "source": "/hotw/characters/t-800/textures/0.png"
+      }
+    ]
+  }
+}

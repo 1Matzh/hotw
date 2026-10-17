@@ -26,6 +26,7 @@ function M.select(id)
   load()
   if type(id)~='string' or not byId[id] then return {success=false,message='Unknown driver character.'} end
   if id==selected then return M.state() end
+  if require('hotw/characterColors').busy() then return {success=false,message='Please wait for the character colors to finish.'} end
   local nextCharacter,old=byId[id],byId[selected]
   for _,field in ipairs({'model','meshes','feet','materials','thumbnail'}) do
     if not FS:fileExists(nextCharacter[field]) then return {success=false,message='Missing character asset. Please reinstall Hands on the Wheel.'} end
@@ -37,7 +38,9 @@ function M.select(id)
     renderer.setCharacter(nextCharacter)
     FS:directoryCreate('/settings/hotw',true)
     saveAttempted=true
-    assert(jsonWriteFile(path,{schema=1,character=id},true)~=false,'Could not save driver character.')
+    local nextSettings=type(saved)=='table' and deepcopy(saved) or {schema=1}
+    nextSettings.character=id
+    assert(jsonWriteFile(path,nextSettings,true)~=false,'Could not save driver character.')
     assert((jsonReadFile(path) or {}).character==id,'Could not verify driver character.')
   end)
   if not ok then

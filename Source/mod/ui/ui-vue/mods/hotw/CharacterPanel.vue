@@ -1,9 +1,9 @@
 <template>
-  <div class="hotw-body hotw-character" :aria-busy="busy">
+  <div class="hotw-body hotw-character" :aria-busy="busy || colorBusy">
     <div class="hotw-character-grid" role="group" aria-label="Driver character">
       <button v-for="character in characters" :key="character.id" type="button" class="hotw-character-card"
         :class="{selected:character.id===selected}" :aria-pressed="character.id===selected"
-        :aria-label="character.name" :aria-describedby="character.author ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || disabled" @click="select(character)">
+        :aria-label="character.name" :aria-describedby="character.author ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
         <div class="hotw-character-image">
           <img :src="character.thumbnail" :alt="character.name" width="256" height="256" loading="lazy" decoding="async">
           <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
@@ -15,6 +15,7 @@
       </button>
     </div>
     <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">Try again</BngButton>
+    <CharacterColors :character="selected" :disabled="disabled || busy" @busy="setColorBusy" />
   </div>
 </template>
 
@@ -22,18 +23,21 @@
 import {ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
+import CharacterColors from './CharacterColors.vue'
 import {BngButton,ACCENTS} from '@/common/components/base'
 const props=defineProps({disabled:Boolean})
 const emit=defineEmits(['busy'])
 const {api,events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
+const colorBusy=ref(false)
 let disposed=false
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not load characters.');if(disposed)return;characters.value=data.characters;selected.value=data.selected;failed.value=false}
-function setBusy(value){busy.value=value;emit('busy',value)}
+function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value)}
+function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value)}
 async function load(){if(busy.value)return;setBusy(true);try{accept(await lua('getCharacters'))}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{if(!disposed)setBusy(false)}}
-async function select(character){if(busy.value||props.disabled||character.id===selected.value)return;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed)setBusy(false)}}
+async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===selected.value)return;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed)setBusy(false)}}
 onMounted(load)
 onBeforeUnmount(()=>{disposed=true;events.emit('toastrClose','hotw-character-status')})
 </script>

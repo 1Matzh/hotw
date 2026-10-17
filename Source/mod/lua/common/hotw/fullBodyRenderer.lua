@@ -18,6 +18,7 @@ function M.detach() M.hide(); seat.detach(); pedals.reset(); bodyFrame,debugPose
 function M.isDrawing() return diagnostics.drawing end
 function M.clear()
   M.reset()
+  require('hotw/characterColors').detach()
   seat.clear()
   pedals.clear()
   if obj then obj:delete(); obj=nil end
@@ -50,6 +51,7 @@ local function create(character)
 ]]..'datablock StaticShapeData(hotwFullBodyDefinition) {shapeFile="'..asset..'";}; new StaticShape(hotwFullBodyDriver) {dataBlock=hotwFullBodyDefinition;position="0 0 -10000";scale="1 1 1";};'
   assert(writeFile(stem..'_actor.cs',script)~=false)
   loadJsonMaterialsFile(character.materials); TorqueScriptLua.exec(stem..'_actor.cs')
+  require('hotw/characterColors').attach(character)
   obj=assert(scenetree.findObject('hotwFullBodyDriver'))
   definition=assert(scenetree.findObject('hotwFullBodyDefinition'))
   constructor=assert(scenetree.findObject(name),'Missing native pose controller')

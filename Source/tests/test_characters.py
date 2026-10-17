@@ -21,7 +21,7 @@ def table(value):
     if isinstance(value,dict):return lua.table_from({k:table(v) for k,v in value.items()})
     if isinstance(value,list):return lua.table_from([table(v) for v in value])
     return value
-memory={}
+memory={'/settings/hotw/character.json':{'schema':1,'character':'default','colors':{'default':{'clothing':{'hue':30,'strength':.5,'lightness':0,'mode':'hue'}}},'metadata':'keep'}}
 fail_next_save=[False]
 def json_read(path):
     if path in memory:return table(memory[path])
@@ -29,7 +29,9 @@ def json_read(path):
     return table(json.loads(p.read_text())) if p.exists() else None
 def json_write(path,value,*args):
     assert path=='/settings/hotw/character.json','Character selection must not rewrite any calibration or visibility file'
-    memory[path]={'schema':value.schema,'character':value.character}
+    def plain(v):
+        return {k:plain(x) for k,x in v.items()} if hasattr(v,'items') else v
+    memory[path]=plain(value)
     if fail_next_save[0]:fail_next_save[0]=False;return False
     return True
 lua.globals().jsonReadFile=json_read
@@ -138,6 +140,7 @@ local count=#applied;assert(characters.select('default').success and #applied==c
 fail_next_save[0]=True
 lua.execute("local s=require('hotw/characters');assert(s.select('ada').success==false and s.current().id=='default')")
 assert memory['/settings/hotw/character.json']['character']=='default','Failed save changed persisted character'
+assert memory['/settings/hotw/character.json']['metadata']=='keep' and memory['/settings/hotw/character.json']['colors']['default']['clothing']['hue']==30,'Selection erased appearance preferences or metadata'
 memory['/settings/hotw/character.json']={'schema':1,'character':'removed_character'}
 lua.execute("local s=require('hotw/characters');s.clearSession();assert(s.current().id=='default')")
 print('PASS: seven characters,',triangle_total,'preserved source triangles; saved selection, unknown IDs, missing selection fallback and import rollback; no calibration writes.')

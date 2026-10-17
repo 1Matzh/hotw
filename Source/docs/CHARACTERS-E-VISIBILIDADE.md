@@ -93,3 +93,8 @@ Referências de verificação:
 - [Run-FullBodyValidation.ps1](../tests/Run-FullBodyValidation.ps1) com `-InteriorOnly`: captura da visão olhando para baixo e da aparência externa no jogo, restaurando pacote e configurações ao finalizar. O teste padrão também cobre ciclo de vida, colisão e editor.
 
 As capturas precisam ser inspecionadas visualmente. `screenshot.doScreenshot` é assíncrono: manter a câmera e sua visibilidade até a imagem ser renderizada, antes de mudar para outra câmera. Um relatório de sucesso dos transforms não confirma, sozinho, ausência de obstrução ou qualidade do fechamento.
+
+
+## Personalização de cor
+
+A 0.3.0 permite ajustar roupa/acessórios e pele/cabelo em canais separados. A classificação é explícita por material e deve acompanhar a preparação de novos personagens. Ver [CORES-DE-PERSONAGENS.md](CORES-DE-PERSONAGENS.md) para controles, persistência, atlas compartilhados, transformação HSL e limpeza dos temporários.

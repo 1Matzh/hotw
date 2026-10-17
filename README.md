@@ -62,3 +62,6 @@ O rig atual usa a animação importada como base. O IK posiciona os braços e ma
 Na 0.3.0, os pés seguem diretamente os props animados de acelerador, freio e embreagem, sem procurar/importar geometrias dos veículos. Os padrões incluídos e as calibrações manuais continuam tendo prioridade. Um pedal sem padrão começa na origem do próprio prop; o jogador ajusta posição/rotação em Feet e grava somente ao clicar em Save. Carregamento, condução e preview não salvam contatos automaticamente. Os ajustes permanecem no arquivo habitual `settings/hotw/pedals.json`.
 
 O painel usa [ícones SVG próprios](Source/docs/ICONES-DA-INTERFACE.md), inclusive nas setas dos seletores.
+
+
+Na aba **Character**, os seletores circulares de **Clothing & accessories** e **Skin & hair** ajustam matiz, intensidade e luminosidade de forma independente. Hue shift mantém as diferenças da paleta; Colorize permite tingir também áreas cinzas. Apply color salva por personagem e Original restaura cada grupo. [Funcionamento e preparação de novos materiais](Source/docs/CORES-DE-PERSONAGENS.md).

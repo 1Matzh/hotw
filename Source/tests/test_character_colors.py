@@ -1,0 +1,90 @@
+"""Exact hue math and material-domain isolation, including shared atlases."""
+from pathlib import Path
+import sys,json,colorsys
+import numpy as np
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'tools/vendor'))
+from lupa.luajit21 import LuaRuntime
+lua=LuaRuntime(unpack_returned_tuples=True)
+lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
+math=lua.eval("require('hotw/colorMath')")
+rng=np.random.default_rng(39)
+for mode in ['hue','colorize']:
+ for _ in range(500):
+  rgb=rng.integers(0,256,3).tolist();hue=float(rng.uniform(0,360));strength=float(rng.random());light=float(rng.uniform(-1,1))
+  value=lua.table_from(dict(mode=mode,hue=hue,strength=strength,lightness=light))
+  h,l,s=colorsys.rgb_to_hls(*(c/255 for c in rgb))
+  target=np.array(colorsys.hls_to_rgb(hue/360 if mode=='colorize' else (h+hue/360)%1,l,1 if mode=='colorize' else s))*255
+  expected=np.array(rgb)+(target-rgb)*strength
+  expected=expected+(255-expected)*light if light>0 else expected*(1+light)
+  np.testing.assert_allclose(math.pixel(*rgb,value),np.floor(expected+.5),atol=0)
+domains=json.loads((root/'mod/hotw/characterColors.json').read_text())['characters']
+for character,entries in domains.items():
+ names=set()
+ for e in entries:
+  assert e['group'] in ('clothing','skin') and e['material'].startswith('hotw_')
+  assert e['material'] not in names;names.add(e['material'])
+  assert (root/'mod'/e['source'].lstrip('/')).exists()
+  assert (root/'mod'/e['map'].lstrip('/')).exists()
+brian={x['material']:x for x in domains['brian']}
+assert brian['hotw_character_brian_0']['source']==brian['hotw_character_brian_4']['source']
+assert brian['hotw_character_brian_0']['group']=='clothing' and brian['hotw_character_brian_4']['group']=='skin'
+assert 'hotw_character_james_bond_2' not in {x['material'] for x in domains['james_bond']},'Eyes must stay original'
+for id in ['dummy_robot','t-800']:assert not any(e['group']=='skin' for e in domains[id])
+print('PASS: 1000 HSL/colorization cases match colorsys; seven authored material domains, shared-atlas isolation and protected eyes.')
+lua.execute('''
+function deepcopy(v) if type(v)~='table' then return v end local out={} for k,x in pairs(v) do out[k]=deepcopy(x) end return out end
+local doc={schema=1,character='default',metadata='keep',colors={other={clothing={hue=30,strength=.5,lightness=0,mode='hue'}}}}
+local originalPixels={{220,40,60,128},{30,80,200,0}}
+local files={};local writes=0;local failSave=false
+local entries={{material='hotw_cloth',group='clothing',source='/base.png',map='/base.png'},{material='hotw_skin',group='skin',source='/base.png',map='/base.png'}}
+FS={fileExists=function(_,p) return p=='/settings/hotw/character.json' or files[p]~=nil end,directoryCreate=function() end,
+ findFiles=function(_,root) local list={} for p in pairs(files) do if p:sub(1,#root)==root then list[#list+1]=p end end return list end,
+ removeFile=function(_,p) files[p]=nil end}
+function jsonReadFile(p) if p=='/settings/hotw/character.json' then return deepcopy(doc) end return {schema=1,characters={default=entries,other=entries}} end
+function readFile() return deepcopy(doc) end
+function writeFile(_,value) doc=deepcopy(value) end
+function jsonWriteFile(_,value) writes=writes+1;doc=failSave and {} or deepcopy(value);return not failSave end
+function log() end
+function loadJsonMaterialsFile() end
+function hptimer() return {stop=function() return 4 end} end
+function ColorI(r,g,b,a) return {r=r,g=g,b=b,a=a} end
+function GBitmap()
+ local pixels
+ return {loadFile=function(_,p) assert(p=='/base.png','Recolored output was used as source');pixels=deepcopy(originalPixels);return true end,
+ getWidth=function() return 2 end,getHeight=function() return 1 end,
+ getColor=function(_,x,y,c) local p=pixels[x+1];c.r,c.g,c.b,c.a=unpack(p);return true end,
+ setColor=function(_,x,y,c) pixels[x+1]={c.r,c.g,c.b,c.a};return true end,
+ saveFile=function(_,p) files[p]=deepcopy(pixels);return true end}
+end
+local maps={hotw_cloth='/base.png',hotw_skin='/base.png'}
+scenetree={findObject=function(name) return {setField=function(_,field,index,value) assert(field=='diffuseMap' and index==0);maps[name]=value end,reload=function() end} end}
+local selected={id='default',materials='/mats.json'}
+package.loaded['hotw/characters']={current=function() return selected end}
+local colors=require('hotw/characterColors');colors.attach(selected)
+local function finish() for i=1,100 do colors.step();if not colors.busy() then return end end error('Color job did not finish') end
+assert(not colors.apply('invalid',{}).success and writes==0)
+assert(colors.apply('clothing',{hue=120,strength=1,lightness=0,mode='hue'}).success)
+assert(not colors.apply('skin',{hue=30,strength=1,lightness=0,mode='hue'}).success,'Overlapping color jobs accepted')
+finish();assert(not colors.state().error)
+assert(maps.hotw_cloth~='/base.png' and maps.hotw_skin=='/base.png','Shared atlas recolored both material groups')
+assert(files[maps.hotw_cloth][1][4]==128 and files[maps.hotw_cloth][2][4]==0,'Alpha was changed')
+assert(doc.metadata=='keep' and doc.colors.other.clothing.hue==30 and doc.character=='default')
+local oldPath=maps.hotw_cloth
+failSave=true;colors.apply('clothing',{hue=240,strength=.8,lightness=0,mode='colorize'});finish();failSave=false
+assert(colors.state().error and maps.hotw_cloth==oldPath and files[oldPath],'Save failure lost working texture')
+assert(doc.metadata=='keep' and doc.colors.default.clothing.hue==120,'Save failure erased settings')
+colors.apply('clothing',{hue=240,strength=.8,lightness=0,mode='colorize'});finish()
+local count=0;for _ in pairs(files) do count=count+1 end;assert(count==1,'Old slots accumulated')
+colors.apply('skin',{hue=30,strength=.5,lightness=0,mode='hue'});finish()
+local skinPath=maps.hotw_skin
+colors.apply('clothing',require('hotw/colorMath').original());finish()
+assert(maps.hotw_cloth=='/base.png' and maps.hotw_skin==skinPath,'Reset changed the other group')
+local before=writes;for i=1,12000 do colors.step() end;assert(writes==before,'Idle renderer regenerated colors')
+colors.detach();assert(next(files)==nil and maps.hotw_skin=='/base.png','Color cleanup retained generated files or modified materials')
+colors.attach(selected);finish();assert(colors.state().values.skin.strength==.5 and maps.hotw_skin~='/base.png','Saved colors did not reload')
+colors.detach()
+assert(colors.apply('clothing',{hue=30,strength=.4,lightness=0,mode='hue'}).success,'First Apply could not initialize saved colors')
+finish();assert(not colors.state().error and maps.hotw_cloth~='/base.png' and maps.hotw_skin~='/base.png','First Apply lost the other saved group')
+''')
+print('PASS: asynchronous jobs, alpha, per-material isolation, settings merge/rollback, bounded slots, independent reset, reload and no idle writes.')

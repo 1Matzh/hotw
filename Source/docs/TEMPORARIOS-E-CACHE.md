@@ -46,3 +46,8 @@ Validação da organização em uma única pasta: `Source/experiments/fullbody-t
 ### Referências dos pedais na 0.3.0
 
 O fluxo atual usa o prop nativo e não inicia descoberta/importação de modelos dos veículos. Não gera arquivos temporários de medição nem salva contatos automaticamente. Apenas o Save do editor grava a calibração manual em `settings/hotw/pedals.json`. A limpeza de temporários preserva essas configurações. Se houver seções extras de builds experimentais nesse arquivo, elas são preservadas como metadados pelo editor; não há migração ou remoção automática.
+
+
+### Cores dos personagens
+
+As texturas personalizadas ficam em `temp/hotw/appearance/`, separadas das malhas. Durante Apply, a versão anterior é mantida até a nova ficar pronta; depois é removida. Só os PNGs dos grupos modificados do personagem ativo permanecem. Troca/descarregamento limpa os arquivos privados reconhecidos; a preferência é salva em `settings/hotw/character.json` e permite regeneração. Nenhuma textura é gerada por arraste do seletor ou em frames normais após a conclusão.

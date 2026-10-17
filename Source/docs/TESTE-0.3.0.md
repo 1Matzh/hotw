@@ -88,3 +88,10 @@ Os SVGs próprios e a seta real do seletor foram validados no motor em `Source/e
 
 
 Resultado nativo final: `Source/experiments/hand-anchor-0.3.0-manual-pedal-props-20261017-013925/result.json` passou nos cinco casos. Houve zero buscas e zero medições de geometria. Cada caso manteve `pedals.json` byte a byte durante carregamento, condução e preview (`noAutomaticWrites: true`), salvou o ajuste somente em Save e o preservou após reset. A ponta coincidiu com o prop nativo mais o offset dentro de 3 mm; o tornozelo nativo coincidiu com a pose dentro de 2 mm. A troca para Brian também manteve o ajuste. A instalação e os settings anteriores foram restaurados.
+
+
+## Personalização de cor
+
+Clothing & accessories e Skin & hair têm círculos de matiz/intensidade e luminosidade separados. Apply color salva por personagem; Original restaura apenas o grupo escolhido. Conferir também a opção Colorize em tecido cinza. Dummy Robot e T-800 não expõem pele/cabelo.
+
+Procedimento, arquivos e resultado nativo final em [CORES-DE-PERSONAGENS.md](CORES-DE-PERSONAGENS.md). Os sete personagens passaram nos testes de assets/rig; a interação e a separação dos grupos foram verificadas no BeamNG com Original Driver e Brian. A revisão visual dos demais modelos fica com o autor.

@@ -124,6 +124,7 @@ M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession();
 M.onPreRender = onPreRender
 local warningTime=0
 M.onUpdate = function(dt)
+  require('hotw/characterColors').step()
   warningTime=warningTime+(dt or 0)
   if warningTime>=1 then
     local visible=require('hotw/animatedActor').isDrawing() or require('hotw/fullBodyRenderer').isDrawing()
@@ -165,6 +166,8 @@ M.getInterfaceSettings = require('hotw/uiSettings').state
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
+M.getCharacterColors = function() return require('hotw/characterColors').state() end
+M.applyCharacterColor = function(...) return require('hotw/characterColors').apply(...) end
 M.getWheelSettings = wheelSettings.state
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore

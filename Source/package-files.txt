@@ -138,3 +138,10 @@ ui/ui-vue/mods/hotw/assets/characters/rinoa.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
 ui/ui-vue/mods/hotw/HotwIcon.vue
 ui/ui-vue/mods/hotw/HotwSelect.vue
+hotw/characterColors.json
+hotw/textures/SUIT_color.png
+hotw/textures/DRIVER_Gloves_color.png
+lua/common/hotw/characterColors.lua
+lua/common/hotw/colorMath.lua
+ui/ui-vue/mods/hotw/ColorWheel.vue
+ui/ui-vue/mods/hotw/CharacterColors.vue
