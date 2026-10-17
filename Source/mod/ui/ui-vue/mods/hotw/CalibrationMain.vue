@@ -7,7 +7,7 @@
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
       <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy || characterBusy || (item.value==='character' && Boolean(session))" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
-        <BngIcon :type="item.icon" /><span>{{item.label}}</span>
+        <HotwIcon :name="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
 
@@ -17,7 +17,7 @@
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
-          <SettingRow :icon="icons.adjust" title="Editing mode" description="Turn on to adjust this wheel's hand positions." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
+          <SettingRow icon="edit" title="Editing mode" description="Turn on to adjust this wheel's hand positions." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
         </div>
         <div class="hotw-setting-copy"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the side control for {{activeMode==='position'?'depth':'twist'}}.</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy}">
@@ -27,9 +27,9 @@
       </div>
       <h3 class="hotw-section-title"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
-        <SettingRow :icon="icons.steeringWheelCommon" title="Editing hand" description="Select the hand you want to place."><BngSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Editing hand" /></SettingRow>
-        <SettingRow :icon="icons.move" title="Edit mode" description="Move the hand or adjust its angle."><BngSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Edit mode" /></SettingRow>
-        <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Reduce movement for precision." switch-row><BngSwitch v-model="fine" :disabled="locked || !session" aria-label="Fine adjustment" /></SettingRow>
+        <SettingRow icon="hand" title="Editing hand" description="Select the hand you want to place."><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Editing hand" /></SettingRow>
+        <SettingRow icon="move" title="Edit mode" description="Move the hand or adjust its angle."><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Edit mode" /></SettingRow>
+        <SettingRow icon="fine" title="Fine adjustment" description="Reduce movement for precision." switch-row><BngSwitch v-model="fine" :disabled="locked || !session" aria-label="Fine adjustment" /></SettingRow>
       </fieldset>
     </div>
 
@@ -37,7 +37,7 @@
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
-          <SettingRow :icon="icons.adjust" title="Editing mode" description="Turn on to adjust the seated driver's position." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
+          <SettingRow icon="edit" title="Editing mode" description="Turn on to adjust the seated driver's position." switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" aria-label="Enable editing" @update:model-value="setEditing" /></SettingRow>
         </div>
         <div class="hotw-setting-copy"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the side control for {{activeMode==='position'?'depth':'twist'}}.</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy}">
@@ -47,24 +47,24 @@
       </div>
       <h3 class="hotw-section-title"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
-        <SettingRow :icon="icons.move" title="Edit mode" description="Move or rotate the seated driver before adjusting the hands."><BngSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Body edit mode" /></SettingRow>
-        <SettingRow :icon="icons.adjust" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" aria-label="Fine body adjustment" /></SettingRow>
+        <SettingRow icon="move" title="Edit mode" description="Move or rotate the seated driver before adjusting the hands."><HotwSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Body edit mode" /></SettingRow>
+        <SettingRow icon="fine" title="Fine adjustment" description="Use smaller movement steps." switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" aria-label="Fine body adjustment" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
-          <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow width</strong><span>Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place. Choose a value, then Apply.</span></div>
+          <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-width" />Elbow width</strong><span>Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place. Choose a value, then Apply.</span></div>
           <div class="hotw-bend-controls"><div class="hotw-range"><input :value="widthDraft" type="range" min="-0.25" max="0.25" step="0.01" :disabled="locked || !session" aria-label="Elbow width" @input="widthInput"><output>{{Math.round(widthDraft*100)}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="!session || locked || !widthPending" aria-label="Apply elbow width" @click="applyWidth">Apply</BngButton><span v-if="widthPending" class="hotw-bend-notice" role="status">Apply this value before saving.</span></div>
         </div>
-        <SettingRow :icon="icons.person" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked || !session" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
+        <SettingRow icon="elbow-bend" title="Natural elbows" description="Keep a bend when the wheel is far from the driver." switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked || !session" aria-label="Natural elbows" @update:model-value="armOptionChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">
-          <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Elbow bend</strong><span>Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.</span></div>
+          <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-bend" />Elbow bend</strong><span>Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.</span></div>
           <div class="hotw-bend-controls"><div class="hotw-range"><input :value="bendDraft" type="range" min="-0.25" max="0.25" step="0.01" :disabled="!draft.arms.natural || locked || !session" aria-label="Elbow bend" @input="bendInput"><output>{{Math.round(bendDraft*100)}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="!session || locked || !draft.arms.natural || !bendPending" aria-label="Apply elbow bend" @click="applyBend">Apply</BngButton><span v-if="bendPending" class="hotw-bend-notice" role="status">Apply this value before saving.</span></div>
         </div>
       </fieldset>
       <h3 class="hotw-section-title"><span>Visibility</span></h3>
       <fieldset class="hotw-options">
-        <SettingRow :icon="icons.eyeOutlineOpened" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.eyeOutlineOpened" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.person" title="Body" description="Show or hide the torso and legs." switch-row><BngSwitch v-model="interfaceSettings.visibility.body" aria-label="Show body" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.eyeOutlineOpened" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="hand" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="arm" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="body" title="Body" description="Show or hide the torso and legs." switch-row><BngSwitch v-model="interfaceSettings.visibility.body" aria-label="Show body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="head" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
     </div>
@@ -74,16 +74,16 @@
 
     <div v-if="tab==='debug'" class="hotw-body">
       <div class="hotw-configurations" aria-label="Configuration status">
-        <div v-if="state.available" class="hotw-saved-wheel hotw-config-card" role="status"><strong><BngIcon :type="icons.steeringWheelCommon" />Steering wheel<span class="hotw-config-badge" :class="{'is-configured':state.hasSavedConfiguration || state.hasDefaultConfiguration}">{{state.hasSavedConfiguration?'Saved':state.hasDefaultConfiguration?'Included':'Not configured'}}</span></strong><p>{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p></div>
-        <div v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal hotw-config-card" role="status"><strong><BngIcon :type="icons.move" />Pedals<span class="hotw-config-badge" :class="{'is-configured':pedalStatus.hasSavedConfiguration}">{{pedalStatus.hasSavedConfiguration?'Saved':'Not configured'}}</span></strong><p>{{pedalStatus.hasSavedConfiguration?'These pedals have a saved configuration.':'These pedals have no saved configuration.'}}</p></div>
+        <div v-if="state.available" class="hotw-saved-wheel hotw-config-card" role="status"><strong><HotwIcon name="wheel" />Steering wheel<span class="hotw-config-badge" :class="{'is-configured':state.hasSavedConfiguration || state.hasDefaultConfiguration}">{{state.hasSavedConfiguration?'Saved':state.hasDefaultConfiguration?'Included':'Not configured'}}</span></strong><p>{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p></div>
+        <div v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal hotw-config-card" role="status"><strong><HotwIcon name="pedal" />Pedals<span class="hotw-config-badge" :class="{'is-configured':pedalStatus.hasSavedConfiguration}">{{pedalStatus.hasSavedConfiguration?'Saved':'Not configured'}}</span></strong><p>{{pedalStatus.hasSavedConfiguration?'These pedals have a saved configuration.':'These pedals have no saved configuration.'}}</p></div>
       </div>
       <h3 class="hotw-section-title"><span>Debug overlay</span></h3>
       <fieldset class="hotw-options">
-        <SettingRow :icon="icons.bug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.beamsNodesOutline" title="IK skeleton" description="Show the complete driver skeleton, including finger bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.steeringWheelCommon" title="Hand targets" description="Show contact points and wrist-to-target lines." switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" aria-label="Show hand targets" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.code" title="Technical values" description="Show local coordinates beside each IK point." switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" aria-label="Show technical values" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow :icon="icons.steeringWheelCommon" title="Wheel reference" description="Show wheel center, hand contacts and normal axis." switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" aria-label="Show wheel reference" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="debug" title="Enable debug" description="Show technical helpers around the driver." switch-row><BngSwitch v-model="interfaceSettings.debug.enabled" aria-label="Enable debug overlay" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="skeleton" title="IK skeleton" description="Show the complete driver skeleton, including finger bones." switch-row><BngSwitch v-model="interfaceSettings.debug.skeleton" :disabled="!interfaceSettings.debug.enabled" aria-label="Show IK skeleton" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="target" title="Hand targets" description="Show contact points and wrist-to-target lines." switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" aria-label="Show hand targets" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="code" title="Technical values" description="Show local coordinates beside each IK point." switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" aria-label="Show technical values" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="wheel" title="Wheel reference" description="Show wheel center, hand contacts and normal axis." switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" aria-label="Show wheel reference" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
       <div v-if="state.available" class="hotw-values">
         <strong>Current wheel values</strong>
@@ -93,10 +93,10 @@
     </div>
 
     <div v-if="state.available && session" class="hotw-actions">
-      <BngButton v-if="tab!=='debug'" class="hotw-reset" :accent="ACCENTS.outlined" :icon-left="icons.restart" @click="reset" :disabled="locked">Reset {{tab==='arms'?'body':'hands'}}</BngButton>
+      <BngButton v-if="tab!=='debug'" class="hotw-reset" :accent="ACCENTS.outlined" @click="reset" :disabled="locked"><HotwIcon name="reset" /> Reset {{tab==='arms'?'body':'hands'}}</BngButton>
       <footer class="hotw-footer">
-        <BngButton :accent="ACCENTS.secondary" :icon-left="icons.xmark" @click="cancel" :disabled="locked">Cancel</BngButton>
-        <BngButton :accent="ACCENTS.main" :icon-left="icons.checkmark" @click="save" :disabled="locked || bendPending || widthPending">Save</BngButton>
+        <BngButton :accent="ACCENTS.secondary" @click="cancel" :disabled="locked"><HotwIcon name="close" /> Cancel</BngButton>
+        <BngButton :accent="ACCENTS.main" @click="save" :disabled="locked || bendPending || widthPending"><HotwIcon name="check" /> Save</BngButton>
       </footer>
     </div>
     <div class="hotw-support">
@@ -118,16 +118,18 @@
 <script setup>
 import {ref,computed,watch,onMounted,onBeforeUnmount,defineComponent,h,nextTick} from 'vue'
 import {useBridge} from '@/bridge'
-import {BngButton,BngIcon,BngSelect,BngSwitch,ACCENTS,icons} from '@/common/components/base'
+import HotwIcon from './HotwIcon.vue'
+import HotwSelect from './HotwSelect.vue'
+import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
 import CharacterPanel from './CharacterPanel.vue'
 
-const SettingRow=defineComponent({props:{icon:Object,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(BngIcon,{type:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
+const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
 const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
-const tabs=[{label:'Body',value:'arms',icon:icons.person},{label:'Hands',value:'hands',icon:icons.steeringWheelCommon},{label:'Feet',value:'feet',icon:icons.move},{label:'Character',value:'character',icon:icons.person},{label:'Debug',value:'debug',icon:icons.bug}]
+const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Debug',value:'debug',icon:'debug'}]
 const characterBusy=ref(false)
 const feetBusy=ref(false)
 const pedalStatus=ref(null)
@@ -208,7 +210,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
 .hotw-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-.hotw-tabs .icon-base { --bng-icon-size: 19px; --bng-icon-color: currentColor; }
+.hotw-tabs .hotw-icon { width: 19px; height: 19px; }
 .hotw-body { padding: 0; }
 .hotw-section-title { display: flex; align-items: center; gap: 9px; margin: 24px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 18px; line-height: 1.3; font-weight: 700; }
 .hotw-section-title::before { content: ''; width: 3px; height: 16px; background: var(--accent); border-radius: 1px; flex: none; }
@@ -219,7 +221,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-options .hotw-setting-switch { grid-template-columns: minmax(0,1fr) 44px; }
 .hotw-setting-copy { min-width: 0; }
 .hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; }
-.hotw-setting-copy strong .icon-base { --bng-icon-size: 18px; --bng-icon-color: var(--muted); flex: none; }
+.hotw-setting-copy strong .hotw-icon { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .hotw-setting-copy span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .hotw-setting .bng-select { width: 100%; --font-size: .85rem; }
 .hotw-setting-switch .bng-switch { --bng-switch-toggle-size: 18px; justify-self: end; margin-right: 2px; }
@@ -256,7 +258,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-configurations { display: grid; gap: 8px; margin-bottom: 20px; }
 .hotw-config-card { margin: 0; border-left: 1px solid var(--border); border-radius: 7px; }
 .hotw-config-card strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.hotw-config-card strong .icon-base { --bng-icon-size: 17px; --bng-icon-color: var(--muted); }
+.hotw-config-card strong .hotw-icon { width: 17px; height: 17px; color: var(--muted); }
 .hotw-config-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .hotw-config-badge { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
 .hotw-config-badge.is-configured { color: var(--accent); background: rgba(255,102,0,.07); }

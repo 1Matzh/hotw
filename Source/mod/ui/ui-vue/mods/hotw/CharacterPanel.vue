@@ -6,7 +6,7 @@
         :aria-label="character.name" :aria-describedby="character.author ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || disabled" @click="select(character)">
         <div class="hotw-character-image">
           <img :src="character.thumbnail" :alt="character.name" width="256" height="256" loading="lazy" decoding="async">
-          <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><BngIcon :type="icons.checkmark" /></span>
+          <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
         </div>
         <span class="hotw-character-details">
           <span class="hotw-character-name">{{character.name}}</span>
@@ -21,7 +21,8 @@
 <script setup>
 import {ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useBridge} from '@/bridge'
-import {BngButton,BngIcon,ACCENTS,icons} from '@/common/components/base'
+import HotwIcon from './HotwIcon.vue'
+import {BngButton,ACCENTS} from '@/common/components/base'
 const props=defineProps({disabled:Boolean})
 const emit=defineEmits(['busy'])
 const {api,events}=useBridge()

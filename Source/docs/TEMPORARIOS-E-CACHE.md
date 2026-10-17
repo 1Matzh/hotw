@@ -41,3 +41,8 @@ O teste nativo `Run-FullBodyValidation.ps1 -FeetOnly` também confere o cache ap
 Evidência nativa: `Source/experiments/fullbody-test-20261014-124513`. Foram observadas uma geração do corpo e uma pose preparada carregadas, zero probes após extração e zero gerações nos três caches após descarregar. A recriação manteve o mesmo limite e a limpeza final novamente zerou os caches. A inspeção física das seis pastas confirmou zero arquivos ao terminar; os CDAEs antigos acumulados foram removidos.
 
 Validação da organização em uma única pasta: `Source/experiments/fullbody-test-20261014-131443`. O teste passou com o CDAE `*_native.cdae` junto do DAE e dos scripts em `/temp/hotw/full-body/`, sem arquivos em `/temp/temp/hotw/` após carregamento e recriação. A inspeção física confirmou que a pasta duplicada deixou de existir. Edição dos dois pés, salvamento, reset, pose nativa e aparência do personagem também foram conferidos.
+
+
+### Referências dos pedais na 0.3.0
+
+O fluxo atual usa o prop nativo e não inicia descoberta/importação de modelos dos veículos. Não gera arquivos temporários de medição nem salva contatos automaticamente. Apenas o Save do editor grava a calibração manual em `settings/hotw/pedals.json`. A limpeza de temporários preserva essas configurações. Se houver seções extras de builds experimentais nesse arquivo, elas são preservadas como metadados pelo editor; não há migração ou remoção automática.

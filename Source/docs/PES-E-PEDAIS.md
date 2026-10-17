@@ -1,10 +1,20 @@
-# Pés e pedais — beta 0.2.0
+# Pés e pedais
+
+## Fluxo atual da 0.3.0 — referências diretas e edição manual
+
+A seleção usa a função do prop animado (`throttle`, `brake`, `clutch` e seus aliases), sem exigir nomes de malha contendo "pedal". A origem/transformação nativa é o target inicial quando não existe um contato conhecido. Não há leitura/importação de DAE/CDAE, fila de descoberta ou gravação automática no carregamento. Um prop nativo que ainda não está disponível é aguardado sem repetir consultas de configuração a cada frame.
+
+Contatos oficiais incluídos, overrides legados e calibrações manuais continuam funcionando. Nos demais pedais, o ponto inicial pode precisar de ajuste porque a origem do modelo não é necessariamente sua superfície. O editor move a ponta e a orientação do pé no referencial do prop; o offset salvo acompanha sua transformação real durante todo o curso.
+
+Somente Save confirma as alterações em `settings/hotw/pedals.json`, na seção `poses`, com chave veículo/malha/função. Abrir o editor, carregar um carro, trocar personagem, dirigir, fazer preview e Cancel não gravam configurações de pedais. Campos extras de builds anteriores são preservados pelo salvamento manual, sem migração ou exclusão automática. A experiência depende de o veículo fornecer props animados válidos; um pedal inexistente ou imóvel não ganha animação pelo mod.
+
+A pose base, a deformação das pernas e as regras de transferência já aprovadas permanecem as mesmas. As seções abaixo documentam sua implementação e o histórico das alternativas anteriores.
 
 O personagem continua sendo um único StaticShape, com a malha e os 55 ossos originais. O quadril fica no banco e o joelho permanece perto da pose sentada. A ponta acompanha o pedal, com pequenos ajustes da perna. A canela usa deformação axial linear; a torção da bota fica restrita à faixa final do punho da calça. Isso permite estender/comprimir o segmento sem a dobra artificial provocada pela mistura de rotações em uma faixa longa. A pose neutra foi preservada; não há ossos novos, remapeamento por frame ou upload de vértices. Pesquisa e critérios em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
 
 ## Comportamento
 
-- O pé esquerdo acompanha a embreagem equipada, inclusive quando ela está solta. Sem embreagem, descansa 12 cm mais à esquerda no referencial da cabine, preservando a orientação original da bota; não assume o freio. Uma embreagem ainda aguardando reconhecimento mantém o repouso original até o contato estar pronto.
+- O pé esquerdo acompanha a embreagem equipada, inclusive quando ela está solta. Sem embreagem, descansa 12 cm mais à esquerda no referencial da cabine, preservando a orientação original da bota; não assume o freio. Uma embreagem sem prop nativo disponível mantém o repouso até sua referência ficar pronta.
 
 - O pé direito fica no acelerador por padrão. O freio tem prioridade quando acionado, inclusive se ambos estiverem pressionados. Histerese de 3% para começar e 1% para terminar evita oscilações perto do zero.
 
@@ -127,7 +137,9 @@ O teste nativo `Run-FullBodyValidation.ps1 -FeetOnly` passou com a interface rea
 Em 14/10/2026, a interface com seleção separada de pé/pedal e status em Debug passou no jogo, inclusive o seletor Left foot com apenas Clutch e edição independente do pé direito. Evidência: `Source/experiments/fullbody-test-20261014-013840`. A pedido do usuário, o experimento de giro pelo calcanhar e adaptação do joelho foi retirado; os cinco arquivos de pose/contatos/renderer foram comparados com a build anterior e restaurados integralmente. Permaneceram apenas os ajustes da interface.
 
 
-## 0.3.0 — descoberta original com aviso
+## Histórico da 0.3.0 — descoberta original com aviso
+
+Este fluxo foi substituído pelas referências diretas descritas no início do documento.
 
 A pedido do autor, a 0.3.0 voltou ao fluxo de descoberta dos pedais usado antes dos experimentos de ajuste opcional, como na 0.2.2. `pedalGeometry.lua` e seu acionamento por `pedalTargets.lua` foram restaurados; não há ajuste automático das mãos nem opções/botões de busca na interface. A posição e a rotação base dos pés, as superfícies oficiais, os personagens e as correções de mãos/cotovelos permanecem intactos.
 
@@ -138,3 +150,10 @@ As calibrações pessoais continuam no formato original por veículo, malha e fu
 `test_pedal_loading_notice.py` cobre a ordem do aviso, término, busca sem resultado, limpeza e reutilização silenciosa do cache. As regressões de descoberta, editor, medidas, limpeza de temporários e pose base também foram executadas.
 
 Validação nativa concluída: `Source/experiments/hand-anchor-0.3.0-original-pedal-discovery-20261016-234832/result.json` passou com a Silvia S15 manual. Os três contatos foram encontrados automaticamente; houve um aviso de busca e um fechamento. O reset manteve uma construção do personagem, contatos nativos corretos e nenhum novo aviso. Nenhuma calibração pessoal foi gravada. ZIP e settings anteriores foram restaurados pelo runner.
+
+
+## Validação das referências diretas
+
+`test_pedal_targets.py` e `test_pedal_editor.py` impedem o carregamento do módulo de descoberta no runtime, verificam props desconhecidos, aliases, handles que chegam depois de vdata, movimento real, edição, Save/Cancel/Reset, replay, ausência de embreagem e preservação dos dados do jogador. `test_idle_reporting.py` cobre 120 segundos sem descoberta ou gravações periódicas.
+
+O harness `build_hand_anchor_validation.py ARQUIVO.zip --pedal-props` e `Run-HandAnchorValidation.ps1 -Variant 0.3.0-manual-pedal-props` testa Rolls-Royce Ghost LHD/RHD, Maserati Levante LHD/RHD e Silvia S15 manual. Confere o contato nativo da ponta, offsets em relação ao prop, save/reabertura/reset, descanso sem embreagem, embreagem equipada e ausência de gravação antes de Save. ZIP e settings anteriores são restaurados.

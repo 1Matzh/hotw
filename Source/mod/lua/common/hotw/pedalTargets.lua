@@ -1,8 +1,7 @@
--- Follow the actual animated pads, never the vehicle root or an input proxy.
+-- Follow the actual animated props; geometry is optional, not a prerequisite.
 local M={}
 local contacts,overrides,binding,soleLength,defaults
 local m=require('hotw/clipIK').rigMath
-local geometry=require('hotw/pedalGeometry')
 local settings=require('hotw/pedalSettings')
 local signals={throttle='throttle',throttle_input='throttle',brake='brake',brake_input='brake',clutch='clutch',clutch_input='clutch'}
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
@@ -55,7 +54,7 @@ local function load()
   overrides=type(file)=='table' and type(file.pedals)=='table' and file.pedals or {}
 end
 function M.reset() binding=nil end
-function M.clear() binding,contacts,overrides,soleLength,defaults=nil,nil,nil,nil,nil;geometry.clear();settings.clear() end
+function M.clear() binding,contacts,overrides,soleLength,defaults=nil,nil,nil,nil,nil;settings.clear() end
 function M.defaultContact(contact,signal)
   load()
   local base=defaults and defaults[signal]
@@ -80,37 +79,13 @@ local function candidate(p)
 end
 local function select(vehicle,data)
   load()
-  local unknown={}
-  for _,p in pairs(data.props or {}) do
-    local name,signal=candidate(p)
-    if name and not valid(p.hotwPedalContact or overrides[name] or contacts[name]) then
-      local calibrated=settings.calibration(settings.keyFor(data,name,signal))
-      if not (calibrated and valid(calibrated.contact)) then unknown[name]=true end
-    end
-  end
-  local contexts={}
-  if next(unknown) then
-    -- A prop's JBeam rotation can override the DAE's authored orientation.
-    -- Measure faces in the real cabin axes (Y rearward, Z up), also for RHD.
-    local cabin=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp()):inversed()
-    for _,p in pairs(data.props or {}) do
-      local name=candidate(p)
-      if name and unknown[name] and not contexts[name] then
-        local prop=vehicle:getProp(p.pid)
-        if prop then
-          local live=prop:getLiveTransformWorld();local axes={}
-          for i=0,2 do local v=cabin*live:getColumn(i);axes[i+1]=unit({v.x,v.y,v.z}) end
-          if axes[1] and axes[2] and axes[3] then contexts[name]={axes[1][1],axes[2][1],axes[3][1],axes[1][2],axes[2][2],axes[3][2],axes[1][3],axes[2][3],axes[3][3]} end
-        end
-      end
-    end
-  end
-  local discovered=next(unknown) and geometry.request(data,unknown,contexts) or {}
+  -- Bundled contacts and manual calibrations are optional. An animated prop
+  -- is enough to create an editable reference, without a geometry search.
   local selected={}
   for _,p in pairs(data.props or {}) do
     local name,signal=candidate(p)
     if name then
-      local c=p.hotwPedalContact or overrides[name] or contacts[name] or discovered[name]
+      local c=p.hotwPedalContact or overrides[name] or contacts[name]
       do
         local automatic=valid(c) and true or false
         local score=(name:find('_pad',1,true) and 2 or 1)+(automatic and 10 or 0)
@@ -123,8 +98,8 @@ local function select(vehicle,data)
       end
     end
   end
-  -- An unrecognized surface is still editable. Start at the real prop pivot,
-  -- facing the driver, and let the player move the toe onto its pad.
+  -- Start unknown contacts at the real prop pivot, facing the driver. Both
+  -- driving and editing use this same frame, even without readable geometry.
   local cabin=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
   for _,p in pairs(selected) do
     p.poseContact,p.hasDefault=M.defaultContact(p.contact,p.signal)
@@ -133,6 +108,7 @@ local function select(vehicle,data)
       local inverse=quat(obj:getLiveTransformWorld():toQuatF()):inversed()
       local normal,forward=inverse*(cabin*vec3(0,1,0)),inverse*(cabin*vec3(0,0,1))
       p.fallback={position={0,0,0},normal={normal.x,normal.y,normal.z},forward={forward.x,forward.y,forward.z}}
+      if not valid(p.contact) then p.contact=p.fallback;p.propReference=true end
       -- Freeze editor axes in the cabin, independently of the pad's mesh
       -- orientation. Stored offsets still use the original contact frame.
       local axes={}
@@ -141,15 +117,22 @@ local function select(vehicle,data)
         axes[i+1]={v.x,v.y,v.z}
       end
       p.cabinAxes={axes[1][1],axes[2][1],axes[3][1],axes[1][2],axes[2][2],axes[3][2],axes[1][3],axes[2][3],axes[3][3]}
+    else
+      p.waiting=true
     end
   end
   return selected
 end
 local function current(vehicle,data)
-  if not binding or binding.owner~=vehicle:getID() or binding.data[1]~=data or binding.revision~=geometry.revision() then
-    binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data),revision=geometry.revision()}
+  local ready=false
+  if binding and binding.waiting then
+    for _,p in pairs(binding.props) do if p.waiting and vehicle:getProp(p.pid) then ready=true;break end end
+  end
+  if not binding or ready or binding.owner~=vehicle:getID() or binding.data[1]~=data then
+    binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data)}
     binding.signature=settings.signature(vehicle,binding.props)
     binding.hasClutch=binding.props.clutch~=nil
+    for _,p in pairs(binding.props) do if p.waiting then binding.waiting=true end end
   end
   settings.checkOwner(binding.signature)
   return binding.props

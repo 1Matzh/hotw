@@ -124,7 +124,6 @@ M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession();
 M.onPreRender = onPreRender
 local warningTime=0
 M.onUpdate = function(dt)
-  require('hotw/pedalGeometry').step()
   warningTime=warningTime+(dt or 0)
   if warningTime>=1 then
     local visible=require('hotw/animatedActor').isDrawing() or require('hotw/fullBodyRenderer').isDrawing()

@@ -136,3 +136,5 @@ ui/ui-vue/mods/hotw/assets/characters/dummy_robot.png
 ui/ui-vue/mods/hotw/assets/characters/james_bond.png
 ui/ui-vue/mods/hotw/assets/characters/rinoa.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
+ui/ui-vue/mods/hotw/HotwIcon.vue
+ui/ui-vue/mods/hotw/HotwSelect.vue

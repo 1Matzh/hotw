@@ -1,4 +1,4 @@
-"""Late geometry, custom mesh IDs, input aliases, cache reuse and no clutch."""
+"""Direct native targets, custom mesh IDs, input aliases, late handles and no clutch."""
 from pathlib import Path
 import sys,json
 root=Path(__file__).resolve().parents[1]
@@ -19,8 +19,7 @@ function quat() return rotation end
 function quatFromDir() return rotation end
 FS={fileExists=function() return false end}
 function jsonReadFile() return {pedals={}} end
-local discovered,revision,requests={},0,0
-package.loaded['hotw/pedalGeometry']={request=function(data,wanted) requests=requests+1;assert(wanted.custom_gas and wanted.custom_brake);return discovered end,revision=function() return revision end,clear=function() end}
+package.preload['hotw/pedalGeometry']=function() error('Runtime may not load geometry discovery') end
 local targets=require('hotw/pedalTargets')
 local contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}
 local function native(x,value)
@@ -32,13 +31,11 @@ local vehicle={getID=function() return 1 end,getPosition=function() return vec3(
 local data={vehicleDirectory='/vehicles/custom/',props={{mesh='custom_gas',func='throttle_input',pid=1},{mesh='custom_brake',func='brake',pid=2},{mesh='brake_light',func='brake',pid=3},{mesh='clutch_pedal',func='clutch',pid=4,hidden=true}}}
 assert(targets.candidate(data.props[3])==nil)
 local first=targets.update(vehicle,data,vec3(),rotation,.02)
-assert(not first.L and not first.R and not first.hasClutch)
-discovered.custom_gas=contact;discovered.custom_brake=contact;revision=1
+assert(not first.L and first.R.mesh=='custom_gas' and first.R.position[3]==.2 and not first.hasClutch,'Unknown prop must work without mesh measurements')
+data.props[1].hotwPedalContact=contact;data.props[2].hotwPedalContact=contact;targets.reset()
 local ready=targets.update(vehicle,data,vec3(),rotation,.2)
 assert(ready.R.mesh=='custom_gas' and ready.R.position[3]==0)
-local count=requests
 for i=1,100 do targets.update(vehicle,data,vec3(),rotation,.02) end
-assert(requests==count,'Normal rendering rescanned custom meshes')
 props[2]=native(.05,1)
 local previous=ready.R.position[1]
 local samples={}
@@ -69,6 +66,10 @@ assert(targets.update(vehicle,data,vec3(),rotation,.02).R.mesh=='custom_brake')
 core_replay=nil;props[2]=native(.05,0)
 targets.reset()
 assert(targets.update(vehicle,data,vec3(),rotation,.2).R.mesh=='custom_gas')
-assert(requests==count+1,'Reset did not reuse the existing contact cache')
+-- A native handle can arrive after vdata. Wait cheaply, then bind its frame.
+props[1]=nil;targets.reset();targets.update(vehicle,data,vec3(),rotation,.2)
+for i=1,100 do targets.update(vehicle,data,vec3(),rotation,.02) end
+props[1]=native(-.1,0)
+assert(targets.update(vehicle,data,vec3(),rotation,.25).R.mesh=='custom_gas','Late native prop did not become usable')
 ''')
-print('PASS: custom props, discovery arriving later, brake/return, hidden clutch and cached reset.')
+print('PASS: native targets without geometry, aliases, brake/return easing, replay, hidden clutch, reset and late handles.')

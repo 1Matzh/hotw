@@ -6,7 +6,7 @@
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <div class="hotw-setting hotw-setting-switch">
-            <div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Editing mode</strong><span>Turn on to adjust the foot on the selected pedal.</span></div>
+            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />Editing mode</strong><span>Turn on to adjust the foot on the selected pedal.</span></div>
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" aria-label="Enable foot editing" @update:model-value="setEditing" />
           </div>
         </div>
@@ -21,14 +21,14 @@
       </div>
       <h3 class="hotw-section-title"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><BngIcon :type="icons.move" />Editing foot</strong><span>Select the foot you want to place.</span></div><BngSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing foot" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><BngIcon :type="icons.move" />Editing pedal</strong><span>{{side==='L'?'Place the left foot on the clutch.':'Place the right foot on the accelerator or brake.'}}</span></div><BngSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing pedal" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><BngIcon :type="icons.move" />Edit mode</strong><span>Move the contact point or rotate the foot around its toe.</span></div><BngSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Foot edit mode" /></div>
-        <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><BngIcon :type="icons.adjust" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine foot adjustment" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />Editing foot</strong><span>Select the foot you want to place.</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing foot" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />Editing pedal</strong><span>{{side==='L'?'Place the left foot on the clutch.':'Place the right foot on the accelerator or brake.'}}</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing pedal" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />Edit mode</strong><span>Move the contact point or rotate the foot around its toe.</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Foot edit mode" /></div>
+        <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine foot adjustment" /></div>
       </fieldset>
       <div v-if="session" class="hotw-actions">
-        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :icon-left="icons.restart" :disabled="locked" @click="reset">Reset this pedal</BngButton>
-        <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :icon-left="icons.xmark" :disabled="locked" @click="close(false)">Cancel</BngButton><BngButton :accent="ACCENTS.main" :icon-left="icons.checkmark" :disabled="locked" @click="close(true)">Save</BngButton></footer>
+        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked" @click="reset"><HotwIcon name="reset" /> Reset this pedal</BngButton>
+        <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :disabled="locked" @click="close(false)"><HotwIcon name="close" /> Cancel</BngButton><BngButton :accent="ACCENTS.main" :disabled="locked" @click="close(true)"><HotwIcon name="check" /> Save</BngButton></footer>
       </div>
     </template>
   </div>
@@ -37,7 +37,9 @@
 <script setup>
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
-import {BngButton,BngIcon,BngSelect,BngSwitch,ACCENTS,icons} from '@/common/components/base'
+import HotwIcon from './HotwIcon.vue'
+import HotwSelect from './HotwSelect.vue'
+import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
 const emit=defineEmits(['busy','selection'])
 const props=defineProps({active:Boolean})

@@ -59,4 +59,6 @@ Colunas, eixos, paddles, botões e emblemas que também usam o sinal `steering` 
 O rig atual usa a animação importada como base. O IK posiciona os braços e mantém o ponto de pegada no aro, preservando a rotação original dos punhos da animação. Com Elbow width em zero, os cotovelos usam a pose base; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md) e [retomada da pegada em 270°](Source/docs/RETOMADA-PEGADA-2026-09-30.md).
 
 
-Na 0.3.0, os pés voltaram à descoberta automática original, como na 0.2.2. Quando uma busca é necessária, o mod informa que está procurando os pedais e que o carregamento pode reduzir o FPS; o aviso fecha ao terminar. Contatos já conhecidos ou em cache não repetem a busca. A interface manual anterior foi mantida, sem ajuste automático das mãos, opções de ativação ou barra de progresso. A pose base dos pés e as calibrações existentes permanecem preservadas.
+Na 0.3.0, os pés seguem diretamente os props animados de acelerador, freio e embreagem, sem procurar/importar geometrias dos veículos. Os padrões incluídos e as calibrações manuais continuam tendo prioridade. Um pedal sem padrão começa na origem do próprio prop; o jogador ajusta posição/rotação em Feet e grava somente ao clicar em Save. Carregamento, condução e preview não salvam contatos automaticamente. Os ajustes permanecem no arquivo habitual `settings/hotw/pedals.json`.
+
+O painel usa [ícones SVG próprios](Source/docs/ICONES-DA-INTERFACE.md), inclusive nas setas dos seletores.

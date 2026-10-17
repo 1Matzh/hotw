@@ -1,0 +1,38 @@
+<template>
+  <svg class="hotw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path v-for="(d,index) in (paths[name] || paths.move)" :key="index" :d="d" />
+  </svg>
+</template>
+<script setup>
+defineProps({name:{type:String,default:'move'}})
+// Original HOTW line drawings. A shared grid and stroke keep the set consistent.
+const paths={
+  body:['M9 4a3 3 0 1 0 6 0 3 3 0 0 0-6 0','M7 8l-3 7 2 1 3-4v8h3v-6h0v6h3v-8l3 4 2-1-3-7-3 1h-4z'],
+  hand:['M7 13V7a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2 6-6 6h-2c-2 0-3-1-4-3l-3-5a1.5 1.5 0 0 1 2-2z'],
+  feet:['M5 3c-2 2-2 5-1 7l2 3v5c0 3 5 3 5 0l-1-6-2-3V5c0-2-2-3-3-2z','M17 3c2 2 2 5 1 7l-2 3v5c0 3-5 3-5 0l1-6 2-3V5c0-2 2-3 3-2z'],
+  character:['M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0','M4 21v-2c0-4 3-6 8-6s8 2 8 6v2','M9 14l3 3 3-3'],
+  head:['M6 12V9a6 6 0 0 1 12 0v4l-2 2v5H9v-4l-3-2z','M7 9h11M9 10v3h7v-3'],
+  arm:['M5 3l3 1 2 6 7 3 2 5-3 3-4-6-7-3-2-6z'],
+  wheel:['M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0','M10 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0','M3 10l7 1m4 0 7-1m-10 4-1 7m3-7 1 7'],
+  pedal:['M8 3h8v11H8z','M10 6h4m-4 3h4m-4 3h4M12 14v5l-4 2h10'],
+  edit:['M4 16L16 4l4 4L8 20H4z','M13 7l4 4M4 20l4-1'],
+  move:['M12 3v18M3 12h18','M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3'],
+  rotate:['M19 8a8 8 0 1 0 1 7','M19 3v5h-5'],
+  fine:['M4 6h16M4 12h16M4 18h16','M8 3v6m8 0v6M10 15v6'],
+  'elbow-width':['M4 7l5 7 3-2 3 2 5-7','M3 18h18m-15-3-3 3 3 3m12-6 3 3-3 3'],
+  'elbow-bend':['M5 4l3 10 10 5','M10 8c5 0 8 3 8 7M15 12l3 3 3-3'],
+  eye:['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z','M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0'],
+  skeleton:['M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0','M12 6v9m-6-4 6-2 6 2m-6 4-4 6m4-6 4 6M4 13l2-2-1-4m15 6-2-2 1-4'],
+  target:['M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0','M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0','M12 1v4m0 14v4M1 12h4m14 0h4'],
+  debug:['M8 8h8v9a4 4 0 0 1-8 0z','M9 8V6a3 3 0 0 1 6 0v2M4 10l4 2m8 0 4-2M3 16h5m8 0h5M5 22l4-3m6 0 4 3M12 9v11'],
+  code:['M8 6l-6 6 6 6m8-12 6 6-6 6m-3-14-2 16'],
+  reset:['M4 8a9 9 0 1 1-1 8','M4 3v5h5'],
+  close:['M6 6l12 12M18 6 6 18'],
+  check:['M4 12l5 5L20 6'],
+  'chevron-left':['M15 5l-7 7 7 7'],
+  'chevron-right':['M9 5l7 7-7 7']
+}
+</script>
+<style scoped>
+.hotw-icon{display:inline-block;width:1.15em;height:1.15em;flex:0 0 auto;vertical-align:-.18em}
+</style>

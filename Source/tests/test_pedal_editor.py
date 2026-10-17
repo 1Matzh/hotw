@@ -8,7 +8,7 @@ lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 function deepcopy(v) if type(v)~='table' then return v end;local out={};for k,x in pairs(v) do out[k]=deepcopy(x) end;return out end
-local files={['/settings/hotw/pedals.json']={pedals={legacy={position={1,2,3}}},custom='keep',poses={other={position={.1,0,0},rotation={0,0,0}}}}}
+local files={['/settings/hotw/pedals.json']={surfaces={detected={source='preserve'}},pedals={legacy={position={1,2,3}}},custom='keep',poses={other={position={.1,0,0},rotation={0,0,0}}}}}
 local writes=0;local failWrite=false
 FS={fileExists=function(_,p) return files[p]~=nil end,directoryCreate=function() end,removeFile=function(_,p) files[p]=nil end}
 function jsonReadFile(p) return deepcopy(files[p]) end
@@ -25,8 +25,7 @@ local rotation=setmetatable({}, {__mul=function(_,v) return v end})
 function rotation:inversed() return self end
 function quat() return rotation end
 function quatFromDir() return rotation end
-local revision=0;local discovered={}
-package.loaded['hotw/pedalGeometry']={request=function() return discovered end,revision=function() return revision end,clear=function() end}
+package.preload['hotw/pedalGeometry']=function() error('Editing may not load geometry discovery') end
 local function native(x,z,value)
   local matrix={getColumn=function(_,i) if i==3 then return vec3(x,-.4,z) end;return vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0) end,toQuatF=function() return {} end}
   return {getLiveTransformWorld=function() return matrix end,getDataValue=function() return value end}
@@ -41,7 +40,7 @@ local settings=require('hotw/pedalSettings');local targets=require('hotw/pedalTa
 local function update() return targets.update(vehicle,data,vec3(),rotation,.25) end
 local function near(a,b) assert(math.abs(a-b)<1e-7,tostring(a)..' ~= '..tostring(b)) end
 local state=settings.state();assert(state.available and #state.pedals==3 and not state.pedals[1].automatic)
-assert(not update().R and not update().L,'Unknown pads should keep the legs resting before calibration')
+assert(update().R.mesh=='gas' and update().L.mesh=='clutch','Unknown animated props should work before calibration')
 local opened=settings.openEditor();local id=opened.session;local values=deepcopy(opened.values)
 assert(id and update().R.mesh=='gas','Unknown real props must be editable without a measured surface')
 values.brake.position={.02,.03,.04};values.brake.rotation={15,20,-30}
@@ -59,15 +58,19 @@ local paused=targets.update(vehicle,data,vec3(),rotation,0,.25)
 assert(paused.R.mesh=='brake','Paused menu must finish its pedal selection using real time')
 near(paused.R.position[1],.03)
 local pose=update();assert(pose.R.mesh=='brake','Editor must hold the released brake')
-near(pose.R.position[1],.05-.02);near(pose.R.position[2],-.4+.04);near(pose.R.position[3],.2+.03)
-props[2]=native(.05,.1,1);near(update().R.position[3],.1+.03)
+-- The direct prop stance keeps the existing 80-degree pitch limit. Offsets
+-- are saved in that contact frame; the UI separately exposes cabin axes.
+local dy=-.03*math.cos(math.rad(80))+.04*math.sin(math.rad(80))
+local dz=.03*math.sin(math.rad(80))+.04*math.cos(math.rad(80))
+near(pose.R.position[1],.05-.02);near(pose.R.position[2],-.4+dy);near(pose.R.position[3],.2+dz)
+props[2]=native(.05,.1,1);near(update().R.position[3],.1+dz)
 assert(writes==0,'Opening and dragging must not write files')
 assert(settings.closeEditor(id,true).success)
 local doc=files['/settings/hotw/pedals.json'];assert(doc.custom=='keep' and doc.pedals.legacy and doc.poses.other)
 local key=settings.keyFor(data,'brake','brake');assert(doc.poses[key].contact and doc.poses[key].rotation[3]==-30)
-assert(not doc.poses[settings.keyFor(data,'gas','throttle')],'Untouched pedals must retain automatic discovery')
-assert(update().R.mesh=='brake' and not update().L,'Saved unknown contact must work outside editor')
-targets.reset();settings.clear();near(update().R.position[3],.13)
+assert(not doc.poses[settings.keyFor(data,'gas','throttle')],'Untouched pedals must remain unsaved')
+assert(update().R.mesh=='brake' and update().L.mesh=='clutch','Saved unknown contact must work outside editor')
+targets.reset();settings.clear();near(update().R.position[3],.1+dz)
 local reopened=settings.openEditor();values=deepcopy(reopened.values);values.brake.position[1]=.3
 assert(settings.previewEditor(reopened.session,values,'brake').success)
 assert(settings.closeEditor(reopened.session,false).success);near(update().R.position[1],.03)
@@ -78,7 +81,7 @@ local newMenu=settings.openEditor();near(newMenu.values.brake.position[1],.02)
 assert(settings.closeEditor(oldMenu.session,false).success and settings.selected(),'Closing an old menu must not close the new lease')
 assert(settings.closeEditor(newMenu.session,false).success)
 local reset=settings.openEditor();assert(settings.resetEditor(reset.session,'brake').success)
-near(update().R.position[3],.1);assert(settings.closeEditor(reset.session,false).success);near(update().R.position[3],.13)
+near(update().R.position[3],.1);assert(settings.closeEditor(reset.session,false).success);near(update().R.position[3],.1+dz)
 local invalid=settings.openEditor();values=deepcopy(invalid.values);values.brake.rotation[1]=0/0
 assert(not settings.previewEditor(invalid.session,values,'brake').success)
 values=deepcopy(invalid.values);values.brake.position[1]=.04
@@ -86,17 +89,17 @@ assert(settings.previewEditor(invalid.session,values,'brake').success)
 failWrite=true;assert(not settings.closeEditor(invalid.session,true).success)
 assert(settings.selected()=='brake' and files['/settings/hotw/pedals.json'].poses[key].position[1]==.02,'Failed save must keep the draft and restore the file')
 failWrite=false;assert(settings.closeEditor(invalid.session,false).success)
-props[2]=native(.05,0/0,1);assert(not update().R,'Invalid native transforms must keep the foot resting')
+props[2]=native(.05,0/0,1);assert(not update().pads.brake,'Invalid native transforms must not drive the foot')
 props[2]=native(.05,.1,1)
 local changed=settings.openEditor();data.props[2].mesh='replacement';targets.reset();update()
 assert(not settings.selected() and not settings.previewEditor(changed.session,changed.values,'brake').success,'Part changes must expire the lease')
 local noClutch=settings.openEditor();walking=true;assert(not settings.state().available and not settings.selected());walking=false
 data.props[3]=nil;targets.reset();assert(#settings.state().pedals==2,'Absent clutch must not appear in the selector')
 local before=writes;for i=1,100 do update() end;assert(writes==before,'Rendering may not save settings')
--- Newly measured pads use the heel stance in driving and keep exactly the
+-- Bundled/explicit contacts use the heel stance in driving and keep exactly the
 -- same pose on opening a zero-offset editor. Existing saved poses stay absolute.
-discovered.gas={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}
-discovered.replacement=deepcopy(discovered.gas);revision=revision+1
+data.props[1].hotwPedalContact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}
+data.props[2].hotwPedalContact=deepcopy(data.props[1].hotwPedalContact)
 targets.reset();settings.clear();props[2]=native(.05,.2,0)
 local automatic=update();local opened=settings.openEditor()
 local editing=update()
@@ -125,5 +128,6 @@ near(settings.state().values.brake.position[1],.07)
 files['/settings/hotw/pedals.json'].poses[legacyKey]={position={.09,0,0},rotation={0,0,0}}
 settings.clear();near(settings.calibration(legacyKey).position[1],.09)
 assert(writes==beforeCompatibility,'Reading interim settings may not write or migrate them')
+assert(files['/settings/hotw/pedals.json'].surfaces.detected.source=='preserve','Manual editor erased detected pedal settings')
 ''')
 print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery and stale-session protection.')

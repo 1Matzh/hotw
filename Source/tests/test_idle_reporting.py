@@ -25,7 +25,8 @@ function jsonWriteFile() writes=writes+1 end
 lua.globals().mod=lua.execute((root/'mod/lua/ge/extensions/hotw.lua').read_text(encoding='utf-8'))
 lua.execute('''
 for i=1,12000 do mod.onUpdate(.01) end
-assert(steps==12000 and warnings>100 and writes==0,'Ordinary updates wrote diagnostic files')
+assert(steps==0,'Ordinary updates ran automatic pedal discovery')
+assert(warnings>100 and writes==0,'Ordinary updates wrote diagnostic files')
 mod.writeRenderDiagnostics()
 assert(writes==1,'An explicit diagnostic request must still work')
 ''')
