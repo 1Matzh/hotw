@@ -1,10 +1,10 @@
 # Cores dos personagens — 0.3.0
 
-A aba Character tem dois controles independentes: **Clothing & accessories** e **Skin & hair**. O círculo define matiz e intensidade; a barra vertical ajusta luminosidade. As setas do teclado também operam o círculo. **Apply color** aplica e salva o grupo escolhido; **Original** restaura somente esse grupo. Arrastar os controles não grava configurações nem gera texturas.
+A aba Character tem dois controles independentes: **Clothing & accessories** e **Skin & hair**. Basta escolher uma cor no círculo, ajustar **Brightness** se quiser e clicar em **Apply color** para aplicar e salvar. **Original** restaura somente o grupo escolhido. As setas do teclado também operam o círculo. Arrastar os controles não grava configurações nem gera texturas.
 
-**Hue shift** desloca as matizes da textura mantendo suas diferenças de cor. Cinzas continuam cinzas. **Colorize** permite tingir essas áreas: combina a cor escolhida com a luminosidade original. A intensidade controla a mistura com a aparência original. O canal alpha, os mapas normais e as demais propriedades do material permanecem iguais.
+Há um único comportamento de edição: a cor escolhida tinge o grupo, inclusive áreas cinzas, preservando os detalhes da textura. Não há seletor de efeito nem valores técnicos de matiz/intensidade na interface. O canal alpha, os mapas normais e as demais propriedades do material permanecem iguais.
 
-As escolhas ficam em `settings/hotw/character.json`, no campo `colors.<characterId>`, junto da seleção do personagem. Cada grupo registra `hue`, `strength`, `lightness` e `mode`. Trocar de personagem preserva essas escolhas e os demais campos do arquivo. Wheels, pedals e interface não são regravados. Configurações antigas sem `colors` usam a aparência original.
+As escolhas ficam em `settings/hotw/character.json`, no campo `colors.<characterId>`, junto da seleção do personagem. Cada grupo registra `hue`, `strength`, `lightness` e `mode`. Novas edições usam internamente `mode: colorize`. Preferências anteriores em `mode: hue` continuam sendo carregadas sem mudar a aparência; editar o seletor passa a usar o comportamento único. Trocar de personagem preserva essas escolhas e os demais campos do arquivo. Wheels, pedals e interface não são regravados. Configurações antigas sem `colors` usam a aparência original.
 
 ## Separação dos materiais
 

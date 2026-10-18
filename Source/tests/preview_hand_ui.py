@@ -52,7 +52,7 @@ const BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],tem
    colors_template=colors.split('<template>',1)[1].rsplit('</template>',1)[0]
    colors_script=re.sub(r'^import .*$', '',colors.split('<script setup>')[1].split('</script>')[0],flags=re.M)
    colors_script=colors_script.replace('const props=defineProps({character:String,disabled:Boolean})','const props=Vue.reactive(properties)').replace("const emit=defineEmits(['busy'])",'const emit=context.emit')
-   stubs+='\nconst CharacterColors={template:'+json.dumps(colors_template)+",props:['character','disabled'],emits:['busy'],components:{BngButton,HotwIcon,HotwSelect,ColorWheel},setup(properties,context){const {ref,watch,onMounted,onBeforeUnmount}=Vue;"+colors_script+';return {groups,effects,selectConfig,draft,saved,available,working,progress,failed,changed,original,reset,apply,load,ACCENTS}}};\n'
+   stubs+='\nconst CharacterColors={template:'+json.dumps(colors_template)+",props:['character','disabled'],emits:['busy'],components:{BngButton,HotwIcon,ColorWheel},setup(properties,context){const {ref,watch,onMounted,onBeforeUnmount}=Vue;"+colors_script+';return {groups,draft,saved,available,working,progress,failed,changed,original,reset,apply,load,ACCENTS}}};\n'
    css+='\n'+colors.split('<style>')[1].split('</style>')[0]
    character=(mod/'CharacterPanel.vue').read_text(encoding='utf-8')
    character_template=character.split('<script setup>',1)[0].split('<template>',1)[1].rsplit('</template>',1)[0]

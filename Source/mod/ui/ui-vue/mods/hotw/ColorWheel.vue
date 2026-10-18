@@ -1,15 +1,15 @@
 <template>
   <div class="hotw-color-picker" :class="{'hotw-disabled':disabled}">
-    <div class="hotw-color-disc" role="group" :aria-label="label+' hue and intensity'" :aria-disabled="disabled" :tabindex="disabled?-1:0"
+    <div class="hotw-color-disc" role="group" :aria-label="label+' color'" :aria-disabled="disabled" :tabindex="disabled?-1:0"
       @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @lostpointercapture="end" @keydown="key">
       <span class="hotw-color-dot" :style="dot" />
     </div>
     <div class="hotw-color-lightness">
-      <label :for="id">Lightness</label>
-      <input :id="id" type="range" min="-1" max="1" step=".01" :value="modelValue.lightness" :disabled="disabled" :aria-label="label+' lightness'" @input="update({lightness:Number($event.target.value)})">
+      <label :for="id">Brightness</label>
+      <input :id="id" type="range" min="-1" max="1" step=".01" :value="modelValue.lightness" :disabled="disabled" :aria-label="label+' brightness'" @input="update({lightness:Number($event.target.value)})">
       <output>{{Math.round(modelValue.lightness*100)}}%</output>
     </div>
-    <div class="hotw-color-readout"><span>Hue <b>{{Math.round(modelValue.hue)}}°</b></span><span>Intensity <b>{{Math.round(modelValue.strength*100)}}%</b></span><span class="hotw-color-swatch" :style="{background:swatch}" aria-hidden="true" /></div>
+    <div class="hotw-color-readout"><span>Selected color</span><span class="hotw-color-swatch" :style="{background:swatch}" aria-hidden="true" /></div>
   </div>
 </template>
 <script setup>
@@ -17,7 +17,7 @@ import {computed} from 'vue'
 const props=defineProps({modelValue:{type:Object,required:true},disabled:Boolean,label:{type:String,required:true},id:{type:String,required:true}})
 const emit=defineEmits(['update:modelValue'])
 let pointer=null
-function update(value){if(!props.disabled)emit('update:modelValue',{...props.modelValue,...value})}
+function update(value){if(!props.disabled)emit('update:modelValue',{...props.modelValue,...value,mode:'colorize'})}
 const dot=computed(()=>{const h=props.modelValue.hue*Math.PI/180,s=props.modelValue.strength;return {left:(50-Math.sin(h)*s*48)+'%',top:(50+Math.cos(h)*s*48)+'%'}})
 const swatch=computed(()=>`hsl(${props.modelValue.hue} ${props.modelValue.strength*100}% ${50+props.modelValue.lightness*50}%)`)
 function position(event){const r=event.currentTarget.getBoundingClientRect(),x=(event.clientX-r.left-r.width/2)/(r.width/2),y=(event.clientY-r.top-r.height/2)/(r.height/2);update({hue:(Math.atan2(-x,y)*180/Math.PI+360)%360,strength:Math.min(1,Math.hypot(x,y))})}
@@ -36,6 +36,5 @@ function key(event){let value;switch(event.key){case 'ArrowLeft':value={hue:(pro
 .hotw-color-lightness input{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;-webkit-appearance:slider-vertical;flex:1;min-height:100px;width:22px;accent-color:var(--accent);background:linear-gradient(white,#888,#000);border-radius:4px}
 .hotw-color-lightness output{color:var(--muted);font:11px var(--fnt-mono,monospace)}
 .hotw-color-readout{grid-column:1/-1;display:flex;align-items:center;gap:18px;color:var(--muted);font-size:11px}
-.hotw-color-readout b{color:#f2f2f2;font-weight:500;margin-left:5px;font-variant-numeric:tabular-nums}
 .hotw-color-swatch{width:24px;height:24px;margin-left:auto;border:1px solid var(--border);border-radius:5px}
 </style>

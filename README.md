@@ -12,7 +12,7 @@ O motion blur ainda pode borrar mãos e braços durante o movimento. Quando ele 
 
 Os seis personagens adicionais são modelos de taikoro3, com uso autorizado conforme informado por 1Matzh. Os nomes e créditos estão em `Source/assets/ac_characters/info.txt` e no catálogo do mod. O protótipo animado anterior permanece em Source/experiments, fora do pacote instalado.
 
-A aba **Character** permite escolher entre o piloto original e os seis modelos adicionais, com imagens dos próprios modelos e destaque da seleção. A escolha é salva em `settings/hotw/character.json`; os ajustes de volante, pedais e visibilidade continuam independentes. Todas as opções usam o mesmo rig, animação, IK e regras de primeira pessoa. Somente o modelo escolhido é importado como personagem. A aba também pode receber um ajuste de matiz no futuro.
+A aba **Character** permite escolher entre o piloto original e os seis modelos adicionais, com imagens dos próprios modelos e destaque da seleção. A escolha é salva em `settings/hotw/character.json`; os ajustes de volante, pedais e visibilidade continuam independentes. Todas as opções usam o mesmo rig, animação, IK e regras de primeira pessoa. Somente o modelo escolhido é importado como personagem. A aba também permite mudar as cores de roupas/acessórios e pele/cabelo separadamente.
 
 A 0.3.0 inclui as otimizações de desempenho da 0.2.1: menos tabelas temporárias nos cálculos de pose, caches dos pedais e debug/diagnóstico sob demanda, sem reduzir a frequência da animação. Relatórios de suporte podem ser gravados explicitamente com `extensions.hotw.writeRenderDiagnostics()` no console Lua GE; o jogo normal não grava esses relatórios periodicamente.
 
@@ -64,4 +64,4 @@ Na 0.3.0, os pés seguem diretamente os props animados de acelerador, freio e em
 O painel usa [ícones SVG próprios](Source/docs/ICONES-DA-INTERFACE.md), inclusive nas setas dos seletores.
 
 
-Na aba **Character**, os seletores circulares de **Clothing & accessories** e **Skin & hair** ajustam matiz, intensidade e luminosidade de forma independente. Hue shift mantém as diferenças da paleta; Colorize permite tingir também áreas cinzas. Apply color salva por personagem e Original restaura cada grupo. [Funcionamento e preparação de novos materiais](Source/docs/CORES-DE-PERSONAGENS.md).
+Na aba **Character**, basta escolher uma cor para **Clothing & accessories** ou **Skin & hair**, ajustar o brilho se quiser e clicar em **Apply color**. A cor também funciona em áreas cinzas, sem opções de efeito. As escolhas são salvas por personagem e **Original** restaura cada grupo separadamente. [Funcionamento e preparação de novos materiais](Source/docs/CORES-DE-PERSONAGENS.md).

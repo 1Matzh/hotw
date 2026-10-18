@@ -23,19 +23,21 @@ export function onLoad(){
       if(wheels.length!==2)throw Error('Both color groups must have a wheel')
       const dot=wheels[0].querySelector('.hotw-color-dot'),before=dot.style.cssText
       wheels[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))
+      await nextTick()
       wheels[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await nextTick()
       if(dot.style.cssText===before)throw Error('Keyboard did not move color selection')
-      const range=host.querySelector('[aria-label="Clothing & accessories lightness"]')
+      const range=host.querySelector('[aria-label="Clothing & accessories brightness"]')
       range.value=.25;range.dispatchEvent(new Event('input',{bubbles:true}));await nextTick()
       if(!host.textContent.includes('25%'))throw Error('Lightness control did not update')
       if(host.querySelector('[aria-label="Apply Clothing & accessories color"]').disabled)throw Error('Changed color did not enable Apply')
-      if(!host.querySelector('[aria-label="Skin & hair color effect"]'))throw Error('Independent skin effect control missing')
+      if(!host.querySelector('[aria-label="Skin & hair brightness"]'))throw Error('Independent skin color control missing')
+      if(host.querySelector('.hotw-color-effect')||/Hue shift|Colorize|Intensity/.test(host.textContent))throw Error('Technical color options are still visible')
       host.querySelector('[aria-label="Apply Clothing & accessories color"]').click()
       const state=()=>new Promise(resolve=>api.engineLua('extensions.hotw.getCharacterColors()',resolve))
       let saved
       for(let i=0;i<50;i++){await sleep(150);saved=await state();if(!saved.busy&&saved.values.clothing.lightness===.25)break}
       result.saved=saved;result.notices=notices
-      if(saved.busy||saved.error||saved.values.clothing.lightness!==.25||saved.values.skin.strength!==0)throw Error('Apply did not save the requested group independently')
+      if(saved.busy||saved.error||saved.values.clothing.mode!=='colorize'||saved.values.clothing.lightness!==.25||saved.values.skin.strength!==0)throw Error('Apply did not save the requested group independently with the selected color')
       if(errors.length)throw Error(errors.join('; '))
       result.success=true;result.wheels=2;result.keyboard=true;result.lightness=true;result.independentGroups=true;result.apply=true
     }catch(e){result.error=String(e)}

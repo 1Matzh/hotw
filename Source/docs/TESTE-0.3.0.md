@@ -92,6 +92,6 @@ Resultado nativo final: `Source/experiments/hand-anchor-0.3.0-manual-pedal-props
 
 ## Personalização de cor
 
-Clothing & accessories e Skin & hair têm círculos de matiz/intensidade e luminosidade separados. Apply color salva por personagem; Original restaura apenas o grupo escolhido. Conferir também a opção Colorize em tecido cinza. Dummy Robot e T-800 não expõem pele/cabelo.
+Clothing & accessories e Skin & hair têm seletores de cor e brilho separados. Apply color salva por personagem; Original restaura apenas o grupo escolhido. Escolher uma cor deve tingir também tecido cinza, sem precisar selecionar um modo de efeito. Não devem aparecer Hue shift, Colorize nem valores técnicos de matiz/intensidade. Dummy Robot e T-800 não expõem pele/cabelo.
 
 Procedimento, arquivos e resultado nativo final em [CORES-DE-PERSONAGENS.md](CORES-DE-PERSONAGENS.md). Os sete personagens passaram nos testes de assets/rig; a interação e a separação dos grupos foram verificadas no BeamNG com Original Driver e Brian. A revisão visual dos demais modelos fica com o autor.
