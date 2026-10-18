@@ -10,6 +10,8 @@ Para adicionar um ícone, incluir seus caminhos SVG em `paths`, em uma grade de 
 
 `HotwSelect.vue` mantém seleção, teclado e navegação do `BngSelect`, substituindo os dois slots de seta pelos SVGs HOTW. Os botões de ação também recebem SVG no conteúdo. Rótulos visíveis e nomes acessíveis ficam nos controles; os SVGs são decorativos (`aria-hidden`), sem receber foco.
 
+Nos botões dentro de `.hotw-panel`, usar alinhamento central no eixo vertical e intervalo de `.4em` entre ícone e texto. SVGs diretamente no botão têm tamanho de `1em` e `align-self: center`, evitando herdar o alinhamento de texto dos controles nativos.
+
 O ícone do item HOTW no menu de mods do jogo permanece registrado pela API nativa desse menu. O conteúdo do painel usa exclusivamente o catálogo acima.
 
 `game_icons_ui.js` é instrumentação de desenvolvimento, fora do pacote distribuído. Compila os componentes no BeamNG, confere os SVGs e testa a seta de seleção.

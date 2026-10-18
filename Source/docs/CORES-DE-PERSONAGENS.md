@@ -16,7 +16,7 @@ Para um novo personagem, revisar os materiais de roupa, acessórios, pele e cabe
 
 ## Aplicação e temporários
 
-`colorMath.lua` realiza a transformação HSL sobre os pixels originais. `characterColors.lua` processa as texturas em etapas, com orçamento de aproximadamente 3 ms de processamento por update; carregamento, codificação PNG e recarga nativa de material são operações indivisíveis e podem levar mais tempo. Há indicação de progresso na interface. Depois de terminar, não existe trabalho de recoloração por frame.
+`colorMath.lua` realiza a transformação HSL sobre os pixels originais. `characterColors.lua` processa as texturas em etapas, com orçamento de aproximadamente 3 ms de processamento por update; carregamento, codificação PNG e recarga nativa de material são operações indivisíveis e podem levar mais tempo. Os controles ficam desabilitados durante a aplicação, sem texto ou porcentagem de progresso. Depois de terminar, não existe trabalho de recoloração por frame.
 
 Somente as texturas dos grupos alterados são geradas em `temp/hotw/appearance/`. O nome identifica personagem, grupo, fonte e parâmetros, evitando imagens antigas no cache nativo. Durante a preparação, a aparência anterior continua em uso. Após publicar a nova aparência, os arquivos substituídos são removidos. Trocar/descarregar o personagem restaura seus materiais e limpa os PNGs privados; as cores salvas são regeneradas quando necessárias. Não há cópias novas de malha, esqueleto ou animação.
 

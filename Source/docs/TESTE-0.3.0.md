@@ -95,3 +95,13 @@ Resultado nativo final: `Source/experiments/hand-anchor-0.3.0-manual-pedal-props
 Clothing & accessories e Skin & hair têm seletores de cor e brilho separados. Apply color salva por personagem; Original restaura apenas o grupo escolhido. Escolher uma cor deve tingir também tecido cinza, sem precisar selecionar um modo de efeito. Não devem aparecer Hue shift, Colorize nem valores técnicos de matiz/intensidade. Dummy Robot e T-800 não expõem pele/cabelo.
 
 Procedimento, arquivos e resultado nativo final em [CORES-DE-PERSONAGENS.md](CORES-DE-PERSONAGENS.md). Os sete personagens passaram nos testes de assets/rig; a interação e a separação dos grupos foram verificadas no BeamNG com Original Driver e Brian. A revisão visual dos demais modelos fica com o autor.
+
+## Calibrações e interface — 18/10/2026
+
+Foram importadas seis calibrações do autor em `pedalDefaults.json.calibrations`: embreagem do Miramar; freio/embreagem do Pigeon; acelerador/freio/embreagem do Wigeon. Os padrões gerais de posição/rotação dos três pedais permanecem os mesmos. O arquivo do jogador tem prioridade, e Reset this pedal retorna à calibração incluída quando existir. Debug distingue Saved, Included e Not configured. O carregamento não copia esses padrões para os settings pessoais.
+
+Importação de próximas calibrações: `export_pedal_calibrations.py --settings CAMINHO/pedals.json`. Esse comando valida e mescla perfis por veículo/malha/pedal, mantendo a pose base. `export_foot_defaults.py` atualiza a pose base sem apagar as calibrações específicas. `export_wheel_defaults.py --settings CAMINHO/wheels.json` incluiu `bx_steer_airbag` e `miramar_steer`, totalizando 22 configurações de volante.
+
+Feet lista Left antes de Right e inicia pela embreagem quando ela está disponível ao abrir o painel; veículos sem embreagem continuam oferecendo apenas Right. A rotação do grid inverteu somente os sinais horizontal e vertical; posição e Twist mantêm os eixos anteriores. Os valores já salvos não foram transformados.
+
+Conferir visualmente os ícones de Reset/Cancel/Save centralizados com intervalo uniforme, o círculo de cores sem arestas nos quatro extremos e Selected color em uma área separada. Durante Apply color não há mensagem nem porcentagem de progresso. A conferência local do círculo e da separação foi feita com os componentes Vue reais e transporte simulado; a revisão no jogo permanece com o autor.

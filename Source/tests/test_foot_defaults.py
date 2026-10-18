@@ -4,6 +4,8 @@ import json,sys,numpy as np
 root=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(root/'tools'),str(root/'tools/vendor')]
 from export_foot_defaults import basis,rotation
+from export_pedal_calibrations import export as export_calibrations
+import tempfile
 from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime(unpack_returned_tuples=True)
 def table(v):
@@ -16,6 +18,27 @@ targets=lua.eval("require('hotw/pedalTargets')")
 contacts=json.loads((root/'mod/hotw/pedalContacts.json').read_text())['pedals']
 reference=json.loads((root/'assets/foot_reference/sbr-pedals.json').read_text())
 defaults=json.loads((root/'mod/hotw/pedalDefaults.json').read_text())['poses']
+bundled=json.loads((root/'mod/hotw/pedalDefaults.json').read_text())
+settings=lua.eval("require('hotw/pedalSettings')")
+for key,expected in bundled.get('calibrations',{}).items():
+    actual=settings.calibration(key)
+    for field in ('position','rotation'):
+        np.testing.assert_allclose(list(actual[field].values()),expected[field],atol=1e-7)
+    for field in ('position','normal','forward'):
+        np.testing.assert_allclose(list(actual.contact[field].values()),expected['contact'][field],atol=1e-12)
+with tempfile.TemporaryDirectory() as directory:
+    source,output=Path(directory)/'pedals.json',Path(directory)/'defaults.json'
+    source.write_text(json.dumps({'poses':bundled['calibrations']}));original=source.read_bytes()
+    output.write_text(json.dumps(bundled))
+    assert export_calibrations(source,output)==len(bundled['calibrations'])
+    assert json.loads(output.read_text())==bundled and source.read_bytes()==original
+    before=output.read_bytes();invalid=json.loads(source.read_text());key=next(iter(invalid['poses']))
+    invalid['poses'][key]['contact']['normal']=[0,0,0];source.write_text(json.dumps(invalid))
+    try:export_calibrations(source,output)
+    except ValueError:pass
+    else:raise AssertionError('Invalid contact was accepted')
+    assert output.read_bytes()==before,'Failed import changed the release defaults'
+print(f"PASS: {len(bundled['calibrations'])} included calibrations load exactly; author import preserves shared poses and source settings, rejects bad contacts.")
 def vector(v):return np.array([v[i] for i in range(1,4)])
 for signal,entry in reference['poses'].items():
     _,mesh,_=entry['key'].split('::');contact=contacts[mesh];value=entry['value']

@@ -28,13 +28,14 @@ function key(event){let value;switch(event.key){case 'ArrowLeft':value={hue:(pro
 </script>
 <style>
 .hotw-color-picker{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:14px;max-width:310px;margin:18px auto 0}
-.hotw-color-disc{position:relative;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair;border:1px solid var(--border);background:radial-gradient(circle,white 0%,rgba(255,255,255,0) 70.7%),conic-gradient(from 180deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.hotw-color-disc{position:relative;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair}
+.hotw-color-disc::before{content:'';position:absolute;inset:0;border-radius:50%;clip-path:circle(50% at 50% 50%);pointer-events:none;background:radial-gradient(circle,white 0%,rgba(255,255,255,0) 70.7%),conic-gradient(from 180deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
 .hotw-color-disc:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .hotw-color-dot{position:absolute;width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #14171b,0 1px 4px #111;transform:translate(-50%,-50%);pointer-events:none}
 .hotw-color-lightness{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
 .hotw-color-lightness label{color:var(--muted);font-size:10px}
 .hotw-color-lightness input{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;-webkit-appearance:slider-vertical;flex:1;min-height:100px;width:22px;accent-color:var(--accent);background:linear-gradient(white,#888,#000);border-radius:4px}
 .hotw-color-lightness output{color:var(--muted);font:11px var(--fnt-mono,monospace)}
-.hotw-color-readout{grid-column:1/-1;display:flex;align-items:center;gap:18px;color:var(--muted);font-size:11px}
+.hotw-color-readout{grid-column:1/-1;display:flex;align-items:center;gap:18px;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:6px;background:var(--field);color:var(--muted);font-size:11px}
 .hotw-color-swatch{width:24px;height:24px;margin-left:auto;border:1px solid var(--border);border-radius:5px}
 </style>

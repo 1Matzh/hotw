@@ -75,7 +75,7 @@
     <div v-if="tab==='debug'" class="hotw-body">
       <div class="hotw-configurations" aria-label="Configuration status">
         <div v-if="state.available" class="hotw-saved-wheel hotw-config-card" role="status"><strong><HotwIcon name="wheel" />Steering wheel<span class="hotw-config-badge" :class="{'is-configured':state.hasSavedConfiguration || state.hasDefaultConfiguration}">{{state.hasSavedConfiguration?'Saved':state.hasDefaultConfiguration?'Included':'Not configured'}}</span></strong><p>{{state.hasSavedConfiguration ? 'This steering wheel has a saved configuration.' : state.hasDefaultConfiguration ? 'This steering wheel uses a configuration included with the mod.' : 'This steering wheel has no configuration.'}}</p></div>
-        <div v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal hotw-config-card" role="status"><strong><HotwIcon name="pedal" />Pedals<span class="hotw-config-badge" :class="{'is-configured':pedalStatus.hasSavedConfiguration}">{{pedalStatus.hasSavedConfiguration?'Saved':'Not configured'}}</span></strong><p>{{pedalStatus.hasSavedConfiguration?'These pedals have a saved configuration.':'These pedals have no saved configuration.'}}</p></div>
+        <div v-if="pedalStatus" class="hotw-saved-wheel hotw-saved-pedal hotw-config-card" role="status"><strong><HotwIcon name="pedal" />Pedals<span class="hotw-config-badge" :class="{'is-configured':pedalStatus.hasSavedConfiguration || pedalStatus.hasDefaultConfiguration}">{{pedalStatus.hasSavedConfiguration?'Saved':pedalStatus.hasDefaultConfiguration?'Included':'Not configured'}}</span></strong><p>{{pedalStatus.hasSavedConfiguration?'These pedals have a saved configuration.':pedalStatus.hasDefaultConfiguration?'These pedals use a configuration included with the mod.':'These pedals have no saved configuration.'}}</p></div>
       </div>
       <h3 class="hotw-section-title"><span>Debug overlay</span></h3>
       <fieldset class="hotw-options">
@@ -266,6 +266,8 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-values strong { color: #f2f2f2; font: 700 14px var(--fnt-defs, 'Noto Sans'); margin-bottom: 2px; }
 .hotw-values span { overflow-wrap: anywhere; }
 .hotw-actions { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.hotw-panel .bng-button { align-items: center; column-gap: .4em; }
+.hotw-panel .bng-button > .hotw-icon { display: block; align-self: center; width: 1em; height: 1em; }
 .hotw-panel .hotw-actions .bng-button { --bng-button-max-width: none; --bng-button-margin: 0px; }
 .hotw-reset { width: 100%; }
 .hotw-footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }

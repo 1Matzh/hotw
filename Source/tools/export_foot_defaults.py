@@ -48,7 +48,11 @@ def main():
     reference=json.loads(path.read_text(encoding='utf-8'))
     contacts=json.loads((ROOT/'mod/hotw/pedalContacts.json').read_text())['pedals']
     output=export(reference,contacts)
-    (ROOT/'mod/hotw/pedalDefaults.json').write_text(json.dumps(output,indent=2)+'\n',encoding='utf-8')
+    destination=ROOT/'mod/hotw/pedalDefaults.json'
+    if destination.exists():
+        current=json.loads(destination.read_text(encoding='utf-8'))
+        if 'calibrations' in current:output['calibrations']=current['calibrations']
+    destination.write_text(json.dumps(output,indent=2)+'\n',encoding='utf-8')
     print('Exported approved SBR throttle/brake/clutch poses in canonical contact axes.')
 
 if __name__=='__main__':main()

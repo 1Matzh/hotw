@@ -129,5 +129,24 @@ files['/settings/hotw/pedals.json'].poses[legacyKey]={position={.09,0,0},rotatio
 settings.clear();near(settings.calibration(legacyKey).position[1],.09)
 assert(writes==beforeCompatibility,'Reading interim settings may not write or migrate them')
 assert(files['/settings/hotw/pedals.json'].surfaces.detected.source=='preserve','Manual editor erased detected pedal settings')
+
+-- Release calibrations must work with no personal entry, without writing to
+-- settings. Personal values override them; Reset previews the included pose.
+local bundled={position={.01,-.02,.03},rotation={12,-7,9},contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}}
+files['/hotw/pedalDefaults.json']={schema=1,calibrations={[legacyKey]=bundled}}
+files['/settings/hotw/pedals.json'].poses[legacyKey]=nil
+files['/settings/hotw/pedals.json'].poses['replacement::brake']=nil
+settings.clear();near(settings.calibration(legacyKey).position[1],.01)
+local included=settings.state();assert(included.hasDefaultConfiguration and not included.hasSavedConfiguration)
+near(included.values.brake.rotation[1],12)
+local personal=deepcopy(bundled);personal.position[1]=.08
+files['/settings/hotw/pedals.json'].poses[legacyKey]=personal
+settings.clear();near(settings.calibration(legacyKey).position[1],.08)
+assert(settings.state().hasSavedConfiguration)
+local edit=settings.openEditor();assert(settings.resetEditor(edit.session,'brake').success)
+near(settings.calibration(legacyKey).position[1],.01)
+assert(settings.closeEditor(edit.session,false).success)
+near(settings.calibration(legacyKey).position[1],.08)
+assert(writes==beforeCompatibility,'Bundled load, preview and cancel may not write personal settings')
 ''')
-print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery and stale-session protection.')
+print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery, bundled defaults and personal priority.')

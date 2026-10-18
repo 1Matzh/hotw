@@ -1,7 +1,7 @@
 -- Small live pose offsets: no animation/mesh rebuilds while editing feet.
 local M={}
 local path='/settings/hotw/pedals.json'
-local document,editor,serial=nil,nil,0
+local document,defaults,editor,serial=nil,nil,nil,0
 local cache={}
 local signals={'throttle','brake','clutch'}
 local function zero() return {position={0,0,0},rotation={0,0,0}} end
@@ -10,6 +10,12 @@ local function load()
   document=FS:fileExists(path) and jsonReadFile(path) or {}
   if type(document)~='table' then document={} end
   if type(document.poses)~='table' then document.poses={} end
+  local bundled=jsonReadFile('/hotw/pedalDefaults.json')
+  defaults=type(bundled)=='table' and type(bundled.calibrations)=='table' and bundled.calibrations or {}
+end
+local function defaultPose(key)
+  local shared=key:match('::([^:]+::[^:]+)$')
+  return defaults[key] or shared and defaults[shared]
 end
 local function savedPose(key)
   -- Also read profiles saved by the interim shared-pedal builds. Keep the
@@ -17,6 +23,7 @@ local function savedPose(key)
   local shared=key:match('::([^:]+::[^:]+)$')
   return document.poses[key] or shared and document.poses[shared]
 end
+local function configuredPose(key) return savedPose(key) or defaultPose(key) end
 local function validate(value)
   assert(type(value)=='table','Invalid foot settings.')
   local clean=zero()
@@ -53,7 +60,7 @@ function M.calibration(key)
       end
     end
   end
-  local value=savedPose(key)
+  local value=configuredPose(key)
   if cache[key]~=nil then return cache[key] or nil end
   if type(value)~='table' then return end
   local ok,clean=pcall(validate,value)
@@ -76,20 +83,22 @@ function M.state()
   load();local context,reason=resolve()
   if not context then editor=nil;return {success=true,available=false,message=reason} end
   local values,pedals={},{}
-  local configured=false
+  local configured,included=false,false
   local labels={throttle='Accelerator',brake='Brake',clutch='Clutch'}
   for _,signal in ipairs(signals) do
     local p=context.props[signal]
     if p then
-      local saved=savedPose(p.key);local ok,value=pcall(validate,saved)
-      configured=configured or ok
+      local saved=savedPose(p.key);local bundled=defaultPose(p.key)
+      local pose=saved or bundled;local ok,value=pcall(validate,pose)
+      configured=configured or saved~=nil and ok
+      included=included or bundled~=nil and ok
       values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
-      local contact=editor and editor.contacts[signal] or ok and saved.contact or p.poseContact or p.contact or p.fallback
+      local contact=editor and editor.contacts[signal] or ok and pose.contact or p.poseContact or p.contact or p.fallback
       pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic,
         editorBasis=require('hotw/pedalTargets').editorBasis(editor and editor.props[signal] or p,contact)}
     end
   end
-  return {success=true,available=true,key=context.key,values=values,pedals=pedals,hasSavedConfiguration=configured,session=editor and editor.id,selected=editor and editor.selected}
+  return {success=true,available=true,key=context.key,values=values,pedals=pedals,hasSavedConfiguration=configured,hasDefaultConfiguration=included,session=editor and editor.id,selected=editor and editor.selected}
 end
 local function active(id)
   local context=resolve()
@@ -108,7 +117,7 @@ function M.openEditor()
     contacts[signal]=deepcopy(saved and saved.contact or p.poseContact or p.contact or p.fallback)
   end
   editor={id=serial,key=context.key,props=context.props,contacts=contacts,
-    values=deepcopy(state.values),selected=state.pedals[1].value,changed={}}
+    values=deepcopy(state.values),selected=context.props.clutch and 'clutch' or state.pedals[1].value,changed={}}
   return M.state()
 end
 function M.previewEditor(id,values,selected)
@@ -131,7 +140,9 @@ end
 function M.resetEditor(id,selected)
   if not active(id) or not editor.props[selected] then return {success=false,message='This foot editor is no longer active.'} end
   local p=editor.props[selected]
-  editor.values[selected]=zero();editor.contacts[selected]=deepcopy(p.poseContact or p.contact or p.fallback)
+  local bundled=defaultPose(p.key);local ok,value=pcall(validate,bundled)
+  editor.values[selected]=ok and value or zero()
+  editor.contacts[selected]=deepcopy(ok and bundled.contact or p.poseContact or p.contact or p.fallback)
   editor.changed[selected]=true;editor.selected=selected
   return M.state()
 end
@@ -179,6 +190,6 @@ function M.closeEditor(id,save)
   return ok and result or {success=false,message=tostring(result)}
 end
 function M.clearSession() editor=nil end
-function M.clear() document,editor=nil,nil;cache={} end
+function M.clear() document,defaults,editor=nil,nil,nil;cache={} end
 M.validate=validate
 return M

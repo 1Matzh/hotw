@@ -35,22 +35,23 @@ for angles in ([0,0,0], [0,0,180], [0,90,0], [90,0,0], [18,-27,43], [-75,12,130]
 vue = (root / 'mod/ui/ui-vue/mods/hotw/FeetCalibration.vue').read_text(encoding='utf-8')
 helpers = vue[vue.index('function transpose('):vue.index('const vector=computed(')]
 functions = '\n'.join(next(line for line in vue.splitlines() if line.startswith('function '+name+'(')) for name in ('setVector','keyDown','depthInput','moveGrid'))
+mapping = '\n'.join(next(line for line in vue.splitlines() if line.startswith('const '+name+'=computed(')) for name in ('axes','directions'))
 code = helpers + '''
 const results=[],clamp=(n,max)=>Math.max(-max,Math.min(max,n));
 const busy={value:false},locked={value:false},session={value:1},disposed=false;
 const pedal={value:'clutch'},mode={value:'position'},step={value:.005},extent={value:.5};
-const axes={value:[0,2,1]},directions={value:[-1,1,-1]},draft={value:{clutch:{}}},editorBasis={value:null};
+const computed=getter=>({get value(){return getter()}}),draft={value:{clutch:{}}},editorBasis={value:null};
 let gesture=null;
 const vector={get value(){return changeFrame(draft.value.clutch[mode.value],mode.value,editorBasis.value)}};
 function schedule(){}
-''' + functions + '\nconst cases=' + json.dumps(cases) + ''';
+''' + mapping + '\n' + functions + '\nconst cases=' + json.dumps(cases) + ''';
 for(const c of cases){
   editorBasis.value=c.frame;
   const out={roundTrips:{},keys:{},drag:{},depth:{}};
   for(const field of ['position','rotation']){
     const v=c[field];
     out.roundTrips[field]=changeFrame(changeFrame(v,field,c.frame),field,transpose(c.frame));
-    mode.value=field;axes.value=field==='position'?[0,2,1]:[2,0,1];directions.value=field==='position'?[-1,1,-1]:[-1,-1,-1];step.value=field==='position'?.005:2;extent.value=field==='position'?.5:180;
+    mode.value=field;step.value=field==='position'?.005:2;extent.value=field==='position'?.5:180;
     for(const key of ['ArrowRight','ArrowLeft','ArrowUp','ArrowDown']){
       draft.value.clutch[field]=[0,0,0];
       keyDown({key,preventDefault(){},stopPropagation(){}});
@@ -72,7 +73,7 @@ for case, result in zip(cases, results):
     np.testing.assert_allclose(rotation(result['roundTrips']['rotation']), rotation(case['rotation']), atol=1e-10)
     for field in ('position','rotation'):
         axes = [0,2,1] if field=='position' else [2,0,1]
-        signs = [-1,1,-1] if field=='position' else [-1,-1,-1]
+        signs = [-1,1,-1] if field=='position' else [1,1,-1]
         step = .005 if field=='position' else 2
         for key, component, direction in [('ArrowRight',0,1), ('ArrowLeft',0,-1), ('ArrowUp',1,1), ('ArrowDown',1,-1)]:
             expected = np.zeros(3);expected[axes[component]] = step * signs[component] * direction
