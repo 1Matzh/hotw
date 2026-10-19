@@ -207,6 +207,32 @@
       ]
     }
   },
+  "percheron_steer": {
+    "L": {
+      "position": [
+        0.05229,
+        -0.01,
+        -0.04278
+      ],
+      "rotation": [
+        -10.53,
+        0,
+        -0.14
+      ]
+    },
+    "R": {
+      "position": [
+        -0.04447,
+        -0.01,
+        -0.0149
+      ],
+      "rotation": [
+        -10.53,
+        0,
+        -0.14
+      ]
+    }
+  },
   "pickup_steeringwheel": {
     "L": {
       "position": [

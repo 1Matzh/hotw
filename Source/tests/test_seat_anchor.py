@@ -68,5 +68,62 @@ assert(seat.update(vehicle,vehicleData,p+vec3(0,1,0),r,{})==nil)
 assert(seat.update(vehicle,vehicleData,p+vec3(0,1,0),r,{})==nil)
 local rebuilt=assert(seat.update(vehicle,vehicleData,p+vec3(0,1,0),r,{}))
 assert((rebuilt:getColumn(3)-(p+vec3(0,1,0))):length()<1e-6,'Rebuilt vehicle reused stale seat geometry')
+
+-- The driver's seat can move independently of the chassis (suspended cab
+-- and air seat). Use its attached reference, not the occupant's head node.
+seat.clear()
+local seatPosition=vec3(.6,-2,1.8)
+local seatRotation=quatFromEuler(.1,.02,0)
+local nodeReads=0
+vehicle.getNodePosition=function(_,id)
+ nodeReads=nodeReads+1
+ if id==10 then return seatPosition end
+ if id==11 then return seatPosition+seatRotation*vec3(.3,0,0) end
+ if id==12 then return seatPosition+seatRotation*vec3(0,.3,0) end
+ error('Passenger or sprung head node used')
+end
+vehicleData={nodes={[10]={},[11]={},[12]={}},
+ occupantSlotsById={FL={defaultPermissionMode='passenger'},FR={defaultPermissionMode='driver',cameraName='occupant.FR'}},
+ cameraRefNodes={['occupant.FR']={ref=10,left=11,back=12},['occupant.FL']={ref=99,left=98,back=97}}}
+local originalSeatPosition,originalSeatRotation=vec3(seatPosition),quat(seatRotation)
+local posePosition=location+seatPosition+seatRotation*vec3(.05,.4,.2)
+local poseRotation=quatFromEuler(.3,0,.2)
+assert(seat.update(vehicle,vehicleData,location,poseRotation,{})==nil,'Seat frame accepted a root placeholder')
+assert(seat.update(vehicle,vehicleData,posePosition,poseRotation,{})==nil)
+assert(seat.update(vehicle,vehicleData,posePosition,poseRotation,{})==nil)
+local original,kind=seat.update(vehicle,vehicleData,posePosition,poseRotation,{})
+assert(kind=='seat nodes' and seat.diagnostics().reference.name=='occupant.FR')
+assert((original:getColumn(3)-posePosition):length()<1e-6,'Existing calibration moved on first seat binding')
+local localBodyPosition=originalSeatRotation:inversed()*(posePosition-location-originalSeatPosition)
+local localAxes={}
+for i=0,2 do localAxes[i]=originalSeatRotation:inversed()*original:getColumn(i) end
+local before=nodeReads
+for i=1,60 do
+ seatPosition=originalSeatPosition+vec3(.02*math.sin(i),.03*math.cos(i),.08*math.sin(i*.1))
+ seatRotation=quatFromEuler(.25*math.sin(i*.1),.12*math.cos(i*.1),.04)
+ chassis=quatFromEuler(-.1,0,.2) -- chassis and cabin need not agree
+ local adjusted,kind,cabin=seat.update(vehicle,vehicleData,posePosition+vec3(1,2,3),quatFromEuler(2,1,3),{})
+ assert(kind=='seat nodes')
+ assert((adjusted:getColumn(3)-(location+seatPosition+seatRotation*localBodyPosition)):length()<1e-6,'Body detached from suspended seat')
+ for axis=0,2 do assert((adjusted:getColumn(axis)-seatRotation*localAxes[axis]):length()<1e-6,'Cab pitch/roll did not carry the body') end
+ assert((cabin:getColumn(3)-adjusted:getColumn(3)):length()<1e-6)
+end
+assert(nodeReads-before==60*3,'Seat tracking rescanned nodes instead of reading three references')
+local last=seat.update(vehicle,vehicleData,posePosition,poseRotation,{})
+seat.detach()
+local reentry=seat.update(vehicle,vehicleData,posePosition+vec3(5,0,0),poseRotation,{})
+assert((reentry:getColumn(3)-last:getColumn(3)):length()<1e-6,'Reentry recaptured a different seat offset')
+local readNode=vehicle.getNodePosition
+vehicle.getNodePosition=function() return vec3(0,0,0) end
+assert(seat.update(vehicle,vehicleData,posePosition,poseRotation,{})==nil,'Collapsed reference generated an invalid pose')
+vehicle.getNodePosition=readNode
+assert(seat.update(vehicle,vehicleData,posePosition,poseRotation,{}))
+seat.clear()
+for _,id in ipairs({10,11,12}) do vehicleData.nodes[id].partOrigin='occupant_generic' end
+vehicle.getNodePosition=function() error('Generic occupant camera gizmo must not anchor the body') end
+assert(not seat.update(vehicle,vehicleData,posePosition,poseRotation,{}))
+assert(not seat.update(vehicle,vehicleData,posePosition,poseRotation,{}))
+local _,kind=seat.update(vehicle,vehicleData,posePosition,poseRotation,{})
+assert(kind=='rigid cabin','Generic camera reference should keep the proven chassis fallback')
 """)
-print('PASS: root spawn rejected; rigid position/orientation survives translation, braking pitch, roll and wheel displacement.')
+print('PASS: chassis fallback and suspended-seat translation/pitch/roll, RHD driver selection, unchanged calibration, bounded node reads, reentry and invalid references.')

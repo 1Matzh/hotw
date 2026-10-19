@@ -31,5 +31,25 @@ for _,chassis in ipairs({quatFromEuler(0,0,0),quatFromEuler(.4,-.3,1.2),quatFrom
     end
   end
 end
+
+-- Capture the canonical up vector at rest, then let the column follow an
+-- independently suspended cab. Grip coordinates must not change with chassis
+-- roll, arbitrary authored mesh axes, or cab pitch/roll.
+for _,authored in ipairs({quatFromEuler(0,0,0),quatFromEuler(.2,.7,1.1)}) do
+ local cab=quatFromEuler(.3,0,0)
+ local initial=authored*cab
+ local spin=authored:inversed()*vec3(0,1,0)
+ local vehicle={getDirectionVector=function() return vec3(0,-1,0) end,getDirectionVectorUp=function() return vec3(0,0,1) end}
+ local localUp=initial:inversed()*vehicle:getDirectionVectorUp()
+ local baseline=frame.rotation(vehicle,initial,spin,localUp)
+ local grip=vec3(.19,.01,-.04)
+ local localGrip=initial:inversed()*(baseline*grip)
+ for i=1,90 do
+   cab=quatFromEuler(.3+.1*math.sin(i),.08*math.cos(i),.01*i)
+   local neutral=authored*cab
+   local actual=frame.rotation(vehicle,neutral,spin,localUp)
+   assert((neutral:inversed()*(actual*grip)-localGrip):length()<1e-6,'Grip shook relative to a suspended column')
+ end
+end
 ''')
-print('PASS: wheel frame ignores mesh axes, +/-spin and 90-degree authored roll on upright, banked and rolled vehicles.')
+print('PASS: mesh axes/sign normalization and stable wheel-local grips through independent cab pitch/roll.')

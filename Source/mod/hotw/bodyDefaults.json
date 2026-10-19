@@ -31,6 +31,21 @@
       "bend": -0.05,
       "elbowWidth": 0.06
     },
+    "/vehicles/percheron/": {
+      "position": [
+        0.00618,
+        0.065,
+        0.03908
+      ],
+      "rotation": [
+        21.36,
+        0,
+        -0.14
+      ],
+      "natural": true,
+      "bend": -0.11,
+      "elbowWidth": 0.04
+    },
     "/vehicles/pigeon/": {
       "position": [
         0.00176,

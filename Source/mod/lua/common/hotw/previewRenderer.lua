@@ -94,9 +94,9 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
         end
         local values=require('hotw/wheelSettings').currentValues()
         actor.fullBodyActive=true
-        local phase,angle=actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis)
+        local phase,angle=actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis,binding)
         if active and visible and phase then
-          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing,dt,dtReal)
+          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing,dt,dtReal,binding.hotwWheelUpLocal)
         end
         return phase,angle
       end)

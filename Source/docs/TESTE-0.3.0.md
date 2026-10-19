@@ -5,6 +5,8 @@ Pacote de desenvolvimento/revisão: `Dist/handsonthewheel-beta-0.3.0.zip`.
 
 Compatibilidade com a atualização 0.40, ocultação do ocupante oficial e investigação de motion blur: [BEAMNG-0.40.md](BEAMNG-0.40.md). O motion blur ainda está pendente de correção no renderer; não anunciar como resolvido.
 
+Banco/cabine suspensos, estabilidade das mãos e novas calibrações do Percheron: [BANCO-E-VOLANTE-0.3.0.md](BANCO-E-VOLANTE-0.3.0.md).
+
 ## Interface
 
 - Menu, metadados e logs indicam 0.3.0 beta.

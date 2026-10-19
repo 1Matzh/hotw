@@ -348,7 +348,7 @@ function M.onUpdate(dt)
       nextStage(2,'waiting for Scintilla first spawn')
     elseif stage==2 and elapsed-at>20 and be:getPlayerVehicle(0) then
       assert(body().drawing,'Full body failed to draw: '..tostring(extensions.hotw.diagnostics().status))
-      assert(body().anchor=='rigid cabin','No rigid body anchor')
+      assert(body().anchor=='seat nodes' or body().anchor=='rigid cabin','No seated body anchor')
       assert(body().actorCount==1,'Driver is not a single model')
       assert((vec3(body().bodyOrigin)-require('hotw/animatedActor').getFrame().origin):length()<.025,'First-spawn body origin is incorrect')
       assert(not require('hotw/animatedActor').diagnostics().actorAlive,'An extra arms actor is loaded')

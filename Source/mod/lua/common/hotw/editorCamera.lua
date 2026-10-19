@@ -33,7 +33,7 @@ function M.update()
   local prop=neutral and vehicle:getProp(neutral.pid)
   if not prop then return end -- wait for a vehicle reset to finish binding props
   local matrix=prop:getLiveTransformWorld()
-  local rotation=require('hotw/wheelFrame').rotation(vehicle,quat(matrix:toQuatF()),neutral.hotwSteeringAxis)
+  local rotation=require('hotw/wheelFrame').rotation(vehicle,quat(matrix:toQuatF()),neutral.hotwSteeringAxis,neutral.hotwWheelUpLocal)
   profiles=profiles or jsonReadFile('/hotw/profiles.json') or {}
   local profile=profiles[current.mesh] or {}
   local center=vec3(profile.center_m or {0,0,0})

@@ -108,7 +108,7 @@ local function relativeMatrix(base,inverse,origin)
     rotation[1].y,rotation[2].y,rotation[3].y,delta.y,
     rotation[1].z,rotation[2].z,rotation[3].z,delta.z,0,0,0,1}
 end
-function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
+function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,wheelUp)
   frameTimer=frameTimer or hptimer()
   frameTimer:stopAndReset()
   local character=require('hotw/characters').current()
@@ -117,7 +117,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   create(character)
   local frame=require('hotw/animatedActor').getFrame()
   local wheel=prop:getLiveTransformWorld()
-  local wheelRotation=require('hotw/wheelFrame').rotation(vehicle,quat(wheel:toQuatF()),axis)
+  local wheelRotation=require('hotw/wheelFrame').rotation(vehicle,quat(wheel:toQuatF()),axis,wheelUp)
   local base,kind,cabin=seat.update(vehicle,data,wheel:getColumn(3)+vehicle:getPosition(),wheelRotation,alignment)
   if not base then M.hide(); return false end
   local bodyRotation=quat(base:toQuatF()); local origin=base:getColumn(3)
