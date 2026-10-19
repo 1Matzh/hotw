@@ -56,7 +56,7 @@ local function checkHead(label,tolerance,target)
   if target then yaw,pitch=target[1],target[2] end
   local d=body.diagnostics()
   local limit=tolerance or .6
-  assert(math.abs(d.headYaw-math.max(-75,math.min(75,yaw)))<limit,label..': yaw did not follow camera')
+  assert(math.abs(d.headYaw-math.max(-45,math.min(45,yaw)))<limit,label..': yaw did not follow camera')
   assert(math.abs(d.headPitch-math.max(-35,math.min(45,pitch)))<limit,label..': pitch did not follow camera')
   local n={};for value in raw:gmatch('%S+') do n[#n+1]=assert(tonumber(value)) end
   assert(#n==7 and (vec3(n[1],n[2],n[3])-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native head differs from solved pose')
@@ -170,7 +170,7 @@ function M.onUpdate(dt)
       checkHead('front camera stays level',1,{0,0})
       placeHeadCamera(105,0);nextStage(22)
     elseif stage==22 and elapsed-at>2 then
-      checkHead('side transition blends gaze',1,{37.5,0})
+      checkHead('side transition blends gaze',1,{22.5,0})
       placeHeadCamera(170,0);nextStage(23)
     elseif stage==23 and elapsed-at>2 then
       checkHead('rear camera rests',.1,{0,0})

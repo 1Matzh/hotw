@@ -46,7 +46,7 @@ function M.update(direction,dt,vehicle)
     if y>0 and math.abs(x)<1e-5 then targetYaw=yaw<0 and -math.pi or math.pi end
     targetPitch=math.atan2(-z,horizontal)
   end
-  targetYaw=clamp(targetYaw,math.rad(-75),math.rad(75))
+  targetYaw=clamp(targetYaw,math.rad(-45),math.rad(45))
   targetPitch=clamp(targetPitch,math.rad(-35),math.rad(45))
   -- First-person supplies BeamNG's FFI vec3, which rejects unknown fields.
   local weight=type(direction)=='table' and direction.weight or 1
@@ -56,7 +56,7 @@ function M.update(direction,dt,vehicle)
   pitch,pitchSpeed=damp(pitch,pitchSpeed,targetPitch,step)
   -- A reversal can retain a little angular velocity; enforce the envelope
   -- on the resulting pose too, rather than only on its destination.
-  yaw=clamp(yaw,math.rad(-75),math.rad(75))
+  yaw=clamp(yaw,math.rad(-45),math.rad(45))
   pitch=clamp(pitch,math.rad(-35),math.rad(45))
   angles.yaw,angles.pitch=yaw,pitch
   return angles

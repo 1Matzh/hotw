@@ -101,7 +101,7 @@ A 0.3.0 permite ajustar roupa/acessórios e pele/cabelo em canais separados. A c
 
 ## Cabeça acompanhando a câmera
 
-`headLook.lua` usa a direção final da câmera em primeira pessoa (`driver`/`enhanceddriver`). Nas outras câmeras, o alvo é a posição da câmera em relação à cabeça neutra. Ambos são transformados para os eixos do corpo editado (X esquerda, Y para trás, Z cima). Aplica yaw e pitch, ignorando roll. Os limites conservadores da animação são ±75° de yaw e pitch de 35° para cima a 45° para baixo; não representam uma medição anatômica universal. O movimento amortecido é independente da taxa de quadros. A troca de veículo limpa o estado.
+`headLook.lua` usa a direção final da câmera em primeira pessoa (`driver`/`enhanceddriver`). Nas outras câmeras, o alvo é a posição da câmera em relação à cabeça neutra. Ambos são transformados para os eixos do corpo editado (X esquerda, Y para trás, Z cima). Aplica yaw e pitch, ignorando roll. Os limites conservadores da animação são ±45° de yaw e pitch de 35° para cima a 45° para baixo; não representam uma medição anatômica universal. O movimento amortecido é independente da taxa de quadros. A troca de veículo limpa o estado.
 
 Os ossos existentes `RIG_Nek` e `RIG_Head` dividem a rotação: o pescoço recebe 35% e a cabeça completa o restante. A base do pescoço permanece no tronco e a distância até a cabeça é preservada. Não há ossos novos, alterações nas poses salvas, reconstrução de malha ou gravação em disco por frame. As regras de visibilidade interna permanecem iguais. `test_head_look.py` verifica limites, sinais, suavização e independência dos outros ossos.
 
