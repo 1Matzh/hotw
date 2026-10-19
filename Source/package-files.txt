@@ -3,7 +3,7 @@ hotw/arms_vehicle.dae
 hotw/fullbody.materials.json
 hotw/main.materials.json
 hotw/pedalContacts.json
-hotw/pedalDefaults.json
+hotw/feetDefaults.json
 hotw/profiles.json
 hotw/rigged/actor.cs
 hotw/rigged/driver.dae
@@ -101,7 +101,7 @@ hotw/textures/HELMET_2012.png
 hotw/textures/Helmet_2012_Glass.png
 hotw/textures/SUIT.dds
 hotw/wheelCatalog.json
-hotw/wheelDefaults.json
+hotw/handsDefaults.json
 lua/common/hotw/animatedActor.lua
 lua/common/hotw/clipIK.lua
 lua/common/hotw/debugRenderer.lua
@@ -145,3 +145,6 @@ lua/common/hotw/characterColors.lua
 lua/common/hotw/colorMath.lua
 ui/ui-vue/mods/hotw/ColorWheel.vue
 ui/ui-vue/mods/hotw/CharacterColors.vue
+hotw/bodyDefaults.json
+lua/common/hotw/calibrationFiles.lua
+lua/common/hotw/cameraPolicy.lua

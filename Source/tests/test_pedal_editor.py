@@ -8,7 +8,7 @@ lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 function deepcopy(v) if type(v)~='table' then return v end;local out={};for k,x in pairs(v) do out[k]=deepcopy(x) end;return out end
-local files={['/settings/hotw/pedals.json']={surfaces={detected={source='preserve'}},pedals={legacy={position={1,2,3}}},custom='keep',poses={other={position={.1,0,0},rotation={0,0,0}}}}}
+local files={['/settings/hotw/feet.json']={surfaces={detected={source='preserve'}},pedals={legacy={position={1,2,3}}},custom='keep',poses={other={position={.1,0,0},rotation={0,0,0}}}}}
 local writes=0;local failWrite=false
 FS={fileExists=function(_,p) return files[p]~=nil end,directoryCreate=function() end,removeFile=function(_,p) files[p]=nil end}
 function jsonReadFile(p) return deepcopy(files[p]) end
@@ -37,6 +37,7 @@ be={getPlayerVehicle=function() return vehicle end}
 core_vehicle_manager={getVehicleData=function() return {vdata=data} end}
 local walking=false;gameplay_walk={isWalking=function() return walking end}
 local settings=require('hotw/pedalSettings');local targets=require('hotw/pedalTargets')
+assert(settings.keyFor({vehicleDirectory='/vehicles/one/'},'gas','throttle')==settings.keyFor({vehicleDirectory='/vehicles/two/'},'gas','throttle'),'A pedal calibration must not depend on the vehicle model')
 local function update() return targets.update(vehicle,data,vec3(),rotation,.25) end
 local function near(a,b) assert(math.abs(a-b)<1e-7,tostring(a)..' ~= '..tostring(b)) end
 local state=settings.state();assert(state.available and #state.pedals==3 and not state.pedals[1].automatic)
@@ -66,7 +67,7 @@ near(pose.R.position[1],.05-.02);near(pose.R.position[2],-.4+dy);near(pose.R.pos
 props[2]=native(.05,.1,1);near(update().R.position[3],.1+dz)
 assert(writes==0,'Opening and dragging must not write files')
 assert(settings.closeEditor(id,true).success)
-local doc=files['/settings/hotw/pedals.json'];assert(doc.custom=='keep' and doc.pedals.legacy and doc.poses.other)
+local doc=files['/settings/hotw/feet.json'];assert(doc.custom=='keep' and doc.pedals.legacy and doc.poses.other)
 local key=settings.keyFor(data,'brake','brake');assert(doc.poses[key].contact and doc.poses[key].rotation[3]==-30)
 assert(not doc.poses[settings.keyFor(data,'gas','throttle')],'Untouched pedals must remain unsaved')
 assert(update().R.mesh=='brake' and update().L.mesh=='clutch','Saved unknown contact must work outside editor')
@@ -87,7 +88,7 @@ assert(not settings.previewEditor(invalid.session,values,'brake').success)
 values=deepcopy(invalid.values);values.brake.position[1]=.04
 assert(settings.previewEditor(invalid.session,values,'brake').success)
 failWrite=true;assert(not settings.closeEditor(invalid.session,true).success)
-assert(settings.selected()=='brake' and files['/settings/hotw/pedals.json'].poses[key].position[1]==.02,'Failed save must keep the draft and restore the file')
+assert(settings.selected()=='brake' and files['/settings/hotw/feet.json'].poses[key].position[1]==.02,'Failed save must keep the draft and restore the file')
 failWrite=false;assert(settings.closeEditor(invalid.session,false).success)
 props[2]=native(.05,0/0,1);assert(not update().pads.brake,'Invalid native transforms must not drive the foot')
 props[2]=native(.05,.1,1)
@@ -121,26 +122,26 @@ near(restored.forward[1],reference.forward[1]);near(restored.forward[2],referenc
 -- or rewriting the player's settings during this rollback.
 local beforeCompatibility=writes
 local legacyKey=settings.keyFor(data,'replacement','brake')
-files['/settings/hotw/pedals.json'].poses[legacyKey]=nil
-files['/settings/hotw/pedals.json'].poses['replacement::brake']={position={.07,0,0},rotation={0,0,0},contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}}
+files['/settings/hotw/feet.json'].poses[legacyKey]=nil
+files['/settings/hotw/feet.json'].poses['replacement::brake']={position={.07,0,0},rotation={0,0,0},contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}}
 settings.clear();near(settings.calibration(legacyKey).position[1],.07)
 near(settings.state().values.brake.position[1],.07)
-files['/settings/hotw/pedals.json'].poses[legacyKey]={position={.09,0,0},rotation={0,0,0}}
+files['/settings/hotw/feet.json'].poses[legacyKey]={position={.09,0,0},rotation={0,0,0}}
 settings.clear();near(settings.calibration(legacyKey).position[1],.09)
 assert(writes==beforeCompatibility,'Reading interim settings may not write or migrate them')
-assert(files['/settings/hotw/pedals.json'].surfaces.detected.source=='preserve','Manual editor erased detected pedal settings')
+assert(files['/settings/hotw/feet.json'].surfaces.detected.source=='preserve','Manual editor erased detected pedal settings')
 
 -- Release calibrations must work with no personal entry, without writing to
 -- settings. Personal values override them; Reset previews the included pose.
 local bundled={position={.01,-.02,.03},rotation={12,-7,9},contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}}
-files['/hotw/pedalDefaults.json']={schema=1,calibrations={[legacyKey]=bundled}}
-files['/settings/hotw/pedals.json'].poses[legacyKey]=nil
-files['/settings/hotw/pedals.json'].poses['replacement::brake']=nil
+files['/hotw/feetDefaults.json']={schema=1,calibrations={[legacyKey]=bundled}}
+files['/settings/hotw/feet.json'].poses[legacyKey]=nil
+files['/settings/hotw/feet.json'].poses['replacement::brake']=nil
 settings.clear();near(settings.calibration(legacyKey).position[1],.01)
 local included=settings.state();assert(included.hasDefaultConfiguration and not included.hasSavedConfiguration)
 near(included.values.brake.rotation[1],12)
 local personal=deepcopy(bundled);personal.position[1]=.08
-files['/settings/hotw/pedals.json'].poses[legacyKey]=personal
+files['/settings/hotw/feet.json'].poses[legacyKey]=personal
 settings.clear();near(settings.calibration(legacyKey).position[1],.08)
 assert(settings.state().hasSavedConfiguration)
 local edit=settings.openEditor();assert(settings.resetEditor(edit.session,'brake').success)

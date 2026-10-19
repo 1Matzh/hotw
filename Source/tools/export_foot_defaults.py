@@ -48,7 +48,7 @@ def main():
     reference=json.loads(path.read_text(encoding='utf-8'))
     contacts=json.loads((ROOT/'mod/hotw/pedalContacts.json').read_text())['pedals']
     output=export(reference,contacts)
-    destination=ROOT/'mod/hotw/pedalDefaults.json'
+    destination=ROOT/'mod/hotw/feetDefaults.json'
     if destination.exists():
         current=json.loads(destination.read_text(encoding='utf-8'))
         if 'calibrations' in current:output['calibrations']=current['calibrations']

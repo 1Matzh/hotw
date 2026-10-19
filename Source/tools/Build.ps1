@@ -38,11 +38,14 @@ try {
     foreach ($required in @('hotw/characters.json','lua/common/hotw/characters.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing character selection asset: $required" }
     }
-    if ($null -eq $check.GetEntry('hotw/pedalDefaults.json')) { throw 'Missing approved default foot poses.' }
+    if ($null -eq $check.GetEntry('hotw/feetDefaults.json')) { throw 'Missing approved default foot poses.' }
+    foreach ($required in @('hotw/bodyDefaults.json','lua/common/hotw/calibrationFiles.lua','lua/common/hotw/cameraPolicy.lua')) {
+      if ($null -eq $check.GetEntry($required)) { throw "Missing independent calibration/camera asset: $required" }
+    }
     foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/arms_vehicle.dae', 'lua/common/hotw/supportLink.lua', 'lua/common/hotw/motionBlurWarning.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/FeetCalibration.vue', 'lua/common/hotw/pedalSettings.lua', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
-    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/rigged/driver.dae', 'hotw/rigged/skeleton.json', 'hotw/rigged/grip.json', 'hotw/wheelDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'hotw/rigged/fullbody.dae', 'hotw/fullbody.materials.json', 'lua/common/hotw/fullBodyRenderer.lua', 'lua/common/hotw/fullBodyRig.lua', 'lua/common/hotw/seatAnchor.lua', 'hotw/pedalContacts.json', 'hotw/rigged/feet.json', 'lua/common/hotw/pedalTargets.lua')) {
+    foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/main.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/rigged/driver.dae', 'hotw/rigged/skeleton.json', 'hotw/rigged/grip.json', 'hotw/handsDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'hotw/rigged/fullbody.dae', 'hotw/fullbody.materials.json', 'lua/common/hotw/fullBodyRenderer.lua', 'lua/common/hotw/fullBodyRig.lua', 'lua/common/hotw/seatAnchor.lua', 'hotw/pedalContacts.json', 'hotw/rigged/feet.json', 'lua/common/hotw/pedalTargets.lua')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
     Write-Output "Verified $($check.Entries.Count) package entries."

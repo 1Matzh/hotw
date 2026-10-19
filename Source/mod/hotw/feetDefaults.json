@@ -67,7 +67,7 @@
     }
   },
   "calibrations": {
-    "/vehicles/miramar/::miramar_clutchpedal::clutch": {
+    "miramar_clutchpedal::clutch": {
       "position": [
         0,
         0,
@@ -99,7 +99,7 @@
         "area": 0.0040151215897737
       }
     },
-    "/vehicles/pigeon/::pigeon_pedal_brake::brake": {
+    "pigeon_pedal_brake::brake": {
       "position": [
         0,
         0,
@@ -131,7 +131,7 @@
         "area": 0.0017242663400057
       }
     },
-    "/vehicles/pigeon/::pigeon_pedal_clutch::clutch": {
+    "pigeon_pedal_clutch::clutch": {
       "position": [
         -0.00403,
         -0.00491,
@@ -163,7 +163,7 @@
         "area": 0.0017242647253714
       }
     },
-    "/vehicles/wigeon/::wigeon_pedal_brake::brake": {
+    "wigeon_pedal_brake::brake": {
       "position": [
         0.00962,
         -0.03687,
@@ -195,7 +195,7 @@
         "area": 0.0017327694778221
       }
     },
-    "/vehicles/wigeon/::wigeon_pedal_clutch::clutch": {
+    "wigeon_pedal_clutch::clutch": {
       "position": [
         0,
         0,
@@ -227,7 +227,7 @@
         "area": 0.0053015794321851
       }
     },
-    "/vehicles/wigeon/::wigeon_pedal_gas::throttle": {
+    "wigeon_pedal_gas::throttle": {
       "position": [
         0.04862,
         -0.01506,

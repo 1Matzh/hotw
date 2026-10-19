@@ -17,8 +17,8 @@ lua.execute("FS={fileExists=function() return false end};package.path=.....'/?.l
 targets=lua.eval("require('hotw/pedalTargets')")
 contacts=json.loads((root/'mod/hotw/pedalContacts.json').read_text())['pedals']
 reference=json.loads((root/'assets/foot_reference/sbr-pedals.json').read_text())
-defaults=json.loads((root/'mod/hotw/pedalDefaults.json').read_text())['poses']
-bundled=json.loads((root/'mod/hotw/pedalDefaults.json').read_text())
+defaults=json.loads((root/'mod/hotw/feetDefaults.json').read_text())['poses']
+bundled=json.loads((root/'mod/hotw/feetDefaults.json').read_text())
 settings=lua.eval("require('hotw/pedalSettings')")
 for key,expected in bundled.get('calibrations',{}).items():
     actual=settings.calibration(key)
@@ -78,7 +78,7 @@ local geometry=require('hotw/pedalGeometry');geometry.revision=function() return
 geometry.clear=function() end
 geometry.request=function() error('Known SBR pads may not rescan meshes') end
 local settings=require('hotw/pedalSettings');local saved
-settings.calibration=function(key) if key=='/vehicles/test/::sbr_brakepedal::brake' then return saved end end
+settings.calibration=function(key) if key=='sbr_brakepedal::brake' then return saved end end
 local targets=require('hotw/pedalTargets');targets.clear()
 local props={}
 local meshes={'sbr_gaspedal','sbr_brakepedal','sbr_clutchpedal'}

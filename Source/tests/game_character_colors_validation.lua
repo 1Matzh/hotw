@@ -42,7 +42,7 @@ function M.onExtensionLoaded()
   assert(require('hotw/characters').select('default').success)
   colors=require('hotw/characterColors')
   settingsBefore={}
-  for _,p in ipairs({'/settings/hotw/wheels.json','/settings/hotw/pedals.json','/settings/hotw/interface.json'}) do
+  for _,p in ipairs({'/settings/hotw/body.json','/settings/hotw/hands.json','/settings/hotw/feet.json','/settings/hotw/interface.json'}) do
     if FS:fileExists(p) then settingsBefore[p]=readFile(p) end
   end
 end

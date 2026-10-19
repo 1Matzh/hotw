@@ -18,7 +18,7 @@ function rotation:inversed() return self end
 function quat() return rotation end
 function quatFromDir() return rotation end
 FS={fileExists=function() return false end}
-function jsonReadFile() return {pedals={}} end
+function jsonReadFile(path) if path:match('^/settings/') then return nil end;return {pedals={}} end
 package.preload['hotw/pedalGeometry']=function() error('Runtime may not load geometry discovery') end
 local targets=require('hotw/pedalTargets')
 local contact={position={0,0,-.2},normal={0,1,0},forward={0,0,1}}

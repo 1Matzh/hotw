@@ -1,6 +1,7 @@
 local M={}
-local path='/settings/hotw/wheels.json'
+local files=require('hotw/calibrationFiles')
 local saved,defaults,applied,activeKey,activeAsset
+local bodyDefaults,activeVehicleKey,activeVehicleId
 local report
 local drag
 local editor,editorSerial,previewOnly=nil,0,false
@@ -14,8 +15,8 @@ local function zero()
 end
 local function load()
   if saved then return end
-  local file=jsonReadFile(path)
-  saved=(type(file)=='table' and (file.schema==1 or file.schema==2 or file.schema==3) and type(file.wheels)=='table') and file.wheels or {}
+  local file=files.get('hands')
+  saved=type(file.wheels)=='table' and file.wheels or {}
   -- Migrate 0.4 profiles without losing their original entries. A shared wheel
   -- must keep its settings even when another vehicle uses a different slot ID.
   local keys={}; for k in pairs(saved) do keys[#keys+1]=k end; table.sort(keys)
@@ -23,7 +24,9 @@ local function load()
     local mesh=key:match('::(.+)$')
     if mesh and not saved[mesh] then saved[mesh]=deepcopy(saved[key]) end
   end
-  defaults=jsonReadFile('/hotw/wheelDefaults.json') or {}
+  defaults=jsonReadFile('/hotw/handsDefaults.json') or {}
+  local body=jsonReadFile('/hotw/bodyDefaults.json')
+  bodyDefaults=type(body)=='table' and body.vehicles or {}
 end
 function M.resolve()
   if gameplay_walk and gameplay_walk.isWalking() then return nil,'Enter a vehicle to adjust your hands.' end
@@ -34,7 +37,7 @@ function M.resolve()
   if not found then return nil,'No steering wheel found.' end
   local mesh=found.originalMesh or found.mesh
   if type(mesh)~='string' then return nil,'This steering wheel is not supported.' end
-  return {key=M.keyFor(found),mesh=mesh,part=found.partOrigin,vehicleId=v:getID()},found,data,v
+  return {key=M.keyFor(found),mesh=mesh,part=found.partOrigin,vehicleId=v:getID(),vehicleKey=tostring(data.vehicleDirectory or '')},found,data,v
 end
 local function validate(value)
   assert(type(value)=='table','Invalid settings.')
@@ -69,7 +72,14 @@ local function validate(value)
   clean.arms.elbowWidth=tonumber(string.format('%.3f',width))
   return clean
 end
-local function choose(key) return saved[key] or defaults[key] or zero() end
+local function choose(key,car)
+  local hands=saved[key] or defaults[key] or zero()
+  local body=files.bodyFor(car,key) or bodyDefaults[car] or zero().arms
+  return {L=deepcopy(hands.L),R=deepcopy(hands.R),arms=deepcopy(body)}
+end
+local function owns(c)
+  return activeKey==c.key and activeVehicleKey==c.vehicleKey and activeVehicleId==c.vehicleId
+end
 local function same(a,b)
   for _,s in ipairs({'L','R'}) do for _,f in ipairs({'position','rotation'}) do for i=1,3 do
     if not a[s] or not a[s][f] or type(a[s][f][i])~='number' or math.abs(a[s][f][i]-b[s][f][i])>1e-7 then return false end
@@ -93,14 +103,15 @@ local function prepareEditor(c,side,field)
   local asset=require('hotw/rigCache').write(xml,activeAsset)
   return asset,r,edit
 end
-function M.activate(key)
+function M.activate(key,car,owner)
   load()
-  if activeKey==key then return activeAsset end
+  if car==nil then local c=assert(M.resolve());car,owner=c.vehicleKey,c.vehicleId end
+  if activeKey==key and activeVehicleKey==car and activeVehicleId==owner then return activeAsset end
   require('hotw/editorCamera').stop(false)
   require('hotw/animatedActor').setPreview(nil); drag=nil
   editor=nil; previewOnly=false
-  local c=validate(choose(key)); local asset,r=prepare(c)
-  applied=c; activeKey=key; activeAsset=asset; report=r
+  local c=validate(choose(key,car)); local asset,r=prepare(c)
+  applied=c; activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
   return asset
 end
 function M.edit(key)
@@ -118,34 +129,43 @@ end
 function M.state()
   load(); local c,reason=M.resolve()
   if not c then return {available=false,message=reason} end
-  local value=activeKey==c.key and applied or choose(c.key)
-  local stored=validate(choose(c.key))
-  local dirty=activeKey==c.key and not same(value,stored)
-  return {available=true,key=c.key,mesh=c.mesh,part=c.part,values=value,
+  local value=owns(c) and applied or choose(c.key,c.vehicleKey)
+  local stored=validate(choose(c.key,c.vehicleKey))
+  local dirty=owns(c) and not same(value,stored)
+  local bodies=files.get('body').vehicles or {}
+  return {available=true,key=c.key,mesh=c.mesh,part=c.part,vehicleKey=c.vehicleKey,vehicleId=c.vehicleId,values=value,
     hasSavedConfiguration=saved[c.key]~=nil,
     hasDefaultConfiguration=defaults[c.key]~=nil,
+    hasSavedBodyConfiguration=bodies[c.vehicleKey]~=nil,hasDefaultBodyConfiguration=bodyDefaults[c.vehicleKey]~=nil,
     origin=dirty and 'Unsaved changes' or saved[c.key] and 'Saved' or 'Default',dirty=dirty,
     maxReachError=activeKey==c.key and report and report.maxReachError or 0}
 end
-function M.apply(key,value,save)
+function M.apply(key,value,save,scope)
   local ok,result=pcall(function()
     load(); local c=assert(M.resolve(),'No steering wheel found.')
     assert(c.key==key,'Steering wheel changed. Reopen Hand placement.')
     local clean=validate(value)
-    if previewOnly or drag or activeKey~=key or not applied or not same(clean,applied) then
+    if save then
+      local stored=validate(choose(key,c.vehicleKey))
+      if scope=='arms' then clean.L,clean.R=stored.L,stored.R else clean.arms=stored.arms end
+    end
+    if previewOnly or drag or not owns(c) or not applied or not same(clean,applied) then
       local asset,r=prepare(clean)
       require('hotw/animatedActor').setAsset(asset)
-      applied=clean; activeKey=key; activeAsset=asset; report=r; previewOnly=false
+      applied=clean; activeKey=key;activeVehicleKey=c.vehicleKey;activeVehicleId=c.vehicleId; activeAsset=asset; report=r; previewOnly=false
     end
     require('hotw/animatedActor').setPreview(nil); drag=nil
     if save then
       require('hotw/handGizmo').hide()
-      local nextSaved=deepcopy(saved); nextSaved[key]=clean
-      FS:directoryCreate('/settings/hotw',true)
-      jsonWriteFile(path,{schema=3,wheels=nextSaved},true)
-      local verify=assert(jsonReadFile(path),'Could not save your settings.')
-      assert(verify.schema==3 and verify.wheels and verify.wheels[key] and same(validate(verify.wheels[key]),clean),'Could not verify saved settings.')
-      saved=verify.wheels
+      if scope=='arms' then
+        assert(c.vehicleKey~='','Vehicle model is not available.')
+        local next=deepcopy(files.get('body',true));next.schema=1;next.vehicles=next.vehicles or {}
+        next.vehicles[c.vehicleKey]=deepcopy(clean.arms);files.save('body',next)
+      else
+        local next=deepcopy(files.get('hands',true));next.schema=1;next.wheels=next.wheels or {}
+        next.wheels[key]={L=deepcopy(clean.L),R=deepcopy(clean.R)}
+        saved=files.save('hands',next).wheels
+      end
     end
     return M.state()
   end)
@@ -154,10 +174,13 @@ function M.apply(key,value,save)
   return result
 end
 function M.restore(key)
-  load(); return M.apply(key,defaults[key] or zero(),false)
+  load();local c=assert(M.resolve());local value=choose(key,c.vehicleKey)
+  local hands=defaults[key] or zero();value.L,value.R=deepcopy(hands.L),deepcopy(hands.R)
+  return M.apply(key,value,false)
 end
 function M.discard(key)
-  load(); return M.apply(key,choose(key),false)
+  load();local c=M.resolve();if not c then return {success=true} end
+  return M.apply(key,choose(key,c.vehicleKey),false)
 end
 -- One native skeletal sequence per drag. Mouse movement only scrubs it;
 -- there are no mesh rebuilds or file writes while moving a handle.
@@ -182,7 +205,7 @@ function M.beginDrag(key,side,field,axis,space)
     local actor=require('hotw/animatedActor'); actor.setAsset(asset)
     drag={key=key,spec=spec,values=values,base=deepcopy(values)}
     -- Keep activate() from replacing the preview in the next render callback.
-    activeKey=key; activeAsset=asset; applied=values
+    activeKey=key;activeVehicleKey=state.vehicleKey;activeVehicleId=state.vehicleId; activeAsset=asset; applied=values
     actor.setPreview(-spec.min/(spec.max-spec.min))
     return {success=true}
   end)
@@ -207,17 +230,17 @@ function M.endDrag(key)
 end
 -- A menu owns one lease. Late callbacks from an old/closed menu cannot edit
 -- the next vehicle or overwrite a newly opened editor.
-function M.openEditor()
+function M.openEditor(scope)
   local state=M.state()
   if not state.available then return state end
   if editor then M.finishEditing(editor.key) end
-  M.activate(state.key)
+  M.activate(state.key,state.vehicleKey,state.vehicleId)
   local values=validate(M.state().values)
   local asset,r,edit=prepareEditor(values,'L','position')
   require('hotw/animatedActor').setAsset(asset,edit)
   activeAsset=asset; applied=values; report=r; previewOnly=true
   editorSerial=editorSerial+1
-  editor={id=editorSerial,key=state.key,side='L',field='position',base=deepcopy(values),edit=edit}
+  editor={id=editorSerial,key=state.key,vehicleKey=state.vehicleKey,vehicleId=state.vehicleId,scope=scope=='arms' and 'arms' or 'hands',side='L',field='position',base=deepcopy(values),edit=edit}
   require('hotw/handGizmo').hide()
   local result=M.edit(state.key); result.session=editor.id
   return result
@@ -230,7 +253,7 @@ function M.currentEditorConfig()
 end
 local function validEditor(id)
   local current=M.resolve()
-  return editor and editor.id==id and current and current.key==editor.key
+  return editor and editor.id==id and current and current.key==editor.key and current.vehicleKey==editor.vehicleKey and current.vehicleId==editor.vehicleId
 end
 local function sameOutside(a,b,side,field)
   for _,s in ipairs({'L','R'}) do for _,f in ipairs({'position','rotation'}) do
@@ -250,6 +273,7 @@ function M.previewEditor(id,value,side,field)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
   local ok,result=pcall(function()
     local clean=validate(value)
+    clean.arms=deepcopy(applied.arms)
     side=side or editor.side; field=field or editor.field
     assert(side=='L' or side=='R','Invalid editor hand.')
     assert(field=='position' or field=='rotation','Invalid editor mode.')
@@ -276,6 +300,7 @@ function M.previewArmEditor(id,value)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
   local ok,result=pcall(function()
     local clean=validate(value)
+    clean.L,clean.R=deepcopy(applied.L),deepcopy(applied.R)
     local rebuild=not applied or clean.arms.natural~=applied.arms.natural or math.abs(clean.arms.bend-applied.arms.bend)>1e-7
     if rebuild then
       local asset,r,edit=prepareEditor(clean,editor.side,editor.field)
@@ -290,20 +315,27 @@ function M.previewArmEditor(id,value)
 end
 function M.resetEditor(id)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
-  return M.previewEditor(id,defaults[editor.key] or zero(),editor.side,editor.field)
+  local value=deepcopy(applied);local hands=defaults[editor.key] or zero()
+  value.L,value.R=deepcopy(hands.L),deepcopy(hands.R)
+  return M.previewEditor(id,value,editor.side,editor.field)
 end
 function M.resetArmEditor(id)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
   local value=validate(applied or M.state().values)
-  value.arms=validate(defaults[editor.key] or zero()).arms
+  value.arms=deepcopy(bodyDefaults[editor.vehicleKey] or zero().arms)
   return M.previewArmEditor(id,value)
 end
 function M.closeEditor(id,save)
   if not editor or editor.id~=id then return {success=true} end
+  if not validEditor(id) then editor=nil;return {success=false,message='Vehicle changed. Reopen the editor.'} end
   require('hotw/editorCamera').stop(true)
-  local key=editor.key
+  local key,scope=editor.key,editor.scope
+  if save then
+    local result=M.apply(key,applied,true,scope)
+    if result.success then editor=nil end
+    return result
+  end
   editor=nil -- invalidate before restoring; no late update may resurrect this lease
-  if save then return M.apply(key,applied,true) end
   return M.finishEditing(key)
 end
 function M.register()
@@ -322,6 +354,7 @@ end
 function M.clearSession()
   require('hotw/editorCamera').stop(true)
   activeKey,activeAsset,applied,drag,report=nil,nil,nil,nil,nil
+  activeVehicleKey,activeVehicleId=nil,nil
   editor=nil; previewOnly=false
   require('hotw/animatedActor').setPreview(nil)
   require('hotw/handGizmo').hide()

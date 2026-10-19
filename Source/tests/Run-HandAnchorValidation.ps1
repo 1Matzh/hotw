@@ -5,12 +5,19 @@ $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 if (Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue) { throw 'Close the game before validation.' }
 $evidence=Join-Path $root ('Source/experiments/hand-anchor-'+$Variant+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
-$destination=Join-Path $userRoot 'mods/handsonthewheel.zip'
+$hotwArchives=@(Get-ChildItem -LiteralPath (Join-Path $userRoot 'mods') -File -Filter '*.zip' | Where-Object Name -Match '^handsonthewheels?(?:[-.]|$)')
+if ($hotwArchives.Count -gt 1) { throw 'Multiple HOTW archives are installed; remove duplicates before validation.' }
+$destination=if($hotwArchives.Count -eq 1){$hotwArchives[0].FullName}else{Join-Path $userRoot 'mods/handsonthewheel.zip'}
 $backup=Join-Path $evidence 'original-mod.zip'
 $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
-foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw_render_diagnostics.json','settings/hotw_hand_anchor_result.json','settings/hotw_hand_anchor_request.json')) {
+$migrationRoot=Join-Path $userRoot 'settings/hotw/migration-backup'
+$migrationFiles=@{}
+if (Test-Path -LiteralPath $migrationRoot) {
+  foreach ($file in (Get-ChildItem -LiteralPath $migrationRoot -File)) { $migrationFiles[$file.FullName]=[IO.File]::ReadAllBytes($file.FullName) }
+}
+foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw_render_diagnostics.json','settings/hotw_hand_anchor_result.json','settings/hotw_hand_anchor_request.json')) {
   $path=Join-Path $userRoot $relative
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
@@ -39,6 +46,16 @@ try {
   foreach ($path in $snapshot.Keys) {
     if ($null -ne $snapshot[$path]) { [IO.File]::WriteAllBytes($path,$snapshot[$path]) }
     elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+  }
+  if (Test-Path -LiteralPath $migrationRoot) {
+    $checkedRoot=[IO.Path]::GetFullPath($migrationRoot)
+    foreach ($file in (Get-ChildItem -LiteralPath $migrationRoot -File)) {
+      if ($migrationFiles.ContainsKey($file.FullName)) { [IO.File]::WriteAllBytes($file.FullName,$migrationFiles[$file.FullName]) }
+      elseif ($file.Name -match '^(wheels|pedals|feet-vehicle-keys)\.json(?:\.\d+\.json)?$') {
+        if ($file.DirectoryName -ne $checkedRoot) { throw 'Unexpected migration backup location.' }
+        Remove-Item -LiteralPath $file.FullName
+      }
+    }
   }
   if ($hadArchive) {
     Copy-Item -LiteralPath $backup -Destination $destination -Force

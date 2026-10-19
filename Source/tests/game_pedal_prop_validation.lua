@@ -16,10 +16,10 @@ local function nextCase()
   index=index+1
   if index>#cases then
     assert(result.searches==0 and result.measurements==0,'Direct references started geometry discovery')
-    assert(jsonReadFile('/settings/hotw/pedals.json').metadata=='preserve','Manual save erased existing metadata')
+    assert(jsonReadFile('/settings/hotw/feet.json').metadata=='preserve','Manual save erased existing metadata')
     result.success=true;result.finished=true;result.variant=request.variant
   else
-    before=readFile('/settings/hotw/pedals.json')
+    before=readFile('/settings/hotw/feet.json')
     core_vehicles.replaceVehicle(cases[index].model,{config=cases[index].config});nextStage(2)
   end
 end
@@ -54,7 +54,7 @@ function M.onExtensionLoaded()
   local path='/settings/hotw_hand_anchor_request.json'
   request=jsonReadFile(path);FS:removeFile(path)
   if not request or not request.expires or request.expires<os.time() then request=nil;return end
-  jsonWriteFile('/settings/hotw/pedals.json',{schema=1,poses={},metadata='preserve'},true)
+  jsonWriteFile('/settings/hotw/feet.json',{schema=1,poses={},metadata='preserve'},true)
   require('hotw/pedalTargets').clear();assert(require('hotw/characters').select('default').success)
   local geometry=require('hotw/pedalGeometry');measure=geometry.measure
   geometry.measure=function(...) result.measurements=result.measurements+1;return measure(...) end
@@ -82,7 +82,7 @@ function M.onUpdate(dt)
       nextStage(3)
     elseif stage==3 and elapsed-at>3 then
       verify('throttle',false);assert(body().pedals.throttle.value>.5,'Accelerator did not animate')
-      assert(readFile('/settings/hotw/pedals.json')==before,'Loading or driving saved pedal settings automatically')
+      assert(readFile('/settings/hotw/feet.json')==before,'Loading or driving saved pedal settings automatically')
       local opened=settings.openEditor();session=assert(opened.session,opened.message)
       values=deepcopy(opened.values);values.brake.position={.02,0,0};values.brake.rotation={7,-9,11}
       assert(settings.previewEditor(session,values,'brake').success)
@@ -91,7 +91,7 @@ function M.onUpdate(dt)
       nextStage(4)
     elseif stage==4 and elapsed-at>2 then
       verify('brake',true);assert(body().pedals.brake.value>.9,'Brake did not animate')
-      assert(readFile('/settings/hotw/pedals.json')==before,'Preview saved settings before Save')
+      assert(readFile('/settings/hotw/feet.json')==before,'Preview saved settings before Save')
       assert(settings.closeEditor(session,true).success)
       require('hotw/pedalTargets').clear()
       assert(settings.state().hasSavedConfiguration,'Manual adjustment was not saved')

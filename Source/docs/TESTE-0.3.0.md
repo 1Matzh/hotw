@@ -98,10 +98,24 @@ Procedimento, arquivos e resultado nativo final em [CORES-DE-PERSONAGENS.md](COR
 
 ## Calibrações e interface — 18/10/2026
 
-Foram importadas seis calibrações do autor em `pedalDefaults.json.calibrations`: embreagem do Miramar; freio/embreagem do Pigeon; acelerador/freio/embreagem do Wigeon. Os padrões gerais de posição/rotação dos três pedais permanecem os mesmos. O arquivo do jogador tem prioridade, e Reset this pedal retorna à calibração incluída quando existir. Debug distingue Saved, Included e Not configured. O carregamento não copia esses padrões para os settings pessoais.
+Foram importadas seis calibrações do autor em `feetDefaults.json.calibrations`: embreagem do Miramar; freio/embreagem do Pigeon; acelerador/freio/embreagem do Wigeon. Os padrões gerais de posição/rotação dos três pedais permanecem os mesmos. O arquivo do jogador tem prioridade, e Reset this pedal retorna à calibração incluída quando existir. Debug distingue Saved, Included e Not configured. O carregamento não copia esses padrões para os settings pessoais.
 
 Importação de próximas calibrações: `export_pedal_calibrations.py --settings CAMINHO/pedals.json`. Esse comando valida e mescla perfis por veículo/malha/pedal, mantendo a pose base. `export_foot_defaults.py` atualiza a pose base sem apagar as calibrações específicas. `export_wheel_defaults.py --settings CAMINHO/wheels.json` incluiu `bx_steer_airbag` e `miramar_steer`, totalizando 22 configurações de volante.
 
 Feet lista Left antes de Right e inicia pela embreagem quando ela está disponível ao abrir o painel; veículos sem embreagem continuam oferecendo apenas Right. A rotação do grid inverteu somente os sinais horizontal e vertical; posição e Twist mantêm os eixos anteriores. Os valores já salvos não foram transformados.
 
 Conferir visualmente os ícones de Reset/Cancel/Save centralizados com intervalo uniforme, o círculo de cores sem arestas nos quatro extremos e Selected color em uma área separada. Durante Apply color não há mensagem nem porcentagem de progresso. A conferência local do círculo e da separação foi feita com os componentes Vue reais e transporte simulado; a revisão no jogo permanece com o autor.
+
+
+## Arquivos independentes e Enhanced Interior Camera — 18/10/2026
+
+A configuração atual usa `body.json` por diretório do veículo, `hands.json` por volante e `feet.json` por pedal. As referências a wheels.json/pedals.json nas validações históricas acima descrevem o formato anterior. Os arquivos antigos são migrados uma única vez, com cópias em `migration-backup/`. Padrões de corpo ficam em `hotw/bodyDefaults.json`; `handsDefaults.json` contém apenas L/R.
+
+Testar `test_calibration_files.py`, `test_wheel_settings.py`, `test_pedal_editor.py` e `test_camera_visibility.py`. Verificar Save/Cancel/Reset de cada editor; outro volante no mesmo carro deve manter Body, e o mesmo volante em outro carro deve manter Hands sem transportar Body. Trocar de carro com o editor aberto invalida a sessão. Falha de gravação deve preservar os arquivos anteriores.
+
+O mod instalado Enhanced Interior Camera registra `lua/ge/extensions/core/cameraModes/enhanceddriver.lua`. Em `driver` e `enhanceddriver`, ocultar cabeça/pescoço/gola e exibir a cobertura do tronco; ao voltar para orbit, restaurar a visibilidade externa. Os efeitos e as configurações do mod de câmera não são modificados.
+
+Migração manual de desenvolvimento: `migrate_calibration_files.py --settings CAMINHO/settings/hotw` mostra a operação sem gravar. Acrescentar `--apply` aplica a migração usando as mesmas regras Lua do mod. Fechar o jogo antes da migração manual. As calibrações incluídas podem ser atualizadas por `export_wheel_defaults.py` (Hands), `export_body_defaults.py` (Body) e `export_pedal_calibrations.py` (Feet).
+
+
+Validação nativa concluída em `Source/experiments/hand-anchor-0.3.0-separated-settings-enhanced-camera-20261018-210430/result.json`: `success: true`, `enhancedInterior: true`. Passaram os onze cenários de corpo/mãos, Save, reset, câmera Enhanced e retorno à câmera externa; o maior desvio medido da mão foi 0,107 mm. Houve uma construção do personagem. O runner restaurou a instalação e os settings anteriores.

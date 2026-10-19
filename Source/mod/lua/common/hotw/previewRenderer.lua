@@ -87,7 +87,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
         local active,editing
         if steering and steering.wheelKey then
           local wheelSettings=require('hotw/wheelSettings')
-          active=wheelSettings.activate(steering.wheelKey)
+          active=wheelSettings.activate(steering.wheelKey,tostring(data.vehicleDirectory or ''),vehicle:getID())
           editing=wheelSettings.currentEditorConfig()
           actor.fullBodyActive=true
           actor.setAsset(active,editing)

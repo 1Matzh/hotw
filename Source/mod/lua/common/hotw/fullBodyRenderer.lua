@@ -156,7 +156,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   end
   obj:setTransform(base); obj:setPosition(origin)
   local preferences=require('hotw/uiSettings').get().visibility
-  local interior=core_camera.getActiveCamName(0)=='driver'
+  local interior=require('hotw/cameraPolicy').isInterior()
+  diagnostics.interior=interior
   visibility(preferences,interior)
   local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
   obj:setHidden(not visible)

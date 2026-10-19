@@ -18,7 +18,7 @@ O personagem continua sendo um único StaticShape, com a malha e os 55 ossos ori
 
 - O pé direito fica no acelerador por padrão. O freio tem prioridade quando acionado, inclusive se ambos estiverem pressionados. Histerese de 3% para começar e 1% para terminar evita oscilações perto do zero.
 
-- A pose padrão vem dos três pedais do SBR ajustados e aprovados pelo usuário, armazenada no ZIP em `hotw/pedalDefaults.json`. Posição e orientação foram convertidas para o referencial canônico da superfície. Os offsets laterais/longitudinais escalam pela largura/comprimento da face; profundidade permanece em metros. Assim os mesmos ajustes se adaptam a pedais com tamanhos e eixos diferentes. Contatos legados sem dimensões usam escala pela raiz da razão de áreas, ou escala unitária se a área também estiver ausente.
+- A pose padrão vem dos três pedais do SBR ajustados e aprovados pelo usuário, armazenada no ZIP em `hotw/feetDefaults.json`. Posição e orientação foram convertidas para o referencial canônico da superfície. Os offsets laterais/longitudinais escalam pela largura/comprimento da face; profundidade permanece em metros. Assim os mesmos ajustes se adaptam a pedais com tamanhos e eixos diferentes. Contatos legados sem dimensões usam escala pela raiz da razão de áreas, ou escala unitária se a área também estiver ausente.
 
 - A transferência acelerador/freio dura 0,24 s com ease-in-out e acompanha os props equipados. A referência de giro pelo apoio anterior permanece como fallback se o arquivo de padrões estiver ausente/inválido. A pose aprovada do SBR tem prioridade sobre esses antigos limites de giro automáticos.
 

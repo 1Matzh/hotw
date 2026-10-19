@@ -51,7 +51,7 @@ function M.onUpdate(dt)
       be:getPlayerVehicle(0):queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('parkingbrake',1,1); input.event('steering',0,1)")
       nextStage(3)
     elseif stage==3 and elapsed-at>2 then
-      local opened=settings.openEditor();session=assert(opened.session,opened.message)
+      local opened=settings.openEditor('arms');session=assert(opened.session,opened.message)
       values=deepcopy(settings.state().values)
       values.arms.position={0,0,0};values.arms.rotation={0,0,0}
       accepted(settings.previewArmEditor(session,values));nextStage(4)
@@ -98,6 +98,16 @@ function M.onUpdate(dt)
     elseif stage==12 and elapsed-at>3 then
       checkExpected('vehicle reset')
       assert(require('hotw/fullBodyRenderer').diagnostics().builds==result.builds,'Reset recreated the body')
+      core_camera.setByName(0,'enhanceddriver');nextStage(13)
+    elseif stage==13 and elapsed-at>3 then
+      assert(core_camera.getActiveCamName(0)=='enhanceddriver','Enhanced Interior Camera did not activate')
+      assert(require('hotw/fullBodyRenderer').diagnostics().interior,'Enhanced camera did not hide head/neck')
+      checkExpected('Enhanced Interior Camera')
+      result.enhancedInterior=true
+      core_camera.setByName(0,'orbit');nextStage(14)
+    elseif stage==14 and elapsed-at>2 then
+      assert(not require('hotw/fullBodyRenderer').diagnostics().interior,'External camera retained interior visibility')
+      checkExpected('external camera restored')
       result.finished=true;result.success=true;result.variant=request.variant;write()
     end
   end)

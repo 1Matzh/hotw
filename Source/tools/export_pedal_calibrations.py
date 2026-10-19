@@ -13,9 +13,10 @@ from lupa.luajit21 import LuaRuntime
 def export(settings_path, output_path):
     source = json.loads(settings_path.read_text(encoding='utf-8-sig'))
     if not isinstance(source.get('poses'), dict):
-        raise ValueError('Expected settings/hotw/pedals.json with a poses object.')
+        raise ValueError('Expected settings/hotw/feet.json (or legacy pedals.json) with a poses object.')
     defaults = json.loads(output_path.read_text(encoding='utf-8-sig'))
     lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute("package.path=.....'/?.lua;'..package.path", str(ROOT / 'mod/lua/common').replace('\\', '/'))
     validator = lua.execute((ROOT / 'mod/lua/common/hotw/pedalSettings.lua').read_text(encoding='utf-8')).validate
 
     def table(value):
@@ -32,13 +33,17 @@ def export(settings_path, output_path):
             raise ValueError('Invalid pedal contact vector.')
         return value
 
-    imported = {**defaults.get('calibrations', {}), **source['poses']}
+    imported = dict(defaults.get('calibrations', {}))
+    for key,value in sorted(source['poses'].items()):
+        shared='::'.join(key.split('::')[-2:])
+        if shared not in source['poses'] or shared==key:
+            imported[shared]=value
     clean = {}
     for key, value in sorted(imported.items()):
         try:
-            vehicle, mesh, signal = key.split('::')
-            if not vehicle.startswith('/vehicles/') or not vehicle.endswith('/') or not mesh or signal not in ('throttle', 'brake', 'clutch'):
-                raise ValueError('Invalid vehicle/pedal key.')
+            mesh, signal = key.split('::')
+            if not mesh or signal not in ('throttle', 'brake', 'clutch'):
+                raise ValueError('Invalid pedal key.')
             pose = validator(table(value))
             contact = {field: vector(value['contact'][field]) for field in ('position', 'normal', 'forward')}
             normal, forward = contact['normal'], contact['forward']
@@ -64,5 +69,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--settings', required=True, type=Path)
     args = parser.parse_args()
-    output = ROOT / 'mod/hotw/pedalDefaults.json'
+    output = ROOT / 'mod/hotw/feetDefaults.json'
     print(f'Exported {export(args.settings, output)} bundled pedal calibrations to {output}')

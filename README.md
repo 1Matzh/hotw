@@ -38,9 +38,9 @@ O ajuste de Body usa uma referência independente das mãos: mover ou girar o co
 
 Build: `powershell -ExecutionPolicy Bypass -File Source/tools/Build.ps1`
 
-O ZIP inclui as calibrações padrão em `hotw/wheelDefaults.json`. O jogador instala somente o ZIP: os ajustes feitos no menu continuam em `settings/hotw/wheels.json` e têm prioridade por volante. A atualização do ZIP acrescenta ou atualiza os padrões para os volantes sem ajustes pessoais, sem copiar esses padrões para o arquivo do jogador. Reset usa o padrão incluído no mod; a alteração só é gravada ao salvar.
+O ZIP inclui as calibrações padrão em `hotw/handsDefaults.json`. O jogador instala somente o ZIP: os ajustes feitos no menu continuam em `settings/hotw/hands.json` e têm prioridade por volante. A atualização do ZIP acrescenta ou atualiza os padrões para os volantes sem ajustes pessoais, sem copiar esses padrões para o arquivo do jogador. Reset usa o padrão incluído no mod; a alteração só é gravada ao salvar.
 
-Antes de uma nova build, o autor pode importar suas calibrações com `python Source/tools/export_wheel_defaults.py --settings "CAMINHO/settings/hotw/wheels.json"` (dependência: `Source/tools/requirements-dev.txt`). A importação mantém os padrões já existentes e atualiza os volantes presentes nesse arquivo. A build usa os padrões versionados em `Source/mod/hotw/wheelDefaults.json`.
+Antes de uma nova build, o autor pode importar suas calibrações com `python Source/tools/export_wheel_defaults.py --settings "CAMINHO/settings/hotw/hands.json"` (dependência: `Source/tools/requirements-dev.txt`). A importação mantém os padrões já existentes e atualiza os volantes presentes nesse arquivo. A build usa os padrões versionados em `Source/mod/hotw/handsDefaults.json`.
 
 O rodapé do menu mostra a logo do Buy Me a Coffee ao lado do convite de apoio, do link de 1matzh e do botão Copy link. O botão copia o endereço para o jogador colar em seu navegador.
 
@@ -59,9 +59,16 @@ Colunas, eixos, paddles, botões e emblemas que também usam o sinal `steering` 
 O rig atual usa a animação importada como base. O IK posiciona os braços e mantém o ponto de pegada no aro, preservando a rotação original dos punhos da animação. Com Elbow width em zero, os cotovelos usam a pose base; as passagens de soltura e troca de pegada continuam derivadas do clip. Veja [correções e validação de pose](Source/docs/CORRECOES-IK-2026-09-29.md) e [retomada da pegada em 270°](Source/docs/RETOMADA-PEGADA-2026-09-30.md).
 
 
-Na 0.3.0, os pés seguem diretamente os props animados de acelerador, freio e embreagem, sem procurar/importar geometrias dos veículos. Os padrões incluídos e as calibrações manuais continuam tendo prioridade. Um pedal sem padrão começa na origem do próprio prop; o jogador ajusta posição/rotação em Feet e grava somente ao clicar em Save. Carregamento, condução e preview não salvam contatos automaticamente. Os ajustes permanecem no arquivo habitual `settings/hotw/pedals.json`.
+Na 0.3.0, os pés seguem diretamente os props animados de acelerador, freio e embreagem, sem procurar/importar geometrias dos veículos. Os padrões incluídos e as calibrações manuais continuam tendo prioridade. Um pedal sem padrão começa na origem do próprio prop; o jogador ajusta posição/rotação em Feet e grava somente ao clicar em Save. Carregamento, condução e preview não salvam contatos automaticamente. Os ajustes permanecem no arquivo habitual `settings/hotw/feet.json`.
 
 O painel usa [ícones SVG próprios](Source/docs/ICONES-DA-INTERFACE.md), inclusive nas setas dos seletores.
 
 
 Na aba **Character**, basta escolher uma cor para **Clothing & accessories** ou **Skin & hair**, ajustar o brilho se quiser e clicar em **Apply color**. A cor também funciona em áreas cinzas, sem opções de efeito. As escolhas são salvas por personagem e **Original** restaura cada grupo separadamente. [Funcionamento e preparação de novos materiais](Source/docs/CORES-DE-PERSONAGENS.md).
+
+
+Os ajustes de **Body** ficam em `settings/hotw/body.json`, por modelo de veículo; trocar o volante mantém a posição do corpo. **Hands** fica em `hands.json`, por volante, e **Feet** em `feet.json`, por pedal. Cada editor salva apenas o seu grupo. Ao trocar de aba, o preview não salvo é descartado. Os padrões de corpo do mod ficam em `hotw/bodyDefaults.json`; podem ser importados com `export_body_defaults.py --settings CAMINHO/body.json`.
+
+Na primeira leitura, `wheels.json` é separado em Hands/Body e `pedals.json` passa para Feet. A migração verifica os novos arquivos e guarda os originais em `settings/hotw/migration-backup/` antes de retirar os nomes antigos. Arquivos novos já existentes têm prioridade. Se um Body antigo pertencer a um volante compartilhado ou desconhecido, a associação ao modelo é concluída quando o veículo real é conhecido, preservando os valores antigos.
+
+A câmera **Enhanced Interior Camera** (`enhanceddriver`) usa as mesmas regras de cabeça, pescoço e fechamento do tronco da câmera interna normal. Mãos, braços e corpo continuam visíveis conforme as preferências do jogador.

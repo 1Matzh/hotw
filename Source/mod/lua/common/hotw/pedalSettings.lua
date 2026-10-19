@@ -1,16 +1,17 @@
 -- Small live pose offsets: no animation/mesh rebuilds while editing feet.
 local M={}
-local path='/settings/hotw/pedals.json'
+local path='/settings/hotw/feet.json'
+local files=require('hotw/calibrationFiles')
 local document,defaults,editor,serial=nil,nil,nil,0
 local cache={}
 local signals={'throttle','brake','clutch'}
 local function zero() return {position={0,0,0},rotation={0,0,0}} end
 local function load()
   if document then return end
-  document=FS:fileExists(path) and jsonReadFile(path) or {}
+  document=files.get('feet')
   if type(document)~='table' then document={} end
   if type(document.poses)~='table' then document.poses={} end
-  local bundled=jsonReadFile('/hotw/pedalDefaults.json')
+  local bundled=jsonReadFile('/hotw/feetDefaults.json')
   defaults=type(bundled)=='table' and type(bundled.calibrations)=='table' and bundled.calibrations or {}
 end
 local function defaultPose(key)
@@ -18,8 +19,8 @@ local function defaultPose(key)
   return defaults[key] or shared and defaults[shared]
 end
 local function savedPose(key)
-  -- Also read profiles saved by the interim shared-pedal builds. Keep the
-  -- original vehicle-specific format and never rewrite user files on load.
+  -- Canonical keys are mesh::signal. Accept a vehicle-qualified caller too;
+  -- calibrationFiles migrates older documents without changing pose values.
   local shared=key:match('::([^:]+::[^:]+)$')
   return document.poses[key] or shared and document.poses[shared]
 end
@@ -38,7 +39,7 @@ local function validate(value)
   return clean
 end
 function M.keyFor(data,mesh,signal)
-  return tostring(data.vehicleDirectory or '')..'::'..mesh..'::'..signal
+  return mesh..'::'..signal
 end
 function M.signature(vehicle,props)
   local parts={tostring(vehicle:getID())}
@@ -154,7 +155,7 @@ function M.closeEditor(id,save)
     -- Merge with the current file: preserve legacy surface overrides and
     -- calibrations belonging to other cars, as well as unrelated metadata.
     local original=FS:fileExists(path) and readFile(path) or nil
-    local nextDocument=original and jsonReadFile(path) or {}
+    local nextDocument=deepcopy(files.get('feet',true))
     assert(type(nextDocument)=='table','Could not read your pedal settings.')
     nextDocument=deepcopy(nextDocument)
     if type(nextDocument.poses)~='table' then nextDocument.poses={} end
@@ -166,7 +167,7 @@ function M.closeEditor(id,save)
     end
     FS:directoryCreate('/settings/hotw',true)
     local written,err=pcall(function()
-      jsonWriteFile(path,nextDocument,true)
+      files.save('feet',nextDocument)
       local verify=assert(jsonReadFile(path),'Could not verify saved foot settings.')
       for signal,p in pairs(editor.props) do if editor.changed[signal] then
         local value=validate(verify.poses and verify.poses[p.key])
@@ -190,6 +191,6 @@ function M.closeEditor(id,save)
   return ok and result or {success=false,message=tostring(result)}
 end
 function M.clearSession() editor=nil end
-function M.clear() document,defaults,editor=nil,nil,nil;cache={} end
+function M.clear() document,defaults,editor=nil,nil,nil;cache={};files.clear() end
 M.validate=validate
 return M

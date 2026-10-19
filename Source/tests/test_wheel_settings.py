@@ -26,9 +26,9 @@ FS={directoryCreate=function() end,
  findFiles=function(_,folder) local r={} for p in pairs(disk) do if p:sub(1,#folder)==folder then r[#r+1]=p end end return r end,
  removeFile=function(_,p) disk[p]=nil end}
 local wheel={func='steering',pid=1,partOrigin='shared_wheel',mesh='wheel_mesh'}
-local vehicle=1
+local vehicle=1;local car="/vehicles/test/"
 be={getPlayerVehicle=function() return {getID=function() return vehicle end} end}
-core_vehicle_manager={getVehicleData=function() return {vdata={props={wheel}}} end}
+core_vehicle_manager={getVehicleData=function() return {vdata={vehicleDirectory=car,props={wheel}}} end}
 local builds=0
 package.loaded['hotw/clipIK']={
  build=function(c) builds=builds+1; return '<dae>'..builds..'</dae>',{maxReachError=0} end,
@@ -54,30 +54,30 @@ assert(m.state().hasSavedConfiguration==true,'Save immediately updates the confi
 assert(m.state().values.L.position[1]==.02)
 vehicle=99; wheel.partOrigin='another_vehicle_slot'; assert(m.state().key==key,'Identity must not depend on vehicle or its slot ID')
 assert(m.state().hasSavedConfiguration==true,'A shared wheel keeps its saved status across vehicles')
-local b=builds; m.activate(key); m.activate(key); assert(builds==b,'No rebake during render')
-local saved=disk['/settings/hotw/wheels.json']; assert(saved.wheels[key].R.rotation[3]==5)
+m.activate(key); local b=builds; m.activate(key); assert(builds==b,'No rebake during render')
+local saved=disk['/settings/hotw/hands.json']; assert(saved.wheels[key].R.rotation[3]==5)
 wheel.partOrigin='other_wheel'; wheel.mesh='other_mesh'
 local other=m.state(); assert(other.key~=key and other.values.L.position[1]==0)
 assert(other.hasSavedConfiguration==false,'Another wheel must not inherit configured status')
 assert(not m.apply(key,cfg,true).success,'Reject stale menu')
 local bad=deepcopy(cfg); bad.L.position[1]=math.huge
 assert(not m.apply(other.key,bad,true).success)
-assert(not disk['/settings/hotw/wheels.json'].wheels[other.key])
+assert(not disk['/settings/hotw/hands.json'].wheels[other.key])
 assert(m.apply(other.key,cfg,true).success)
-assert(disk['/settings/hotw/wheels.json'].wheels[key],'Keep other wheel profiles')
+assert(disk['/settings/hotw/hands.json'].wheels[key],'Keep other wheel profiles')
 -- A drag prepares one clip; pointer updates never bake or save.
 assert(m.beginDrag(other.key,'L','position',1).success)
 local startBuilds=builds
 for i=1,50 do assert(m.moveDrag(other.key,.021+i*.00001).success) end
 assert(builds==startBuilds,'Mouse move must not rebuild the model')
-assert(disk['/settings/hotw/wheels.json'].wheels[other.key].L.position[1]==.02)
+assert(disk['/settings/hotw/hands.json'].wheels[other.key].L.position[1]==.02)
 assert(m.endDrag(other.key).success and builds==startBuilds+1)
 -- Simulate extension/session restart, then a different vehicle with the same wheel.
-package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
+require('hotw/calibrationFiles').clear();package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
 wheel.partOrigin='shared_wheel'; wheel.mesh='wheel_mesh'
 assert(m.state().values.L.position[1]==.02,'Restore saved values')
 assert(m.restore(key).success and m.state().values.L.position[1]==0)
-assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[1]==.02,'Preview reset must not overwrite saved profile')
+assert(disk['/settings/hotw/hands.json'].wheels[key].L.position[1]==.02,'Preview reset must not overwrite saved profile')
 -- Editor leases and complete three-axis targets (not a locked-axis drag).
 local opened=m.openEditor(); assert(opened.session)
 assert(m.setEditorView(opened.session,'side').success and cameraStarts==1)
@@ -90,7 +90,7 @@ if builds~=liveBuilds or editorMoves~=50 then error('Menu pointer updates must o
 local value=deepcopy(opened.values); value.L.position={.034,.015,-.019}; value.R.rotation={12,-8,21}
 local preview=m.previewEditor(opened.session,value,'L','position')
 assert(preview.values.L.position[1]==.034 and preview.values.L.position[3]==-.019)
-assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[1]==.02)
+assert(disk['/settings/hotw/hands.json'].wheels[key].L.position[1]==.02)
 local n=builds; m.previewEditor(opened.session,value); assert(builds==n,'Identical targets must not rebuild')
 local aligned=deepcopy(value); aligned.arms.position={.03,-.02,.01}; aligned.arms.rotation={3,-4,7}
 local armBuilds=builds; local armPreview=m.previewArmEditor(opened.session,aligned)
@@ -116,7 +116,7 @@ assert(not m.previewEditor(opened.session,value).success,'Closed menu rejects de
 assert(not m.setEditorView(opened.session,'top').success and cameraStarts==1,'Closed menu cannot move the camera')
 assert(m.state().values.L.position[1]==.02,'Close discards changes')
 assert(m.state().values.arms.elbowWidth==0,'Cancel restores the original width')
-local next=m.openEditor(); assert(next.session~=opened.session)
+local next=m.openEditor('arms'); assert(next.session~=opened.session)
 local stopped=cameraStops
 m.previewEditor(next.session,value)
 value.arms.elbowWidth=.15
@@ -125,9 +125,9 @@ m.closeEditor(opened.session,false)
 assert(cameraStops==stopped,'An old menu cannot release the current camera')
 assert(m.state().values.L.position[1]==.034,'Old unmount cannot discard the new editor')
 assert(m.closeEditor(next.session,true).success)
-assert(disk['/settings/hotw/wheels.json'].wheels[key].L.position[3]==-.019)
-assert(disk['/settings/hotw/wheels.json'].wheels[key].arms.elbowWidth==.15,'Save persists width per wheel')
-local widthSession=m.openEditor()
+assert(disk['/settings/hotw/body.json'].vehicles['/vehicles/test/'].elbowWidth==.15)
+assert(not disk['/settings/hotw/hands.json'].wheels[key].arms,'Hands file must not contain body settings')
+local widthSession=m.openEditor('arms')
 local widthOnly=deepcopy(m.state().values); local widthBuilds=builds
 widthOnly.arms.elbowWidth=.16
 local widthDirty=m.previewArmEditor(widthSession.session,widthOnly)
@@ -140,31 +140,57 @@ m.closeEditor(session.session,false)
 -- A fresh install uses the ZIP without creating the player's settings file.
 disk={}; wheel.mesh='bundled_wheel'
 local base=deepcopy(cfg); base.L.position[1]=.04
-disk['/hotw/wheelDefaults.json']={bundled_wheel=deepcopy(base),another_bundled=deepcopy(base)}
-package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
+disk['/hotw/handsDefaults.json']={bundled_wheel=deepcopy(base),another_bundled=deepcopy(base)}
+require('hotw/calibrationFiles').clear();package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
 local fresh=m.state()
 assert(fresh.values.L.position[1]==.04 and fresh.hasDefaultConfiguration and not fresh.hasSavedConfiguration)
-assert(not disk['/settings/hotw/wheels.json'],'Reading bundled defaults must not create a personal file')
+assert(not disk['/settings/hotw/hands.json'],'Reading bundled defaults must not create a personal file')
 local personal=deepcopy(fresh.values); personal.L.position[1]=.09
 assert(m.apply(fresh.key,personal,true).success)
-assert(not disk['/settings/hotw/wheels.json'].wheels.another_bundled,'Save only the customized wheel, never copy all bundled defaults')
-local bundledDisk=deepcopy(disk['/hotw/wheelDefaults.json'])
+assert(not disk['/settings/hotw/hands.json'].wheels.another_bundled,'Save only the customized wheel, never copy all bundled defaults')
+local bundledDisk=deepcopy(disk['/hotw/handsDefaults.json'])
 assert(m.restore(fresh.key).success and m.state().values.L.position[1]==.04,'Reset previews the mod default')
-assert(disk['/settings/hotw/wheels.json'].wheels.bundled_wheel.L.position[1]==.09,'Reset does not save automatically')
-assert(disk['/hotw/wheelDefaults.json'].bundled_wheel.L.position[1]==bundledDisk.bundled_wheel.L.position[1],'Player changes never write the bundled defaults')
+assert(disk['/settings/hotw/hands.json'].wheels.bundled_wheel.L.position[1]==.09,'Reset does not save automatically')
+assert(disk['/hotw/handsDefaults.json'].bundled_wheel.L.position[1]==bundledDisk.bundled_wheel.L.position[1],'Player changes never write the bundled defaults')
 -- Simulate a ZIP update: new/revised defaults arrive; the override wins.
-disk['/hotw/wheelDefaults.json'].bundled_wheel.L.position[1]=.06
-disk['/hotw/wheelDefaults.json'].another_bundled.L.position[1]=.07
-disk['/hotw/wheelDefaults.json'].new_bundled=deepcopy(base)
-package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
+disk['/hotw/handsDefaults.json'].bundled_wheel.L.position[1]=.06
+disk['/hotw/handsDefaults.json'].another_bundled.L.position[1]=.07
+disk['/hotw/handsDefaults.json'].new_bundled=deepcopy(base)
+require('hotw/calibrationFiles').clear();package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings')
 assert(m.state().values.L.position[1]==.09 and m.state().hasSavedConfiguration,'Personal override survives a ZIP update')
 wheel.mesh='another_bundled'
 assert(m.state().values.L.position[1]==.07 and not m.state().hasSavedConfiguration,'Uncustomized wheels receive updated defaults')
 wheel.mesh='new_bundled'; assert(m.state().values.L.position[1]==.04,'New defaults require no settings-file update')
 wheel.mesh='unknown_wheel'; assert(m.state().values.L.position[1]==0 and not m.state().hasDefaultConfiguration)
 -- Existing settings still migrate to the shared mesh identity over ZIP defaults.
-disk['/settings/hotw/wheels.json']={schema=1,wheels={['old_vehicle::bundled_wheel']=personal}}
-package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings'); wheel.mesh='bundled_wheel'
+disk['/settings/hotw/hands.json']=nil;disk['/settings/hotw/wheels.json']={schema=1,wheels={['old_vehicle::bundled_wheel']=personal}}
+require('hotw/calibrationFiles').clear();package.loaded['hotw/wheelSettings']=nil; m=require('hotw/wheelSettings'); wheel.mesh='bundled_wheel'
 assert(m.state().values.L.position[1]==.09 and m.state().hasSavedConfiguration,'Legacy personal settings retain priority')
+
+-- Body belongs to the model even when the wheel changes; a shared wheel's
+-- hand poses must not carry a body adjustment into a different model.
+local bodySession=m.openEditor('arms');local adjusted=deepcopy(m.state().values)
+adjusted.arms.position={.1,-.05,-.12};adjusted.arms.elbowWidth=.07
+local handsBefore=deepcopy(disk['/settings/hotw/hands.json'])
+assert(m.previewArmEditor(bodySession.session,adjusted).success~=false)
+assert(m.closeEditor(bodySession.session,true).success)
+assert(require('hotw/calibrationFiles').same(handsBefore,disk['/settings/hotw/hands.json']))
+wheel.mesh='another_bundled';m.activate(wheel.mesh)
+assert(m.currentValues().arms.position[3]==-.12,'Changing the wheel lost the body pose')
+car='/vehicles/second/';m.activate(wheel.mesh)
+assert(m.currentValues().arms.position[3]==0,'A shared wheel carried the first car body pose')
+wheel.mesh='bundled_wheel';m.activate(wheel.mesh)
+assert(m.currentValues().L.position[1]==.09,'Shared wheel lost its hand calibration')
+local second=m.openEditor('arms');adjusted=deepcopy(m.state().values);adjusted.arms.position[3]=-.03
+m.previewArmEditor(second.session,adjusted);assert(m.closeEditor(second.session,true).success)
+car='/vehicles/test/';m.activate(wheel.mesh)
+assert(m.currentValues().arms.position[3]==-.12,'Saving the second car changed the first car')
+local bodyBefore=deepcopy(disk['/settings/hotw/body.json'])
+local handSession=m.openEditor('hands');adjusted=deepcopy(m.state().values);adjusted.L.position[1]=.075
+m.previewEditor(handSession.session,adjusted,'L','position');assert(m.closeEditor(handSession.session,true).success)
+assert(require('hotw/calibrationFiles').same(bodyBefore,disk['/settings/hotw/body.json']),'Hands Save rewrote body')
+local stale=m.openEditor('arms');car='/vehicles/second/'
+assert(not m.previewArmEditor(stale.session,adjusted).success,'Same wheel on another car retained the body editor lease')
+assert(not m.closeEditor(stale.session,true).success,'Stale body save was accepted')
 ''')
 print('PASS: bundled defaults, fresh install, personal overrides, ZIP updates, reset, legacy migration, wheel identity, persistence and editor leases.')

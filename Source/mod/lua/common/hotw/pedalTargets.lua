@@ -32,7 +32,7 @@ local function load()
   contacts=(jsonReadFile('/hotw/pedalContacts.json') or {}).pedals or {}
   local foot=((jsonReadFile(require('hotw/characters').current().feet) or {}).contacts or {}).R
   soleLength=foot and vector(foot.heel) and m.length(m.sub(foot.position,foot.heel)) or .24
-  local base=jsonReadFile('/hotw/pedalDefaults.json')
+  local base=jsonReadFile('/hotw/feetDefaults.json')
   if type(base)=='table' and base.schema==1 and type(base.poses)=='table' then
     local ok=true
     for _,signal in ipairs({'throttle','brake','clutch'}) do
@@ -50,7 +50,7 @@ local function load()
     end
     if ok then defaults=base.poses end
   end
-  local file=FS:fileExists('/settings/hotw/pedals.json') and jsonReadFile('/settings/hotw/pedals.json')
+  local file=require('hotw/calibrationFiles').get('feet')
   overrides=type(file)=='table' and type(file.pedals)=='table' and file.pedals or {}
 end
 function M.reset() binding=nil end
