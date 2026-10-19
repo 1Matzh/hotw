@@ -13,7 +13,7 @@ def export(settings,output):
     source=json.loads(settings.read_text(encoding='utf-8-sig'))
     if source.get('schema')!=1 or not isinstance(source.get('vehicles'),dict):
         raise ValueError('Expected settings/hotw/body.json with vehicle poses.')
-    existing=json.loads(output.read_text()) if output.exists() else {'schema':1,'vehicles':{}}
+    existing=json.loads(output.read_text(encoding='utf-8')) if output.exists() else {'schema':1,'vehicles':{}}
     lua=LuaRuntime(unpack_returned_tuples=True)
     lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
     validator=lua.eval("require('hotw/wheelSettings')").validate
@@ -29,7 +29,7 @@ def export(settings,output):
         body=validator(table({'L':hand,'R':hand,'arms':value})).arms
         clean[key]={field:[body[field][i] for i in range(1,4)] for field in ('position','rotation')}
         clean[key].update(natural=body.natural,bend=body.bend,elbowWidth=body.elbowWidth)
-    output.write_text(json.dumps({'schema':1,'vehicles':clean},indent=2,allow_nan=False)+'\n')
+    output.write_text(json.dumps({'schema':1,'vehicles':clean},indent=2,allow_nan=False)+'\n',encoding='utf-8')
     return len(clean)
 
 

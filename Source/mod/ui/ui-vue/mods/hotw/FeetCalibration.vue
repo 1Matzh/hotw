@@ -10,7 +10,7 @@
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" aria-label="Enable foot editing" @update:model-value="setEditing" />
           </div>
         </div>
-        <div class="hotw-setting-copy"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the side control for {{mode==='position'?'depth':'twist'}}.</span></div>
+        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy}"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the side control for {{mode==='position'?'depth':'twist'}}.</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session || busy}">
           <div class="hotw-grid-wrap">
             <div ref="grid" class="hotw-grid" :tabindex="!session || busy ? -1 : 0" :aria-disabled="!session || busy" role="group" aria-label="Foot placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></div>
@@ -70,7 +70,7 @@ const extent=computed(()=>mode.value==='position'?.5:180)
 const step=computed(()=>(mode.value==='position'?.005:2)*(fine.value?.2:1))
 const dotStyle=computed(()=>({left:(50+vector.value[axes.value[0]]/extent.value*46*directions.value[0])+'%',top:(50-vector.value[axes.value[1]]/extent.value*46*directions.value[1])+'%'}))
 const copy=value=>JSON.parse(JSON.stringify(value)),clamp=(n,max)=>Math.max(-max,Math.min(max,n))
-const format=n=>(n>=0?'+':'')+(n*(mode.value==='position'?100:1)).toFixed(mode.value==='position'?1:0)+(mode.value==='position'?' cm':'°')
+const format=n=>(n>=0?'+':'')+(n*(mode.value==='position'?100:1)).toFixed(mode.value==='position'?1:0)+(mode.value==='position'?' cm':'\u00b0')
 let disposed=false,timer=null,frame=null,pending=null,inflight=null,revision=0,gesture=null,previewError=null
 
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}

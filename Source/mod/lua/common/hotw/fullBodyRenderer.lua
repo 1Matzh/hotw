@@ -3,6 +3,7 @@ local rig=require('hotw/fullBodyRig')
 local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
+local headLook=require('hotw/headLook')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
 local previous,visibilityKey={},nil
@@ -13,8 +14,8 @@ local frameTimer
 local detailContext,detailsReady
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 function M.clear()
   M.reset()
@@ -133,7 +134,15 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   for _,side in ipairs({'L','R'}) do
     if not feet[side] then feet[side]={ankle=rig.restFoot(spec,side,floor,feet.hasClutch),resting=true} end
   end
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet)
+  local interior=require('hotw/cameraPolicy').isInterior()
+  -- First-person follows the view. External/free cameras attract the gaze.
+  -- Use the authored head anchor to avoid feeding its own motion back into
+  -- the target; neck movement is only a small arc around this reference.
+  local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
+  local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
+  local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
+  local look=headLook.update(direction,dtReal or dt,vehicle:getID())
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -156,8 +165,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   end
   obj:setTransform(base); obj:setPosition(origin)
   local preferences=require('hotw/uiSettings').get().visibility
-  local interior=require('hotw/cameraPolicy').isInterior()
   diagnostics.interior=interior
+  diagnostics.headYaw=math.deg(look.yaw);diagnostics.headPitch=math.deg(look.pitch)
   visibility(preferences,interior)
   local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
   obj:setHidden(not visible)
@@ -210,6 +219,7 @@ local function nativeBone(name)
   end
 end
 function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
+function M.getNativeHead() return nativeBone('DRIVER:RIG_Head') end
 function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
 function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end
 function M.getNativeKnee(side) return nativeBone('DRIVER:RIG_Shin_'..side) end

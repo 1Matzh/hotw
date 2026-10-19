@@ -3,6 +3,9 @@ local M={}
 local request,stage,elapsed,at=nil,0,0,0
 local result={finished=false,success=false,checks={}}
 local session,values,baseline,baseOrigin
+local testHeadLook=jsonReadFile('/hotw/testing/head-look.json')
+local headCamera
+function M.uiResult(value) result.ui=value end
 local function accepted(value) assert(value.success~=false and (value.available or value.success),value.message);return value end
 local function write() jsonWriteFile('/settings/hotw_hand_anchor_result.json',result,true) end
 function M.onExtensionLoaded()
@@ -37,6 +40,43 @@ local function checkExpected(label)
     assert(errors[side]<.002,label..': hand moved off wheel-space calibration')
   end
   result.checks[#result.checks+1]={label=label,errorMeters=errors}
+end
+local function checkHead(label,tolerance,target)
+  local body=require('hotw/fullBodyRenderer')
+  local _,frame=body.getDebugSkeleton()
+  local raw,expected=body.getNativeHead()
+  local direction
+  if require('hotw/cameraPolicy').isInterior() then direction=frame.rotation:inversed()*(core_camera.getQuat()*vec3(0,1,0))
+  else
+    local headWorld=frame.origin+frame.rotation*vec3(expected[4],expected[8],expected[12])
+    direction=frame.rotation:inversed()*(core_camera.getPosition()-headWorld)
+  end
+  local yaw=math.deg(math.atan2(direction.x,-direction.y))
+  local pitch=math.deg(math.atan2(-direction.z,math.sqrt(direction.x^2+direction.y^2)))
+  if target then yaw,pitch=target[1],target[2] end
+  local d=body.diagnostics()
+  local limit=tolerance or .6
+  assert(math.abs(d.headYaw-math.max(-75,math.min(75,yaw)))<limit,label..': yaw did not follow camera')
+  assert(math.abs(d.headPitch-math.max(-35,math.min(45,pitch)))<limit,label..': pitch did not follow camera')
+  local n={};for value in raw:gmatch('%S+') do n[#n+1]=assert(tonumber(value)) end
+  assert(#n==7 and (vec3(n[1],n[2],n[3])-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native head differs from solved pose')
+  local facing=vec3(-expected[2],-expected[6],-expected[10])
+  local actualPitch=math.deg(math.atan2(-facing.z,math.sqrt(facing.x^2+facing.y^2)))
+  assert(math.abs(actualPitch-d.headPitch)<.02,'Authored head pitch was added to camera pitch')
+  result.checks[#result.checks+1]={label=label,headYaw=d.headYaw,headPitch=d.headPitch,nativeHead=raw}
+  checkExpected(label..' hands preserved')
+end
+local function placeHeadCamera(yaw,pitch)
+  local body=require('hotw/fullBodyRenderer')
+  local _,frame=body.getDebugSkeleton()
+  local _,head=body.getNativeHead()
+  local anchor=frame.origin+frame.rotation*vec3(head[4],head[8],head[12])
+  local y,p=math.rad(yaw),math.rad(pitch)
+  local offset=vec3(math.sin(y)*math.cos(p),-math.cos(y)*math.cos(p),-math.sin(p))*3
+  local position=anchor+frame.rotation*offset
+  core_camera.setByName(0,'free',false)
+  core_camera.setPosition(0,position)
+  core_camera.setRotation(0,quatFromDir(anchor-position,frame.rotation*vec3(0,0,1)))
 end
 function M.onUpdate(dt)
   if not request or result.finished then return end
@@ -108,7 +148,45 @@ function M.onUpdate(dt)
     elseif stage==14 and elapsed-at>2 then
       assert(not require('hotw/fullBodyRenderer').diagnostics().interior,'External camera retained interior visibility')
       checkExpected('external camera restored')
+      if testHeadLook then
+        core_camera.setByName(0,'driver');nextStage(15)
+      else result.finished=true;result.success=true;result.variant=request.variant;write() end
+    elseif stage==15 and elapsed-at>2 then
+      headCamera=assert(core_camera.getCameraDataById(be:getPlayerVehicle(0):getID()).driver)
+      headCamera.relativeYaw=0;headCamera.relativePitch=.6;nextStage(16)
+    elseif stage==16 and elapsed-at>2 then
+      checkHead('look down')
+      headCamera.relativeYaw=.8;headCamera.relativePitch=0;nextStage(17)
+    elseif stage==17 and elapsed-at>2 then
+      checkHead('look sideways beyond head limit')
+      headCamera.relativeYaw=-.8;headCamera.relativePitch=-1;nextStage(18)
+    elseif stage==18 and elapsed-at>2 then
+      checkHead('opposite side and look up')
+      core_camera.setByName(0,'enhanceddriver');nextStage(19)
+    elseif stage==19 and elapsed-at>2 then
+      checkHead('enhanced camera head look')
+      placeHeadCamera(0,0);nextStage(20)
+    elseif stage==20 and elapsed-at>2 then
+      checkHead('front camera stays level',1,{0,0})
+      placeHeadCamera(105,0);nextStage(22)
+    elseif stage==22 and elapsed-at>2 then
+      checkHead('side transition blends gaze',1,{37.5,0})
+      placeHeadCamera(170,0);nextStage(23)
+    elseif stage==23 and elapsed-at>2 then
+      checkHead('rear camera rests',.1,{0,0})
+      placeHeadCamera(-170,0);nextStage(24)
+    elseif stage==24 and elapsed-at>2 then
+      checkHead('rear camera opposite side still rests',.1,{0,0})
+      placeHeadCamera(0,-10);nextStage(25)
+    elseif stage==25 and elapsed-at>2 then
+      checkHead('raised front camera avoids extra upward pitch',1,{0,-10})
+      assert(require('hotw/fullBodyRenderer').diagnostics().builds==result.builds,'Head look rebuilt the character')
+      guihooks.trigger('HotwHeadLookUIStart');nextStage(21)
+    elseif stage==21 and result.ui then
+      assert(result.ui.success,jsonEncode(result.ui))
       result.finished=true;result.success=true;result.variant=request.variant;write()
+    elseif stage==21 and elapsed-at>40 then
+      error('Native calibration UI test timed out')
     end
   end)
   if not ok then result.finished=true;result.error=tostring(err);result.stage=stage;write() end

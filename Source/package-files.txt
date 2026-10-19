@@ -108,6 +108,7 @@ lua/common/hotw/debugRenderer.lua
 lua/common/hotw/editorCamera.lua
 lua/common/hotw/fullBodyRenderer.lua
 lua/common/hotw/fullBodyRig.lua
+lua/common/hotw/headLook.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/motionBlurWarning.lua
 lua/common/hotw/pedalGeometry.lua

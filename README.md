@@ -72,3 +72,7 @@ Os ajustes de **Body** ficam em `settings/hotw/body.json`, por modelo de veícul
 Na primeira leitura, `wheels.json` é separado em Hands/Body e `pedals.json` passa para Feet. A migração verifica os novos arquivos e guarda os originais em `settings/hotw/migration-backup/` antes de retirar os nomes antigos. Arquivos novos já existentes têm prioridade. Se um Body antigo pertencer a um volante compartilhado ou desconhecido, a associação ao modelo é concluída quando o veículo real é conhecido, preservando os valores antigos.
 
 A câmera **Enhanced Interior Camera** (`enhanceddriver`) usa as mesmas regras de cabeça, pescoço e fechamento do tronco da câmera interna normal. Mãos, braços e corpo continuam visíveis conforme as preferências do jogador.
+
+A cabeça acompanha a direção de visão em primeira pessoa; nas outras câmeras, vira para olhar para a posição da câmera. Ambos os movimentos são suaves, divididos entre pescoço e cabeça. Os limites de animação são 75° para cada lado, 45° para baixo e 35° para cima; a inclinação lateral da câmera não torce o pescoço. Os movimentos não alteram a calibração do corpo nem os contatos das mãos e dos pés.
+
+Quando a câmera externa está atrás do piloto, a cabeça descansa nivelada e não tenta alternar entre os limites laterais. Ao aproximar a câmera das laterais, o acompanhamento entra gradualmente. A inclinação original do osso é compensada para que olhar para um alvo nivelado não levante a cabeça além do necessário.

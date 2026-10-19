@@ -98,3 +98,13 @@ As capturas precisam ser inspecionadas visualmente. `screenshot.doScreenshot` é
 ## Personalização de cor
 
 A 0.3.0 permite ajustar roupa/acessórios e pele/cabelo em canais separados. A classificação é explícita por material e deve acompanhar a preparação de novos personagens. Ver [CORES-DE-PERSONAGENS.md](CORES-DE-PERSONAGENS.md) para controles, persistência, atlas compartilhados, transformação HSL e limpeza dos temporários.
+
+## Cabeça acompanhando a câmera
+
+`headLook.lua` usa a direção final da câmera em primeira pessoa (`driver`/`enhanceddriver`). Nas outras câmeras, o alvo é a posição da câmera em relação à cabeça neutra. Ambos são transformados para os eixos do corpo editado (X esquerda, Y para trás, Z cima). Aplica yaw e pitch, ignorando roll. Os limites conservadores da animação são ±75° de yaw e pitch de 35° para cima a 45° para baixo; não representam uma medição anatômica universal. O movimento amortecido é independente da taxa de quadros. A troca de veículo limpa o estado.
+
+Os ossos existentes `RIG_Nek` e `RIG_Head` dividem a rotação: o pescoço recebe 35% e a cabeça completa o restante. A base do pescoço permanece no tronco e a distância até a cabeça é preservada. Não há ossos novos, alterações nas poses salvas, reconstrução de malha ou gravação em disco por frame. As regras de visibilidade interna permanecem iguais. `test_head_look.py` verifica limites, sinais, suavização e independência dos outros ossos.
+
+O alvo de olhar é absoluto no espaço do corpo: a orientação neutra de `RIG_Head` é decomposta uma vez, removendo sua inclinação para cima antes de aplicar o olhar solicitado. Isso preserva o roll original sem somar o pitch do bind à câmera. Os testes medem a direção efetiva do osso, incluindo seu bind, em vez de medir somente a rotação acrescentada.
+
+Para câmeras externas, azimutes de 120° a 180° em relação à frente do piloto permanecem em repouso. Entre 120° e 90°, uma curva smoothstep introduz gradualmente yaw e pitch; na lateral e à frente, o acompanhamento é completo, dentro dos limites. Isso corresponde a uma zona de repouso de 60° para cada lado da traseira. Câmeras diretamente acima/abaixo da cabeça também mantêm o repouso. Primeira pessoa mantém o acompanhamento da visão sem essa zona.

@@ -1,0 +1,112 @@
+"""Camera look signs, bounded smooth motion and independent native rig chains."""
+from pathlib import Path
+import json
+import math
+import sys
+import numpy as np
+
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'tools/vendor'))
+from lupa.luajit21 import LuaRuntime
+lua=LuaRuntime(unpack_returned_tuples=True)
+def table(v):
+    if isinstance(v,dict): return lua.table_from({k:table(x) for k,x in v.items()})
+    if isinstance(v,list): return lua.table_from([table(x) for x in v])
+    return v
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
+lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
+lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
+look=lua.eval("require('hotw/headLook')")
+rig=lua.eval("require('hotw/fullBodyRig')")
+ik=lua.eval("require('hotw/clipIK')")
+# BeamNG supplies FFI vec3 in first-person, not a Lua table with metadata.
+native_forward=lua.eval("require('ffi').new('struct {double x; double y; double z;}', {x=0,y=-1,z=0})")
+native_look=look.update(native_forward,1/60,1)
+assert native_look.yaw==native_look.pitch==0
+# First-person uses the viewing direction even with the camera at the head.
+# External views face the lens position regardless of the lens orientation.
+forward=table(dict(x=0,y=-1,z=0));head=table([.1,.6,.01])
+assert lua.eval('rawequal')(look.direction(True,forward,table(dict(x=10,y=10,z=10)),head),forward)
+for camera,expected in [(dict(x=.1,y=-2,z=.01),[0,-2.6,0]),(dict(x=2.1,y=.6,z=.01),[2,0,0])]:
+    v=look.direction(False,forward,table(camera),head)
+    np.testing.assert_allclose([v.x,v.y,v.z],expected,atol=1e-12)
+assert look.direction(False,forward,table(dict(x=.1,y=.6,z=.01)),head) is None
+assert look.direction(False,forward,table(dict(x=.1,y=.6,z=1.01)),head) is None
+for x in (-.1,-.001,0,.001,.1):
+    assert look.direction(False,forward,table(dict(x=.1+x,y=3.6,z=.8)),head) is None
+for yaw,weight in [(90,1),(105,.5),(119,.003259259259259259)]:
+    a=math.radians(yaw)
+    d=look.direction(False,forward,table(dict(x=.1+3*math.sin(a),y=.6-3*math.cos(a),z=.01)),head)
+    assert abs(d.weight-weight)<1e-10
+    look.reset()
+    for _ in range(120):v=look.update(d,1/60,1)
+    np.testing.assert_allclose(np.degrees([v.yaw,v.pitch]),[75*weight,0],atol=.002)
+# Crossing directly behind the head cannot alternate between the yaw limits.
+for n in range(300):
+    d=look.direction(False,forward,table(dict(x=.1+(.01 if n%2 else -.01),y=3.6,z=1)),head)
+    v=look.update(d,1/60,1)
+assert v.yaw==v.pitch==0
+def direction(yaw,pitch):
+    y,p=map(math.radians,(yaw,pitch))
+    return table(dict(x=math.sin(y)*math.cos(p),y=-math.cos(y)*math.cos(p),z=-math.sin(p)))
+def settle(y,p,owner=1,fps=60):
+    for _ in range(fps*2): result=look.update(direction(y,p),1/fps,owner)
+    return np.degrees([result.yaw,result.pitch])
+for y,p,expected in [(30,20,[30,20]),(-40,-20,[-40,-20]),(150,80,[75,45]),(-150,-80,[-75,-35])]:
+    look.reset(); np.testing.assert_allclose(settle(y,p),expected,atol=.002)
+# Same elapsed time gives the same response at 30, 60 and 144 FPS.
+responses=[]
+for fps in (30,60,144):
+    look.reset(); previous=np.zeros(2)
+    for _ in range(fps//6):
+        v=look.update(direction(60,30),1/fps,1)
+        current=np.array([v.yaw,v.pitch]);assert np.all(current>=previous)
+        previous=current
+    # Use an exact .5 s interval for all rates.
+    look.reset()
+    for _ in range(fps//2): v=look.update(direction(60,30),1/fps,1)
+    responses.append([v.yaw,v.pitch])
+np.testing.assert_allclose(responses,[responses[0]]*3,atol=1e-10)
+look.reset(); v=look.update(direction(75,45),1/60,1)
+assert 0<math.degrees(v.yaw)<5 and 0<math.degrees(v.pitch)<5
+# Vehicle ownership resets momentum. Missing view data returns to neutral;
+# repeated side reversals and camera pole directions stay finite and bounded.
+settle(75,45)
+v=look.update(direction(0,0),1/60,2);assert v.yaw==0 and v.pitch==0
+for i in range(2000):
+    v=look.update(direction(170 if (i//7)%2 else -170,89 if i%3 else -89),.016,2)
+    assert -75<=math.degrees(v.yaw)<=75 and -35<=math.degrees(v.pitch)<=45
+v=look.update(table(dict(x=0,y=0,z=1)),.016,2);assert math.isfinite(v.yaw+v.pitch)
+for _ in range(120): v=look.update(None,1/60,2)
+assert v.yaw==v.pitch==0
+
+calibrated,_=ik.build(table({s:{'position':[0,0,0],'rotation':[0,0,0]} for s in ('L','R')}))
+spec=rig.prepare(calibrated)
+meta=json.loads((root/'mod/hotw/rigged/skeleton.json').read_text(encoding='utf-8'))
+def matrix(v): return np.array([v[i] for i in range(1,17)]).reshape(4,4)
+ident=table(np.eye(4).ravel().tolist())
+neck=spec.names['DRIVER:RIG_Nek'];head=spec.names['DRIVER:RIG_Head']
+rest=[matrix(spec.rest[i+1]) for i in range(len(meta['bones']))]
+for frame in (0,.5,1):
+    _,base=rig.pose(spec,frame,ident,None,None,0)
+    for yaw,pitch in [(60,30),(-60,-25),(75,45),(0,0)]:
+        look.reset();settle(yaw,pitch)
+        v=look.update(direction(yaw,pitch),1/60,1)
+        locals_,world=rig.pose(spec,frame,ident,None,None,0,None,None,v)
+        for i,b in enumerate(meta['bones'],1):
+            actual=matrix(world[i]);parent=matrix(world[b['parent']]) if b['parent'] else np.eye(4)
+            np.testing.assert_allclose(parent@matrix(locals_[i]),actual,atol=2e-7)
+            np.testing.assert_allclose(matrix(spec.rest[i]),rest[i-1],atol=0)
+            if i not in (neck,head):np.testing.assert_allclose(actual,matrix(base[i]),atol=0)
+        n,h=matrix(world[neck]),matrix(world[head])
+        np.testing.assert_allclose(n[:3,3],rest[neck-1][:3,3],atol=0)
+        np.testing.assert_allclose(np.linalg.norm(h[:3,3]-n[:3,3]),np.linalg.norm(rest[head-1][:3,3]-rest[neck-1][:3,3]),atol=1e-10)
+        # Inspect the head's actual facing, including its authored bind pose.
+        # A level target must be level, not the old extra ~16-degree up-tilt.
+        delta=h[:3,:3]@np.linalg.inv(rest[head-1][:3,:3])
+        facing=h[:3,:3]@np.array([0,-1,0])
+        actual_yaw=math.degrees(math.atan2(facing[0],-facing[1]))
+        actual_pitch=math.degrees(math.atan2(-facing[2],np.linalg.norm(facing[:2])))
+        np.testing.assert_allclose([actual_yaw,actual_pitch],[yaw,pitch],atol=.002)
+        np.testing.assert_allclose(delta.T@delta,np.eye(3),atol=1e-10)
+print('PASS: head look follows camera signs with bounded, frame-independent smoothing; neck attachment, rest pose, arms and legs remain intact.')
