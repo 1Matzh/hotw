@@ -8,11 +8,14 @@ local function normalized(a,scale)
   local r=m.rot(a); for n=1,9 do r[n]=r[n]/scale end
   return m.matrix(r,m.pos(a))
 end
-local function globals(poses,phase)
-  local out={}
+local function globals(poses,phase,workspace)
+  local out=workspace and workspace.globals or {}
   for i,b in ipairs(meta.bones) do
-    local a=m.sample(poses,i,meta.frames,phase)
-    out[i]=b.parent>0 and m.compose(out[b.parent],a) or a
+    local a=m.sample(poses,i,meta.frames,phase,workspace and workspace.sample,workspace)
+    if b.parent>0 then out[i]=m.compose(out[b.parent],a,workspace and out[i])
+    elseif workspace then
+      out[i]=out[i] or {};for n=1,16 do out[i][n]=a[n] end
+    else out[i]=a end
   end
   return out
 end
@@ -151,7 +154,12 @@ local function armElbow(shoulder,a,b,target,upper,lower)
   local height=math.sqrt(math.max(0,upper*upper-along*along))
   return m.add(shoulder,m.scale(m.add(m.scale(direction,along),m.scale(unit(pole),height)),stretch))
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look)
+-- The live renderer owns these buffers. Callers without a workspace retain
+-- independent pose snapshots (tools, comparisons and editor diagnostics).
+function M.workspace()
+  return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={}}
+end
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -163,14 +171,15 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look)
     end
   end
   if changed then
-    local pose=edit and ik.debugEditorSkeleton(edit,positions,angle).globals or globals(spec.poses,phase)
+    local pose=edit and ik.debugEditorSkeleton(edit,positions,angle).globals or globals(spec.poses,phase,workspace)
     if edit then for i,a in ipairs(pose) do pose[i]=normalized(a,spec.scale) end end
     cached={edit=edit,key=key,pose=pose,positions={}}
     if edit then for slot in ipairs(edit.clips) do cached.positions[slot]=positions[slot] or .5 end end
     spec.sampleCache=cached
   end
   local authored=cached.pose
-  local out,locals={},{}
+  local out,locals=workspace and workspace.out or {},workspace and workspace.locals or {}
+  local matrices=workspace and workspace.matrices
   local elbows={}
   for _,side in ipairs({'L','R'}) do
     local u=spec.names['DRIVER:RIG_Arm_'..side]
@@ -193,14 +202,16 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look)
   end
   for i,b in ipairs(meta.bones) do
     local side=spec.sides[i]
+    if side and matrices and not matrices[i] then matrices[i]={} end
+    local destination=matrices and matrices[i]
     if not side then out[i]=spec.rest[i]
-    elseif b.name=='DRIVER:RIG_Arm_'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s)
-    elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e)
-    else out[i]=m.compose(wheel,authored[i]) end
+    elseif b.name=='DRIVER:RIG_Arm_'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s,destination)
+    elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e,destination)
+    else out[i]=m.compose(wheel,authored[i],destination) end
   end
   legs(spec,out,feet)
   require('hotw/headLook').apply(spec,out,look)
-  for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i]) or out[i] end
+  for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
   return locals,out
 end
 function M.skeleton(spec,pose)

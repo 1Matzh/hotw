@@ -9,26 +9,35 @@ local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b
 local function length(a) return math.sqrt(dot(a,a)) end
 local function unit(a) local n=length(a); assert(n>1e-10,'Degenerate rig vector'); return scale(a,1/n) end
 local function ident() return {1,0,0,0,1,0,0,0,1} end
-local function rot(m) return {m[1],m[2],m[3],m[5],m[6],m[7],m[9],m[10],m[11]} end
+local function rot(m,out)
+  out=out or {};out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9]=m[1],m[2],m[3],m[5],m[6],m[7],m[9],m[10],m[11];return out
+end
 local function pos(m) return {m[4],m[8],m[12]} end
 local function apply(r,v) return {r[1]*v[1]+r[2]*v[2]+r[3]*v[3],r[4]*v[1]+r[5]*v[2]+r[6]*v[3],r[7]*v[1]+r[8]*v[2]+r[9]*v[3]} end
-local function mul(a,b)
-  local c={}; for i=0,2 do for j=0,2 do c[3*i+j+1]=a[3*i+1]*b[j+1]+a[3*i+2]*b[j+4]+a[3*i+3]*b[j+7] end end; return c
+local function mul(a,b,out)
+  local c=out or {}; for i=0,2 do for j=0,2 do c[3*i+j+1]=a[3*i+1]*b[j+1]+a[3*i+2]*b[j+4]+a[3*i+3]*b[j+7] end end; return c
 end
-local function inverse(a)
-  local c={a[5]*a[9]-a[6]*a[8],a[3]*a[8]-a[2]*a[9],a[2]*a[6]-a[3]*a[5],a[6]*a[7]-a[4]*a[9],a[1]*a[9]-a[3]*a[7],a[3]*a[4]-a[1]*a[6],a[4]*a[8]-a[5]*a[7],a[2]*a[7]-a[1]*a[8],a[1]*a[5]-a[2]*a[4]}
+local function inverse(a,out)
+  local c=out or {}
+  c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8],c[9]=a[5]*a[9]-a[6]*a[8],a[3]*a[8]-a[2]*a[9],a[2]*a[6]-a[3]*a[5],a[6]*a[7]-a[4]*a[9],a[1]*a[9]-a[3]*a[7],a[3]*a[4]-a[1]*a[6],a[4]*a[8]-a[5]*a[7],a[2]*a[7]-a[1]*a[8],a[1]*a[5]-a[2]*a[4]
   local d=a[1]*c[1]+a[2]*c[4]+a[3]*c[7]; assert(math.abs(d)>1e-12,'Singular rig matrix')
   for i=1,9 do c[i]=c[i]/d end; return c
 end
-local function matrix(r,p) return {r[1],r[2],r[3],p[1],r[4],r[5],r[6],p[2],r[7],r[8],r[9],p[3],0,0,0,1} end
+local function matrix(r,p,out)
+  out=out or {}
+  out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9],out[10],out[11],out[12],out[13],out[14],out[15],out[16]=r[1],r[2],r[3],p[1],r[4],r[5],r[6],p[2],r[7],r[8],r[9],p[3],0,0,0,1
+  return out
+end
 -- Affine transforms without temporary rotations/vectors in the live pose loop.
-local function compose(a,b)
-  return {
+local function compose(a,b,out)
+  out=out or {}
+  out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9],out[10],out[11],out[12],out[13],out[14],out[15],out[16]=
     a[1]*b[1]+a[2]*b[5]+a[3]*b[9],a[1]*b[2]+a[2]*b[6]+a[3]*b[10],a[1]*b[3]+a[2]*b[7]+a[3]*b[11],a[4]+a[1]*b[4]+a[2]*b[8]+a[3]*b[12],
     a[5]*b[1]+a[6]*b[5]+a[7]*b[9],a[5]*b[2]+a[6]*b[6]+a[7]*b[10],a[5]*b[3]+a[6]*b[7]+a[7]*b[11],a[8]+a[5]*b[4]+a[6]*b[8]+a[7]*b[12],
-    a[9]*b[1]+a[10]*b[5]+a[11]*b[9],a[9]*b[2]+a[10]*b[6]+a[11]*b[10],a[9]*b[3]+a[10]*b[7]+a[11]*b[11],a[12]+a[9]*b[4]+a[10]*b[8]+a[11]*b[12],0,0,0,1}
+    a[9]*b[1]+a[10]*b[5]+a[11]*b[9],a[9]*b[2]+a[10]*b[6]+a[11]*b[10],a[9]*b[3]+a[10]*b[7]+a[11]*b[11],a[12]+a[9]*b[4]+a[10]*b[8]+a[11]*b[12],0,0,0,1
+  return out
 end
-local function relative(a,b)
+local function relative(a,b,out)
   -- Keep the full inverse: interpolated animation matrices need not be rigid.
   local x1,x2,x3=a[6]*a[11]-a[7]*a[10],a[3]*a[10]-a[2]*a[11],a[2]*a[7]-a[3]*a[6]
   local y1,y2,y3=a[7]*a[9]-a[5]*a[11],a[1]*a[11]-a[3]*a[9],a[3]*a[5]-a[1]*a[7]
@@ -36,14 +45,18 @@ local function relative(a,b)
   local d=a[1]*x1+a[2]*y1+a[3]*z1;assert(math.abs(d)>1e-12,'Singular rig matrix')
   x1,x2,x3,y1,y2,y3,z1,z2,z3=x1/d,x2/d,x3/d,y1/d,y2/d,y3/d,z1/d,z2/d,z3/d
   local x,y,z=b[4]-a[4],b[8]-a[8],b[12]-a[12]
-  return {
+  out=out or {}
+  out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9],out[10],out[11],out[12],out[13],out[14],out[15],out[16]=
     x1*b[1]+x2*b[5]+x3*b[9],x1*b[2]+x2*b[6]+x3*b[10],x1*b[3]+x2*b[7]+x3*b[11],x1*x+x2*y+x3*z,
     y1*b[1]+y2*b[5]+y3*b[9],y1*b[2]+y2*b[6]+y3*b[10],y1*b[3]+y2*b[7]+y3*b[11],y1*x+y2*y+y3*z,
-    z1*b[1]+z2*b[5]+z3*b[9],z1*b[2]+z2*b[6]+z3*b[10],z1*b[3]+z2*b[7]+z3*b[11],z1*x+z2*y+z3*z,0,0,0,1}
+    z1*b[1]+z2*b[5]+z3*b[9],z1*b[2]+z2*b[6]+z3*b[10],z1*b[3]+z2*b[7]+z3*b[11],z1*x+z2*y+z3*z,0,0,0,1
+  return out
 end
-local function axisAngle(axis,angle)
-  local x,y,z=unpack(unit(axis)); local c,s=math.cos(angle),math.sin(angle); local t=1-c
-  return {t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c}
+local function axisAngle(axis,angle,out)
+  local n=length(axis);assert(n>1e-10,'Degenerate rig vector')
+  local x,y,z=axis[1]/n,axis[2]/n,axis[3]/n; local c,s=math.cos(angle),math.sin(angle); local t=1-c
+  out=out or {};out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9]=t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c
+  return out
 end
 local function between(a,b)
   a,b=unit(a),unit(b); local c=math.max(-1,math.min(1,dot(a,b))); local v=cross(a,b)
@@ -118,18 +131,18 @@ local function contact(side,angle)
   local returnEnd=leading and (angle>=0 and 330 or 300) or 270
   return 1-smooth(leading and 140 or 110,leading and 185 or 155,a)+smooth(returnStart,returnEnd,a)
 end
-local function blendRotation(a,b,t)
+local function blendRotation(a,b,t,scratch)
   if t<=0 then return a end
   if t>=1 then return b end
-  local d=mul(b,inverse(a)); local angle=math.acos(math.max(-1,math.min(1,(d[1]+d[5]+d[9]-1)/2)))
+  local d=mul(b,inverse(a,scratch and scratch.inverse),scratch and scratch.delta); local angle=math.acos(math.max(-1,math.min(1,(d[1]+d[5]+d[9]-1)/2)))
   if angle<1e-7 then return a end
-  local axis={d[8]-d[6],d[3]-d[7],d[4]-d[2]}
+  local axis=scratch and scratch.axis or {};axis[1],axis[2],axis[3]=d[8]-d[6],d[3]-d[7],d[4]-d[2]
   if length(axis)<1e-7 then
-    axis={math.sqrt(math.max(0,(d[1]+1)/2)),math.sqrt(math.max(0,(d[5]+1)/2)),math.sqrt(math.max(0,(d[9]+1)/2))}
+    axis[1],axis[2],axis[3]=math.sqrt(math.max(0,(d[1]+1)/2)),math.sqrt(math.max(0,(d[5]+1)/2)),math.sqrt(math.max(0,(d[9]+1)/2))
     if d[2]<0 then axis[2]=-axis[2] end
     if d[3]<0 then axis[3]=-axis[3] end
   end
-  return mul(axisAngle(axis,angle*t),a)
+  return mul(axisAngle(axis,angle*t,scratch and scratch.turn),a,scratch and scratch.rotation)
 end
 -- The wrist is behind the palm. Locking the wrist to the wheel and imposing
 -- wheel rotation erases the authored wrist articulation. Anchor the rim contact
@@ -328,18 +341,18 @@ function M.buildEditor(settings,side,field)
   return xml,report,{steering={name='hotw_steer',start=0,finish=meta.frames-1,neutral=meta.neutral-1,frames=meta.frames},clips=clips,side=side,field=field,poses=out}
 end
 
-local function sampledMatrix(data,bone,count,position)
+local function sampledMatrix(data,bone,count,position,out,scratch)
   local frame=math.max(0,math.min(count-1,(tonumber(position) or 0)*(count-1)))
   local first=math.floor(frame); local second=math.min(count-1,first+1); local t=frame-first
-  local function sample(index)
-    local value={}; local offset=index*16
-    for n=1,16 do value[n]=tonumber(data[bone][offset+n]) end
-    return value
-  end
-  local a=sample(first)
+  local a=out or {};local values=data[bone];local offset=first*16
+  for n=1,16 do a[n]=tonumber(values[offset+n]) end
   if second==first or t<1e-8 then return a end
-  local b=sample(second)
-  return matrix(blendRotation(rot(a),rot(b),t),add(scale(pos(a),1-t),scale(pos(b),t)))
+  local b=scratch and scratch.next or {};offset=second*16
+  for n=1,16 do b[n]=tonumber(values[offset+n]) end
+  local r=blendRotation(rot(a,scratch and scratch.a),rot(b,scratch and scratch.b),t,scratch)
+  local x,y,z=a[4]*(1-t)+b[4]*t,a[8]*(1-t)+b[8]*t,a[12]*(1-t)+b[12]*t
+  a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9],a[10],a[11],a[12],a[13],a[14],a[15],a[16]=r[1],r[2],r[3],x,r[4],r[5],r[6],y,r[7],r[8],r[9],z,0,0,0,1
+  return a
 end
 
 -- TSShape::setSequenceBlend converts every imported keyframe to a delta before

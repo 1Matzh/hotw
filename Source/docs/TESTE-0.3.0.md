@@ -7,6 +7,8 @@ Compatibilidade com a atualização 0.40, ocultação do ocupante oficial e inve
 
 Banco/cabine suspensos, estabilidade das mãos e novas calibrações do Percheron: [BANCO-E-VOLANTE-0.3.0.md](BANCO-E-VOLANTE-0.3.0.md).
 
+Investigação de travadas periódicas, alocação de memória por frame e comparação de LuaGC/LuaPre: [DESEMPENHO-LUAGC-0.3.0.md](DESEMPENHO-LUAGC-0.3.0.md).
+
 ## Interface
 
 - Menu, metadados e logs indicam 0.3.0 beta.

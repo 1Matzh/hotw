@@ -1,16 +1,18 @@
-param([string]$Variant='baseline',[string]$Level='jungle_rock_island',[switch]$Disabled)
+param([string]$Variant='baseline',[string]$Level='jungle_rock_island',[switch]$Disabled,[int]$Fps=0,[switch]$Compare)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 if (Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue) { throw 'Close the game before profiling.' }
 $evidence=Join-Path $root ('Source/experiments/performance-'+$Variant+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
-$destination=Join-Path $userRoot 'mods/handsonthewheel.zip'
+$hotwArchives=@(Get-ChildItem -LiteralPath (Join-Path $userRoot 'mods') -File -Filter '*.zip' | Where-Object Name -Match '^handsonthewheels?(?:[-.]|$)')
+if ($hotwArchives.Count -gt 1) { throw 'Multiple HOTW archives are installed; remove duplicates before profiling.' }
+$destination=if($hotwArchives.Count -eq 1){$hotwArchives[0].FullName}else{Join-Path $userRoot 'mods/handsonthewheel.zip'}
 $backup=Join-Path $evidence 'original-mod.zip'
 $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
-foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw_render_diagnostics.json','settings/hotw_perf_result.json','settings/hotw_perf_request.json')) {
+foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw_render_diagnostics.json','settings/hotw_perf_result.json','settings/hotw_perf_request.json')) {
   $path=Join-Path $userRoot $relative
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
@@ -19,7 +21,7 @@ $game=$null
 $result=$null
 try {
   Copy-Item -LiteralPath (Join-Path $root 'Dist/handsonthewheel-performance-test.zip') -Destination $destination -Force
-  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;variant=$Variant;level=$Level;disabled=[bool]$Disabled} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $userRoot 'settings/hotw_perf_request.json') -Encoding ASCII
+  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;variant=$Variant;level=$Level;disabled=[bool]$Disabled;fps=$Fps;compare=[bool]$Compare} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $userRoot 'settings/hotw_perf_request.json') -Encoding ASCII
   $game=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Profiling $Variant on $Level (PID $($game.Id))"
   while (((Get-Date)-$started).TotalSeconds -lt 420 -and -not $game.HasExited) {

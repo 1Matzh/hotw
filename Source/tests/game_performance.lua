@@ -3,16 +3,27 @@ local M={}
 local request,stage,elapsed,at=nil,0,0,0
 local recording=false
 local groups,frames,heap={},{},{}
+local allocations,phases,metrics={},{LuaGC={},LuaPre={},Lua={}},{}
+local wallFrames,wallTimer={},nil
+local slowFrames={}
 local report={finished=false,success=false}
 local function measure(module,name,label)
   local original=module[name]
   local timer=hptimer()
   groups[label]={}
+  allocations[label]={samples=0,totalKiB=0,maxKiB=0,skipped=0}
   module[name]=function(...)
+    local before=recording and collectgarbage('count')
     timer:stopAndReset()
     local a,b,c=original(...)
     local cost=timer:stop()
-    if recording then local values=groups[label];values[#values+1]=cost end
+    if recording then
+      local delta=collectgarbage('count')-before
+      local allocation=allocations[label]
+      if delta>=0 then allocation.samples=allocation.samples+1;allocation.totalKiB=allocation.totalKiB+delta;allocation.maxKiB=math.max(allocation.maxKiB,delta)
+      else allocation.skipped=allocation.skipped+1 end
+      local values=groups[label];values[#values+1]=cost
+    end
     return a,b,c
   end
 end
@@ -21,6 +32,8 @@ function M.onExtensionLoaded()
   request=jsonReadFile(path);FS:removeFile(path)
   if not request or not request.expires or request.expires<os.time() then request=nil;return end
   report.variant=request.variant;report.level=request.level
+  report.note='Allocation deltas skip calls containing a collection; nested measurements overlap. Engine phases cover the whole game, not only HOTW.'
+  report.fpsLimit=settings.getValue('fpsLimit');report.fpsLimitEnabled=settings.getValue('fpsLimitEnabled')
   measure(require('hotw/pedalGeometry'),'step','discovery')
   measure(require('hotw/pedalTargets'),'update','pedals')
   measure(require('hotw/fullBodyRig'),'pose','pose')
@@ -39,9 +52,26 @@ local function finish()
   recording=false
   report.costs={};for label,values in pairs(groups) do report.costs[label]=stats(values) end
   report.frames=stats(frames);report.heapKiB=heap
+  report.wallFrames=stats(wallFrames)
+  report.slowFrames=slowFrames
+  report.allocations=allocations;report.phases={}
+  for name,values in pairs(phases) do report.phases[name]=stats(values) end
   report.body=require('hotw/fullBodyRenderer').diagnostics()
   report.finished=true;report.success=true
   jsonWriteFile('/settings/hotw_perf_result.json',report,true)
+end
+local function startDisabledComparison()
+  -- Keep the same process, loaded map, vehicle, input and graphics settings.
+  -- This is HOTW disabled after loading, not a clean installation without it.
+  report.enabled={costs={},allocations=allocations,phases={},frames=stats(frames),wallFrames=stats(wallFrames),heapKiB=heap,slowFrames=slowFrames}
+  for label,values in pairs(groups) do report.enabled.costs[label]=stats(values);groups[label]={} end
+  for name,values in pairs(phases) do report.enabled.phases[name]=stats(values);phases[name]={} end
+  allocations={}
+  for label in pairs(groups) do allocations[label]={samples=0,totalKiB=0,maxKiB=0,skipped=0} end
+  frames,wallFrames,heap,slowFrames={},{},{},{}
+  extensions.hotw.setEnabled(false)
+  report.comparison='enabled first, then disabled after loading; same process and inputs, with 5 seconds settling between samples'
+  stage=6;at=elapsed
 end
 local function checkPose()
   local body=require('hotw/fullBodyRenderer')
@@ -61,7 +91,19 @@ local function checkPose()
   assert(skeleton and frame and #skeleton.bones==55 and skeleton.feet.R,'On-demand debug is incomplete')
 end
 function M.onPreRender(dtReal)
-  if recording then frames[#frames+1]=dtReal*1000 end
+  wallTimer=wallTimer or hptimer()
+  local wall=wallTimer:stopAndReset()
+  if recording then
+    frames[#frames+1]=dtReal*1000
+    wallFrames[#wallFrames+1]=wall
+    if Engine.Debug and Engine.Debug.getLastPerformanceMetrics then
+      table.clear(metrics);Engine.Debug.getLastPerformanceMetrics(metrics)
+      for name,values in pairs(phases) do if type(metrics[name])=='number' then values[#values+1]=metrics[name] end end
+      if wall>25 then
+        slowFrames[#slowFrames+1]={seconds=elapsed-at,wallMs=wall,luaPreMs=metrics.LuaPre,luaGcMs=metrics.LuaGC,luaMs=metrics.Lua}
+      end
+    end
+  end
 end
 function M.onUpdate(dtReal)
   if not request or report.finished then return end
@@ -72,6 +114,11 @@ function M.onUpdate(dtReal)
     elseif stage==1 and elapsed-at>30 and be:getPlayerVehicle(0) then
       core_vehicles.replaceVehicle('scintilla',{});stage=2;at=elapsed
     elseif stage==2 and elapsed-at>15 and be:getPlayerVehicle(0) and require('hotw/fullBodyRenderer').diagnostics().drawing then
+      if request.fps and request.fps>0 then
+        settings.setValue('vsync',false)
+        settings.setValue('fpsLimit',request.fps);settings.setValue('fpsLimitEnabled',true)
+        report.fpsLimit=request.fps;report.fpsLimitEnabled=true
+      end
       require('hotw/uiSettings').get().debug.enabled=false
       core_camera.setByName(0,'driver',false)
       be:getPlayerVehicle(0):queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('parkingbrake',1,1)")
@@ -92,10 +139,28 @@ function M.onUpdate(dtReal)
         recording=false
         if request.disabled then finish() else
           checkPose();report.buildsBeforeReset=require('hotw/fullBodyRenderer').diagnostics().builds
-          be:getPlayerVehicle(0):reset();stage=5;at=elapsed
+          if request.compare then startDisabledComparison()
+          else be:getPlayerVehicle(0):reset();stage=5;at=elapsed end
         end
       end
     elseif stage==5 and elapsed-at>3 then
+      checkPose()
+      assert(require('hotw/fullBodyRenderer').diagnostics().builds==report.buildsBeforeReset,'Reset recreated the model')
+      report.poseAndResetVerified=true;finish()
+    elseif stage==6 and elapsed-at>5 then
+      recording=true;stage=7;at=elapsed
+    elseif stage==7 then
+      local t=elapsed-at;local slot=math.floor(t*10)
+      if slot~=report.lastSlot then
+        report.lastSlot=slot
+        be:getPlayerVehicle(0):queueLuaCommand(string.format("input.event('steering',%.6f,1); input.event('throttle',%.6f,1); input.event('brake',%.6f,1)",math.sin(t*.8)*.5,(math.sin(t*.7)+1)*.5,math.sin(t*.7)<-.5 and .8 or 0))
+        if slot%10==0 then heap[#heap+1]={seconds=t,kib=collectgarbage('count')} end
+      end
+      if t>=45 then
+        recording=false;extensions.hotw.setEnabled(true)
+        be:getPlayerVehicle(0):reset();stage=8;at=elapsed
+      end
+    elseif stage==8 and elapsed-at>3 then
       checkPose()
       assert(require('hotw/fullBodyRenderer').diagnostics().builds==report.buildsBeforeReset,'Reset recreated the model')
       report.poseAndResetVerified=true;finish()

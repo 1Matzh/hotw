@@ -13,6 +13,7 @@ local root='/temp/hotw/full-body/'
 local poseScript,inspectScript,currentPose
 local frameTimer
 local detailContext,detailsReady
+local poseWorkspace
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
 function M.reset() M.hide(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
@@ -27,7 +28,7 @@ function M.clear()
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
   require('hotw/rigCache').cleanFullBody()
-  spec,sourceAsset,poseScript,inspectScript,activeCharacter,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil
+  spec,sourceAsset,poseScript,inspectScript,activeCharacter,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil;poseWorkspace=nil
 end
 local function create(character)
   if obj then return end
@@ -113,7 +114,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   frameTimer:stopAndReset()
   local character=require('hotw/characters').current()
   if activeCharacter and activeCharacter~=character.id then M.setCharacter(character) end
-  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset)),character.feet); sourceAsset=asset end
+  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset)),character.feet); sourceAsset=asset;poseWorkspace=nil end
   create(character)
   local frame=require('hotw/animatedActor').getFrame()
   local wheel=prop:getLiveTransformWorld()
@@ -143,7 +144,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
   local look=headLook.update(direction,dtReal or dt,vehicle:getID())
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look)
+  poseWorkspace=poseWorkspace or rig.workspace()
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -155,7 +157,10 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
       -- cached native script, which sets this private shape's bone transforms.
       obj:setField('hotwDirtyBone'..dirty,0,b.id)
       obj:setField('hotwDirtyPose'..dirty,0,transform(value)); dirty=dirty+1
-      previous[i]=value; changed=true; diagnostics.nodeWrites=diagnostics.nodeWrites+1
+      -- The calculation reuses its arrays; retain the last uploaded values
+      -- separately so small movements still accumulate past the threshold.
+      previous[i]=previous[i] or {};for n=1,12 do previous[i][n]=value[n] end
+      changed=true; diagnostics.nodeWrites=diagnostics.nodeWrites+1
     end
   end
   if changed then

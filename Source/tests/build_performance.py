@@ -10,7 +10,7 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     for entry in source.infolist():
         data=source.read(entry)
         if entry.filename=='scripts/hotw/modScript.lua':
-            data+=b"\nextensions.load('hotwPerformanceTest')\nsetExtensionUnloadMode('hotwPerformanceTest','manual')\n"
+            data+=b"\nsetExtensionUnloadMode('hotwPerformanceTest','manual')\nextensions.load('hotwPerformanceTest')\n"
         out.writestr(entry.filename,data)
     out.writestr('lua/ge/extensions/hotwPerformanceTest.lua',(root/'Source/tests/game_performance.lua').read_bytes())
 print(target)
