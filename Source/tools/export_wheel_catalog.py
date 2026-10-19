@@ -42,7 +42,8 @@ def main():
     args = parser.parse_args()
     translations = {}
     for locale in sorted((args.game / 'locales/translations/en-US').glob('*.json')):
-        translations.update(json.loads(locale.read_text(encoding='utf-8-sig')))
+        # 0.40's translations include // comments, like the JBeam sources.
+        translations.update(decode_jbeam(locale.read_text(encoding='utf-8-sig')))
     def label(raw, fallback):
         if isinstance(raw, str): return translations.get(raw, raw if not raw.startswith(('vehiclesData.', 'ui.')) else fallback)
         if isinstance(raw, dict):

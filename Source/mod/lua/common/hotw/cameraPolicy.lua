@@ -3,6 +3,7 @@ local M={}
 -- this internal name even though its UI events report "driver".
 function M.isInterior()
   local name=core_camera.getActiveCamName(0)
-  return name=='driver' or name=='enhanceddriver'
+  -- 0.40 uses a separate occupant.<seatId> camera for each seat.
+  return name=='driver' or name=='enhanceddriver' or (type(name)=='string' and name:find('^occupant%.')~=nil)
 end
 return M

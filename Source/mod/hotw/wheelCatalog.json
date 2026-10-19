@@ -494,6 +494,20 @@
       ]
     },
     {
+      "key": "percheron_steer",
+      "name": "Steering Wheel",
+      "vehicles": [
+        "percheron"
+      ],
+      "parts": [
+        {
+          "id": "percheron_steer",
+          "vehicle": "percheron",
+          "name": "Steering Wheel"
+        }
+      ]
+    },
+    {
       "key": "pessima_steer",
       "name": "Steering Wheel",
       "vehicles": [
@@ -665,6 +679,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -797,6 +812,11 @@
           "name": "Nomi Mod.301 Racing Wheel"
         },
         {
+          "id": "percheron_steer_01a",
+          "vehicle": "percheron",
+          "name": "Nomi Mod.301 Racing Wheel"
+        },
+        {
           "id": "pessima_steer_01a",
           "vehicle": "pessima",
           "name": "Nomi Mod.301 Racing Wheel"
@@ -889,6 +909,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -1021,6 +1042,11 @@
           "name": "Nomi Mod.307 Racing Wheel"
         },
         {
+          "id": "percheron_steer_02a",
+          "vehicle": "percheron",
+          "name": "Nomi Mod.307 Racing Wheel"
+        },
+        {
           "id": "pessima_steer_02a",
           "vehicle": "pessima",
           "name": "Nomi Mod.307 Racing Wheel"
@@ -1113,6 +1139,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -1245,6 +1272,11 @@
           "name": "Nomi Mod.307R Racing Wheel"
         },
         {
+          "id": "percheron_steer_02b",
+          "vehicle": "percheron",
+          "name": "Nomi Mod.307R Racing Wheel"
+        },
+        {
           "id": "pessima_steer_02b",
           "vehicle": "pessima",
           "name": "Nomi Mod.307R Racing Wheel"
@@ -1337,6 +1369,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -1469,6 +1502,11 @@
           "name": "Nomi Mod.207R Drift Wheel"
         },
         {
+          "id": "percheron_steer_02c",
+          "vehicle": "percheron",
+          "name": "Nomi Mod.207R Drift Wheel"
+        },
+        {
           "id": "pessima_steer_02c",
           "vehicle": "pessima",
           "name": "Nomi Mod.207R Drift Wheel"
@@ -1561,6 +1599,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -1693,6 +1732,11 @@
           "name": "Arnida Sportivo Racing Wheel"
         },
         {
+          "id": "percheron_steer_03a",
+          "vehicle": "percheron",
+          "name": "Arnida Sportivo Racing Wheel"
+        },
+        {
           "id": "pessima_steer_03a",
           "vehicle": "pessima",
           "name": "Arnida Sportivo Racing Wheel"
@@ -1785,6 +1829,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -1917,6 +1962,11 @@
           "name": "Arnida Corsa Racing Wheel"
         },
         {
+          "id": "percheron_steer_04a",
+          "vehicle": "percheron",
+          "name": "Arnida Corsa Racing Wheel"
+        },
+        {
           "id": "pessima_steer_04a",
           "vehicle": "pessima",
           "name": "Arnida Corsa Racing Wheel"
@@ -2009,6 +2059,7 @@
         "miramar",
         "moonhawk",
         "nine",
+        "percheron",
         "pessima",
         "pickup",
         "pigeon",
@@ -2138,6 +2189,11 @@
         {
           "id": "nine_steer_05a",
           "vehicle": "nine",
+          "name": "Legno Classico Steering Wheel"
+        },
+        {
+          "id": "percheron_steer_05a",
+          "vehicle": "percheron",
           "name": "Legno Classico Steering Wheel"
         },
         {
@@ -2896,6 +2952,9 @@
     "md_series_steering_shaft_lower",
     "md_series_steering_shaft_upper",
     "midsize_badge_steering",
+    "percheron_steering_shaft_1",
+    "percheron_steering_shaft_2",
+    "percheron_steering_shaft_3",
     "steeringwheel_modern_race_01_base",
     "steeringwheel_modern_race_01_etk_badge",
     "steeringwheel_modern_race_01_paddles",
@@ -3073,7 +3132,7 @@
     {
       "id": "containerTrailer",
       "name": "Container Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "40ft_3axle_40ft"
     },
     {
@@ -3101,15 +3160,21 @@
       "config": null
     },
     {
+      "id": "dino",
+      "name": "Dinosaur Mascot",
+      "brand": "Tyrannos",
+      "config": "base"
+    },
+    {
       "id": "dolly",
       "name": "Trailer Dolly",
-      "brand": "",
+      "brand": "Randolph",
       "config": "double"
     },
     {
       "id": "dryvan",
       "name": "Dry Van Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "48ft"
     },
     {
@@ -3143,6 +3208,12 @@
       "config": "2400i_M"
     },
     {
+      "id": "eu_trailers",
+      "name": "European Truck Trailers",
+      "brand": "FPU",
+      "config": "box3a"
+    },
+    {
       "id": "flail",
       "name": "Giant Flail",
       "brand": "",
@@ -3151,7 +3222,7 @@
     {
       "id": "flatbed",
       "name": "Flatbed Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "48ft_double"
     },
     {
@@ -3163,7 +3234,7 @@
     {
       "id": "frameless_dump",
       "name": "Frameless Dump Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "double"
     },
     {
@@ -3277,7 +3348,7 @@
     {
       "id": "log_trailer",
       "name": "Log Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "40ft"
     },
     {
@@ -3345,6 +3416,12 @@
       "name": "Nine",
       "brand": "Bruckell",
       "config": "nine_coupe_luxe"
+    },
+    {
+      "id": "percheron",
+      "name": "Percheron",
+      "brand": "Cherrier",
+      "config": "xl500_6x4_fifthwheel_m"
     },
     {
       "id": "pessima",
@@ -3511,7 +3588,7 @@
     {
       "id": "tanker",
       "name": "Tanker Trailer",
-      "brand": "",
+      "brand": "Randolph",
       "config": "petroleum_3"
     },
     {
@@ -3584,7 +3661,7 @@
       "id": "unicycle",
       "name": "Walking",
       "brand": "",
-      "config": "snowman.pc"
+      "config": "character.pc"
     },
     {
       "id": "us_semi",

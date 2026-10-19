@@ -107,6 +107,7 @@ lua/common/hotw/clipIK.lua
 lua/common/hotw/debugRenderer.lua
 lua/common/hotw/editorCamera.lua
 lua/common/hotw/fullBodyRenderer.lua
+lua/common/hotw/officialDriver.lua
 lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/headLook.lua
 lua/common/hotw/handGizmo.lua

@@ -1,5 +1,5 @@
 import {nextTick} from 'vue'
-import {getComponent} from '@/services/modManager/compiler'
+import {getComponent} from '@/services/uiMods/compiler'
 import {useBridge} from '@/bridge'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 async function until(check){for(let i=0;i<100;i++){if(check())return;await sleep(100)}throw Error('UI condition timed out')}
@@ -10,7 +10,7 @@ export function onLoad(){
     try{
       // Open the same pause-menu route used by the player.
       await window.bngVue.gotoGameState('pause');await sleep(700)
-      for(const name of ['FeetCalibration','CalibrationMain']){
+      for(const name of ['FeetCalibration','CalibrationMain','CharacterPanel','CharacterColors','ColorWheel']){
         const data=await getComponent('/ui/ui-vue/mods/hotw/'+name+'.vue')
         if(data.error||!data.component)throw Error(name+': '+data.error)
       }

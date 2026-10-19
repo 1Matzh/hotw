@@ -10,6 +10,7 @@ local cases={
   {model='levante_ken',config='/vehicles/levante_ken/blackedition_UK.pc'},
   {model='slivki',config='/vehicles/slivki/Silvia Spec-R (M).pc'}
 }
+cases=jsonReadFile('/hotw/testing/pedal-cases.json') or cases
 local function nextStage(n) stage=n;at=elapsed end
 local function body() return require('hotw/fullBodyRenderer').diagnostics() end
 local function nextCase()
@@ -39,9 +40,19 @@ local function verify(signal,edited)
   local v,props=references();local p=assert(props[signal]);local prop=assert(v:getProp(p.pid))
   local actor=assert(scenetree.findObject('hotwFullBodyDriver'))
   local actual=actor:getPosition()+quat(actor:getTransform():toQuatF())*vec3(foot.contact)
-  local contact=edited and assert(values[signal].contact) or p.contact
+  -- Official presets can change the base toe contact even before editing.
+  -- Reconstruct the expected prop-local point independently of the renderer.
+  local calibration=require('hotw/pedalSettings').calibration(p.key)
+  local contact=calibration and calibration.contact or p.poseContact or p.contact
   local localPoint=vec3(contact.position)
-  if edited then localPoint=localPoint+vec3(contact.forward):cross(vec3(contact.normal))*values[signal].position[1] end
+  if calibration then
+    local normal=vec3(contact.normal):normalized()
+    local forward=vec3(contact.forward)
+    forward=(forward-normal*forward:dot(normal)):normalized()
+    local side=forward:cross(normal):normalized()
+    local offset=calibration.position
+    localPoint=localPoint+side*offset[1]+forward*offset[2]+normal*offset[3]
+  end
   local live=prop:getLiveTransformWorld()
   local target=live:getColumn(3)+v:getPosition()+quat(live:toQuatF())*localPoint
   assert((actual-target):length()<.003,'Toe does not follow native prop and saved offset')
@@ -75,7 +86,7 @@ function M.onUpdate(dt)
       local v,props=references()
       assert(props.throttle and props.brake,'Animated references missing')
       assert(props.throttle.contact and props.brake.contact,'Unknown geometry blocked a target')
-      if index<=4 then assert(props.throttle.propReference and props.brake.propReference,'Expected direct native references') end
+      if index<=4 and not cases[index].official then assert(props.throttle.propReference and props.brake.propReference,'Expected direct native references') end
       assert(settings.state().available,'Manual Feet editor unavailable')
       guihooks.trigger('HotwDriveTestResume');simTimeAuthority.clearPauseStack();be:setPhysicsRunning(true)
       v:queueLuaCommand("controller.mainController.setGearboxMode('realistic'); electrics.setIgnitionLevel(0); input.event('parkingbrake',1,1); input.event('brake',0,1); input.event('throttle',0.7,1)")

@@ -143,6 +143,11 @@ M.writeRenderDiagnostics = function()
 end
 M.onVehicleResetted = preview.reset
 M.onVehicleSwitched = preview.vehicleSwitched
+M.onPlayerVehiclePresenceChanged = function(player)
+  -- 0.40 seat changes can reuse the same vehicle/vdata. Rebind once on the
+  -- native event instead of copying presence and scanning seats every frame.
+  if player==0 then require('hotw/officialDriver').restore() end
+end
 M.onBeforeWalkingModeToggled = function(walking)
   if walking then require('hotw/pedalSettings').clearSession(); require('hotw/editorCamera').stop(true); preview.hide() end
 end

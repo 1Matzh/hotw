@@ -5,6 +5,33 @@ local result={finished=false,success=false,checks={}}
 local session,values,baseline,baseOrigin
 local testHeadLook=jsonReadFile('/hotw/testing/head-look.json')
 local headCamera
+local function checkOfficialDriver(hidden)
+  if not gameplay_seatOccupants then return end
+  local v=be:getPlayerVehicle(0)
+  local data=core_vehicle_manager.getVehicleData(v:getID()).vdata
+  local path
+  for _,seat in ipairs(gameplay_seatOccupants.getSeats(v:getID())) do if seat.isDriver then path=seat.partPath end end
+  local count=0
+  for _,list in ipairs({data.props or {},data.flexbodies or {}}) do
+    for _,mesh in pairs(list) do
+      local kind=mesh.originalMesh or mesh.mesh
+      if mesh.partPath==path and (kind=='character_head' or kind=='character_torso') then
+        local alpha=v:getMeshAlpha(mesh.mesh)
+        assert(hidden and alpha==0 or not hidden and alpha>0,'Official driver visibility did not restore/suppress')
+        count=count+1
+      end
+    end
+  end
+  assert(count==2,'Expected native driver torso and head')
+end
+local function interiorCameraName()
+  if gameplay_seatOccupants then
+    for _,seat in ipairs(gameplay_seatOccupants.getSeats(be:getPlayerVehicle(0):getID())) do
+      if seat.isDriver and seat.cameraName then return seat.cameraName end
+    end
+  end
+  return 'driver'
+end
 function M.uiResult(value) result.ui=value end
 local function accepted(value) assert(value.success~=false and (value.available or value.success),value.message);return value end
 local function write() jsonWriteFile('/settings/hotw_hand_anchor_result.json',result,true) end
@@ -149,10 +176,10 @@ function M.onUpdate(dt)
       assert(not require('hotw/fullBodyRenderer').diagnostics().interior,'External camera retained interior visibility')
       checkExpected('external camera restored')
       if testHeadLook then
-        core_camera.setByName(0,'driver');nextStage(15)
+        core_camera.setByName(0,interiorCameraName());nextStage(15)
       else result.finished=true;result.success=true;result.variant=request.variant;write() end
     elseif stage==15 and elapsed-at>2 then
-      headCamera=assert(core_camera.getCameraDataById(be:getPlayerVehicle(0):getID()).driver)
+      headCamera=assert(core_camera.getCameraDataById(be:getPlayerVehicle(0):getID())[interiorCameraName()])
       headCamera.relativeYaw=0;headCamera.relativePitch=.6;nextStage(16)
     elseif stage==16 and elapsed-at>2 then
       checkHead('look down')
@@ -184,9 +211,28 @@ function M.onUpdate(dt)
       guihooks.trigger('HotwHeadLookUIStart');nextStage(21)
     elseif stage==21 and result.ui then
       assert(result.ui.success,jsonEncode(result.ui))
-      result.finished=true;result.success=true;result.variant=request.variant;write()
+      checkOfficialDriver(true)
+      extensions.hotw.setEnabled(false);nextStage(30)
     elseif stage==21 and elapsed-at>40 then
       error('Native calibration UI test timed out')
+    elseif stage==30 and elapsed-at>1 then
+      assert(not require('hotw/fullBodyRenderer').isDrawing(),'Disabled HOTW kept drawing')
+      checkOfficialDriver(false)
+      result.checks[#result.checks+1]={label='official driver restored while HOTW disabled'}
+      extensions.hotw.setEnabled(true);nextStage(31)
+    elseif stage==31 and elapsed-at>1 then
+      assert(require('hotw/fullBodyRenderer').isDrawing())
+      checkOfficialDriver(true)
+      result.checks[#result.checks+1]={label='official driver hidden after HOTW enabled'}
+      assert(require('hotw/characters').select('default').success)
+      nextStage(32)
+    elseif stage==32 and elapsed-at>1 then
+      checkOfficialDriver(true);checkExpected('default character in 0.40')
+      assert(require('hotw/characters').select('ada').success)
+      nextStage(33)
+    elseif stage==33 and elapsed-at>1 then
+      checkOfficialDriver(true);checkExpected('Ada character in 0.40')
+      result.finished=true;result.success=true;result.variant=request.variant;write()
     end
   end)
   if not ok then result.finished=true;result.error=tostring(err);result.stage=stage;write() end

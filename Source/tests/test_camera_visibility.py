@@ -15,10 +15,10 @@ local visibilityKey;local hidden={};local obj={setMeshHidden=function(_,name,val
 '''+visibility+'''
 local policy=require('hotw/cameraPolicy')
 local preferences={hands=true,arms=true,body=true,head=true}
-for _,camera in ipairs({'driver','enhanceddriver','orbit','free','chase','onboard','topDown','other_mod_camera'}) do
+for _,camera in ipairs({'driver','enhanceddriver','occupant.FL','occupant.FR','orbit','free','chase','onboard','topDown','other_mod_camera','occupantPreview'}) do
   core_camera={getActiveCamName=function() return camera end}
   local interior=policy.isInterior();visibility(preferences,interior)
-  assert(interior==(camera=='driver' or camera=='enhanceddriver'))
+  assert(interior==(camera=='driver' or camera=='enhanceddriver' or camera:find('^occupant%.')~=nil))
   assert(hidden.rig_hotw_head_0==interior and hidden.rig_hotw_neck_0==interior and hidden.rig_hotw_collar_0==interior)
   assert(hidden.rig_hotw_neck_cover==not interior)
   assert(not hidden.rig_hotw_body and not hidden.rig_hotw_gloves_0 and not hidden.rig_hotw_sleeves_0)

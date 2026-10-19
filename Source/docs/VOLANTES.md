@@ -1,6 +1,6 @@
 # Lista de volantes oficiais
 
-62 perfis de volante nos veículos completos do jogo. Gerada dos JBeams instalados. Perfis são compartilhados pela malha; variantes de acabamento/paddles com a mesma malha usam a mesma calibração. O menu Debug indica se o volante equipado tem ou não uma configuração salva.
+63 perfis de volante nos veículos completos do jogo. Gerada dos JBeams instalados. Perfis são compartilhados pela malha; variantes de acabamento/paddles com a mesma malha usam a mesma calibração. O menu Debug indica se o volante equipado tem ou não uma configuração salva.
 
 | Malha / perfil | Nome | Veículos |
 | --- | --- | --- |
@@ -38,6 +38,7 @@
 | `moonhawk_steer_sport` | Sport Steering Wheel | moonhawk |
 | `nine_steering_wheel` | Basic Steering Wheel | nine |
 | `nine_steering_wheel_deluxe` | Luxe Steering Wheel | nine |
+| `percheron_steer` | Steering Wheel | percheron |
 | `pessima_steer` | Steering Wheel | pessima |
 | `pessima_steer_airbag` | Airbag Steering Wheel | pessima |
 | `pickup_steeringwheel` | Steering Wheel | md_series, pickup, roamer |
@@ -48,13 +49,13 @@
 | `sbr_steer` | Steering Wheel | sbr |
 | `sbr_steer_paddles` | Steering Wheel with Paddle Shifters | sbr |
 | `scintilla_steering_wheel` | Steering Wheel | scintilla |
-| `steer_01a` | Nomi Mod.301 Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_02a` | Nomi Mod.307 Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_02b` | Nomi Mod.307R Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_02c` | Nomi Mod.207R Drift Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_03a` | Arnida Sportivo Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_04a` | Arnida Corsa Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
-| `steer_05a` | Legno Classico Steering Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_01a` | Nomi Mod.301 Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_02a` | Nomi Mod.307 Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_02b` | Nomi Mod.307R Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_02c` | Nomi Mod.207R Drift Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_03a` | Arnida Sportivo Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_04a` | Arnida Corsa Racing Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
+| `steer_05a` | Legno Classico Steering Wheel | autobello, barstow, bastion, bluebuck, bolide, burnside, bx, citybus, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, percheron, pessima, pickup, pigeon, racetruck, roamer, rockbouncer, sbr, scintilla, sunburst2, utv, van, vivace, wendover, wigeon |
 | `steer_corse` | Corse Steering Wheel | barstow, bastion, bluebuck, bolide, burnside, bx, covet, etk800, etkc, etki, fullsize, hopper, lansdale, legran, md_series, midsize, midtruck, miramar, moonhawk, nine, pessima, pickup, pigeon, racetruck, roamer, sbr, scintilla, van, vivace, wendover, wigeon |
 | `steeringwheel_modern_race_01` | Modern Racing Wheel with Paddle Shifters | etkc |
 | `sunburst2_steering_wheel` | Base Steering Wheel | sunburst2 |

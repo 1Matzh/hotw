@@ -4,6 +4,7 @@ local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
 local headLook=require('hotw/headLook')
+local officialDriver=require('hotw/officialDriver')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
 local previous,visibilityKey={},nil
@@ -13,7 +14,7 @@ local poseScript,inspectScript,currentPose
 local frameTimer
 local detailContext,detailsReady
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
-function M.hide() if obj then obj:setHidden(true) end; diagnostics.drawing=false end
+function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
 function M.reset() M.hide(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
@@ -170,6 +171,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal)
   visibility(preferences,interior)
   local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
   obj:setHidden(not visible)
+  officialDriver.update(vehicle,data,visible)
   bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
