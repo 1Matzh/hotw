@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "source": "vehicles/common/racinginterior/generic_racing_interior.dae",
+  "props": {
+    "grp_shifter_knob_b2": [
+      0.0,
+      0.0,
+      0.1643505
+    ],
+    "grp_shifter_knob_b": [
+      0.0,
+      0.0,
+      0.1605028
+    ],
+    "grp_shifter_knob_a": [
+      -0.0,
+      0.0,
+      0.1438287
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import zipfile
 root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
+parser.add_argument('--shifts',action='store_true',help='Test 0.4.0 imported shift animation and vehicle events')
 parser.add_argument('--elbows',action='store_true',help='Test the lowered Bolide through both steering directions')
 parser.add_argument('--head-look',action='store_true',help='Test bounded head tracking and calibration UI in the native engine')
 parser.add_argument('--compat-040',action='store_true',help='Inspect the native 0.40 occupant and renderer APIs')
@@ -23,10 +24,19 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     for entry in source.infolist():
         data=source.read(entry)
         if entry.filename=='scripts/hotw/modScript.lua':
-            data+=f"\nextensions.load('{extension}')\nsetExtensionUnloadMode('{extension}','manual')\n".encode()
+            data+=f"\nsetExtensionUnloadMode('{extension}','manual')\nextensions.load('{extension}')\n".encode()
         out.writestr(entry.filename,data)
     script='game_seat_validation.lua' if args.seat else 'game_040_validation.lua' if args.compat_040 else 'game_character_colors_validation.lua' if args.character_colors else 'game_pedal_prop_validation.lua' if args.pedal_props else 'game_pedal_loading_validation.lua' if args.pedal_loading else 'game_elbow_validation.lua' if args.elbows else 'game_hand_anchor_validation.lua'
+    if args.shifts: script='game_shift_validation.lua'
     out.writestr(f'lua/ge/extensions/{extension}.lua',(root/'Source/tests'/script).read_bytes())
+    if args.shifts:
+        import json
+        with zipfile.ZipFile('G:/SteamLibrary/steamapps/common/BeamNG.drive/content/vehicles/etkc.zip') as vehicles:
+            config=json.loads(vehicles.read('vehicles/etkc/race_DCT.pc'))
+        config['parts']['etk_transmission']='etk_transmission_6M_sq'
+        config['parts']['etkc_shifter_race']='etkc_shifter_race_sq'
+        out.writestr('hotw/testing/etk-sequential.pc',json.dumps(config))
+        out.writestr('ui/ui-vue/mods/hotw/index.js',(root/'Source/tests/game_visibility_options_ui.js').read_bytes())
     if args.official_pedals:
         import json
         out.writestr('hotw/testing/pedal-cases.json',json.dumps([{'model':'percheron','official':True},{'model':'pigeon','official':True}]))

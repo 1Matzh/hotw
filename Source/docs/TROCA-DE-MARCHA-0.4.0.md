@@ -1,0 +1,140 @@
+# Trocas de marcha — 0.4.0 beta
+
+Primeira integração das animações do Assetto Corsa ao rig compartilhado. Os
+personagens usam os mesmos clips, sem criar modelos temporários por troca.
+
+## Comportamento
+
+- Paddle direito para subir; esquerdo para reduzir. O movimento importado dos
+  dedos preserva o punho e a direção do volante.
+- Câmbio manual usa a animação de alavanca. Sua posição relativa ao motorista
+  seleciona a mão; o movimento original direito é espelhado para o lado esquerdo.
+- Props com sinal `sequentialLeverY` identificam uma alavanca sequencial.
+- Sem alavanca física identificada, não há gesto de alavanca. Paddles
+  continuam independentes dessa detecção. Quando existe uma malha de alavanca
+  mas não há contato utilizável, mantém-se apenas o gesto importado.
+- Trocas internas de marcha em D ou S não acionam gestos. Mudanças de posição
+  do seletor (P/R/N/D/S/M), inclusive P → N, acionam a alavanca. Em modo M, mudanças confirmadas
+  acionam paddles, ou a alavanca sequencial identificada no veículo.
+- A troca começa quando a marcha engata. Passagem pelo neutro não dispara outro
+  gesto. Spawn/reset não contam como troca. Eventos repetidos durante um gesto
+  são agrupados em uma próxima animação, sem fila ilimitada.
+- Entrada e saída suaves retornam à posição atual das mãos no volante.
+  Edição de mãos suspende os gestos.
+
+O IK leva o centro da palma até a referência viva da alavanca, ajustando
+cotovelo e antebraço sem mover o ombro. Prioriza o nó superior dos grupos
+shifter/lever ou shifter/stick, os nós vinculados à malha da alavanca
+(`_group_nodes`, preservados após a limpeza dos nomes dos grupos pelo jogo)
+e depois props de manopla/alavanca. A consulta
+dos candidatos ocorre apenas ao vincular o veículo; durante a animação só o
+alvo escolhido é atualizado. O alvo é transformado para o espaço atual do
+corpo, acompanhando a cabine. A aproximação e o retorno usam a mesma curva
+suave do clip. Pivôs de props nem sempre coincidem com o centro da manopla;
+o jogador pode calibrar o contato e a orientação em Hands → Gear lever.
+O fechamento dos dedos continua derivado do clip.
+A calibração existente de Body, Hands e Feet permanece independente.
+
+## Calibração da alavanca
+
+Em Hands, Hand placement alterna entre Steering wheel e Gear lever. O editor
+da alavanca oferece Move, Rotate, Fine adjustment, Reset, Cancel e Save, com
+os mesmos controles de grade, profundidade e rotação dos demais editores.
+A mão é selecionada pelo lado da alavanca e permanece segurando o contato
+durante a edição, inclusive com a simulação pausada. Ao sair, retorna ao volante.
+
+Save grava `hands.json.shifters[identidadeDaAlavanca]`, preservando `wheels`
+e todos os outros campos do arquivo. Não altera Body ou Feet. As posições e
+rotações são relativas à cabine, independentes dos ajustes de Body. A mesma
+malha de alavanca reutiliza a calibração em outro veículo. Se só houver uma
+referência de nó, a chave usa o veículo e o nome desse nó como alternativa.
+Abrir, visualizar e cancelar não gravam configurações. Trocar de veículo ou
+sair do editor invalida a sessão anterior.
+
+Debug → Targets mostra em dourado o contato calibrado da alavanca, mesmo sem
+troca em andamento; Values exibe sua identificação e coordenadas.
+
+## Dados e implementação
+
+`export_shift_animations.py` importa KSANIM v1 da instalação local:
+
+- BMW 1M: `shift.ksanim` (alavanca).
+- Ferrari 458: `shift_up.ksanim` e `shift_dw.ksanim` (paddles).
+
+Os hashes e nomes dos ossos estão em `assets/ac_sdk/shift-provenance.json`.
+O arquivo runtime `hotw/rigged/shifts.json` contém somente deltas de rotação,
+sem malhas ou posições do carro de origem. O osso auxiliar Shoulder do arquivo
+original não é aplicado: o ombro permanece ancorado no corpo.
+
+`hotw_shiftEvents` observa marcha e transmissão no veículo, sem substituir
+funções do controlador. Envia mensagens apenas em trocas relevantes. Uma
+renovação a cada dois segundos mantém a observação ativa; após cinco segundos
+sem renovação, ela deixa de enviar eventos. O observador não grava configurações.
+`shiftAnimation` combina os clips com a pose antes do envio dos ossos nativos.
+
+## Validação
+
+`test_shift_animation.py` verifica movimentos dos dois paddles e alavanca nos
+dois lados, isolamento dos membros, contato dos punhos, transições, valores
+finitos, supressão de mudanças automáticas e expiração/reset do observador.
+`game_shift_validation.lua`, incluído somente no ZIP temporário de teste,
+verifica poses nativas, retorno ao volante e comunicação entre veículo e GE.
+
+Revisão visual pelo autor: trocar marchas com o volante reto e virado, em carro
+manual com volante à esquerda, manual à direita e carro com paddles. Conferir
+os sete personagens. O teste numérico não substitui essa revisão do gesto.
+
+Validação em 2026-10-21: teste nativo no Scintilla aprovado para paddle
+direito/esquerdo, alavanca direita, retorno ao volante e comunicação
+veículo → GE. Alavanca esquerda e seleção do lado passaram nos testes Lua;
+ainda precisam da revisão visual no veículo. Regressões de runtime,
+ancoragem das mãos e 240 poses com buffers reutilizados passaram.
+
+IK/seletor validados em 2026-10-21: 60 alvos móveis nos dois braços em Lua;
+no BeamNG, N → D → N → R no observador do Scintilla, contato com o nó 495
+da alavanca do Bolide, término do gesto, retorno e reset do motorista.
+Erro numérico de contato no teste nativo inferior a 1e-12 m; isso mede o
+alvo detectado, não garante coincidência visual em todas as manoplas de mods.
+
+## Pegada e visibilidade
+
+A classificação distingue paddles, alavancas sequenciais e seletores DCT sem
+paddles. O GT-IV oficial é a configuração `etkc/race_DCT.pc` (DCT), equipada
+com paddles: mudanças em M usam paddles e P/R/N/D usam o seletor físico.
+A transmissão sequencial comunica um evento próprio, e a referência de
+`propAnimation/sequentialLever` também é reconhecida. Uma transmissão DCT sem
+paddles usa sua alavanca física, quando presente.
+
+As manoplas GRP A/B/B2 têm o centro medido offline em `shifterContacts.json`.
+O contato usa esse centro, em vez do pivô na base da alavanca. A pose alinha os
+dedos com o antebraço e mantém o lado do polegar voltado para cima. O cotovelo
+segue um plano estável abaixo do ombro, acompanhando a trajetória da mão.
+A manga distal acompanha a orientação da mão para manter a ligação no punho.
+
+Body → Visibility oferece Upper body, Lower body, Official driver e Head
+movement. Upper/Lower body controlam tronco e pernas/sapatos do HOTW; Hands,
+Arms e Head continuam independentes. Official driver restaura o personagem
+nativo respeitando a opção de ocupantes do jogo e preservando os passageiros.
+Head movement pode ser desligado sem ocultar a cabeça. As escolhas são salvas
+em `settings/hotw/interface.json`. O antigo `visibility.body` é migrado para as
+duas partes, preservando a escolha anterior. Os sete personagens têm partições
+separadas com as mesmas faces, pesos, materiais, UVs e rig.
+
+Ferramentas: `split_body_visibility.py` particiona as malhas preparadas e também
+é chamado pelos exportadores; `export_shifter_contacts.py` mede manoplas dos
+assets oficiais durante o desenvolvimento. Nenhuma das duas roda ao dirigir.
+
+## Validação final da calibração
+
+Em 2026-10-21, `hand-anchor-0.4.0-shifter-editor-driving-20261021-172022`
+concluiu o teste nativo com sucesso: paddles no Scintilla, contato no Bolide,
+alavanca sequencial no ETK, seletor do GT-IV e M1 → M2 por paddle no GT-IV
+original em movimento. O DCT reduz automaticamente em baixa rotação; o teste
+de subida precisa de condições em que o próprio jogo aceite a marcha.
+
+O teste da interface abriu Hands → Gear lever, alterou posição e rotação,
+confirmou o contato no preview, salvou em hands.json sem alterar wheels e
+conferiu Cancel. Também verificou o motorista oficial visível, passageiro
+preservado e Head movement desligado. Os testes Lua cobrem salvamento/releitura,
+falha de gravação, sessões inválidas, ausência de alavanca e 20 transformações
+de Body preservando posição/rotação da pegada na cabine.

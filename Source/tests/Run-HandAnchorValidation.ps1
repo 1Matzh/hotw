@@ -5,7 +5,7 @@ $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 if (Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue) { throw 'Close the game before validation.' }
 $evidence=Join-Path $root ('Source/experiments/hand-anchor-'+$Variant+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
-$hotwArchives=@(Get-ChildItem -LiteralPath (Join-Path $userRoot 'mods') -File -Filter '*.zip' | Where-Object Name -Match '^handsonthewheels?(?:[-.]|$)')
+$hotwArchives=@(Get-ChildItem -LiteralPath (Join-Path $userRoot 'mods') -File -Filter '*.zip' | Where-Object Name -Match '^(?:handsonthewheels?|hotw)(?:[-.]|$)')
 if ($hotwArchives.Count -gt 1) { throw 'Multiple HOTW archives are installed; remove duplicates before validation.' }
 $destination=if($hotwArchives.Count -eq 1){$hotwArchives[0].FullName}else{Join-Path $userRoot 'mods/handsonthewheel.zip'}
 $backup=Join-Path $evidence 'original-mod.zip'

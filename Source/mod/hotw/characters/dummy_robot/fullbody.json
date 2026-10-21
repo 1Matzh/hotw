@@ -10,11 +10,18 @@
       "part": "head"
     },
     {
-      "name": "rig_hotw_body_dummy_robot_10",
-      "vertices": 3505,
-      "triangles": 3437,
+      "name": "rig_hotw_upperbody_dummy_robot_10",
+      "vertices": 1281,
+      "triangles": 1437,
       "material": "hotw_character_dummy_robot_1",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_dummy_robot_10",
+      "vertices": 2224,
+      "triangles": 2000,
+      "material": "hotw_character_dummy_robot_1",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_sleeves_L_dummy_robot_20",

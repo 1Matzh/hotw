@@ -1,19 +1,23 @@
 <template>
-  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating || feetBusy || characterBusy">
+  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || updating || feetBusy || characterBusy || leverBusy">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.3.0 beta</span>
+      <span class="hotw-version" aria-label="Mod version">v0.4.0 beta</span>
     </header>
 
     <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
-      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy || characterBusy || (item.value==='character' && Boolean(session))" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
+      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy || characterBusy || leverBusy || (item.value==='character' && Boolean(session))" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
         <HotwIcon :name="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
 
-    <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character'" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
+    <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character' && !(tab==='hands' && handTarget==='lever')" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
 
-    <div v-if="state.available && tab==='hands'" class="hotw-body">
+    <div v-if="tab==='hands'" class="hotw-body">
+      <SettingRow icon="hand" title="Hand placement" description="Choose the steering wheel or gear lever."><HotwSelect v-model="handTarget" :options="handTargetOptions" :config="selectConfig" :disabled="locked || Boolean(session) || leverBusy" aria-label="Hand placement target" /></SettingRow>
+    </div>
+    <LeverCalibration v-show="tab==='hands' && handTarget==='lever'" :active="tab==='hands' && handTarget==='lever'" @busy="leverBusy=$event" />
+    <div v-if="state.available && tab==='hands' && handTarget==='wheel'" class="hotw-body">
       <h3 class="hotw-section-title"><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
@@ -63,14 +67,17 @@
       <fieldset class="hotw-options">
         <SettingRow icon="hand" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="arm" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="body" title="Body" description="Show or hide the torso and legs." switch-row><BngSwitch v-model="interfaceSettings.visibility.body" aria-label="Show body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="body" title="Upper body" description="Show or hide the torso." switch-row><BngSwitch v-model="interfaceSettings.visibility.upperBody" aria-label="Show upper body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="feet" title="Lower body" description="Show or hide the legs and shoes." switch-row><BngSwitch v-model="interfaceSettings.visibility.lowerBody" aria-label="Show lower body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="character" title="Official driver" description="Keep the game’s driver visible alongside the HOTW parts you choose. Requires the game’s seat occupants setting." switch-row><BngSwitch v-model="interfaceSettings.visibility.officialDriver" aria-label="Show official driver" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="head" title="Head movement" description="Let the head follow the camera. Turn off to keep looking ahead." switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Enable head movement" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="head" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
     </div>
 
     <FeetCalibration v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" />
-    <CharacterPanel v-show="tab==='character'" :disabled="Boolean(session) || actionBusy || feetBusy" @busy="characterBusy=$event" />
+    <CharacterPanel v-show="tab==='character'" :disabled="Boolean(session) || actionBusy || feetBusy || leverBusy" @busy="characterBusy=$event" />
 
     <div v-if="tab==='debug'" class="hotw-body">
       <div class="hotw-configurations" aria-label="Configuration status">
@@ -123,6 +130,7 @@ import HotwIcon from './HotwIcon.vue'
 import HotwSelect from './HotwSelect.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
+import LeverCalibration from './LeverCalibration.vue'
 import CharacterPanel from './CharacterPanel.vue'
 
 const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
@@ -130,6 +138,8 @@ const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
+const handTarget=ref('wheel'),leverBusy=ref(false)
+const handTargetOptions=[{label:'Steering wheel',value:'wheel'},{label:'Gear lever',value:'lever'}]
 const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Debug',value:'debug',icon:'debug'}]
 const characterBusy=ref(false)
 const feetBusy=ref(false)
@@ -137,7 +147,7 @@ const pedalStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,head:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
@@ -159,7 +169,7 @@ async function paintBusy(text='Loading, please wait...'){actionBusy.value=true;n
 async function open(){if(disposed||actionBusy.value)return;try{await paintBusy();if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.','success');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 function setEditing(enabled){if(enabled)open();else if(session.value)cancel()}
 async function refresh(){try{accept(await lua('getWheelSettings'))}catch(e){error(e)}}
-async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed)interfaceSettings.value={visibility:{...defaultInterface().visibility,...data.visibility},debug:{...defaultInterface().debug,...data.debug}}}catch(e){error(e)}}
+async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed)interfaceSettings.value={visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}catch(e){error(e)}}
 function interfaceChanged(){clearTimeout(interfaceTimer);interfaceTimer=setTimeout(async()=>{try{check(await lua('applyInterfaceSettings',copy(interfaceSettings.value)))}catch(e){error(e)}},0)}function armOptionChanged(){Promise.resolve().then(()=>{if(!draft.value.arms.natural){bendPending.value=false;bendDraft.value=draft.value.arms.bend;}editOptionsChanged('arms')})}
 async function editOptionsChanged(scope){if(disposed||locked.value||!session.value)return;const serial=errorSerial;try{await paintBusy('Updating preview, please wait...');if(disposed)return;schedule(scope);await flush();if(serial===errorSerial)notify('Preview is ready.','success')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 function bendInput(e){if(disposed || locked.value || !session.value || !draft.value.arms.natural)return;bendDraft.value=clamp(Number(e.target.value),.25);bendPending.value=Math.abs(bendDraft.value-draft.value.arms.bend)>.000001;}

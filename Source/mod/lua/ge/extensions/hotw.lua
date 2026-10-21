@@ -1,4 +1,4 @@
--- Hands on the Wheel 0.3.0 beta: selectable full-body characters and per-wheel calibration.
+-- Hands on the Wheel 0.4.0 beta: shared characters, calibration and shift animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -9,7 +9,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.3.0'
+local version = '0.4.0'
 
 local function status(message)
   if message ~= lastStatus then
@@ -142,6 +142,7 @@ M.writeRenderDiagnostics = function()
   end
 end
 M.onVehicleResetted = preview.reset
+M.onShiftEvent = function(id,kind,direction) require('hotw/shiftAnimation').event(id,kind,direction) end
 M.onVehicleSwitched = preview.vehicleSwitched
 M.onPlayerVehiclePresenceChanged = function(player)
   -- 0.40 seat changes can reuse the same vehicle/vdata. Rebind once on the
@@ -168,6 +169,11 @@ M.previewFootEditor = require('hotw/pedalSettings').previewEditor
 M.resetFootEditor = require('hotw/pedalSettings').resetEditor
 M.closeFootEditor = require('hotw/pedalSettings').closeEditor
 M.getInterfaceSettings = require('hotw/uiSettings').state
+M.getLeverSettings = require('hotw/leverSettings').state
+M.openLeverEditor = require('hotw/leverSettings').open
+M.previewLeverEditor = require('hotw/leverSettings').preview
+M.resetLeverEditor = require('hotw/leverSettings').reset
+M.closeLeverEditor = require('hotw/leverSettings').close
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select

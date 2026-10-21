@@ -4,7 +4,7 @@ Mod beta para adicionar um motorista completo, com corpo no banco e mãos acompa
 
 Ao sair do veículo para caminhar, o motorista fica oculto até entrar novamente. A edição usa a câmera escolhida pelo jogador, sem reposicioná-la automaticamente. Os ajustes seguem o referencial frontal do volante, com controles separados de profundidade e twist. A animação de direção repete o ciclo a cada 360° e não impõe um limite de voltas; o ângulo disponível depende do veículo e da configuração de direção do jogo.
 
-**Estado:** 0.3.0 beta em desenvolvimento — seleção de personagens, IK e ajustes por volante em **Pausa → Mods → HOTW Settings**. Abas Body, Hands, Feet, Character e Debug, com prévia contínua e perfis salvos pelo jogador. O corpo mantém a referência rígida da cabine, enquanto as mãos acompanham o volante mesmo após deslocamento ou inclinação da coluna. As mangas permanecem ligadas ao tronco e podem esticar. O reset reutiliza o modelo; não há envio de polígonos por frame.
+**Estado:** 0.4.0 beta em desenvolvimento — seleção de personagens, IK e ajustes por volante em **Pausa → Mods → HOTW Settings**. Abas Body, Hands, Feet, Character e Debug, com prévia contínua e perfis salvos pelo jogador. O corpo mantém a referência rígida da cabine, enquanto as mãos acompanham o volante mesmo após deslocamento ou inclinação da coluna. As mangas permanecem ligadas ao tronco e podem esticar. O reset reutiliza o modelo; não há envio de polígonos por frame.
 
 Comece em **Body** para posicionar o motorista e depois ajuste cada mão em **Hands**. Ative **Editing mode**, junto da grade: os controles de calibração ficam desativados até a edição começar. Carregamento, aplicação, salvamento e erros aparecem nas notificações do jogo, sem mensagens de processamento no menu. O slider **Elbow bend** ajusta o afastamento dos ombros em relação ao volante; valores negativos afastam os ombros e valores maiores os aproximam do volante, respeitando o alcance dos braços. Arrastar esse slider não refaz a animação: clique em **Apply** para ver o resultado e depois em **Save** para gravar. **Cancel** descarta as alterações. Visibilidade e debug podem ser usados sem ativar a edição.
 
@@ -19,6 +19,10 @@ A 0.3.0 inclui as otimizações de desempenho da 0.2.1: menos tabelas temporári
 O ajuste de Body usa uma referência independente das mãos: mover ou girar o corpo mantém os contatos no volante, inclusive ao editar e salvar as mãos depois. Essa correção também faz parte da 0.2.2; detalhes e validação em [mãos e corpo](Source/docs/MAOS-E-CORPO-0.2.2.md).
 
 **Elbow width**, em Body → Setup, abre ou fecha os cotovelos com indicação percentual, assim como Elbow bend. O ajuste é independente de Elbow bend e Natural elbows, preserva ombros e mãos e usa porcentagens inteiras, sem sinal positivo. Arraste o slider e clique em Apply para visualizar; Save fica bloqueado enquanto houver largura ou bend pendente. Save grava a largura para o volante equipado; Cancel restaura o perfil anterior. Calibrações da beta 0.1.0 continuam com largura zero até o jogador alterá-la. A mudança de unidade exibida preserva o efeito dos valores já salvos.
+
+A 0.4.0 acrescenta animações de troca por paddles e alavanca, com retorno suave ao volante. O IK acompanha a referência viva da alavanca quando disponível, e mudanças entre P/R/N/D também acionam o gesto. [Comportamento e testes](Source/docs/TROCA-DE-MARCHA-0.4.0.md).
+
+Em **Hands → Hand placement → Gear lever**, o jogador ajusta posição e rotação da pegada por alavanca. **Save** grava em `settings/hotw/hands.json`, preservando os volantes. O debug mostra o ponto de contato. Sem alavanca física identificada, o gesto de alavanca não acontece. **Body → Visibility** também permite mostrar o motorista oficial, controlar tronco e pernas separadamente e desligar o movimento da cabeça.
 
 ## Documentação
 

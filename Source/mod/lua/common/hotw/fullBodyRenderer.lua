@@ -4,6 +4,7 @@ local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
 local headLook=require('hotw/headLook')
+local shifts=require('hotw/shiftAnimation')
 local officialDriver=require('hotw/officialDriver')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
@@ -16,8 +17,8 @@ local detailContext,detailsReady
 local poseWorkspace
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 function M.clear()
   M.reset()
@@ -81,16 +82,19 @@ function M.setCharacter(character)
   create(character)
 end
 local function visibility(preferences,interior)
-  local key=tostring(preferences.body)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)
+  local upper=preferences.upperBody;if upper==nil then upper=preferences.body end
+  local lower=preferences.lowerBody;if lower==nil then lower=preferences.body end
+  local key=tostring(upper)..tostring(lower)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)
   if key==visibilityKey then return end; visibilityKey=key
   for _,mesh in ipairs(meshList) do
     local name=mesh.name; local show
     if name:find('rig_hotw_gloves_',1,true) then show=preferences.hands
     elseif name:find('rig_hotw_sleeves_',1,true) then show=preferences.arms
     elseif name:find('rig_hotw_head_',1,true) then show=preferences.head and not interior
-    elseif name:find('rig_hotw_neck_cover',1,true) then show=preferences.body and interior
-    elseif name:find('rig_hotw_neck',1,true) or name:find('rig_hotw_collar_',1,true) then show=preferences.body and not interior
-    else show=preferences.body end
+    elseif name:find('rig_hotw_neck_cover',1,true) then show=upper and interior
+    elseif name:find('rig_hotw_neck',1,true) or name:find('rig_hotw_collar_',1,true) then show=upper and not interior
+    elseif name:find('rig_hotw_lowerbody',1,true) then show=lower
+    else show=upper end
     obj:setMeshHidden(name,not show)
   end
 end
@@ -143,9 +147,14 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
   local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
+  local interface=require('hotw/uiSettings').get()
+  if interface.animation and interface.animation.headMovement==false then direction=nil end
   local look=headLook.update(direction,dtReal or dt,vehicle:getID())
   poseWorkspace=poseWorkspace or rig.workspace()
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace)
+  shifts.bind(vehicle,data,frame.origin)
+  local shift=shifts.step(dt,edit~=nil)
+  shifts.updateTarget(vehicle,origin,inverse,cabin)
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -170,13 +179,13 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
     tick=1-tick; obj:setThreadPosition(0,tick==0 and .25 or .75); diagnostics.poseUpdates=diagnostics.poseUpdates+1
   end
   obj:setTransform(base); obj:setPosition(origin)
-  local preferences=require('hotw/uiSettings').get().visibility
+  local preferences=interface.visibility
   diagnostics.interior=interior
   diagnostics.headYaw=math.deg(look.yaw);diagnostics.headPitch=math.deg(look.pitch)
   visibility(preferences,interior)
-  local visible=preferences.body or preferences.hands or preferences.arms or (preferences.head and not interior)
+  local visible=preferences.upperBody or preferences.lowerBody or preferences.hands or preferences.arms or (preferences.head and not interior)
   obj:setHidden(not visible)
-  officialDriver.update(vehicle,data,visible)
+  officialDriver.update(vehicle,data,visible and not preferences.officialDriver)
   bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet

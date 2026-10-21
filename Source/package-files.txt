@@ -150,3 +150,10 @@ ui/ui-vue/mods/hotw/CharacterColors.vue
 hotw/bodyDefaults.json
 lua/common/hotw/calibrationFiles.lua
 lua/common/hotw/cameraPolicy.lua
+hotw/rigged/shifts.json
+hotw/shifterContacts.json
+lua/common/hotw/shiftAnimation.lua
+lua/common/hotw/shifterTarget.lua
+lua/common/hotw/leverSettings.lua
+lua/vehicle/extensions/hotw/shiftEvents.lua
+ui/ui-vue/mods/hotw/LeverCalibration.vue

@@ -21,6 +21,12 @@ function M.draw(values)
   if not skeleton then frame=actor.getFrame() end
   if not frame then return end
   local clipIK=require('hotw/clipIK')
+  local shift=require('hotw/shiftAnimation').diagnostics()
+  if shift.contact then
+    local point=world(frame,shift.contact)
+    if debug.targets then debugDrawer:drawSphere(point,.016,ColorF(1,.75,0,1),false) end
+    if debug.values then label(point,shift.leverSide or '', 'gear lever',shift.contact,ColorF(1,.75,0,1)) end
+  end
   local edit,positions=actor.getEditorState()
   if not skeleton then
     local ok

@@ -4,7 +4,8 @@ local current
 
 local function defaults()
   return {
-    visibility={hands=true,arms=true,body=true,head=true},
+    visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true,officialDriver=false},
+    animation={headMovement=true},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
   }
 end
@@ -19,13 +20,19 @@ local function validate(value)
   value=type(value)=='table' and value or {}
   local visibility=type(value.visibility)=='table' and value.visibility or {}
   local debug=type(value.debug)=='table' and value.debug or {}
+  local animation=type(value.animation)=='table' and value.animation or {}
+  local oldBody=boolean(visibility.body,true)
   return {
     visibility={
       hands=boolean(visibility.hands,base.visibility.hands),
       arms=boolean(visibility.arms,base.visibility.arms),
       body=boolean(visibility.body,base.visibility.body),
-      head=boolean(visibility.head,base.visibility.head)
+      upperBody=boolean(visibility.upperBody,oldBody),
+      lowerBody=boolean(visibility.lowerBody,oldBody),
+      head=boolean(visibility.head,base.visibility.head),
+      officialDriver=boolean(visibility.officialDriver,false)
     },
+    animation={headMovement=boolean(animation.headMovement,true)},
     debug={
       enabled=boolean(debug.enabled,base.debug.enabled),
       values=boolean(debug.values,base.debug.values),

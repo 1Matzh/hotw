@@ -1,0 +1,76 @@
+-- Shifter hand contacts share hands.json with wheel contacts, keyed by mesh.
+local M={}
+local files=require('hotw/calibrationFiles')
+local owner,key,side,editor
+local serial=0
+local zero={position={0,0,0},rotation={0,0,0}}
+local function validate(value)
+  assert(type(value)=='table','Invalid gear lever settings.')
+  local result={position={},rotation={}}
+  for _,field in ipairs({'position','rotation'}) do
+    assert(type(value[field])=='table','Missing gear lever adjustment.')
+    local limit=field=='position' and .5 or 180
+    for i=1,3 do
+      local v=tonumber(value[field][i]);assert(v and v==v and math.abs(v)<=limit,'Gear lever adjustment is out of range.')
+      result[field][i]=v
+    end
+  end
+  return result
+end
+local function saved()
+  local doc=files.get('hands')
+  local value=doc.shifters and doc.shifters[key]
+  if value then local ok,clean=pcall(validate,value);if ok then return clean,true end end
+  return deepcopy(zero),false
+end
+local pose=zero
+function M.detach()owner,key,side,editor=nil,nil,nil,nil;pose=zero end
+function M.bind(mesh,id,hand)
+  if key==mesh and owner==id and side==hand then return end
+  M.detach();key,owner,side=mesh,id,hand
+  if key then pose=saved() end
+end
+local function ready()
+  local vehicle=be:getPlayerVehicle(0)
+  return key and vehicle and vehicle:getID()==owner and not (gameplay_walk and gameplay_walk.isWalking())
+end
+function M.editing()return editor~=nil end
+function M.current()return pose end
+function M.state()
+  if not ready() then return {success=true,available=false,message='No gear lever found in this vehicle.'} end
+  local _,hasSaved=saved()
+  return {success=true,available=true,key=key,vehicleId=owner,side=side,hasSavedConfiguration=hasSaved,
+    selected='lever',pedals={{value='lever',label='Gear lever'}},values={lever=deepcopy(pose)},session=editor and editor.id}
+end
+local function action(fn)
+  local ok,result=pcall(fn);return ok and result or {success=false,message=tostring(result)}
+end
+local function check(id)
+  assert(ready() and editor and editor.id==id,'This gear lever editor is no longer active.')
+end
+function M.open()
+  return action(function()
+    assert(ready(),'No gear lever found in this vehicle.')
+    if editor then return M.state() end
+    serial=serial+1;editor={id=serial,original=deepcopy(pose)}
+    return M.state()
+  end)
+end
+function M.preview(id,values)
+  return action(function()check(id);pose=validate(values.lever);return M.state()end)
+end
+function M.reset(id)
+  return action(function()check(id);pose=deepcopy(zero);return M.state()end)
+end
+function M.close(id,save)
+  return action(function()
+    check(id)
+    if save then
+      local doc=deepcopy(files.get('hands',true));doc.schema=1;doc.shifters=doc.shifters or {}
+      doc.shifters[key]=validate(pose);files.save('hands',doc)
+    else pose=editor.original end
+    editor=nil;return M.state()
+  end)
+end
+M.validate=validate
+return M

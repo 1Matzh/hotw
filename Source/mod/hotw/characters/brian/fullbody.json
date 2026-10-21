@@ -3,11 +3,18 @@
   "author": "taikoro3",
   "meshes": [
     {
-      "name": "rig_hotw_body_brian_00",
-      "vertices": 1146,
-      "triangles": 1770,
+      "name": "rig_hotw_upperbody_brian_00",
+      "vertices": 456,
+      "triangles": 634,
       "material": "hotw_character_brian_0",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_brian_00",
+      "vertices": 719,
+      "triangles": 1136,
+      "material": "hotw_character_brian_0",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_neck_brian_10",
@@ -87,11 +94,11 @@
       "part": "gloves_L"
     },
     {
-      "name": "rig_hotw_body_brian_120",
+      "name": "rig_hotw_upperbody_brian_120",
       "vertices": 69,
       "triangles": 58,
       "material": "hotw_character_brian_4",
-      "part": "body"
+      "part": "upperbody"
     },
     {
       "name": "rig_hotw_sleeves_L_brian_130",

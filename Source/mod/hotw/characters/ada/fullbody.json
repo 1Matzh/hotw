@@ -3,11 +3,18 @@
   "author": "taikoro3",
   "meshes": [
     {
-      "name": "rig_hotw_body_ada_00",
-      "vertices": 6534,
-      "triangles": 11808,
+      "name": "rig_hotw_upperbody_ada_00",
+      "vertices": 5516,
+      "triangles": 9734,
       "material": "hotw_character_ada_0",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_ada_00",
+      "vertices": 1118,
+      "triangles": 2074,
+      "material": "hotw_character_ada_0",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_neck_ada_10",
@@ -24,25 +31,32 @@
       "part": "neck_cover"
     },
     {
-      "name": "rig_hotw_body_ada_30",
+      "name": "rig_hotw_lowerbody_ada_30",
       "vertices": 6239,
       "triangles": 8909,
       "material": "hotw_character_ada_1",
-      "part": "body"
+      "part": "lowerbody"
     },
     {
-      "name": "rig_hotw_body_ada_40",
+      "name": "rig_hotw_lowerbody_ada_40",
       "vertices": 812,
       "triangles": 725,
       "material": "hotw_character_ada_2",
-      "part": "body"
+      "part": "lowerbody"
     },
     {
-      "name": "rig_hotw_body_ada_50",
-      "vertices": 1397,
-      "triangles": 2474,
+      "name": "rig_hotw_upperbody_ada_50",
+      "vertices": 175,
+      "triangles": 251,
       "material": "hotw_character_ada_3",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_ada_50",
+      "vertices": 1268,
+      "triangles": 2223,
+      "material": "hotw_character_ada_3",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_head_ada_60",
@@ -87,11 +101,11 @@
       "part": "sleeves_R"
     },
     {
-      "name": "rig_hotw_body_ada_120",
+      "name": "rig_hotw_upperbody_ada_120",
       "vertices": 586,
       "triangles": 922,
       "material": "hotw_character_ada_9",
-      "part": "body"
+      "part": "upperbody"
     },
     {
       "name": "rig_hotw_gloves_R_ada_130",

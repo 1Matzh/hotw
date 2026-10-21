@@ -1,0 +1,166 @@
+"""Shift clips, masks, continuity, driver events and lifecycle without the game."""
+import json
+import sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools/vendor'))
+from lupa.luajit21 import LuaRuntime
+lua=LuaRuntime(unpack_returned_tuples=True)
+def table(v):
+    if isinstance(v,dict): return lua.table_from({k:table(x) for k,x in v.items()})
+    if isinstance(v,list): return lua.table_from([table(x) for x in v])
+    return v
+lua.globals().jsonReadFile=lambda p:table(json.loads((ROOT/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
+lua.globals().readFile=lambda p:(ROOT/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
+lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
+lua.globals().source=(ROOT/'mod/hotw/rigged/driver.dae').read_text(encoding='utf-8')
+lua.execute('''
+function deepcopy(v)if type(v)~='table' then return v end;local r={};for k,x in pairs(v)do r[k]=deepcopy(x)end;return r end
+package.loaded['hotw/calibrationFiles']={get=function()return {schema=1,wheels={}}end}
+local rig=require('hotw/fullBodyRig');local shifts=require('hotw/shiftAnimation')
+local spec=rig.prepare(source)
+local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+for _,kind in ipairs({'up','down','lever'}) do
+  for _,side in ipairs(kind=='lever' and {'L','R'} or {kind=='up' and 'R' or 'L'}) do
+    local state={L={},R={}};state[side]={clip=kind,duration=1,time=0}
+    local maxChange=0;local last
+    for f=0,100 do
+      local phase=.49+.05*math.sin(f*.01)
+      local _,base=rig.pose(spec,phase,identity)
+      state[side].time=f/100
+      local _,pose=rig.pose(spec,phase,identity,nil,nil,0,nil,nil,nil,nil,state)
+      for i,b in ipairs(spec.nodes) do
+        for n=1,16 do
+          assert(pose[i][n]==pose[i][n] and math.abs(pose[i][n])<10,'Invalid transform')
+          local d=math.abs(pose[i][n]-base[i][n])
+          if spec.sides[i]~=side then assert(d<1e-9,'Other limb moved') end
+          if f==0 or f==100 then assert(d<1e-8,'Transition does not return to live steering') end
+          maxChange=math.max(maxChange,d)
+        end
+        if kind~='lever' and b.name=='DRIVER:RIG_HAND_'..side then
+          for n=1,16 do assert(math.abs(pose[i][n]-base[i][n])<1e-8,'Paddle moved wrist off wheel') end
+        end
+      end
+      last=pose
+    end
+    assert(maxChange>.01,'Clip has no motion')
+  end
+end
+print('Shift pose masks, finite transforms, wrist contacts and endpoints: passed')
+''')
+lua.globals().bridgeSource=(ROOT/'mod/lua/vehicle/extensions/hotw/shiftEvents.lua').read_text(encoding='utf-8')
+lua.execute('''
+local events={};local device={type='manualGearbox'}
+powertrain={getDevicesByCategory=function()return {device}end}
+electrics={values={gearIndex=1,gear='1'}}
+obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)events[#events+1]=s end}
+local bridge=assert(loadstring(bridgeSource))();bridge.renew();bridge.updateGFX(.01)
+assert(#events==0,'Spawn generated a shift')
+electrics.values.gearIndex=2;bridge.updateGFX(.01);assert(#events==1 and events[1]:find("'lever',1",1,true))
+bridge.updateGFX(.01);assert(#events==1,'Repeated event for unchanged gear')
+electrics.values.gearIndex=0;bridge.updateGFX(.01);assert(#events==1,'Neutral double-trigger')
+device.type='dctGearbox';bridge.onReset();electrics.values.gearIndex=1;electrics.values.gear='D';bridge.updateGFX(.01)
+electrics.values.gearIndex=2;bridge.updateGFX(.01);assert(#events==1,'Automatic shift moved hands')
+electrics.values.gear='M2';bridge.updateGFX(.01);assert(#events==2 and events[2]:find("'lever'",1,true),'D to M selector')
+electrics.values.gear='M1';electrics.values.gearIndex=1;bridge.updateGFX(.01);assert(#events==3 and events[3]:find("'paddle',-1",1,true))
+for _,mode in ipairs({'N','D','N','R','P','N'}) do
+  local count=#events;electrics.values.gear=mode;electrics.values.gearIndex=mode=='R' and -1 or mode=='D' and 1 or 0
+  bridge.updateGFX(.01);assert(#events==count+1 and events[#events]:find("'lever'",1,true),'Selector transition missing: '..mode)
+  bridge.updateGFX(.01);assert(#events==count+1,'Duplicate selector event')
+end
+local count=#events;bridge.updateGFX(6);electrics.values.gearIndex=3;bridge.updateGFX(.01);assert(#events==count,'Expired observer still sends')
+device.type='sequentialGearbox';bridge.onReset();bridge.renew()
+electrics.values.gearIndex=1;electrics.values.gear='1';bridge.updateGFX(.01)
+electrics.values.gearIndex=2;bridge.updateGFX(.01);assert(events[#events]:find("'sequential',1",1,true),'Sequential event lost')
+print('Vehicle shift events, automatic suppression, neutral/reset/lease: passed')
+''')
+
+lua.execute('''
+local shifts=require('hotw/shiftAnimation')
+local V={};V.__index=V
+local function v(x,y,z)return setmetatable({x=x,y=y,z=z},V)end
+function V.__add(a,b)return v(a.x+b.x,a.y+b.y,a.z+b.z)end
+function V.__sub(a,b)return v(a.x-b.x,a.y-b.y,a.z-b.z)end
+function V.__mul(a,b)return v(a.x*b,a.y*b,a.z*b)end
+function V:dot(b)return self.x*b.x+self.y*b.y+self.z*b.z end
+function V:cross(b)return v(self.y*b.z-self.z*b.y,self.z*b.x-self.x*b.z,self.x*b.y-self.y*b.x)end
+local commands=0;local lever=v(.3,0,0)
+local vehicle={getID=function()return 42 end,getDirectionVector=function()return v(0,1,0)end,
+ getDirectionVectorUp=function()return v(0,0,1)end,getPosition=function()return v(0,0,0)end,
+ queueLuaCommand=function()commands=commands+1 end,
+ getProp=function()return {getLiveTransformWorld=function()return {getColumn=function(_,i)if i==3 then return lever end;return v(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0)end}end}end}
+for _,side in ipairs({'L','R'}) do
+ lever=v(side=='L' and -.3 or .3,0,0)
+ local data={props={{mesh='test_shifter',pid=0,func='hPatternAxisX'}}}
+ shifts.bind(vehicle,data,v(0,0,0));shifts.event(42,'lever',1)
+ assert(shifts.diagnostics().leverSide==side,'Wrong lever side')
+ assert(shifts.step(0,false)[side].clip=='lever')
+ for i=1,20 do shifts.event(42,'lever',1) end
+ for i=1,20 do shifts.step(.1,false) end
+ assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Unbounded shift queue')
+ shifts.event(99,'lever',1);assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Other vehicle animated player')
+ shifts.event(42,'lever',1);shifts.step(0,true)
+ assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Editing did not cancel')
+end
+shifts.reset();assert(not shifts.diagnostics().vehicleId)
+shifts.bind(vehicle,{controller={{fileName='propAnimation/sequentialLever'}},props={{mesh='test_shifter',pid=0,func='sequentialLeverY'}}},v(0,0,0))
+shifts.event(42,'sequential',1);assert(shifts.diagnostics().right=='lever','Sequential lever must use arm gesture')
+shifts.reset()
+shifts.bind(vehicle,{props={{mesh='steer_paddle_right',pid=0}}},v(0,0,0))
+shifts.event(42,'sequential',-1);assert(shifts.diagnostics().left=='down','Sequential paddles must stay paddles')
+shifts.reset()
+shifts.bind(vehicle,{props={{mesh='etkc_shifter_A',pid=0,func='dualAxisY'}}},v(0,0,0))
+shifts.event(42,'paddle',1);assert(shifts.diagnostics().right=='lever','DCT without paddles must use its physical selector')
+shifts.reset()
+shifts.bind(vehicle,{},v(0,0,0));shifts.event(42,'lever',1)
+assert(not shifts.diagnostics().right and not shifts.diagnostics().left,'Lever gesture without physical lever')
+shifts.event(42,'sequential',1)
+assert(not shifts.diagnostics().right,'Sequential lever gesture without physical lever')
+shifts.event(42,'paddle',1)
+assert(shifts.diagnostics().right=='up','Paddle should not require lever')
+shifts.reset()
+local target=require('hotw/shifterTarget')
+local data={nodes={[7]={cid=7,group={'shifter_lever'},pos={z=.5}},[8]={cid=8,group={'shifter_lever'},pos={z=.7}},[9]={cid=9,group={'shifter_body'},pos={z=2}}}}
+vehicle.getNodePosition=function(_,id)return v(id,.2,.7)end
+target.bind(data);assert(target.diagnostics().node==8,'Did not choose top lever node')
+assert(target.position(vehicle).x==8,'Live node not followed')
+for _,n in pairs(data.nodes) do n.group=nil end
+data.flexbodies={{mesh='bolide_shifter_M',_group_nodes={7,8}},{mesh='bolide_shifter_M_gates',_group_nodes={9}}}
+target.reset();target.bind(data);assert(target.diagnostics().node==8,'Cleaned runtime flexbody nodes not resolved')
+target.bind({props={{mesh='grp_shifter_knob_a',pid=0,func='sequentialLeverY'}}})
+assert(target.diagnostics().prop==0 and not target.diagnostics().node,'Prop fallback not resolved')
+assert(target.position(vehicle).x==lever.x)
+assert(target.position(vehicle).z>lever.z+.14,'Knob centre offset not applied')
+target.bind({});assert(not target.position(vehicle),'Unknown target must not fabricate contact')
+print('Lever side, unrelated vehicles, coalescing, editing and reset: passed')
+''')
+
+lua.execute('''
+local rig=require('hotw/fullBodyRig');local m=require('hotw/clipIK').rigMath
+local shifts=require('hotw/shiftAnimation');local spec=rig.prepare(source)
+local wheel={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+for _,side in ipairs({'L','R'}) do
+ local h=spec.names['DRIVER:RIG_HAND_'..side];local u=spec.names['DRIVER:RIG_Arm_'..side]
+ local state={L={},R={}};state[side]={clip='lever',time=.5,duration=1}
+ for k=1,30 do
+  state.target=m.add(m.pos(spec.rest[h]),{.1*math.sin(k),.1*math.cos(k),-.15})
+  local _,pose=rig.pose(spec,.5,wheel,nil,nil,0,nil,nil,nil,nil,state)
+  local grip=m.add(m.pos(pose[h]),m.apply(m.rot(pose[h]),shifts.gripOffset(spec,side)))
+  assert(m.length(m.sub(grip,state.target))<1e-8,'Palm missed moving target')
+  assert(m.length(m.sub(m.pos(pose[u]),m.pos(spec.rest[u])))<1e-8,'IK displaced shoulder')
+  local elbow=m.pos(pose[spec.names['DRIVER:RIG_ForeArm_'..side]])
+  assert(elbow[3]<spec.rest[u][12]+.02,'Lever elbow raised above shoulder')
+  local finger=m.apply(m.rot(pose[h]),shifts.gripOffset(spec,side))
+  local forearm=m.sub(m.pos(pose[h]),elbow)
+  local cosine=(finger[1]*forearm[1]+finger[2]*forearm[2]+finger[3]*forearm[3])/(m.length(finger)*m.length(forearm))
+  assert(cosine>.85,'Wrist bends away from forearm')
+ end
+ state[side].time=0
+ local _,a=rig.pose(spec,.5,wheel,nil,nil,0,nil,nil,nil,nil,state)
+ local _,b=rig.pose(spec,.5,wheel)
+ for i=1,#spec.nodes do for n=1,16 do assert(math.abs(a[i][n]-b[i][n])<1e-8,'IK entry discontinuity') end end
+end
+local live=shifts.step(0,false);live.contactError=0;live.target={0,0,0}
+shifts.step(.01,false);shifts.reset();assert(not shifts.diagnostics().contactError)
+print('IK: 60 moving palm targets, both arms, fixed shoulders, smooth entry and metadata lifecycle passed')
+''')

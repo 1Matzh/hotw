@@ -24,11 +24,11 @@
       "part": "sleeves_L"
     },
     {
-      "name": "rig_hotw_body_rinoa_30",
+      "name": "rig_hotw_upperbody_rinoa_30",
       "vertices": 717,
       "triangles": 1214,
       "material": "hotw_character_rinoa_0",
-      "part": "body"
+      "part": "upperbody"
     },
     {
       "name": "rig_hotw_gloves_L_rinoa_40",
@@ -157,60 +157,81 @@
       "part": "head"
     },
     {
-      "name": "rig_hotw_body_rinoa_220",
-      "vertices": 1566,
-      "triangles": 2756,
+      "name": "rig_hotw_upperbody_rinoa_220",
+      "vertices": 1342,
+      "triangles": 2302,
       "material": "hotw_character_rinoa_13",
-      "part": "body"
+      "part": "upperbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_230",
+      "name": "rig_hotw_lowerbody_rinoa_220",
+      "vertices": 339,
+      "triangles": 454,
+      "material": "hotw_character_rinoa_13",
+      "part": "lowerbody"
+    },
+    {
+      "name": "rig_hotw_upperbody_rinoa_230",
       "vertices": 3318,
       "triangles": 5436,
       "material": "hotw_character_rinoa_14",
-      "part": "body"
+      "part": "upperbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_240",
+      "name": "rig_hotw_lowerbody_rinoa_240",
       "vertices": 740,
       "triangles": 1110,
       "material": "hotw_character_rinoa_15",
-      "part": "body"
+      "part": "lowerbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_250",
-      "vertices": 486,
-      "triangles": 864,
+      "name": "rig_hotw_upperbody_rinoa_250",
+      "vertices": 466,
+      "triangles": 810,
       "material": "hotw_character_rinoa_16",
-      "part": "body"
+      "part": "upperbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_260",
-      "vertices": 2932,
-      "triangles": 4960,
+      "name": "rig_hotw_lowerbody_rinoa_250",
+      "vertices": 45,
+      "triangles": 54,
+      "material": "hotw_character_rinoa_16",
+      "part": "lowerbody"
+    },
+    {
+      "name": "rig_hotw_upperbody_rinoa_260",
+      "vertices": 748,
+      "triangles": 1268,
       "material": "hotw_character_rinoa_17",
-      "part": "body"
+      "part": "upperbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_270",
+      "name": "rig_hotw_lowerbody_rinoa_260",
+      "vertices": 2312,
+      "triangles": 3692,
+      "material": "hotw_character_rinoa_17",
+      "part": "lowerbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_rinoa_270",
       "vertices": 755,
       "triangles": 1356,
       "material": "hotw_character_rinoa_18",
-      "part": "body"
+      "part": "lowerbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_280",
+      "name": "rig_hotw_lowerbody_rinoa_280",
       "vertices": 9522,
       "triangles": 11714,
       "material": "hotw_character_rinoa_19",
-      "part": "body"
+      "part": "lowerbody"
     },
     {
-      "name": "rig_hotw_body_rinoa_290",
+      "name": "rig_hotw_upperbody_rinoa_290",
       "vertices": 1453,
       "triangles": 2316,
       "material": "hotw_character_rinoa_20",
-      "part": "body"
+      "part": "upperbody"
     }
   ],
   "armSeamTrianglesDropped": 0,

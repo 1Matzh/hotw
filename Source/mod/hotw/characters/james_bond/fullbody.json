@@ -17,11 +17,18 @@
       "part": "gloves_L"
     },
     {
-      "name": "rig_hotw_body_james_bond_20",
-      "vertices": 1609,
-      "triangles": 2296,
+      "name": "rig_hotw_upperbody_james_bond_20",
+      "vertices": 832,
+      "triangles": 1159,
       "material": "hotw_character_james_bond_0",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_james_bond_20",
+      "vertices": 826,
+      "triangles": 1137,
+      "material": "hotw_character_james_bond_0",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_neck_james_bond_30",
@@ -80,11 +87,11 @@
       "part": "gloves_R"
     },
     {
-      "name": "rig_hotw_body_james_bond_110",
+      "name": "rig_hotw_upperbody_james_bond_110",
       "vertices": 6,
       "triangles": 5,
       "material": "hotw_character_james_bond_1",
-      "part": "body"
+      "part": "upperbody"
     },
     {
       "name": "rig_hotw_head_james_bond_120",

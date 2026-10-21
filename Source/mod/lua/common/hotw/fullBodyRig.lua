@@ -155,11 +155,12 @@ local function armElbow(shoulder,a,b,target,upper,lower)
   return m.add(shoulder,m.scale(m.add(m.scale(direction,along),m.scale(unit(pole),height)),stretch))
 end
 -- The live renderer owns these buffers. Callers without a workspace retain
+M.solveArmElbow=armElbow
 -- independent pose snapshots (tools, comparisons and editor diagnostics).
 function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -209,6 +210,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e,destination)
     else out[i]=m.compose(wheel,authored[i],destination) end
   end
+  if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace) end
   legs(spec,out,feet)
   require('hotw/headLook').apply(spec,out,look)
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end

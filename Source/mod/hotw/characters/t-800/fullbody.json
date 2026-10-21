@@ -31,11 +31,18 @@
       "part": "head"
     },
     {
-      "name": "rig_hotw_body_t_800_40",
-      "vertices": 17434,
-      "triangles": 23283,
+      "name": "rig_hotw_upperbody_t_800_40",
+      "vertices": 16681,
+      "triangles": 22317,
       "material": "hotw_character_t_800_4",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_t_800_40",
+      "vertices": 788,
+      "triangles": 966,
+      "material": "hotw_character_t_800_4",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_sleeves_L_t_800_50",
@@ -45,11 +52,18 @@
       "part": "sleeves_L"
     },
     {
-      "name": "rig_hotw_body_t_800_60",
-      "vertices": 42554,
-      "triangles": 58425,
+      "name": "rig_hotw_upperbody_t_800_60",
+      "vertices": 12405,
+      "triangles": 17511,
       "material": "hotw_character_t_800_5",
-      "part": "body"
+      "part": "upperbody"
+    },
+    {
+      "name": "rig_hotw_lowerbody_t_800_60",
+      "vertices": 30199,
+      "triangles": 40914,
+      "material": "hotw_character_t_800_5",
+      "part": "lowerbody"
     },
     {
       "name": "rig_hotw_sleeves_R_t_800_70",

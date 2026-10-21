@@ -187,3 +187,5 @@ tree.write(root/'mod/hotw/rigged/fullbody.dae',encoding='utf-8',xml_declaration=
 (root/'mod/hotw/rigged/fullbody.json').write_text(json.dumps(report,indent=2))
 (root/'experiments/ac_driver/fullbody_export.json').write_text(json.dumps(report,indent=2))
 print(json.dumps(report,indent=2))
+from split_body_visibility import split
+split(root/'mod/hotw/rigged/fullbody.dae',root/'mod/hotw/rigged/fullbody.json')

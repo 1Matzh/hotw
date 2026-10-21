@@ -257,6 +257,8 @@ def export_character(path, character_id, label):
     E.ElementTree(doc).write(folder/'fullbody.xml',encoding='utf-8',xml_declaration=True)
     report['nativeReady']=True
     (folder/'fullbody.json').write_text(json.dumps(report,indent=2)+'\n')
+    from split_body_visibility import split
+    split(folder/'fullbody.xml',folder/'fullbody.json')
     from render_character_portraits import render
     thumbnail = ROOT/'mod/ui/ui-vue/mods/hotw/assets/characters'/(character_id+'.png')
     render(preview,thumbnail)
