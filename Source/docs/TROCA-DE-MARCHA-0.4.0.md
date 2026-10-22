@@ -37,22 +37,38 @@ A calibração existente de Body, Hands e Feet permanece independente.
 
 ## Calibração da alavanca
 
-Em Hands, Hand placement alterna entre Steering wheel e Gear lever. O editor
+Em Hands → Setup, Editing target alterna entre Steering wheel e Gear lever. O editor
 da alavanca oferece Move, Rotate, Fine adjustment, Reset, Cancel e Save, com
 os mesmos controles de grade, profundidade e rotação dos demais editores.
 A mão é selecionada pelo lado da alavanca e permanece segurando o contato
 durante a edição, inclusive com a simulação pausada. Ao sair, retorna ao volante.
 
-Save grava `hands.json.shifters[identidadeDaAlavanca]`, preservando `wheels`
+Save grava `hands.json.shifters[identidadeDaAlavanca][L ou R]`, preservando `wheels`
 e todos os outros campos do arquivo. Não altera Body ou Feet. As posições e
 rotações são relativas à cabine, independentes dos ajustes de Body. A mesma
-malha de alavanca reutiliza a calibração em outro veículo. Se só houver uma
+malha de alavanca reutiliza a calibração em outro veículo com a mesma mão.
+A mão oposta tem seu próprio ajuste e status. Perfis antigos sem lado são
+mantidos na direita; ao salvar, o formato é atualizado preservando esse perfil.
+Se só houver uma
 referência de nó, a chave usa o veículo e o nome desse nó como alternativa.
 Abrir, visualizar e cancelar não gravam configurações. Trocar de veículo ou
 sair do editor invalida a sessão anterior.
 
 Debug → Targets mostra em dourado o contato calibrado da alavanca, mesmo sem
 troca em andamento; Values exibe sua identificação e coordenadas.
+
+O painel mantém cabeçalho, abas e atalhos de seção fora da área de rolagem.
+Os atalhos refletem os títulos visíveis, inclusive Position/Rotation e
+Characters/Colors, e navegam dentro da aba sem encerrar a edição. Body separa os controles
+de posição/rotação, Setup, Arm posture, Visibility e Animation; Head movement
+fica em Animation. Character oferece atalhos para Characters e Colors.
+Debug → Configurations inclui o status Gear lever: Saved, Not configured ou
+Not found e usa o ícone SVG próprio de alavanca. O seletor de volante/alavanca
+fica em Setup e só é habilitado durante a edição. Alternar o alvo reutiliza a
+sessão do volante e mantém o ponto de rolagem. Voltar da alavanca descarta seu
+preview não salvo; Save continua gravando somente o alvo em edição. Se não
+houver alavanca, ainda é possível voltar ao volante durante
+essa troca.
 
 ## Dados e implementação
 
@@ -111,8 +127,8 @@ dedos com o antebraço e mantém o lado do polegar voltado para cima. O cotovelo
 segue um plano estável abaixo do ombro, acompanhando a trajetória da mão.
 A manga distal acompanha a orientação da mão para manter a ligação no punho.
 
-Body → Visibility oferece Upper body, Lower body, Official driver e Head
-movement. Upper/Lower body controlam tronco e pernas/sapatos do HOTW; Hands,
+Body → Visibility oferece Upper body, Lower body e Official driver. Head
+movement fica em Body → Animation. Upper/Lower body controlam tronco e pernas/sapatos do HOTW; Hands,
 Arms e Head continuam independentes. Official driver restaura o personagem
 nativo respeitando a opção de ocupantes do jogo e preservando os passageiros.
 Head movement pode ser desligado sem ocultar a cabeça. As escolhas são salvas
@@ -138,3 +154,19 @@ conferiu Cancel. Também verificou o motorista oficial visível, passageiro
 preservado e Head movement desligado. Os testes Lua cobrem salvamento/releitura,
 falha de gravação, sessões inválidas, ausência de alavanca e 20 transformações
 de Body preservando posição/rotação da pegada na cabine.
+
+Reorganização da interface validada no jogo em
+`hand-anchor-0.4.0-interface-final-20261021-180223`: cabeçalho fixo, atalhos de
+Body/Feet/Character/Debug, indicação da seção selecionada, seletor dentro de
+Setup sem texto cortado, navegação sem perder a sessão, Save/Cancel e status
+da alavanca no Debug. As capturas Body/Hands/Debug foram revisadas. O teste
+restaura as configurações do usuário e retira suas capturas temporárias.
+
+Revisão posterior validada em
+`hand-anchor-0.4.0-editor-navigation-final-20261021-184528`: Editing target
+desabilitado fora da edição, alternância volante/alavanca/volante sem recriar
+a sessão do volante ou voltar ao topo, atalhos iguais aos títulos (incluindo
+Rotation e Characters/Colors), Setup da alavanca sem linhas apenas informativas,
+ícone próprio no Debug e Save/Cancel no formato separado por mão. Os testes
+Lua confirmam L/R independentes na mesma malha, recarga dos dois ajustes e
+migração do formato antigo sem aplicar o perfil direito na esquerda.

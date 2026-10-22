@@ -12,6 +12,10 @@ $backup=Join-Path $evidence 'original-mod.zip'
 $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
+foreach ($view in @('body','hands','debug')) {
+  $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
+  $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
+}
 $migrationRoot=Join-Path $userRoot 'settings/hotw/migration-backup'
 $migrationFiles=@{}
 if (Test-Path -LiteralPath $migrationRoot) {
@@ -43,6 +47,10 @@ try {
     if (-not $game.WaitForExit(15000)) { Stop-Process -Id $game.Id -Force;$game.WaitForExit() }
   }
   Copy-Item -LiteralPath (Join-Path $userRoot 'beamng.log') -Destination $evidence -ErrorAction SilentlyContinue
+  foreach ($view in @('body','hands','debug')) {
+    $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
+    if ((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path).LastWriteTime -gt $started) { Copy-Item -LiteralPath $path -Destination (Join-Path $evidence "$view.png") }
+  }
   foreach ($path in $snapshot.Keys) {
     if ($null -ne $snapshot[$path]) { [IO.File]::WriteAllBytes($path,$snapshot[$path]) }
     elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }

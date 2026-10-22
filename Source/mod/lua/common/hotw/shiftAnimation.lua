@@ -105,7 +105,7 @@ end
 function M.step(dt,editing)
   dt=math.max(0,math.min(dt or 0,.1))
   leaseTime=(leaseTime or 0)-dt
-  if leverSettings.editing() and not editing then
+  if leverSettings.editing() then
     for _,s in ipairs({'L','R'}) do channels[s].clip=nil;channels[s].pending=nil end
     local c=channels[leverSide];c.clip='lever';c.time=.36;c.duration=.72
     previewActive=true;return channels

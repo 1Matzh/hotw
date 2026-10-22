@@ -22,7 +22,9 @@ O ajuste de Body usa uma referência independente das mãos: mover ou girar o co
 
 A 0.4.0 acrescenta animações de troca por paddles e alavanca, com retorno suave ao volante. O IK acompanha a referência viva da alavanca quando disponível, e mudanças entre P/R/N/D também acionam o gesto. [Comportamento e testes](Source/docs/TROCA-DE-MARCHA-0.4.0.md).
 
-Em **Hands → Hand placement → Gear lever**, o jogador ajusta posição e rotação da pegada por alavanca. **Save** grava em `settings/hotw/hands.json`, preservando os volantes. O debug mostra o ponto de contato. Sem alavanca física identificada, o gesto de alavanca não acontece. **Body → Visibility** também permite mostrar o motorista oficial, controlar tronco e pernas separadamente e desligar o movimento da cabeça.
+Em **Hands → Setup → Editing target**, o jogador escolhe Steering wheel ou Gear lever e ajusta posição e rotação da pegada. **Save** grava em `settings/hotw/hands.json`, preservando os volantes. O Debug mostra o ponto de contato e se a alavanca tem configuração salva. Sem alavanca física identificada, o gesto de alavanca não acontece. **Body → Visibility** permite mostrar o motorista oficial e controlar tronco e pernas separadamente; **Body → Animation** controla o movimento da cabeça.
+
+O cabeçalho, as abas e os atalhos de seção permanecem visíveis enquanto o conteúdo rola. Os atalhos usam os títulos reais de cada aba, inclusive Position/Rotation conforme o modo e Characters/Colors em Character. Editing target fica disponível durante a edição; alternar volante/alavanca preserva a posição do menu e reutiliza a sessão do volante. Cada Save grava somente o alvo em edição. A calibração da alavanca é independente para as mãos esquerda e direita.
 
 ## Documentação
 

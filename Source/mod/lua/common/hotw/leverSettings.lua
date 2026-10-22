@@ -1,4 +1,4 @@
--- Shifter hand contacts share hands.json with wheel contacts, keyed by mesh.
+-- Shifter hand contacts share hands.json, keyed by mesh and anatomical hand.
 local M={}
 local files=require('hotw/calibrationFiles')
 local owner,key,side,editor
@@ -19,7 +19,11 @@ local function validate(value)
 end
 local function saved()
   local doc=files.get('hands')
-  local value=doc.shifters and doc.shifters[key]
+  local entry=type(doc.shifters)=='table' and doc.shifters[key]
+  local value=type(entry)=='table' and entry[side]
+  -- Early 0.4 builds stored one unlabelled pose. Retain it on the original
+  -- right hand; never silently apply that offset to a left-hand grip.
+  if not value and type(entry)=='table' and (entry.side or 'R')==side then value=entry end
   if value then local ok,clean=pcall(validate,value);if ok then return clean,true end end
   return deepcopy(zero),false
 end
@@ -66,8 +70,16 @@ function M.close(id,save)
   return action(function()
     check(id)
     if save then
-      local doc=deepcopy(files.get('hands',true));doc.schema=1;doc.shifters=doc.shifters or {}
-      doc.shifters[key]=validate(pose);files.save('hands',doc)
+      local doc=deepcopy(files.get('hands',true));doc.schema=1
+      doc.shifters=type(doc.shifters)=='table' and doc.shifters or {}
+      local entry=type(doc.shifters[key])=='table' and doc.shifters[key] or {}
+      local ok,legacy=pcall(validate,entry)
+      if ok then
+        local original=entry.side=='L' and 'L' or 'R'
+        entry[original]=entry[original] or legacy
+        entry.position,entry.rotation,entry.side=nil,nil,nil
+      end
+      entry[side]=validate(pose);doc.shifters[key]=entry;files.save('hands',doc)
     else pose=editor.original end
     editor=nil;return M.state()
   end)

@@ -1,5 +1,6 @@
 <template>
   <div class="hotw-body hotw-character" :aria-busy="busy || colorBusy">
+    <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1"><span>Characters</span></h3>
     <div class="hotw-character-grid" role="group" aria-label="Driver character">
       <button v-for="character in characters" :key="character.id" type="button" class="hotw-character-card"
         :class="{selected:character.id===selected}" :aria-pressed="character.id===selected"

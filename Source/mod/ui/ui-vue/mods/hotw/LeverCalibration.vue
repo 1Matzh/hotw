@@ -1,8 +1,8 @@
 <template>
   <div class="hotw-body hotw-lever" :aria-busy="busy || updating">
     <p v-if="ready && !state.available" class="hotw-empty">{{state.message || 'No gear lever found in this vehicle.'}}</p>
-    <template v-else>
-      <h3 class="hotw-section-title"><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
+    <template v-if="!ready || state.available">
+      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1"><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <div class="hotw-setting hotw-setting-switch">
@@ -19,10 +19,11 @@
           <div class="hotw-depth"><label for="hotw-lever-depth">{{mode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-lever-depth" class="hotw-slider" type="range" :min="-extent" :max="extent" :step="step" :value="vector[axes[2]]*directions[2]" :disabled="!session || locked" aria-label="Hand depth or twist" @input="depthInput" @change="flushSoon"></div><output>{{format(vector[axes[2]]*directions[2])}}</output></div>
         </div>
       </div>
-      <h3 class="hotw-section-title"><span>Setup</span></h3>
+    </template>
+      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1"><span>Setup</span></h3>
+      <slot name="placement" />
+    <template v-if="state.available">
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />Editing hand</strong><span>{{state.side==='L'?'Left hand':'Right hand'}} — selected from the gear lever position.</span></div></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />Gear lever</strong><span>{{state.key}} · {{state.hasSavedConfiguration?'Saved':'Not configured'}}</span></div></div>
         <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />Edit mode</strong><span>Move the contact point or adjust the grip angle.</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Hand edit mode" /></div>
         <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine hand adjustment" /></div>
       </fieldset>
@@ -41,14 +42,14 @@ import HotwIcon from './HotwIcon.vue'
 import HotwSelect from './HotwSelect.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
-const emit=defineEmits(['busy','selection'])
-const props=defineProps({active:Boolean})
+const emit=defineEmits(['busy','selection','status','editing'])
+const props=defineProps({active:Boolean,disabled:Boolean})
 const {api,events}=useBridge()
 const state=ref({available:false}),draft=ref({}),session=ref(null)
 const ready=ref(false)
 const mode=ref('position'),fine=ref(false),grid=ref(null),pedal=ref('lever')
 const busy=ref(false),updating=ref(false),dragging=ref(false)
-const locked=computed(()=>busy.value || dragging.value)
+const locked=computed(()=>busy.value || dragging.value || props.disabled)
 const selectConfig={label:p=>p?.label || '',value:p=>p?.value}
 const modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 // Keep position and rotation adjustments in the cabin frame, independent of Body.
@@ -74,9 +75,10 @@ function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(p
 function check(data){if(!data || data.success===false)throw Error(data?.message || 'Please try again.');return data}
 function notify(text,type='success'){if(!disposed)events.emit('toastrMsg',{label:'hotw-lever-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg:text,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message || String(e),'error')}
-function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'lever'}
+function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;emit('status',data);if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'lever'}
 function setVector(values,selected=pedal.value,field=mode.value,frame=editorBasis.value){draft.value[selected][field]=changeFrame(values,field,transpose(frame)).map(n=>clamp(n,field==='position'?.5:180));schedule()}
 watch(locked,value=>emit('busy',value))
+watch(session,value=>emit('editing',Boolean(value)))
 async function open(){if(disposed || locked.value)return;busy.value=true;try{const data=check(await lua('openLeverEditor'));if(disposed){if(data.session)await lua('closeLeverEditor',data.session,false);return}if(!data.session)throw Error(data.message || 'Could not start gear lever editing.');accept(data);session.value=data.session;previewError=null;if(pedal.value!==data.selected)schedule();notify('Hand editing is ready.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
 function setEditing(enabled){if(enabled)open();else close(false)}
 function queue(){if(frame===null && !disposed)frame=requestAnimationFrame(()=>{frame=null;pump()})}
@@ -100,7 +102,8 @@ function moveGrid(e){const g=gesture;if(!g || g.id!==e.pointerId)return;const va
 function endGrid(e){if(!gesture || (e && e.pointerId!==gesture.id))return;gesture=null;dragging.value=false;flushSoon()}
 function depthInput(e){if(disposed || locked.value || !session.value)return;const values=[...vector.value];values[axes.value[2]]=clamp(Number(e.target.value)*directions.value[2],extent.value);setVector(values)}
 function keyDown(e){const keys={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,1],ArrowDown:[1,-1]};if(!keys[e.key] || busy.value || !session.value)return;e.preventDefault();e.stopPropagation();const [component,direction]=keys[e.key],values=[...vector.value];values[axes.value[component]]=clamp(values[axes.value[component]]+direction*step.value*directions.value[component],extent.value);setVector(values)}
-async function refresh(){if(disposed || busy.value || updating.value || pending || gesture)return;try{const data=check(await lua('getLeverSettings'));if(disposed)return;if(data.key!==state.value.key || data.vehicleId!==state.value.vehicleId || data.available!==state.value.available){const id=session.value;session.value=null;dropPending();accept(data);if(id)await lua('closeLeverEditor',id,false)}else if(!session.value)accept(data);else state.value={...state.value,pedals:data.pedals}}catch(e){error(e)}}
+async function refresh(){if(disposed || busy.value || updating.value || pending || gesture)return;try{const data=check(await lua('getLeverSettings'));if(disposed)return;if(data.key!==state.value.key || data.vehicleId!==state.value.vehicleId || data.side!==state.value.side || data.available!==state.value.available){const id=session.value;session.value=null;dropPending();accept(data);if(id)await lua('closeLeverEditor',id,false)}else if(!session.value)accept(data);else state.value={...state.value,pedals:data.pedals}}catch(e){error(e)}}
+defineExpose({open,close,session})
 onMounted(()=>{refresh();timer=setInterval(refresh,1000)})
 onBeforeUnmount(()=>{disposed=true;clearInterval(timer);dropPending();gesture=null;emit('busy',false);events.emit('toastrClose','hotw-lever-status');const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeLeverEditor',id,false)).catch(()=>{})})
 </script>

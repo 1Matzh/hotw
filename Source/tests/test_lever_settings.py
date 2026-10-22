@@ -32,11 +32,17 @@ files[root..'hands.json'].wheels.second={custom=18}
 assert(settings.close(id,true).success)
 local doc=files[root..'hands.json']
 assert(doc.custom=='preserve' and doc.wheels.shared.custom==17 and doc.wheels.second.custom==18)
-assert(store.same(doc.shifters.console_knob,pose))
+assert(store.same(doc.shifters.console_knob.R,pose) and not doc.shifters.console_knob.L)
 assert(files[root..'body.json'].vehicles.car.position[3]==-.1 and not files[root..'feet.json'])
 local count=writes
 settings.detach();store.clear();settings.bind('console_knob',7,'L')
-assert(settings.state().hasSavedConfiguration and store.same(settings.current(),pose) and writes==count)
+assert(not settings.state().hasSavedConfiguration and settings.current().position[1]==0 and writes==count,'Right-hand grip leaked into left hand')
+local left={position={-.04,.05,.06},rotation={-7,8,-9}}
+local leftId=settings.open().session;settings.preview(leftId,{lever=left});settings.close(leftId,true)
+assert(store.same(files[root..'hands.json'].shifters.console_knob.R,pose),'Left save overwrote right hand')
+settings.detach();store.clear();settings.bind('console_knob',7,'L')
+assert(settings.state().hasSavedConfiguration and store.same(settings.current(),left))
+settings.bind('console_knob',7,'R');assert(store.same(settings.current(),pose))
 assert(not settings.preview(id,{lever=pose}).success,'Old session remained valid')
 id=settings.open().session;assert(settings.reset(id).success)
 settings.close(id,false);assert(store.same(settings.current(),pose),'Cancel did not restore saved grip')
@@ -45,7 +51,16 @@ local invalid={position={0/0,0,0},rotation={0,0,0}}
 assert(not settings.preview(id,{lever=invalid}).success and store.same(settings.current(),pose))
 invalid.position={.6,0,0};assert(not settings.preview(id,{lever=invalid}).success)
 settings.reset(id);fail=true;assert(not settings.close(id,true).success and settings.editing())
-fail=false;settings.close(id,false);assert(store.same(files[root..'hands.json'].shifters.console_knob,pose))
+fail=false;settings.close(id,false);assert(store.same(files[root..'hands.json'].shifters.console_knob.R,pose))
+-- Preserve an early unlabelled grip on the right; a left save migrates it
+-- without writing or applying the old pose when the left hand first loads.
+files[root..'hands.json'].shifters.old_knob=deepcopy(pose);store.clear()
+local previousWrites=writes
+settings.bind('old_knob',7,'L');assert(not settings.state().hasSavedConfiguration and writes==previousWrites)
+id=settings.open().session;settings.preview(id,{lever=left});settings.close(id,true)
+local migrated=files[root..'hands.json'].shifters.old_knob
+assert(store.same(migrated.R,pose) and store.same(migrated.L,left) and not migrated.position)
+settings.bind('old_knob',7,'R');assert(settings.state().hasSavedConfiguration and store.same(settings.current(),pose))
 id=settings.open().session;settings.bind('different_knob',7,'R')
 assert(not settings.editing() and not settings.close(id,true).success and settings.current().position[1]==0)
 id=settings.open().session;vehicle=nil

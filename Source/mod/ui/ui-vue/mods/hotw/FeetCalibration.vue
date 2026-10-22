@@ -2,7 +2,7 @@
   <div class="hotw-body hotw-feet" :aria-busy="busy || updating">
     <p v-if="ready && !state.available" class="hotw-empty">{{state.message || 'Enter a vehicle to adjust your feet.'}}</p>
     <template v-else>
-      <h3 class="hotw-section-title"><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1"><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <div class="hotw-setting hotw-setting-switch">
@@ -19,7 +19,7 @@
           <div class="hotw-depth"><label for="hotw-foot-depth">{{mode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-foot-depth" class="hotw-slider" type="range" :min="-extent" :max="extent" :step="step" :value="vector[axes[2]]*directions[2]" :disabled="!session || locked" aria-label="Foot depth or twist" @input="depthInput" @change="flushSoon"></div><output>{{format(vector[axes[2]]*directions[2])}}</output></div>
         </div>
       </div>
-      <h3 class="hotw-section-title"><span>Setup</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1"><span>Setup</span></h3>
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
         <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />Editing foot</strong><span>Select the foot you want to place.</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing foot" /></div>
         <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />Editing pedal</strong><span>{{side==='L'?'Place the left foot on the clutch.':'Place the right foot on the accelerator or brake.'}}</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing pedal" /></div>

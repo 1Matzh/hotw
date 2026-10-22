@@ -39,7 +39,7 @@ local worldTurn=m.mul(m.mul(cab,rz(math.rad(12))),m.inverse(cab))
 for k=1,20 do
  local body=rz(k*.1);local origin=v(k*.01,-k*.02,k*.003)
  local inv=setmetatable({},{__mul=function(_,p)return vector(m.apply(m.inverse(body),array(p)))end})
- local state=shifts.step(0,false)
+ local state=shifts.step(0,k%2==0)
  assert(state.R.clip=='lever' and state.R.time==.36,'Paused editor preview not held')
  shifts.updateTarget(vehicle,origin,inv,cabin)
  local contact=m.add(array(origin),m.apply(body,state.target))
