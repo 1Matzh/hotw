@@ -1,4 +1,4 @@
-param([string]$Variant='0.3.0')
+param([string]$Variant='0.3.0',[switch]$IsolateMotionMask)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
@@ -12,7 +12,8 @@ $backup=Join-Path $evidence 'original-mod.zip'
 $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
-foreach ($view in @('body','hands','debug')) {
+$captures=@('body','hands','debug','mask_unprotected','mask_protected','mask_reference','lever_zero','lever_twist_negative','lever_twist_positive')
+foreach ($view in $captures) {
   $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
@@ -28,7 +29,16 @@ foreach ($relative in @('settings/settings.json','settings/game-settings.json','
 $started=Get-Date
 $game=$null
 $result=$null
+$externalMask=Join-Path $userRoot 'mods/PMDepthMask_V025_HOTW_GROUND_CUTOFF.zip'
+$externalBackup=Join-Path $evidence 'original-depth-mask.zip'
+$isolated=$false
 try {
+  if ($IsolateMotionMask -and (Test-Path -LiteralPath $externalMask)) {
+    Copy-Item -LiteralPath $externalMask -Destination $externalBackup
+    if ((Get-FileHash -LiteralPath $externalMask).Hash -ne (Get-FileHash -LiteralPath $externalBackup).Hash) { throw 'Depth mask backup failed.' }
+    Remove-Item -LiteralPath $externalMask
+    $isolated=$true
+  }
   Copy-Item -LiteralPath (Join-Path $root 'Dist/handsonthewheel-hand-anchor-test.zip') -Destination $destination -Force
   @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;variant=$Variant} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $userRoot 'settings/hotw_hand_anchor_request.json') -Encoding ASCII
   $game=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
@@ -47,7 +57,7 @@ try {
     if (-not $game.WaitForExit(15000)) { Stop-Process -Id $game.Id -Force;$game.WaitForExit() }
   }
   Copy-Item -LiteralPath (Join-Path $userRoot 'beamng.log') -Destination $evidence -ErrorAction SilentlyContinue
-  foreach ($view in @('body','hands','debug')) {
+  foreach ($view in $captures) {
     $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
     if ((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path).LastWriteTime -gt $started) { Copy-Item -LiteralPath $path -Destination (Join-Path $evidence "$view.png") }
   }
@@ -71,6 +81,11 @@ try {
     Remove-Item -LiteralPath $backup
   }
   elseif (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination }
+  if ($isolated) {
+    Copy-Item -LiteralPath $externalBackup -Destination $externalMask
+    if ((Get-FileHash -LiteralPath $externalMask).Hash -ne (Get-FileHash -LiteralPath $externalBackup).Hash) { throw 'Depth mask restore failed; backup retained.' }
+    Remove-Item -LiteralPath $externalBackup
+  }
 }
 if (-not $result.success) { throw ('Hand/body regression failed: '+($result | ConvertTo-Json -Depth 4)) }
 Write-Output ($result | ConvertTo-Json -Depth 4)

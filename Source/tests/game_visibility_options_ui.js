@@ -19,6 +19,7 @@ export function onLoad(){
    if(!panel())button('HOTW Settings')?.click()
    await until(panel);const host=panel()
    const body=[...host.querySelectorAll('.hotw-tabs button')].find(e=>e.textContent.trim()==='Body');body.click();await nextTick()
+   await until(()=>host.textContent.includes('Upper body'))
    for(const label of ['Upper body','Lower body','Official driver','Head movement'])if(!host.textContent.includes(label))throw Error('Missing '+label)
    const binding=host.__vueParentComponent?.setupState
    if(!binding?.interfaceSettings)throw Error('Interface bindings missing')
@@ -72,7 +73,13 @@ export function onLoad(){
    lever.mode='rotation';await nextTick()
    await until(()=>[...host.querySelectorAll('.hotw-section-links button')].some(e=>e.textContent==='Rotation'));await checkTitles()
    grid.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await lever.flush()
-   if(lever.draft.lever.position[0]===before.position[0]||lever.draft.lever.rotation[0]===before.rotation[0])throw Error('Position/rotation controls did not change grip')
+   if(lever.draft.lever.position[0]===before.position[0]||lever.draft.lever.gripRotation?.[0]===(before.gripRotation?.[0]||0))throw Error('Position/rotation controls did not change grip')
+   const twist=host.querySelector('#hotw-lever-depth')
+   for(const value of [-88,-90,-92,-120,-178,178,120,92,90,88,0]){
+    twist.value=value;twist.dispatchEvent(new Event('input',{bubbles:true}));await lever.flush();await nextTick()
+    if(Math.abs(Number(twist.value)-value)>.01||Math.abs(lever.draft.lever.gripRotation[1]+value)>.01)throw Error('Twist jumped at '+value)
+   }
+   result.twist={fullRange:true,noAxisJump:true}
    await sleep(500)
    const contact=await engine("require('hotw/shiftAnimation').diagnostics()")
    if(!contact.contact||contact.contactError==null||contact.contactError>.0001)throw Error('Preview hand did not reach calibrated contact: '+JSON.stringify(contact))

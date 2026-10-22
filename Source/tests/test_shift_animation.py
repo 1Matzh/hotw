@@ -164,3 +164,42 @@ local live=shifts.step(0,false);live.contactError=0;live.target={0,0,0}
 shifts.step(.01,false);shifts.reset();assert(not shifts.diagnostics().contactError)
 print('IK: 60 moving palm targets, both arms, fixed shoulders, smooth entry and metadata lifecycle passed')
 ''')
+
+lua.execute('''
+local rig=require('hotw/fullBodyRig');local m=require('hotw/clipIK').rigMath
+local shifts=require('hotw/shiftAnimation');local spec=rig.prepare(source)
+local wheel={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local function dot(a,b)return a[1]*b[1]+a[2]*b[2]+a[3]*b[3]end
+local function unit(v)return m.scale(v,1/m.length(v))end
+for _,side in ipairs({'L','R'})do
+ local h=spec.names['DRIVER:RIG_HAND_'..side];local f=spec.names['DRIVER:RIG_ForeArm_'..side]
+ local localAxis=m.apply(m.inverse(m.rot(spec.rest[f])),m.sub(m.pos(spec.rest[h]),m.pos(spec.rest[f])))
+ local target=m.add(m.pos(spec.rest[h]),{side=='R'and -.03 or .03,-.04,-.2})
+ local state={L={},R={},target=target,up={0,0,1}};state[side]={clip='lever',duration=1,time=.5}
+ local previous
+ for twist=-180,180,2 do
+  state.gripRotation={0,twist,0}
+  local _,pose=rig.pose(spec,.5,wheel,nil,nil,0,nil,nil,nil,nil,state)
+  local hand,fore=m.rot(pose[h]),m.rot(pose[f])
+  local grip=m.add(m.pos(pose[h]),m.apply(hand,shifts.gripOffset(spec,side)))
+  assert(m.length(m.sub(grip,target))<1e-8,'Twisted palm lost contact')
+  local axis=unit(m.sub(m.pos(pose[h]),m.pos(pose[f])))
+  assert(dot(unit(m.apply(fore,localAxis)),axis)>.999999,'Forearm no longer aims at wrist')
+  local desired=m.mul(hand,m.rot(m.relative(spec.rest[h],spec.rest[f])))
+  desired=m.mul(m.between(m.apply(desired,localAxis),axis),desired)
+  for i=1,9 do assert(math.abs(fore[i]-desired[i])<1e-6,'Twist left concentrated at wrist')end
+  for _,index in ipairs({f,h-1,h})do
+   local r=m.rot(pose[index]);local unitR=m.mul(r,m.inverse(r))
+   for i=1,9 do assert(math.abs(unitR[i]-((i==1 or i==5 or i==9)and 1 or 0))<1e-6,'Invalid wrist transform')end
+   if previous then for i=1,16 do assert(math.abs(pose[index][i]-previous[index][i])<.06,'Twist discontinuity at '..twist)end end
+  end
+  previous=pose
+ end
+end
+local forward={0,0,-1}
+local up=m.apply(shifts.gripRotation({10,0,0}),forward)
+assert(up[2]>0,'Positive pitch does not raise fingers')
+local right=m.apply(shifts.gripRotation({0,0,-10}),forward)
+assert(right[1]>0,'Right grid input must turn toward grip right')
+print('IK: 362 full-range twist poses, both hands, stable contacts, continuous cuff transforms and forearm roll passed')
+''')

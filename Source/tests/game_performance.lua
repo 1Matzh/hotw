@@ -39,7 +39,7 @@ function M.onExtensionLoaded()
   measure(require('hotw/fullBodyRig'),'pose','pose')
   measure(require('hotw/fullBodyRig'),'skeleton','skeleton')
   measure(require('hotw/fullBodyRenderer'),'draw','body')
-  measure(require('hotw/motionBlurWarning'),'update','warning')
+  measure(require('hotw/motionBlurMask'),'update','motionMask')
   measure(extensions.hotw,'onPreRender','totalRender')
   measure(extensions.hotw,'onUpdate','totalUpdate')
 end

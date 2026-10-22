@@ -19,7 +19,7 @@ function M.reset()
   vehicleId,binding,leaseTime=nil,nil,nil
   observerLoaded=false
   target.reset();channels.target=nil;channels.contactError=nil
-  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil
+  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil
   leverSettings.detach();previewActive=false
 end
 function M.event(id,kind,direction)
@@ -98,6 +98,7 @@ function M.updateTarget(vehicle,origin,inverse,cabin)
     local settings=leverSettings.current()
     channels.target=m.add(channels.rawTarget,m.apply(basis,settings.position))
     channels.handRotation=m.mul(m.mul(basis,euler(settings.rotation)),m.inverse(basis))
+    channels.gripRotation=settings.gripRotation
     local up=axes[3]
     channels.up={up.x,up.y,up.z}
   end
@@ -184,7 +185,12 @@ local function gripFrame(spec,side)
   spec.gripFrames[side]=m.inverse(gripBasis(M.gripOffset(spec,side),across))
   return spec.gripFrames[side]
 end
-local function reach(spec,out,side,point,weight,up,adjustment)
+-- Local grip axes: X bends up/down, Y is thumb-up, -Z is finger-forward.
+-- Compose yaw, pitch and axial roll without ever extracting Euler angles.
+function M.gripRotation(v)
+  return m.mul(m.mul(euler({0,v[3],0}),euler({v[1],0,0})),euler({0,0,v[2]}))
+end
+local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
   if weight<=1e-8 then return end
   local u=spec.names['DRIVER:RIG_Arm_'..side]
   local f=spec.names['DRIVER:RIG_ForeArm_'..side]
@@ -201,8 +207,12 @@ local function reach(spec,out,side,point,weight,up,adjustment)
   up=up or {0,0,1}
   local forward=m.sub(point,hint)
   if m.length(cross(forward,up))<1e-5 then forward={0,-1,0} end
-  local rotation=m.mul(gripBasis(forward,up),gripFrame(spec,side))
-  if adjustment then rotation=m.mul(adjustment,rotation) end
+  local basis=gripBasis(forward,up)
+  -- Preserve early 0.4 cabin-space calibrations as a base, adding edits in
+  -- the grip's anatomical frame rather than mislabelled cabin Euler axes.
+  if adjustment then basis=m.mul(adjustment,basis) end
+  if gripAdjustment then basis=m.mul(basis,M.gripRotation(gripAdjustment)) end
+  local rotation=m.mul(basis,gripFrame(spec,side))
   local desiredHand=blend(spec,c,m.matrix(rotation,w),weight,spec.shiftLocal)
   rotation=m.rot(desiredHand)
   local desired=m.sub(point,m.apply(rotation,M.gripOffset(spec,side)))
@@ -211,14 +221,26 @@ local function reach(spec,out,side,point,weight,up,adjustment)
   elbow=m.add(e,m.scale(m.sub(elbow,e),weight))
   local upperTurn=m.between(m.sub(e,s),m.sub(elbow,s))
   local lowerTurn=m.between(m.sub(w,e),m.sub(wrist,elbow))
+  -- The glove is weighted to ForeArm, ForeArm_END and HAND. Turning only
+  -- HAND pinches/collapses it. Carry axial roll into the forearm while
+  -- preserving its elbow-to-wrist direction and the exact palm contact.
+  local fore=m.mul(rotation,m.rot(m.relative(spec.rest[h],spec.rest[f])))
+  local localAxis=m.apply(m.inverse(m.rot(spec.rest[f])),m.sub(m.pos(spec.rest[h]),m.pos(spec.rest[f])))
+  fore=m.mul(m.between(m.apply(fore,localAxis),m.sub(wrist,elbow)),fore)
+  local oldFore=m.mul(lowerTurn,m.rot(b))
+  fore=m.rot(blend(spec,m.matrix(oldFore,elbow),m.matrix(fore,elbow),weight,spec.shiftDelta))
   local handTurn=m.mul(rotation,m.inverse(m.rot(c)))
   local newHand=m.matrix(rotation,wrist)
   for i,bone in ipairs(spec.nodes) do
     if spec.sides[i]==side then
       if i==u then out[i]=m.matrix(m.mul(upperTurn,m.rot(a)),s)
-      elseif i==f then out[i]=m.matrix(m.mul(lowerTurn,m.rot(b)),elbow)
+      elseif i==f then out[i]=m.matrix(fore,elbow)
       elseif i<h then
-        out[i]=m.compose(newHand,m.relative(c,out[i]))
+        local helper=m.compose(newHand,m.relative(c,out[i]))
+        -- Keep the cuff helper on the forearm, not orbiting the wrist when
+        -- the grip pitches. Its orientation still blends into the hand.
+        local along=m.pos(m.relative(b,out[i]))
+        out[i]=m.matrix(m.rot(helper),m.add(elbow,m.apply(fore,along)))
       else out[i]=m.matrix(m.mul(handTurn,m.rot(out[i])),m.add(wrist,m.apply(handTurn,m.sub(m.pos(out[i]),w)))) end
     end
   end
@@ -288,7 +310,7 @@ function M.apply(spec,out,state,workspace)
         end
       end
       if c.clip=='lever' and state.target then
-        reach(spec,out,side,state.target,weight,state.up,state.handRotation)
+        reach(spec,out,side,state.target,weight,state.up,state.handRotation,state.gripRotation)
         if weight>=1-1e-8 then
           local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))

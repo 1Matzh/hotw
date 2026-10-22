@@ -7,12 +7,15 @@ local zero={position={0,0,0},rotation={0,0,0}}
 local function validate(value)
   assert(type(value)=='table','Invalid gear lever settings.')
   local result={position={},rotation={}}
-  for _,field in ipairs({'position','rotation'}) do
+  for _,field in ipairs({'position','rotation','gripRotation'}) do
+    if field~='gripRotation' or value[field]~=nil then
     assert(type(value[field])=='table','Missing gear lever adjustment.')
+    result[field]={}
     local limit=field=='position' and .5 or 180
     for i=1,3 do
       local v=tonumber(value[field][i]);assert(v and v==v and math.abs(v)<=limit,'Gear lever adjustment is out of range.')
       result[field][i]=v
+    end
     end
   end
   return result
@@ -77,7 +80,7 @@ function M.close(id,save)
       if ok then
         local original=entry.side=='L' and 'L' or 'R'
         entry[original]=entry[original] or legacy
-        entry.position,entry.rotation,entry.side=nil,nil,nil
+        entry.position,entry.rotation,entry.gripRotation,entry.side=nil,nil,nil,nil
       end
       entry[side]=validate(pose);doc.shifters[key]=entry;files.save('hands',doc)
     else pose=editor.original end

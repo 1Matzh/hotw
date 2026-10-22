@@ -1,0 +1,190 @@
+-- HOTW-only adaptation of PMDepthMask V025 HOTW_GROUND_CUTOFF, used with
+-- its author's permission. Capture -> native motion blur -> mask -> restore.
+-- No other vehicles, scene scans, GUI, graphics overrides or settings writes.
+local M={}
+local names={'hotwRigActor','hotwFullBodyDriver'}
+local effects,owned={},{}
+local active=false
+local schedule,lastError,ground,previous
+local retry=0
+local count=0
+local prefix='HOTWMotionBlur'
+local path='shaders/common/postFx/hotw/'
+local function lookup(n)return scenetree and scenetree.findObject(n)end
+local function clamp(v,a,b)return math.max(a,math.min(b,v))end
+local function four(a,b,c,d)return string.format('%.9g %.9g %.9g %.9g',a,b,c,d or 0)end
+local function enable(value)
+  if active==value then return end
+  for _,fx in ipairs(effects)do if value then fx:enable()else fx:disable()end end
+  active=value
+end
+local function create(class,name)
+  -- Never take ownership of another extension's objects.
+  assert(not lookup(name),'Duplicate HOTW motion mask object: '..name)
+  local obj=assert(createObject(class))
+  owned[#owned+1]=obj;return obj
+end
+function M.clear()
+  enable(false)
+  for i=#owned,1,-1 do pcall(function()owned[i]:delete()end)end
+  effects,owned={},{};schedule,ground,previous=nil,nil,nil;count=0;retry=0
+end
+local function nativeBlur()
+  for _,n in ipairs({'PostFxMotionBlur','MotionBlurFX'})do
+    local fx=lookup(n)
+    if fx and fx:isEnabled()then return fx,n end
+  end
+end
+local function configure(native,name)
+  local time=tostring(native:getField('renderTime',0) or '')
+  local bin=tostring(native:getField('renderBin',0) or '')
+  local priority=tonumber(native:getField('renderPriority',0))or 0
+  assert(time=='PFXAfterDiffuse' or time=='PFXEndOfFrame' or time=='PFXAfterBin' or time=='PFXBeforeBin','Unsupported motion blur schedule')
+  local isBin=time=='PFXAfterBin' or time=='PFXBeforeBin'
+  assert(not isBin or bin~='','Motion blur render bin missing')
+  local key=name..time..bin..priority
+  if key==schedule then return end
+  M.clear()
+  local state=create('GFXStateBlockData',prefix..'State')
+  state.zDefined=true;state.zEnable=false;state.zWriteEnable=false;state.samplersDefined=true
+  for _,i in ipairs({0,1,2,4})do state:setField('samplerStates',i,i>=2 and 'SamplerClampPoint'or'SamplerClampLinear')end
+  state:registerObject(prefix..'State')
+  for i,spec in ipairs({{'Capture','pmCaptureP.hlsl','#HOTWCleanBuffer',.125},
+    {'Binary','pmBinaryP.hlsl','#HOTWMaskBuffer',-.0625},
+    {'Restore','pmRestoreP.hlsl','$backBuffer',-.125}})do
+    local shader=create('ShaderData',prefix..spec[1]..'Shader')
+    shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
+    shader:registerObject(prefix..spec[1]..'Shader')
+    local fx=create('PostEffect',prefix..spec[1])
+    effects[i]=fx
+    fx:setField('shader',0,prefix..spec[1]..'Shader');fx:setField('stateBlock',0,prefix..'State')
+    fx:setField('texture',0,'$backBuffer');fx:setField('target',0,spec[3]);fx:setField('allowReflectPass',0,'0')
+    fx:setField('renderTime',0,time);if isBin then fx:setField('renderBin',0,bin)end
+    -- Higher priorities execute first; native effect remains untouched.
+    fx:setField('renderPriority',0,string.format('%.4f',priority+spec[4]))
+    fx:registerObject(prefix..spec[1]);fx:disable()
+    if i>=2 then
+      fx:setField('texture',4,'#prepass[Depth]')
+      fx:setShaderConst('$hotwMaskRawScale',.101);fx:setShaderConst('$hotwMaskGroundCutoff',.112)
+      fx:setShaderConst('$hotwMaskHasTarget',0);fx:setShaderConst('$hotwMaskUseHotwGround',0)
+    end
+    if i==2 then
+      fx:setShaderConst('$hotwMaskTolerance',.061);fx:setShaderConst('$hotwMaskUseWorldStretch',1)
+    elseif i==3 then
+      fx:setField('texture',1,'#HOTWCleanBuffer');fx:setField('texture',2,'#HOTWMaskBuffer')
+      fx:setShaderConst('$hotwMaskFeatherPx',48);fx:setShaderConst('$hotwMaskExpansionPx',17.94)
+    end
+  end
+  schedule=key
+end
+local function upload(name,value)
+  effects[2]:setShaderConst('$hotwMask'..name,value)
+  effects[3]:setShaderConst('$hotwMask'..name,value)
+end
+local function boxOf(obj)
+  if obj:isHidden() or obj:getClassName()~='StaticShape'then return end
+  local b=obj:getWorldBox();if not b then return end
+  local mi,ma=b.minExtents or b.min or b.pMin,b.maxExtents or b.max or b.pMax
+  local box
+  if mi and ma then box={mi.x,mi.y,mi.z,ma.x,ma.y,ma.z}
+  elseif type(b)=='table'then box={unpack(b,1,6)}
+  else box={};for n in tostring(b):gmatch('[+-]?%d*%.?%d+[eE]?[+-]?%d*')do box[#box+1]=tonumber(n)end end
+  if #box~=6 then return end
+  for i=1,3 do if not box[i]or not box[i+3]or box[i]~=box[i]or box[i+3]<=box[i]or box[i+3]-box[i]>120 then return end end
+  return box
+end
+local function fit(samples)
+  local n,x,y,z=0,0,0,0
+  for _,p in ipairs(samples)do n=n+1;x=x+p[1];y=y+p[2];z=z+p[3]end
+  if n<3 then return end
+  x,y,z=x/n,y/n,z/n
+  local xx,xy,yy,xz,yz=0,0,0,0,0
+  for _,p in ipairs(samples)do local a,b,c=p[1]-x,p[2]-y,p[3]-z;xx=xx+a*a;xy=xy+a*b;yy=yy+b*b;xz=xz+a*c;yz=yz+b*c end
+  local d=xx*yy-xy*xy;if d<.0005 then return end
+  local a,b=(xz*yy-yz*xy)/d,(yz*xx-xz*xy)/d
+  if math.abs(a)>2.5 or math.abs(b)>2.5 then return end
+  for _,p in ipairs(samples)do if math.abs(p[3]-z-a*(p[1]-x)-b*(p[2]-y))>.188 then return end end
+  return {x,y,z,a,b}
+end
+local function surface(box,cam,dt)
+  local x,y,z=(box[1]+box[4])*.5,(box[2]+box[5])*.5,(box[3]+box[6])*.5
+  if ground then ground.age=ground.age+dt end
+  if not ground or ground.age>=.125 or (x-ground.x)^2+(y-ground.y)^2>.75^2 or math.abs(z-ground.z)>.75 then
+    local samples={}
+    if be and be.getSurfaceHeightBelow then
+      local dx,dy=math.max(.7,(box[4]-box[1])*.5),math.max(.7,(box[5]-box[2])*.5)
+      for i=0,3 do
+        local px,py=x+(i%2==0 and -dx or dx),y+(i<2 and -dy or dy)
+        local h=be:getSurfaceHeightBelow(vec3(px,py,box[6]+.25))
+        if h and h>-1e9 and h<box[6]+.25 and h>=box[3]-6 then samples[#samples+1]={px,py,h}end
+      end
+    end
+    ground={x=x,y=y,z=z,age=0,plane=fit(samples)}
+  end
+  local p=ground.plane
+  upload('UseHotwGround',p and 1 or 0)
+  if p then upload('HotwGroundOrigin',four(p[1]-cam.x,p[2]-cam.y,p[3]-cam.z));upload('HotwGroundSlope',four(p[4],p[5],0))end
+end
+local function render(dt)
+  local native,name=nativeBlur()
+  if not native or not core_camera or not getCameraProjMatrix then enable(false);previous=nil;return end
+  local boxes={}
+  for _,n in ipairs(names)do local obj=lookup(n);local b=obj and boxOf(obj);if b then boxes[#boxes+1]=b end end
+  count=#boxes
+  if count==0 then enable(false);previous=nil;ground=nil;return end
+  configure(native,name)
+  count=#boxes
+  local cam,q=core_camera.getPosition(),core_camera.getQuat()
+  local proj=getCameraProjMatrix();local c0,c1,c2=proj:getColumn(0),proj:getColumn(1),proj:getColumn(2)
+  local right,forward,up=q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1)
+  local function project(x,y,z)
+    local dx,dy,dz=x-cam.x,y-cam.y,z-cam.z
+    local depth=dx*forward.x+dy*forward.y+dz*forward.z
+    if depth<=.1 then return end
+    return (c1.x+c0.x*(dx*right.x+dy*right.y+dz*right.z)/depth)*.5+.5,
+      (1-c1.y-c2.y*(dx*up.x+dy*up.y+dz*up.z)/depth)*.5
+  end
+  local w,h=1920,1080
+  if ui_imgui and ui_imgui.GetIO then local size=ui_imgui.GetIO().DisplaySize;if size and size.x>=320 and size.y>=200 then w,h=size.x,size.y end end
+  upload('CamRight',four(right.x,right.y,right.z));upload('CamForward',four(forward.x,forward.y,forward.z));upload('CamUp',four(up.x,up.y,up.z))
+  upload('Projection',four(c1.x,c1.y,c0.x,c2.y));upload('InvViewport',four(1/w,1/h,0))
+  upload('HotwCount',count)
+  local union={unpack(boxes[1])};local minU,minV,maxU,maxV=1,1,0,0;local full=false
+  for i,b in ipairs(boxes)do
+    effects[2]:setShaderConst('$hotwMaskMin'..(i+8),four(b[1]-cam.x,b[2]-cam.y,b[3]-cam.z))
+    effects[2]:setShaderConst('$hotwMaskMax'..(i+8),four(b[4]-cam.x,b[5]-cam.y,b[6]-cam.z))
+    for j=1,3 do union[j]=math.min(union[j],b[j]);union[j+3]=math.max(union[j+3],b[j+3])end
+    for xi=0,1 do for yi=0,1 do for zi=0,1 do
+      local u,v=project(b[xi==0 and 1 or 4],b[yi==0 and 2 or 5],b[zi==0 and 3 or 6])
+      if not u then full=true else minU=math.min(minU,u);minV=math.min(minV,v);maxU=math.max(maxU,u);maxV=math.max(maxV,v)end
+    end end end
+  end
+  if full then minU,minV,maxU,maxV=0,0,1,1 end
+  local x,y,z=(union[1]+union[4])*.5,(union[2]+union[5])*.5,(union[3]+union[6])*.5
+  local dx,dy,span=0,0,0
+  if previous and dt>.0001 and dt<.25 then
+    local distance=((x-previous[1])^2+(y-previous[2])^2+(z-previous[3])^2)^.5
+    if distance/dt<300 then
+      local u,v=project(x,y,z);local a,b=project(unpack(previous))
+      if u and a then
+        local vx,vy=(u-a)*w/dt,(v-b)*h/dt;local speed=(vx*vx+vy*vy)^.5
+        if speed>=3 and speed<15000 then dx,dy,span=vx/speed,vy/speed,clamp(speed*.023,0,90)end
+      end
+    end
+  end
+  previous=previous or {};previous[1],previous[2],previous[3]=x,y,z
+  effects[2]:setShaderConst('$hotwMaskWorldDirHotw',four(dx,dy,0));effects[2]:setShaderConst('$hotwMaskWorldExtHotw',four(span,span,0))
+  local margin=math.max(span,48)+48+17.94+4
+  upload('HotwRect',four(clamp(minU-margin/w,0,1),clamp(minV-margin/h,0,1),clamp(maxU+margin/w,0,1),clamp(maxV+margin/h,0,1)))
+  surface(union,cam,math.min(dt,.25));upload('HasTarget',1);enable(true)
+end
+function M.update(dt)
+  dt=dt or 0;retry=math.max(0,retry-dt);if retry>0 then return end
+  local ok,err=pcall(render,dt)
+  if not ok then
+    enable(false);retry=1
+    if lastError~=tostring(err)then lastError=tostring(err);log('E','hotw','Motion blur mask: '..lastError)end
+  else lastError=nil end
+end
+function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil}end
+return M

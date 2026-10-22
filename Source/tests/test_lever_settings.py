@@ -68,3 +68,18 @@ assert(not settings.preview(id,{lever=pose}).success and not settings.state().av
 settings.detach()
 ''')
 print('PASS: shared shifter identity, save/reload, wheel preservation, cancel/reset, invalid/stale edits and save failure rollback')
+
+lua.execute('''
+local settings=require('hotw/leverSettings')
+local p={position={0,0,0},rotation={10,-30,20},gripRotation={25,-179,-15}}
+local clean=settings.validate(p)
+assert(clean.rotation[2]==-30 and clean.gripRotation[2]==-179,'Legacy base/local grip not preserved')
+be={getPlayerVehicle=function()return {getID=function()return 7 end}end}
+settings.bind('grip_roundtrip',7,'R')
+local id=settings.open().session;assert(settings.preview(id,{lever=p}).success)
+assert(settings.close(id,true).success)
+settings.detach();require('hotw/calibrationFiles').clear();settings.bind('grip_roundtrip',7,'R')
+assert(settings.current().gripRotation[2]==-179 and settings.current().rotation[2]==-30,'Saved local grip did not reload')
+p.gripRotation[2]=-181
+assert(not pcall(settings.validate,p),'Invalid local grip accepted')
+''')

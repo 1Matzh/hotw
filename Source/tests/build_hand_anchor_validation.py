@@ -8,6 +8,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
 parser.add_argument('--shifts',action='store_true',help='Test 0.4.0 imported shift animation and vehicle events')
 parser.add_argument('--interface',action='store_true',help='Test 0.4.0 section navigation and calibration UI (use with --shifts)')
+parser.add_argument('--motion-mask',action='store_true',help='Native blur restoration, +/-120 degree grips and editor regression')
 parser.add_argument('--elbows',action='store_true',help='Test the lowered Bolide through both steering directions')
 parser.add_argument('--head-look',action='store_true',help='Test bounded head tracking and calibration UI in the native engine')
 parser.add_argument('--compat-040',action='store_true',help='Inspect the native 0.40 occupant and renderer APIs')
@@ -30,6 +31,7 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     script='game_seat_validation.lua' if args.seat else 'game_040_validation.lua' if args.compat_040 else 'game_character_colors_validation.lua' if args.character_colors else 'game_pedal_prop_validation.lua' if args.pedal_props else 'game_pedal_loading_validation.lua' if args.pedal_loading else 'game_elbow_validation.lua' if args.elbows else 'game_hand_anchor_validation.lua'
     if args.shifts: script='game_shift_validation.lua'
     if args.interface: script='game_interface_validation.lua'
+    if args.motion_mask: script='game_motion_mask_validation.lua'
     out.writestr(f'lua/ge/extensions/{extension}.lua',(root/'Source/tests'/script).read_bytes())
     if args.shifts:
         import json

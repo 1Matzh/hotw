@@ -111,7 +111,14 @@ lua/common/hotw/officialDriver.lua
 lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/headLook.lua
 lua/common/hotw/handGizmo.lua
-lua/common/hotw/motionBlurWarning.lua
+lua/common/hotw/motionBlurMask.lua
+shaders/common/postFx/hotw/pmDepthCommon.hlsl
+shaders/common/postFx/hotw/pmDepthV.hlsl
+shaders/common/postFx/hotw/pmCaptureP.hlsl
+shaders/common/postFx/hotw/pmBinaryP.hlsl
+shaders/common/postFx/hotw/pmRestoreP.hlsl
+shaders/common/postFx/hotw/pmHotwGroundClip.hlsl
+shaders/common/postFx/hotw/pmCachedCoverage.hlsl
 lua/common/hotw/pedalGeometry.lua
 lua/common/hotw/pedalSettings.lua
 lua/common/hotw/pedalTargets.lua
@@ -152,6 +159,7 @@ lua/common/hotw/calibrationFiles.lua
 lua/common/hotw/cameraPolicy.lua
 hotw/rigged/shifts.json
 hotw/shifterContacts.json
+hotw/third-party-notices.txt
 lua/common/hotw/shiftAnimation.lua
 lua/common/hotw/shifterTarget.lua
 lua/common/hotw/leverSettings.lua

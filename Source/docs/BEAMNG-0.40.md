@@ -18,7 +18,11 @@ O catálogo foi regenerado dos JBeams oficiais instalados: 81 malhas e 382 defin
 
 O importador emite `Imposter script is complex and not supported` ao reconhecer o controlador TorqueScript associado ao binário temporário. A renderização e a atualização dos ossos funcionaram nos testes nativos. Separar o callback não eliminou a mensagem; remover a associação ao binário quebrou a atualização dos ossos. Essas tentativas foram descartadas. O controlador original permanece, e essa mensagem do importador continua sendo uma limitação conhecida.
 
-## Motion blur: causa identificada, correção ainda pendente
+## Motion blur: investigação original da 0.3.0
+
+Atualização da 0.4.0: a restauração por máscara autorizada do PMDepthMask V025
+foi integrada. Veja [MOTION-BLUR-MASK.md](MOTION-BLUR-MASK.md) para o mecanismo,
+escopo e limites. A investigação abaixo descreve o estado da 0.3.0.
 
 O problema foi reproduzido no Scintilla a aproximadamente 118 km/h, com `PostFXMotionBlurEnabled=true`, intensidade 1,5 e blur do veículo do jogador ativado. O volante permaneceu nítido, enquanto as mãos do HOTW borraram. A captura com o efeito desativado confirmou que o defeito não era da textura ou da pose.
 

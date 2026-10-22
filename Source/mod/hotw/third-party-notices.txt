@@ -1,0 +1,6 @@
+Motion blur protection
+Adapted from PMDepthMask V025 HOTW_GROUND_CUTOFF, supplied by its developer
+and integrated with permission obtained by the Hands on the Wheel author.
+The HOTW adaptation retains clean-frame capture, a cached depth mask,
+motion sweep, feathered restoration and native road-surface exclusion.
+The original mod's GUI, scene discovery and EnvTraffic logic are not included.

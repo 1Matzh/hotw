@@ -2,6 +2,7 @@
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
+local motionBlurMask = require('hotw/motionBlurMask')
 local armsEnabled = true
 local armsFailed = false
 local enabled = true
@@ -90,7 +91,7 @@ local function drawMarkers(dt,dtReal)
 end
 
 local function onPreRender(dtReal,dtSim)
-  if failed then return end
+  if failed then motionBlurMask.update(dtReal);return end
   local ok, err = pcall(drawMarkers,dtSim or dtReal or 0,dtReal)
   if ok and err ~= true then preview.hide() end
   if not ok then
@@ -98,6 +99,7 @@ local function onPreRender(dtReal,dtSim)
     failed = true
     log('E', 'hotw', 'Markers stopped after error: ' .. tostring(err) .. '. Use extensions.hotw.reload() after fixing.')
   end
+  motionBlurMask.update(dtReal)
 end
 
 local function diagnostics()
@@ -119,18 +121,11 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); require('hotw/motionBlurWarning').clearSession() end
-M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession() end
+M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
-local warningTime=0
 M.onUpdate = function(dt)
   require('hotw/characterColors').step()
-  warningTime=warningTime+(dt or 0)
-  if warningTime>=1 then
-    local visible=require('hotw/animatedActor').isDrawing() or require('hotw/fullBodyRenderer').isDrawing()
-    require('hotw/motionBlurWarning').update(warningTime,enabled and armsEnabled and not failed and not armsFailed and visible)
-    warningTime=0
-  end
 end
 -- Detailed reports are opt-in; normal gameplay performs no periodic disk writes.
 M.writeRenderDiagnostics = function()

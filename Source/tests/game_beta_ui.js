@@ -24,7 +24,7 @@ export async function onLoad(){
   let blurBefore,interfaceBefore,toasts=0,status=[]
   events.on('toastrMsg',value=>{if(value?.label==='hotw-editor-status')status.push(value);if(value?.title==='Hands on the Wheel: Warnings'&&value.msg?.startsWith("Motion blur can blur the driver's hands"))toasts++})
   blurBefore=await lua("{enabled=settings.getValue('PostFXMotionBlurEnabled'),strength=settings.getValue('PostFXMotionBlurStrength')}")
-  await lua("(function() settings.setValue('PostFXMotionBlurEnabled',true); settings.setValue('PostFXMotionBlurStrength',.3); require('hotw/motionBlurWarning').clearSession(); return true end)()")
+  await lua("(function() settings.setValue('PostFXMotionBlurEnabled',true); settings.setValue('PostFXMotionBlurStrength',.3); return true end)()")
 
   events.on('HotwTestUIStart',async()=>{
     const result={finished:true},errors=[]
@@ -47,7 +47,7 @@ export async function onLoad(){
       panel.querySelector('[aria-label="Natural elbows"]').click();await sleep(300)
       assert(await lua('extensions.hotw.betaBuildCount()')===buildsBefore,'Disabled switch changed the animation')
       assert(!panel.querySelector('.hotw-warning'),'Motion blur should use only the native toast')
-      await until(()=>toasts===1,'Native motion blur toast missing')
+      assert(toasts===0,'Obsolete motion blur warning appeared')
       await sleep(1500);assert(toasts===1,'Duplicate toast')
       await capture('disabled')
 
