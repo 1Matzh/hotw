@@ -33,5 +33,19 @@ mod.writeRenderDiagnostics()
 assert(writes==1,'An explicit diagnostic request must still work')
 package.loaded['hotw/characterColors']={state=function() return 'fresh state' end,apply=function() return 'fresh apply' end}
 assert(mod.getCharacterColors()=='fresh state' and mod.applyCharacterColor()=='fresh apply','Color APIs retained a stale module after reload')
+local snapshots=0
+for _,name in ipairs({'wheelSettings','pedalSettings','leverSettings','uiSettings'})do
+ package.loaded['hotw/'..name].state=function()snapshots=snapshots+1;return {available=true}end
+end
+package.loaded['hotw/characters'].current=function()return {id='test',name='Test',author='Tester'}end
+package.loaded['hotw/characterColors'].state=function()return {values={clothing={},skin={}}}end
+package.loaded['hotw/characterColors'].step=function()end
+package.loaded['hotw/motionBlurMask'].diagnostics=function()return {active=true}end
+package.loaded['hotw/shiftAnimation']={diagnostics=function()return {stage='hold'}end}
+for i=1,100 do mod.onUpdate(.01)end
+assert(snapshots==0,'Expanded values ran outside a Debug request')
+local values=mod.getDebugValues()
+assert(snapshots==4 and values.character.author=='Tester'and values.colors.clothing and values.shift.stage=='hold'and values.motionBlur.active,'Incomplete current-values snapshot')
+assert(writes==1,'Debug snapshot wrote reports to disk')
 ''')
 print('PASS: 120 simulated seconds with no periodic report writes or detailed pose reporting; explicit capture works.')

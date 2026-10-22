@@ -38,7 +38,9 @@ float PMCachedRing(float2 uv, float2 radius) {
 }
 float PMCachedCoverage(float2 uv) {
   float c=PMCachedAt(uv);
-  float coverage=PMCachedSoft(uv,c);
+  // Feather outside the protected geometry. Averaging the core itself lets
+  // native blur leak through narrow fingers and moving shifter hands.
+  float coverage=max(c,PMCachedSoft(uv,c));
   // Baseline path is identical to V020 and uses only the 9 existing taps.
   if (hotwMaskExpansionPx<0.05 || coverage>=0.999) return coverage;
   float2 step=hotwMaskInvViewport.xy*(hotwMaskExpansionPx/3.0);

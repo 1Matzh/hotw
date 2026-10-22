@@ -107,13 +107,10 @@
         <SettingRow icon="target" title="Hand targets" description="Show contact points and wrist-to-target lines." switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" aria-label="Show hand targets" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="code" title="Technical values" description="Show local coordinates beside each IK point." switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" aria-label="Show technical values" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="wheel" title="Wheel reference" description="Show wheel center, hand contacts and normal axis." switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" aria-label="Show wheel reference" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="target" title="Motion blur mask" description="Highlight the protected area and its edges." switch-row><BngSwitch v-model="interfaceSettings.debug.mask" :disabled="!interfaceSettings.debug.enabled" aria-label="Show motion blur mask" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
       <h3 v-if="state.available" class="hotw-section-title" data-hotw-section="values" tabindex="-1"><span>Current values</span></h3>
-      <div v-if="state.available" class="hotw-values">
-        <strong>Current wheel values</strong>
-        <span>Left hand: {{vectorText(draft.L.position)}}</span><span>Right hand: {{vectorText(draft.R.position)}}</span>
-        <span>Body offset: {{vectorText(draft.arms.position)}}</span><span>Body rotation: {{vectorText(draft.arms.rotation,true)}}</span>
-      </div>
+      <DebugValues v-if="state.available" />
     </div>
 
     <div v-if="state.available && session && !(tab==='hands' && handTarget==='lever')" class="hotw-actions">
@@ -149,6 +146,7 @@ import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
 import LeverCalibration from './LeverCalibration.vue'
 import CharacterPanel from './CharacterPanel.vue'
+import DebugValues from './DebugValues.vue'
 
 const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch']},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
 const {api,events}=useBridge()
@@ -166,7 +164,7 @@ const leverStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())

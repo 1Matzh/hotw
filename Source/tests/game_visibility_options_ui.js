@@ -102,6 +102,17 @@ export function onLoad(){
    if(host.querySelector('.hotw-lever-status .hotw-icon path')?.getAttribute('d')!=='M9 5a3 3 0 1 0 6 0 3 3 0 0 0-6 0')throw Error('Gear lever icon missing')
    await sleep(650);await engine("screenshot.doScreenshot(nil,nil,'/settings/hotw_interface_debug','png')");await sleep(1200)
    await jump('Current values');result.navigation.debug=true;result.navigation.matchTitles=true;result.navigation.preserveScroll=true;result.lever.debugStatus=true
+   await until(()=>host.querySelectorAll('.hotw-value-group').length===7)
+   const values=host.querySelector('.hotw-debug-values').textContent
+   for(const label of ['Body rotation','Left hand rotation','Right hand rotation','Grip pitch / twist / yaw','Pedals','Character','Head movement','Motion blur mask'])if(!values.includes(label))throw Error('Missing debug values: '+label)
+   const debugSnapshot=await engine('extensions.hotw.getDebugValues()')
+   if(!debugSnapshot.success||!debugSnapshot.feet||!debugSnapshot.colors||!debugSnapshot.motionBlur)throw Error('Incomplete debug snapshot')
+   const overlay=host.querySelector('[aria-label="Show motion blur mask"]');if(!overlay)throw Error('Mask overlay switch missing')
+   binding.interfaceSettings.debug.enabled=true;binding.interfaceSettings.debug.mask=true
+   await binding.interfaceChanged();await sleep(400)
+   if(!(await engine("require('hotw/motionBlurMask').diagnostics()")).overlay)throw Error('Mask overlay not activated')
+   result.debugValues=true;result.maskOverlay=true
+   binding.interfaceSettings.debug.mask=false;await binding.interfaceChanged();await sleep(150)
    binding.tab='arms';await nextTick()
    binding.interfaceSettings.visibility.upperBody=false
    binding.interfaceSettings.visibility.lowerBody=false

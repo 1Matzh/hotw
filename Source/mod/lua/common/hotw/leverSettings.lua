@@ -31,6 +31,16 @@ local function saved()
   return deepcopy(zero),false
 end
 local pose=zero
+local function editable(value)
+  local result=deepcopy(value)
+  if result.rotation[2]~=0 then
+    result.gripRotation=result.gripRotation or {0,0,0}
+    local angle=result.gripRotation[2]+result.rotation[2]
+    result.gripRotation[2]=(angle+180)%360-180
+    result.rotation[2]=0
+  end
+  return result
+end
 function M.detach()owner,key,side,editor=nil,nil,nil,nil;pose=zero end
 function M.bind(mesh,id,hand)
   if key==mesh and owner==id and side==hand then return end
@@ -47,7 +57,7 @@ function M.state()
   if not ready() then return {success=true,available=false,message='No gear lever found in this vehicle.'} end
   local _,hasSaved=saved()
   return {success=true,available=true,key=key,vehicleId=owner,side=side,hasSavedConfiguration=hasSaved,
-    selected='lever',pedals={{value='lever',label='Gear lever'}},values={lever=deepcopy(pose)},session=editor and editor.id}
+    selected='lever',pedals={{value='lever',label='Gear lever'}},values={lever=editable(pose)},session=editor and editor.id}
 end
 local function action(fn)
   local ok,result=pcall(fn);return ok and result or {success=false,message=tostring(result)}
@@ -60,6 +70,7 @@ function M.open()
     assert(ready(),'No gear lever found in this vehicle.')
     if editor then return M.state() end
     serial=serial+1;editor={id=serial,original=deepcopy(pose)}
+    pose=editable(pose)
     return M.state()
   end)
 end

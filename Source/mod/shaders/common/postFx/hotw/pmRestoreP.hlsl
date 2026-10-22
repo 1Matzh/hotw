@@ -13,6 +13,7 @@ cbuffer perDraw {
   float hotwMaskHotwCount;
   float hotwMaskFeatherPx;
   float hotwMaskExpansionPx;
+  float hotwMaskDebug;
   float4 hotwMaskHotwRect;
   float4 hotwMaskInvViewport;
   float4 hotwMaskCamRight;
@@ -39,5 +40,7 @@ float4 main(PMMaskPSInput IN):SV_TARGET0 {
   // Enforce the road cutoff after feather/expansion too, for HOTW alone.
   if (PMHotwPixelIsRoad(uv)) return blurred;
   float4 clean=tex2Dlod(cleanTex,float4(uv,0,0));
-  return lerp(blurred,clean,coverage);
+  float4 restored=lerp(blurred,clean,coverage);
+  if (hotwMaskDebug>0.5) restored.rgb=lerp(restored.rgb,float3(0.08,0.95,0.65),coverage*0.65);
+  return restored;
 }

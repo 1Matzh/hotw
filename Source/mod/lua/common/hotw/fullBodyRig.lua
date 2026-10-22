@@ -43,6 +43,17 @@ function M.prepare(calibrated,feetPath)
     end
   end
   spec.rest=globals(spec.poses,(meta.neutral-1)/(meta.frames-1))
+  -- Skin bind matrices describe a straight forearm. The steering clip's
+  -- neutral frame already bends the wrist and must not be its bind reference.
+  spec.bind={}
+  for i,b in ipairs(meta.bones)do
+    local raw=assert(calibrated:match('<node[^>]*id="'..b.id..'"[^>]*>%s*<matrix[^>]*>(.-)</matrix>'))
+    local a={};for v in raw:gmatch('%S+')do a[#a+1]=assert(tonumber(v))end
+    local global=b.parent>0 and m.compose(spec.bind[b.parent],a)or a
+    -- Keep source transforms for child composition, then normalize globals.
+    spec.bind[i]=global
+  end
+  for i,a in ipairs(spec.bind)do spec.bind[i]=normalized(a,spec.scale)end
   local left=spec.rest[spec.names['DRIVER:RIG_Arm_L']]
   local right=spec.rest[spec.names['DRIVER:RIG_Arm_R']]
   local lateral=m.sub(m.pos(left),m.pos(right))

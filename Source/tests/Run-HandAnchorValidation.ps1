@@ -12,7 +12,7 @@ $backup=Join-Path $evidence 'original-mod.zip'
 $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
-$captures=@('body','hands','debug','mask_unprotected','mask_protected','mask_reference','lever_zero','lever_twist_negative','lever_twist_positive')
+$captures=@('body','hands','debug','mask_unprotected','mask_protected','mask_reference','lever_zero','lever_mask_overlay','mask_debug_off','lever_shift_protected','lever_twist_negative','lever_twist_positive','pickup_before','pickup_after','pickup_twist_negative','pickup_twist_positive')
 foreach ($view in $captures) {
   $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}

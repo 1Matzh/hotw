@@ -6,7 +6,7 @@ local function defaults()
   return {
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true,officialDriver=false},
     animation={headMovement=true},
-    debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
+    debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false,mask=false}
   }
 end
 
@@ -38,7 +38,8 @@ local function validate(value)
       values=boolean(debug.values,base.debug.values),
       targets=boolean(debug.targets,base.debug.targets),
       skeleton=boolean(debug.skeleton,base.debug.skeleton),
-      wheel=boolean(debug.wheel,base.debug.wheel)
+      wheel=boolean(debug.wheel,base.debug.wheel),
+      mask=boolean(debug.mask,false)
     }
   }
 end

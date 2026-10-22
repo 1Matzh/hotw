@@ -47,8 +47,9 @@ assert(not settings.preview(id,{lever=pose}).success,'Old session remained valid
 id=settings.open().session;assert(settings.reset(id).success)
 settings.close(id,false);assert(store.same(settings.current(),pose),'Cancel did not restore saved grip')
 id=settings.open().session
+local opened=deepcopy(settings.current())
 local invalid={position={0/0,0,0},rotation={0,0,0}}
-assert(not settings.preview(id,{lever=invalid}).success and store.same(settings.current(),pose))
+assert(not settings.preview(id,{lever=invalid}).success and store.same(settings.current(),opened))
 invalid.position={.6,0,0};assert(not settings.preview(id,{lever=invalid}).success)
 settings.reset(id);fail=true;assert(not settings.close(id,true).success and settings.editing())
 fail=false;settings.close(id,false);assert(store.same(files[root..'hands.json'].shifters.console_knob.R,pose))
@@ -82,4 +83,22 @@ settings.detach();require('hotw/calibrationFiles').clear();settings.bind('grip_r
 assert(settings.current().gripRotation[2]==-179 and settings.current().rotation[2]==-30,'Saved local grip did not reload')
 p.gripRotation[2]=-181
 assert(not pcall(settings.validate,p),'Invalid local grip accepted')
+''')
+
+lua.execute('''
+local s=require('hotw/leverSettings')
+s.bind('pickup_shifter_T',7,'R')
+local id=s.open().session
+local old={position={.007886990034982,.015,.025522816932876},rotation={0,88,0}}
+assert(s.preview(id,{lever=old}).success and s.close(id,true).success)
+s.detach();require('hotw/calibrationFiles').clear();s.bind('pickup_shifter_T',7,'R')
+assert(s.current().rotation[2]==88,'Read-only bind modified stored calibration')
+local shown=s.state().values.lever
+assert(shown.rotation[2]==0 and shown.gripRotation[2]==88 and shown.position[3]==old.position[3],'Legacy twist not exposed on anatomical control')
+id=s.open().session;assert(s.current().rotation[2]==0 and s.current().gripRotation[2]==88)
+assert(s.close(id,false).success and s.current().rotation[2]==88,'Cancel did not preserve original representation')
+id=s.open().session;assert(s.close(id,true).success)
+s.detach();require('hotw/calibrationFiles').clear();s.bind('pickup_shifter_T',7,'R')
+assert(s.current().rotation[2]==0 and s.current().gripRotation[2]==88,'Migrated twist did not persist')
+print('PASS: saved pickup 88-degree twist, visible control, non-destructive read/cancel and explicit-save migration')
 ''')

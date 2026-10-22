@@ -47,6 +47,12 @@ for k=1,20 do
  local turn=m.mul(m.mul(body,state.handRotation),m.inverse(body))
  for i=1,9 do assert(math.abs(turn[i]-worldTurn[i])<1e-9,'Body changed calibrated rotation')end
 end
+assert(settings.preview(id,{lever={position={.03,-.02,.04},rotation={0,88,0}}}).success)
+local state=shifts.step(0,false)
+local inv=setmetatable({},{__mul=function(_,p)return p end})
+shifts.updateTarget(vehicle,v(0,0,0),inv,cabin)
+assert(state.gripRotation[2]==88,'Legacy Twist still rotates around cabin Y')
+for i,x in ipairs({1,0,0,0,1,0,0,0,1})do assert(math.abs(state.handRotation[i]-x)<1e-9,'Legacy twist bends wrist in cabin space')end
 settings.close(id,false)
 for i=1,10 do shifts.step(.1,false)end
 local inv=setmetatable({},{__mul=function(_,p)return p end})

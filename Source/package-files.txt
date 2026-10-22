@@ -135,6 +135,7 @@ lua/ge/extensions/hotw.lua
 mod_info/handsonthewheel/info.json
 scripts/hotw/modScript.lua
 ui/ui-vue/mods/hotw/CalibrationMain.vue
+ui/ui-vue/mods/hotw/DebugValues.vue
 ui/ui-vue/mods/hotw/FeetCalibration.vue
 ui/ui-vue/mods/hotw/CharacterPanel.vue
 ui/ui-vue/mods/hotw/assets/bmc-logo.png

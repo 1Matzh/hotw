@@ -470,5 +470,5 @@ end
 -- Shared affine math for the native full-body compensation clips.
 M.rigMath={add=add,sub=sub,scale=scale,rot=rot,pos=pos,apply=apply,mul=mul,
   inverse=inverse,matrix=matrix,compose=compose,relative=relative,
-  length=length,between=between,sample=sampledMatrix,skeleton=skeletonFromGlobals}
+  length=length,between=between,axisAngle=axisAngle,sample=sampledMatrix,skeleton=skeletonFromGlobals}
 return M

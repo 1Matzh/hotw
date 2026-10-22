@@ -137,7 +137,7 @@ M.writeRenderDiagnostics = function()
   end
 end
 M.onVehicleResetted = preview.reset
-M.onShiftEvent = function(id,kind,direction) require('hotw/shiftAnimation').event(id,kind,direction) end
+M.onShiftEvent = function(id,kind,direction,token,phase) require('hotw/shiftAnimation').event(id,kind,direction,token,phase) end
 M.onVehicleSwitched = preview.vehicleSwitched
 M.onPlayerVehiclePresenceChanged = function(player)
   -- 0.40 seat changes can reuse the same vehicle/vdata. Rebind once on the
@@ -175,6 +175,15 @@ M.selectCharacter = require('hotw/characters').select
 M.getCharacterColors = function() return require('hotw/characterColors').state() end
 M.applyCharacterColor = function(...) return require('hotw/characterColors').apply(...) end
 M.getWheelSettings = wheelSettings.state
+-- Requested only while the Debug values panel is mounted; no background report.
+M.getDebugValues = function()
+  local character=require('hotw/characters').current()
+  return {success=true,wheel=wheelSettings.state(),feet=require('hotw/pedalSettings').state(),
+    lever=require('hotw/leverSettings').state(),interface=require('hotw/uiSettings').state(),
+    character={id=character.id,name=character.name,author=character.author},
+    colors=require('hotw/characterColors').state().values,
+    motionBlur=motionBlurMask.diagnostics(),shift=require('hotw/shiftAnimation').diagnostics()}
+end
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore
 M.editHands = wheelSettings.edit

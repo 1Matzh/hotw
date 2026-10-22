@@ -15,6 +15,8 @@ local camera=vec3(0,-3,1)
 core_camera={getPosition=function()return camera end,getQuat=function()return setmetatable({},{__mul=function(_,v)return v end})end}
 function getCameraProjMatrix()return {getColumn=function(_,i)return ({vec3(1,0,0),vec3(0,0,0),vec3(0,1,0)})[i+1]end}end
 scenetree={findObject=function(n)return registry[n]end}
+local foreign={enabled=true}
+registry.PMDepthMask020RestoreFx=foreign;registry.HOTWDepthMask020RestoreFx=foreign
 function createObject(class)
  made=made+1
  local o={fields={},constants={},enabled=false,class=class}
@@ -43,6 +45,21 @@ m.update(.016);assert(made==1 and not m.diagnostics().active,'Mask allocated wit
 registry.unrelatedVehicle=actor;registry.hotwFullBodyDriver=actor
 m.update(.016);assert(m.diagnostics().active and m.diagnostics().actors==1 and made==8)
 local capture,binary,restore=registry.HOTWMotionBlurCapture,registry.HOTWMotionBlurBinary,registry.HOTWMotionBlurRestore
+local prefs={debug={enabled=false,mask=true}}
+package.loaded['hotw/uiSettings']={get=function()return prefs end}
+local tip=2
+package.loaded['hotw/fullBodyRenderer']={getMotionBounds=function()return {tip,0,.5,tip+.1,1,2}end}
+m.update(.016)
+assert(binary.constants['$hotwMaskMax9']:find('2.1',1,true),'Live hand outside static box was not protected')
+tip=1;m.update(.016)
+assert(binary.constants['$hotwMaskMax9']:find('2.1',1,true),'One-frame travel footprint lost')
+m.update(.016)
+assert(not binary.constants['$hotwMaskMax9']:find('2.1',1,true),'Travel footprint grew recursively')
+assert(restore.constants['$hotwMaskDebug']==0,'Overlay ignored master debug switch')
+prefs.debug.enabled=true;native:disable();m.update(.016)
+assert(m.diagnostics().active and restore.constants['$hotwMaskDebug']==1,'Cannot inspect mask with blur off')
+prefs.debug.mask=false;m.update(.016);assert(not m.diagnostics().active,'Debug mask leaked into normal gameplay')
+native:enable();package.loaded['hotw/fullBodyRenderer']=nil;m.update(.016)
 assert(tonumber(capture.fields.renderPriority0)>50 and tonumber(binary.fields.renderPriority0)<50 and tonumber(binary.fields.renderPriority0)>tonumber(restore.fields.renderPriority0),'Wrong pass ordering')
 assert(restore.fields.texture1=='#HOTWCleanBuffer'and restore.fields.texture2=='#HOTWMaskBuffer')
 assert(binary.constants['$hotwMaskHotwCount']==1 and not binary.constants['$hotwMaskCarCount'])
@@ -52,12 +69,18 @@ assert(rays<100 and m.diagnostics().ground,'Ground sampling must be cached')
 assert(native.enabled and native.fields.renderPriority0=='50','Native blur modified')
 actor.hidden=true;m.update(.016);assert(not m.diagnostics().active and enabled==1)
 actor.hidden=false;m.update(.016);assert(m.diagnostics().active and made==8)
+local oldCamera=camera
+camera=vec3(0,10,1);m.update(.016);assert(not m.diagnostics().active,'Behind-camera actor kept GPU passes awake')
+camera=vec3(100,-3,1);m.update(.016);assert(not m.diagnostics().active,'Offscreen actor kept GPU passes awake')
+camera=vec3(0,.4,1);m.update(.016);assert(m.diagnostics().active,'Near-plane intersection was culled')
+camera=oldCamera;m.update(.016);assert(m.diagnostics().active and made==8,'Visible actor did not reuse GPU resources')
 native:disable();m.update(.016);assert(not m.diagnostics().active and enabled==0)
 native:enable();m.update(.016);assert(m.diagnostics().active)
 native:setField('renderPriority',0,'60');m.update(.016);assert(m.diagnostics().active and made==15,'Changed native schedule not rebound')
 registry.hotwRigActor=actor;m.update(.016);assert(m.diagnostics().actors==2)
 registry.hotwRigActor=nil;registry.hotwFullBodyDriver=nil;m.update(.016);assert(not m.diagnostics().active)
 m.clear();m.clear();assert(enabled==1 and registry.unrelatedVehicle==actor and registry.PostFxMotionBlur==native)
+assert(registry.PMDepthMask020RestoreFx==foreign and registry.HOTWDepthMask020RestoreFx==foreign and foreign.enabled,'Foreign mask resources modified')
 for n in pairs(registry)do assert(not n:match('^HOTWMotionBlur'),'Owned resource leaked')end
 registry.hotwFullBodyDriver=actor;m.update(.016);assert(m.diagnostics().active,'Mission restart did not re-create effects')
 m.clear()
@@ -65,4 +88,6 @@ m.clear()
 shader=(root/'mod/shaders/common/postFx/hotw/pmDepthCommon.hlsl').read_text()
 assert 'EnvTraffic' not in shader and 'group==' not in shader
 assert 'CarCount' not in shader and 'HeliCount' not in shader
+coverage=(root/'mod/shaders/common/postFx/hotw/pmCachedCoverage.hlsl').read_text()
+assert 'max(c,PMCachedSoft(uv,c))' in coverage,'Feather must not weaken core hand coverage'
 print('PASS: HOTW-only mask, native pass ordering, cached ground, visibility, blur toggle, resource lifecycle, no native settings changes')

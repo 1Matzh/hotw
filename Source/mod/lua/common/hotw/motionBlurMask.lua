@@ -1,9 +1,10 @@
--- HOTW-only adaptation of PMDepthMask V025 HOTW_GROUND_CUTOFF, used with
+-- HOTW-only adaptation of PMDepthMask V025 + V028 frustum gating, used with
 -- its author's permission. Capture -> native motion blur -> mask -> restore.
 -- No other vehicles, scene scans, GUI, graphics overrides or settings writes.
 local M={}
 local names={'hotwRigActor','hotwFullBodyDriver'}
 local effects,owned={},{}
+local swept={}
 local active=false
 local schedule,lastError,ground,previous
 local retry=0
@@ -27,13 +28,16 @@ end
 function M.clear()
   enable(false)
   for i=#owned,1,-1 do pcall(function()owned[i]:delete()end)end
-  effects,owned={},{};schedule,ground,previous=nil,nil,nil;count=0;retry=0
+  effects,owned={},{};swept={};schedule,ground,previous=nil,nil,nil;count=0;retry=0
 end
-local function nativeBlur()
+local function nativeBlur(debug)
+  local fallback,fallbackName
   for _,n in ipairs({'PostFxMotionBlur','MotionBlurFX'})do
     local fx=lookup(n)
     if fx and fx:isEnabled()then return fx,n end
+    if fx then fallback,fallbackName=fx,n end
   end
+  if debug then return fallback,fallbackName end
 end
 local function configure(native,name)
   local time=tostring(native:getField('renderTime',0) or '')
@@ -54,6 +58,9 @@ local function configure(native,name)
     {'Restore','pmRestoreP.hlsl','$backBuffer',-.125}})do
     local shader=create('ShaderData',prefix..spec[1]..'Shader')
     shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
+    -- Includes/compositor changed without changing their resource names.
+    -- Separate this shader variant from previously cached mod builds.
+    shader.defines='HOTW_MASK_REVISION=2'
     shader:registerObject(prefix..spec[1]..'Shader')
     local fx=create('PostEffect',prefix..spec[1])
     effects[i]=fx
@@ -125,15 +132,55 @@ local function surface(box,cam,dt)
   upload('UseHotwGround',p and 1 or 0)
   if p then upload('HotwGroundOrigin',four(p[1]-cam.x,p[2]-cam.y,p[3]-cam.z));upload('HotwGroundSlope',four(p[4],p[5],0))end
 end
+-- V028: reject only boxes entirely outside one view plane. Padding keeps
+-- feathered edges/motion tails and near-plane intersections protected.
+local function inView(b,cam,right,forward,up,px,py,sx,sy,w,h)
+  local cx,cy,cz=(b[1]+b[4])*.5-cam.x,(b[2]+b[5])*.5-cam.y,(b[3]+b[6])*.5-cam.z
+  local hx,hy,hz=(b[4]-b[1])*.5+.418,(b[5]-b[2])*.5+.418,(b[6]-b[3])*.5+.418
+  local function outside(x,y,z,d)return x*cx+y*cy+z*cz+math.abs(x)*hx+math.abs(y)*hy+math.abs(z)*hz+(d or 0)<0 end
+  if outside(forward.x,forward.y,forward.z,-.1)then return false end
+  local dx,dy=163.94*2/w,163.94*2/h
+  local a=1+px+dx
+  if outside(sx*right.x+a*forward.x,sx*right.y+a*forward.y,sx*right.z+a*forward.z)then return false end
+  a=1-px+dx
+  if outside(-sx*right.x+a*forward.x,-sx*right.y+a*forward.y,-sx*right.z+a*forward.z)then return false end
+  a=1+py+dy
+  if outside(sy*up.x+a*forward.x,sy*up.y+a*forward.y,sy*up.z+a*forward.z)then return false end
+  a=1-py+dy
+  if outside(-sy*up.x+a*forward.x,-sy*up.y+a*forward.y,-sy*up.z+a*forward.z)then return false end
+  -- Closest point distance keeps large, partially visible boxes in range.
+  local x,y,z=math.max(b[1]-cam.x,0,cam.x-b[4]),math.max(b[2]-cam.y,0,cam.y-b[5]),math.max(b[3]-cam.z,0,cam.z-b[6])
+  return x*x+y*y+z*z<=168*168
+end
+local debugMask=false
 local function render(dt)
-  local native,name=nativeBlur()
+  local ui=package.loaded['hotw/uiSettings']
+  local preferences=ui and ui.get()
+  debugMask=preferences and preferences.debug.enabled and preferences.debug.mask==true or false
+  local native,name=nativeBlur(debugMask)
   if not native or not core_camera or not getCameraProjMatrix then enable(false);previous=nil;return end
   local boxes={}
-  for _,n in ipairs(names)do local obj=lookup(n);local b=obj and boxOf(obj);if b then boxes[#boxes+1]=b end end
+  for _,n in ipairs(names)do
+    local obj=lookup(n);local b=obj and boxOf(obj)
+    if b then
+      local renderer=n=='hotwFullBodyDriver'and package.loaded['hotw/fullBodyRenderer']
+      local pose=renderer and renderer.getMotionBounds and renderer.getMotionBounds()
+      if pose then for i=1,3 do b[i]=math.min(b[i],pose[i]);b[i+3]=math.max(b[i+3],pose[i+3])end end
+      local old=swept[n];local history=old or {};local same=old and old.object==obj and dt>0 and dt<.1
+      if same then
+        local dx,dy,dz=(b[1]+b[4]-old[1]-old[4])*.5,(b[2]+b[5]-old[2]-old[5])*.5,(b[3]+b[6]-old[3]-old[6])*.5
+        same=dx*dx+dy*dy+dz*dz<9
+      end
+      for i=1,3 do
+        local lo,hi=b[i],b[i+3]
+        if same then b[i]=math.min(lo,old[i]);b[i+3]=math.max(hi,old[i+3])end
+        history[i],history[i+3]=lo,hi
+      end
+      history.object=obj;swept[n]=history;boxes[#boxes+1]=b
+    else swept[n]=nil end
+  end
   count=#boxes
   if count==0 then enable(false);previous=nil;ground=nil;return end
-  configure(native,name)
-  count=#boxes
   local cam,q=core_camera.getPosition(),core_camera.getQuat()
   local proj=getCameraProjMatrix();local c0,c1,c2=proj:getColumn(0),proj:getColumn(1),proj:getColumn(2)
   local right,forward,up=q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1)
@@ -146,6 +193,15 @@ local function render(dt)
   end
   local w,h=1920,1080
   if ui_imgui and ui_imgui.GetIO then local size=ui_imgui.GetIO().DisplaySize;if size and size.x>=320 and size.y>=200 then w,h=size.x,size.y end end
+  local visible=0
+  for _,box in ipairs(boxes)do
+    if inView(box,cam,right,forward,up,c1.x,c1.y,c0.x,c2.y,w,h)then visible=visible+1;boxes[visible]=box end
+  end
+  for i=#boxes,visible+1,-1 do boxes[i]=nil end
+  count=visible
+  if visible==0 then enable(false);previous=nil;ground=nil;return end
+  configure(native,name);count=visible
+  effects[3]:setShaderConst('$hotwMaskDebug',debugMask and 1 or 0)
   upload('CamRight',four(right.x,right.y,right.z));upload('CamForward',four(forward.x,forward.y,forward.z));upload('CamUp',four(up.x,up.y,up.z))
   upload('Projection',four(c1.x,c1.y,c0.x,c2.y));upload('InvViewport',four(1/w,1/h,0))
   upload('HotwCount',count)
@@ -186,5 +242,5 @@ function M.update(dt)
     if lastError~=tostring(err)then lastError=tostring(err);log('E','hotw','Motion blur mask: '..lastError)end
   else lastError=nil end
 end
-function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil}end
+function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil,overlay=debugMask,livePose=true,feather=48,expansion=17.94}end
 return M
