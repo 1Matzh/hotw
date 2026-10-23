@@ -170,3 +170,41 @@ Rotation e Characters/Colors), Setup da alavanca sem linhas apenas informativas,
 ícone próprio no Debug e Save/Cancel no formato separado por mão. Os testes
 Lua confirmam L/R independentes na mesma malha, recarga dos dois ajustes e
 migração do formato antigo sem aplicar o perfil direito na esquerda.
+
+## Transmissões CVT — 23/10/2026
+
+O observador reconhecia câmbios manual, sequencial, automático e DCT, mas
+ignorava `cvtGearbox`. Assim, o Aurata podia ter target e calibração corretos
+sem gerar um evento de animação. O tipo CVT agora participa da mesma resolução
+única por veículo. A mudança de modo P/R/N/D/S gera o gesto de alavanca;
+variações contínuas da relação não geram gestos. Os rótulos S1/S2/etc. mantêm
+o mesmo modo S e também não geram novas idas à alavanca.
+
+O levantamento dos JBeams oficiais encontrou esse tipo em Aurata (`utv`),
+Sunburst (`sunburst2`), Wydra (`atv`) e no Sunburst simplificado de tráfego.
+O Sunburst usa `shiftLogicName=cvtGearbox2`, mas seu dispositivo de transmissão
+continua sendo `cvtGearbox`, portanto não requer uma exceção por modelo.
+Inventário: `experiments/official-cvt-inventory-20261023.json`.
+
+O teste `test_cvt_shift_events.py` reproduziu a ausência do primeiro gesto N→D
+antes da correção. Ele verifica seleções, P/N com o mesmo índice numérico,
+gesto único, supressão da variação CVT/Sport, reset, expiração e resolução sem
+busca repetida durante a condução. Os testes anteriores de manual, sequencial,
+automático, DCT e IK também passaram.
+
+`hand-anchor-0.4.0-aurata-cvt-contact-20261023-001227` verificou o Aurata com
+comandos reais do controlador: N→D→N→R→P→N, uma animação por seleção, contato
+da palma e transform nativo da mão. Durante a condução, a relação passou de
+3,5 a 1,5578 sem novos gestos. A seleção N→D também foi verificada antes do
+teste de rodagem. As cinco poses pessoais novas/revisadas de alavanca foram
+incluídas exatamente, preservando os demais padrões em `handsDefaults.json`.
+
+`hand-anchor-0.4.0-official-cvt-modes-20261023-002442` confirmou as configurações
+`base_CVT` e `base_EU_CVT` do Sunburst: D/S/N/R/P/N, uma animação de alavanca
+por seleção, retorno ao volante, contato da palma e transform nativo da mão.
+Os rótulos Sport são S1/S2/etc.; o teste compara o modo, assim como o observador.
+As relações variaram de 3,58 a 1,6083/1,9965 durante a condução, sem gestos extras.
+O relatório também contém observações de câmbio do Wydra, sem teste de pose;
+esse veículo permanece fora do suporte HOTW conforme o escopo do usuário.
+A fixture reutilizável `tests/fixtures/official_cvt_vehicles.json` mantém apenas
+os dois casos suportados do Sunburst.

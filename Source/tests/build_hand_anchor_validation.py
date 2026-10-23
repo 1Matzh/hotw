@@ -7,6 +7,8 @@ root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
 parser.add_argument('--shifts',action='store_true',help='Test 0.4.0 imported shift animation and vehicle events')
+parser.add_argument('--cvt-shifts',action='store_true',help='Test real Aurata CVT selector events and continuous ratio changes')
+parser.add_argument('--cvt-vehicles',type=Path,help='Additional CVT model/config pairs, with optional observer-only checks')
 parser.add_argument('--interface',action='store_true',help='Test 0.4.0 section navigation and calibration UI (use with --shifts)')
 parser.add_argument('--motion-mask',action='store_true',help='Native blur restoration, +/-120 degree grips and editor regression')
 parser.add_argument('--mask-overlay',action='store_true',help='Focused native coverage overlay with blur on/off')
@@ -24,6 +26,8 @@ parser.add_argument('--character-colors',action='store_true',help='Test independ
 args=parser.parse_args()
 if args.official_pedals and not args.pedal_props:
     parser.error('--official-pedals requires --pedal-props')
+if args.cvt_vehicles and not args.cvt_shifts:
+    parser.error('--cvt-vehicles requires --cvt-shifts')
 target=root/'Dist/handsonthewheel-hand-anchor-test.zip'
 extension='hotwCharacterColorsTest' if args.character_colors else 'hotwPedalPropTest' if args.pedal_props else 'hotwPedalLoadingTest' if args.pedal_loading else 'hotwElbowTest' if args.elbows else 'hotwHandAnchorTest'
 with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as out:
@@ -38,6 +42,8 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     if args.motion_mask: script='game_motion_mask_validation.lua'
     if args.mask_overlay: script='game_mask_overlay_validation.lua'
     if args.shifter_targets: script='game_shifter_targets_validation.lua'
+    if args.cvt_shifts: script='game_cvt_shift_validation.lua'
+    if args.cvt_vehicles: out.writestr('hotw/testing/cvt-vehicles.json',args.cvt_vehicles.read_bytes())
     if args.shifter_columns:
         import json
         out.writestr('hotw/testing/shifter-cases.json',json.dumps([['roamer','v8'],['miramar','base_ute_M'],['miramar','ute_export_M_late'],['utv','base'],['rockbouncer','rock_crawler'],['pickup','d10_4wd_A']]))

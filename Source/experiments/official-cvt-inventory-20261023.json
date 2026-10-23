@@ -1,0 +1,50 @@
+[
+  {
+    "archive": "atv.zip",
+    "path": "vehicles/atv/common_jbeam/atv_transaxle.jbeam",
+    "matches": [
+      {
+        "line": 42,
+        "text": "[\"cvtGearbox\", \"gearbox\", \"clutch\", 1],"
+      },
+      {
+        "line": 213,
+        "text": "[\"cvtGearbox\", \"gearbox\", \"clutch\", 1],"
+      }
+    ]
+  },
+  {
+    "archive": "simple_traffic.zip",
+    "path": "vehicles/simple_traffic/sunburst2/sunburst2_transmission.jbeam",
+    "matches": [
+      {
+        "line": 15,
+        "text": "[\"cvtGearbox\", \"gearbox\", \"torqueConverter\", 1],"
+      }
+    ]
+  },
+  {
+    "archive": "sunburst2.zip",
+    "path": "vehicles/sunburst2/sunburst2_transaxle.jbeam",
+    "matches": [
+      {
+        "line": 17,
+        "text": "[\"cvtGearbox\", \"gearbox\", \"torqueConverter\", 1],"
+      },
+      {
+        "line": 39,
+        "text": "\"shiftLogicName\":\"cvtGearbox2\""
+      }
+    ]
+  },
+  {
+    "archive": "utv.zip",
+    "path": "vehicles/utv/utv_transaxle.jbeam",
+    "matches": [
+      {
+        "line": 18,
+        "text": "[\"cvtGearbox\", \"gearbox\", \"clutch\", 1],"
+      }
+    ]
+  }
+]

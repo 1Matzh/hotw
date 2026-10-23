@@ -21,7 +21,7 @@ function M.updateGFX(dt)
     resolved=true
     local devices=powertrain.getDevicesByCategory('gearbox') or {}
     for _,device in pairs(devices) do
-      if device.type=='manualGearbox' or device.type=='sequentialGearbox' or device.type=='dctGearbox' or device.type=='automaticGearbox' then
+      if device.type=='manualGearbox' or device.type=='sequentialGearbox' or device.type=='dctGearbox' or device.type=='automaticGearbox' or device.type=='cvtGearbox' then
         gearbox=device;kind=device.type;break
       end
     end
