@@ -63,8 +63,6 @@ local function create(character)
   local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
   assert(writeFile(asset,rig.shape(character.model,character.nativeReady))~=false,'Could not write full-body shape')
   asset=require('hotw/rigCache').nativeShape(asset)
-  assert(writeFile(stem..'_native.cs','function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};')~=false)
-  TorqueScriptLua.exec(stem..'_native.cs')
   local script=[[function hotwApplyDriverPose(%shape,%driver) {
     %ok=true;
     for (%i=0; %i<%driver.getFieldValue("hotwDirtyCount",0); %i++) {
@@ -76,6 +74,9 @@ local function create(character)
     %driver.setFieldValue("hotwNativePose",%shape.getNodeTransform(%driver.getFieldValue("hotwInspectBone",0),true),0);
   }
 ]]..'datablock StaticShapeData(hotwFullBodyDefinition) {shapeFile="'..asset..'";}; new StaticShape(hotwFullBodyDriver) {dataBlock=hotwFullBodyDefinition;position="0 0 -10000";scale="1 1 1";};'
+  -- Load the binary first: onAdd binds the constructor to the loaded shape.
+  -- A matching _native.cs would enter the legacy imposter conversion path.
+  script=script..'function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};'
   assert(writeFile(stem..'_actor.cs',script)~=false)
   loadJsonMaterialsFile(character.materials); TorqueScriptLua.exec(stem..'_actor.cs')
   require('hotw/characterColors').attach(character)

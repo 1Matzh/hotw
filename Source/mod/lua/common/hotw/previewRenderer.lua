@@ -30,6 +30,7 @@ function M.vehicleSwitched(oldId,newId,player)
 end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
+  require('hotw/shifterTarget').prepare(vehicle)
   if not vehicle.props then return end
   local nextId=0
   for key,p in pairs(vehicle.props) do

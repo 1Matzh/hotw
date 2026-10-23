@@ -121,3 +121,90 @@ assert len(shape.findall('.//c:channel',ns))==1
 assert shape.find('.//c:channel',ns).attrib['target']=='hotw_pose_clock/transform'
 assert json.loads((root/'mod/hotw/rigged/fullbody.json').read_text())['armSeamTrianglesDropped']==0
 print('PASS: 128 steering cases and 300 elbow-width cases; fixed body/shoulders, exact palms/fingers, continuous pose/editor and intact seams.')
+
+# Exercise the renderer's public create path separately from the numerical rig.
+# All generated files and native objects stay in memory; no game is required.
+renderer=LuaRuntime(unpack_returned_tuples=True)
+renderer.globals().commonPath=str(root/'mod/lua/common').replace('\\','/')
+renderer.execute('''
+package.path=commonPath..'/?.lua;'..package.path
+local files,objects={},{}
+local character={id='default',model='/model.dae',nativeReady=true,materials='/materials.json',meshes='/meshes.json'}
+local shapeLoaded,constructorReady=false,false
+local creates,cleans,deleted=0,0,{}
+local function object(name)
+ local value={delete=function() deleted[#deleted+1]=name;objects[name]=nil end}
+ objects[name]=value
+ return value
+end
+local actor
+FS={directoryCreate=function() end}
+function writeFile(path,data) files[path]=data;return true end
+function readFile(path) return files[path] or 'source pose' end
+function loadJsonMaterialsFile(path) assert(path==character.materials) end
+function jsonReadFile(path) assert(path==character.meshes);return {meshes={}} end
+function hptimer() return {stopAndReset=function() end} end
+function quat() return {} end
+scenetree={findObject=function(name) return objects[name] end}
+package.loaded['hotw/fullBodyRig']={prepare=function() return {} end,shape=function(model,nativeReady)
+ assert(model==character.model and nativeReady==true);return 'compiled rig source'
+end}
+package.loaded['hotw/clipIK']={rigMath={}}
+package.loaded['hotw/seatAnchor']={update=function() return nil end,clear=function() end}
+package.loaded['hotw/pedalTargets']={reset=function() end,clear=function() end}
+package.loaded['hotw/headLook']={reset=function() end}
+package.loaded['hotw/shiftAnimation']={reset=function() end}
+package.loaded['hotw/officialDriver']={restore=function() end}
+package.loaded['hotw/characterColors']={attach=function() end,detach=function() end}
+package.loaded['hotw/characters']={current=function() return character end}
+package.loaded['hotw/animatedActor']={getFrame=function() return {} end}
+package.loaded['hotw/wheelFrame']={rotation=function() return {} end}
+package.loaded['hotw/rigCache']={cleanFullBody=function()
+ cleans=cleans+1;files={};shapeLoaded,constructorReady=false,false
+end,nativeShape=function(asset)
+ assert(files[asset]=='compiled rig source')
+ local binary=asset:gsub('%.dae$','_native.cdae');files[binary]='binary';return binary
+end}
+TorqueScriptLua={exec=function(path)
+ assert(path:match('_actor%.cs$'),'Only the actor bootstrap should execute during creation')
+ local script=assert(files[path])
+ local binary=assert(script:match('shapeFile="([^"]+)"'))
+ assert(files[binary]=='binary')
+ local sidecar=binary:gsub('%.cdae$','.cs')
+ assert(not files[sidecar] and not files[sidecar..'.dso'],'Binary must load without a matching constructor sidecar')
+ local loaded=assert(script:find('new StaticShape(hotwFullBodyDriver)',1,true))
+ local name=assert(script:match('singleton TSShapeConstructor%(([%w_]+)%)'))
+ local callback=assert(script:find('function '..name..'::onLoad',1,true))
+ local registered=assert(script:find('singleton TSShapeConstructor',1,true))
+ assert(loaded<callback and callback<registered,'Constructor onAdd needs an already loaded shape and its callback')
+ assert(script:find('baseShape="'..binary..'"',1,true))
+ assert(script:find('setSequenceCyclic("hotw_pose",false)',1,true))
+ assert(script:find('%shape.setNodeTransform',1,true) and script:find('%shape.getNodeTransform',1,true))
+ shapeLoaded=true;object('hotwFullBodyDefinition');actor=object('hotwFullBodyDriver')
+ actor.setHidden=function() end
+ actor.playThread=function(_,slot,sequence)
+  assert(shapeLoaded and constructorReady and slot==0 and sequence=='hotw_pose');return true
+ end
+ actor.setThreadTimeScale=function(_,slot,scale) assert(slot==0 and scale==0) end
+ object(name);constructorReady=true;creates=creates+1
+end}
+local mod=require('hotw/fullBodyRenderer')
+local wheel={toQuatF=function() end,getColumn=function() return 0 end}
+local prop={getLiveTransformWorld=function() return wheel end}
+local vehicle={getPosition=function() return 0 end}
+local function draw() assert(mod.draw(vehicle,{},prop,nil,'/source.dae')==false) end
+draw();assert(creates==1 and constructorReady and mod.diagnostics().builds==1)
+local firstActor=actor
+local helpers=0
+for path,script in pairs(files) do
+ if path:match('_pose%.cs$') then helpers=helpers+1;assert(script:match('^hotwApplyDriverPose%(hotwFullBodyConstructor')) end
+ if path:match('_inspect%.cs$') then helpers=helpers+1;assert(script:match('^hotwInspectDriverPose%(hotwFullBodyConstructor')) end
+end
+assert(helpers==2,'Pose application and inspection scripts must both remain available')
+draw();assert(creates==1 and actor==firstActor,'Repeated draw must reuse the native actor')
+mod.clear();assert(#deleted==3 and deleted[1]=='hotwFullBodyDriver' and deleted[2]=='hotwFullBodyDefinition')
+assert(next(files)==nil and next(objects)==nil,'Clear must release the actor, constructor and temporary generation')
+draw();assert(creates==2 and actor~=firstActor and constructorReady and cleans==3)
+mod.clear()
+''')
+print('PASS: full-body sidecar-free constructor binding before playback, retained pose helpers, actor reuse and recreation/cleanup.')

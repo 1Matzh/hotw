@@ -14,9 +14,12 @@ def export(settings_path, output_path):
     if source.get('schema') not in (1, 2, 3) or not isinstance(source.get('wheels'), dict):
         raise ValueError('Expected settings/hotw/hands.json (or legacy wheels.json) with wheel hand poses.')
     defaults = json.loads(output_path.read_text(encoding='utf-8-sig')) if output_path.exists() else {}
+    shifters = defaults.get('shifters', {}) if 'wheels' in defaults else {}
+    defaults = defaults.get('wheels', defaults)
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute("package.path=.....'/?.lua;'..package.path", str(ROOT / 'mod/lua/common').replace('\\', '/'))
     validator = lua.execute((ROOT / 'mod/lua/common/hotw/wheelSettings.lua').read_text(encoding='utf-8')).validate
+    lever_validator = lua.eval("require('hotw/leverSettings')").validate
 
     def to_lua(value):
         if isinstance(value, dict):
@@ -43,7 +46,26 @@ def export(settings_path, output_path):
                    for field in ('position', 'rotation')}
             for side in ('L', 'R')
         }
-    output_path.write_text(json.dumps(clean, indent=2, sort_keys=True, allow_nan=False) + '\n', encoding='utf-8')
+    grips = {}
+    imported_grips = dict(shifters)
+    for key, entry in source.get('shifters', {}).items():
+        if 'position' in entry:
+            entry = {entry.get('side', 'R'): entry}
+        imported_grips[key] = {**shifters.get(key, {}), **entry}
+    for key, entry in imported_grips.items():
+        if 'position' in entry:
+            entry = {entry.get('side', 'R'): entry}
+        grips[key] = {}
+        for side, value in entry.items():
+            if side not in ('L', 'R'):
+                raise ValueError(f'Invalid shifter hand for {key}: {side}')
+            try:
+                result = lever_validator(to_lua(value))
+            except Exception as error:
+                raise ValueError(f'Invalid shifter configuration for {key}/{side}: {error}') from error
+            grips[key][side] = {field: [result[field][i] for i in range(1, 4)]
+                                for field in ('position', 'rotation', 'gripRotation') if result[field] is not None}
+    output_path.write_text(json.dumps({'schema': 1, 'wheels': clean, 'shifters': grips}, indent=2, sort_keys=True, allow_nan=False) + '\n', encoding='utf-8')
     return len(clean)
 
 

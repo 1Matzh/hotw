@@ -13,6 +13,7 @@ $hadArchive=Test-Path -LiteralPath $destination
 if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
 $captures=@('body','hands','debug','mask_unprotected','mask_protected','mask_reference','lever_zero','lever_mask_overlay','mask_debug_off','lever_shift_protected','lever_twist_negative','lever_twist_positive','pickup_before','pickup_after','pickup_twist_negative','pickup_twist_positive')
+$captures+=@(1..21 | ForEach-Object { "target_$_" })
 foreach ($view in $captures) {
   $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
@@ -88,5 +89,6 @@ try {
   }
 }
 if (-not $result.success) { throw ('Hand/body regression failed: '+($result | ConvertTo-Json -Depth 4)) }
-Write-Output ($result | ConvertTo-Json -Depth 4)
+if ($result.cases) { Write-Output "Validated $($result.cases.Count) shifter configurations." }
+else { Write-Output ($result | ConvertTo-Json -Depth 4) }
 Write-Output "Evidence: $evidence"

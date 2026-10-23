@@ -3,6 +3,7 @@ local M={}
 local files=require('hotw/calibrationFiles')
 local owner,key,side,editor
 local serial=0
+local defaults
 local zero={position={0,0,0},rotation={0,0,0}}
 local function validate(value)
   assert(type(value)=='table','Invalid gear lever settings.')
@@ -27,8 +28,11 @@ local function saved()
   -- Early 0.4 builds stored one unlabelled pose. Retain it on the original
   -- right hand; never silently apply that offset to a left-hand grip.
   if not value and type(entry)=='table' and (entry.side or 'R')==side then value=entry end
-  if value then local ok,clean=pcall(validate,value);if ok then return clean,true end end
-  return deepcopy(zero),false
+  if value then local ok,clean=pcall(validate,value);if ok then return clean,true,false end end
+  if not defaults then defaults=(jsonReadFile('/hotw/handsDefaults.json')or{}).shifters or{} end
+  local included=defaults[key] and defaults[key][side]
+  if included then local ok,clean=pcall(validate,included);if ok then return clean,false,true end end
+  return deepcopy(zero),false,false
 end
 local pose=zero
 local function editable(value)
@@ -55,8 +59,8 @@ function M.editing()return editor~=nil end
 function M.current()return pose end
 function M.state()
   if not ready() then return {success=true,available=false,message='No gear lever found in this vehicle.'} end
-  local _,hasSaved=saved()
-  return {success=true,available=true,key=key,vehicleId=owner,side=side,hasSavedConfiguration=hasSaved,
+  local _,hasSaved,hasDefault=saved()
+  return {success=true,available=true,key=key,vehicleId=owner,side=side,hasSavedConfiguration=hasSaved,hasDefaultConfiguration=hasDefault,
     selected='lever',pedals={{value='lever',label='Gear lever'}},values={lever=editable(pose)},session=editor and editor.id}
 end
 local function action(fn)

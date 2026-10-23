@@ -1,21 +1,272 @@
 {
   "schema": 1,
-  "source": "vehicles/common/racinginterior/generic_racing_interior.dae",
+  "source": "Official prop-local grip measurements; scale baked, pivot/orientation supplied by live prop.",
   "props": {
-    "grp_shifter_knob_b2": [
+    "atv_shifter": [
+      -0.000282,
+      0.0765128,
+      0.0248687
+    ],
+    "barstow_shifter_A": [
+      -0.0,
+      -0.0310667,
+      0.1969139
+    ],
+    "bluebuck_columnshifter_A": [
+      -0.123634,
+      3.56e-05,
+      2.71e-05
+    ],
+    "bluebuck_shifter_auto": [
+      1e-07,
+      -0.0033032,
+      0.2233874
+    ],
+    "bluebuck_shifter_sport": [
+      0.0,
+      -5e-07,
+      0.1606408
+    ],
+    "burnside_shifter_A": [
+      -0.1245784,
+      -1e-07,
+      4.47e-05
+    ],
+    "bx_shifter_A": [
+      -0.0185918,
+      -0.1628491,
+      0.6446162
+    ],
+    "bx_shifter_A_rhd": [
+      0.0033651,
+      -0.1628491,
+      0.6446162
+    ],
+    "caboveri_shifter_auto": [
       0.0,
       0.0,
-      0.1643505
+      0.2588747
+    ],
+    "covet_shifter_A": [
+      0.0,
+      0.0121229,
+      0.1377368
+    ],
+    "dumptruck_shifter": [
+      0.0107655,
+      -0.0812327,
+      0.2252031
+    ],
+    "etk800_shifter_A": [
+      0.0,
+      -0.0008276,
+      -4.17e-05
+    ],
+    "etkc_shifter_A": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "etki_shifter_A": [
+      0.0063426,
+      -0.3776316,
+      0.5942674
+    ],
+    "fullsize_shifter_A": [
+      -0.2280356,
+      -0.0778719,
+      0.0690963
+    ],
+    "grp_shifter_knob_a": [
+      -0.0,
+      0.0,
+      0.1438287
     ],
     "grp_shifter_knob_b": [
       0.0,
       0.0,
       0.1605028
     ],
-    "grp_shifter_knob_a": [
-      -0.0,
+    "grp_shifter_knob_b2": [
       0.0,
-      0.1438287
+      0.0,
+      0.1643505
+    ],
+    "grp_shifter_sq_lever": [
+      0.0,
+      0.0,
+      0.2163506
+    ],
+    "hopper_shifter_A": [
+      -0.012345300056040287,
+      -0.05651929974555969,
+      0.2522990107536316
+    ],
+    "lansdale_shifter_auto": [
+      -0.2755132,
+      -0.0136581,
+      0.1081113
+    ],
+    "legran_shifter_A": [
+      0.0,
+      5e-07,
+      0.1332971
+    ],
+    "legran_shifter_C": [
+      -0.1690955,
+      0.0505276,
+      0.1226285
+    ],
+    "longnose_auto_shifter_knob": [
+      0.0,
+      0.0,
+      0.2060518
+    ],
+    "md_series_shifter_auto": [
+      0.0,
+      0.0361963,
+      0.2179463
+    ],
+    "midsize_shifter_A": [
+      0.0075102,
+      0.0240507,
+      0.1699605
+    ],
+    "miramar_shifter_A": [
+      -0.0,
+      0.1243305,
+      0.2203837
+    ],
+    "miramar_shifter_column": [
+      0.3019934,
+      0.002464,
+      0.0532248
+    ],
+    "miramar_shifter_column_LHD": [
+      0.3019934,
+      0.002464,
+      0.0532248
+    ],
+    "moonhawk_columnshifter": [
+      0.1919028,
+      0.0221946,
+      -0.0313459
+    ],
+    "moonhawk_shifter_A": [
+      -0.0,
+      -0.0001095,
+      0.1012349
+    ],
+    "percheron_shifter_A": [
+      0.0,
+      0.0040849,
+      0.0048178
+    ],
+    "pessima_shifter_A": [
+      0.0,
+      0.0,
+      0.1363466
+    ],
+    "pickup_facelift_shifter_A": [
+      -0.1838412,
+      0.0504396,
+      0.0804102
+    ],
+    "pickup_shifter_A": [
+      -0.1653416,
+      0.0611569,
+      0.0365223
+    ],
+    "roamer_shifter_A": [
+      -0.216983,
+      -0.0550859,
+      0.0824116
+    ],
+    "rockbouncer_shifter": [
+      -0.0012661,
+      -0.0471927,
+      0.1600699
+    ],
+    "sbr_shifter_A": [
+      6.39e-05,
+      -0.3490038,
+      0.5496037
+    ],
+    "schoolbus_shifter_auto": [
+      -0.0007784,
+      0.0395005,
+      0.2127129
+    ],
+    "tt_shifter_A": [
+      -0.0007248,
+      0.0821118,
+      0.077063
+    ],
+    "utv_gear_shifter": [
+      0.0001344,
+      0.0341955,
+      0.1867948
+    ],
+    "van_shifter_A": [
+      -0.23917749524116516,
+      -0.07700459659099579,
+      0.0655049979686737
+    ],
+    "wendover_shifter_auto_column": [
+      -0.0191311,
+      0.0260568,
+      -0.204677
+    ],
+    "wendover_shifter_auto_console": [
+      0.0001442,
+      0.0232129,
+      0.2675428
     ]
+  },
+  "sources": {
+    "atv_shifter": "vehicles/atv/atv.dae",
+    "barstow_shifter_A": "vehicles/barstow/barstow.dae",
+    "bluebuck_columnshifter_A": "vehicles/bluebuck/bluebuck.dae",
+    "bluebuck_shifter_auto": "vehicles/bluebuck/bluebuck.dae",
+    "bluebuck_shifter_sport": "vehicles/bluebuck/bluebuck.dae",
+    "burnside_shifter_A": "vehicles/burnside/burnside.dae",
+    "bx_shifter_A": "vehicles/bx/bx.dae",
+    "bx_shifter_A_rhd": "vehicles/bx/bx.dae",
+    "caboveri_shifter_auto": "vehicles/us_semi/us_semi.dae",
+    "covet_shifter_A": "vehicles/covet/covet.dae",
+    "dumptruck_shifter": "vehicles/dumptruck/dumptruck.dae",
+    "etk800_shifter_A": "vehicles/etk800/etk800.dae",
+    "etkc_shifter_A": "vehicles/etkc/etkc.dae",
+    "etki_shifter_A": "vehicles/etki/etki.dae",
+    "fullsize_shifter_A": "vehicles/fullsize/fullsize.dae",
+    "grp_shifter_knob_a": "vehicles/common/racinginterior/generic_racing_interior.dae",
+    "grp_shifter_knob_b": "vehicles/common/racinginterior/generic_racing_interior.dae",
+    "grp_shifter_knob_b2": "vehicles/common/racinginterior/generic_racing_interior.dae",
+    "grp_shifter_sq_lever": "vehicles/common/racinginterior/generic_racing_interior.dae",
+    "hopper_shifter_A": "vehicles/hopper/hopper.cdae",
+    "lansdale_shifter_auto": "vehicles/lansdale/lansdale.dae",
+    "legran_shifter_A": "vehicles/legran/legran.dae",
+    "legran_shifter_C": "vehicles/legran/legran.dae",
+    "longnose_auto_shifter_knob": "vehicles/us_semi/us_semi.dae",
+    "md_series_shifter_auto": "vehicles/md_series/md_series.dae",
+    "midsize_shifter_A": "vehicles/midsize/midsize.dae",
+    "miramar_shifter_A": "vehicles/miramar/miramar.dae",
+    "miramar_shifter_column": "vehicles/miramar/miramar.dae",
+    "miramar_shifter_column_LHD": "vehicles/miramar/miramar.dae",
+    "moonhawk_columnshifter": "vehicles/moonhawk/moonhawk.dae",
+    "moonhawk_shifter_A": "vehicles/moonhawk/moonhawk.dae",
+    "percheron_shifter_A": "vehicles/percheron/percheron.dae",
+    "pessima_shifter_A": "vehicles/pessima/pessima.dae",
+    "pickup_facelift_shifter_A": "vehicles/pickup/pickup.dae",
+    "pickup_shifter_A": "vehicles/pickup/pickup.dae",
+    "roamer_shifter_A": "vehicles/common/pickup/roamer_interior.dae",
+    "rockbouncer_shifter": "vehicles/rockbouncer/rockbouncer.dae",
+    "sbr_shifter_A": "vehicles/sbr/sbr.dae",
+    "schoolbus_shifter_auto": "vehicles/md_series/schoolbus/schoolbus.dae",
+    "tt_shifter_A": "vehicles/racetruck/racetruck.dae",
+    "utv_gear_shifter": "vehicles/utv/utv.dae",
+    "van_shifter_A": "vehicles/van/van.cdae",
+    "wendover_shifter_auto_column": "vehicles/wendover/wendover.dae",
+    "wendover_shifter_auto_console": "vehicles/wendover/wendover.dae"
   }
 }

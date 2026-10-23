@@ -102,3 +102,22 @@ s.detach();require('hotw/calibrationFiles').clear();s.bind('pickup_shifter_T',7,
 assert(s.current().rotation[2]==0 and s.current().gripRotation[2]==88,'Migrated twist did not persist')
 print('PASS: saved pickup 88-degree twist, visible control, non-destructive read/cancel and explicit-save migration')
 ''')
+
+lua.execute('''
+local s=require('hotw/leverSettings');local store=require('hotw/calibrationFiles')
+local read=jsonReadFile;local writes=jsonWriteFile
+local grip={position={.02,.03,.04},rotation={0,0,0},gripRotation={10,90,20}}
+function jsonReadFile(p)
+ if p=='/hotw/handsDefaults.json' then return {schema=1,wheels={},shifters={bundled_knob={L=deepcopy(grip)}}}end
+ return read(p)
+end
+package.loaded['hotw/leverSettings']=nil;s=require('hotw/leverSettings')
+s.bind('bundled_knob',7,'L')
+assert(s.state().hasDefaultConfiguration and not s.state().hasSavedConfiguration and store.same(s.current(),grip))
+s.bind('bundled_knob',7,'R');assert(not s.state().hasDefaultConfiguration and s.current().position[1]==0)
+s.bind('bundled_knob',7,'L');local id=s.open().session
+local custom=deepcopy(grip);custom.position[1]=.07;s.preview(id,{lever=custom});s.close(id,true)
+s.detach();store.clear();s.bind('bundled_knob',7,'L')
+assert(s.state().hasSavedConfiguration and store.same(s.current(),custom),'Player override did not beat included grip')
+''')
+print('PASS: included shifter grips are hand-specific, read-only and overridden by player saves')

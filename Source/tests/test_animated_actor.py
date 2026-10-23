@@ -19,19 +19,44 @@ end
 function quat() return setmetatable({}, {__mul=function(_,v) return v end}) end
 local threadPositions={}
 local meshHidden={}
-local actor={playThread=function() return true end,setThreadTimeScale=function() end,
+local files={}
+local editorPending,editorReady=false,false
+local expectsEditor=false
+local actor={playThread=function()
+ assert(not editorPending or editorReady,'Editor sequences must be configured before starting threads')
+ return true
+end,setThreadTimeScale=function() end,
  setMeshHidden=function(_,name,value) meshHidden[name]=value end,
  setThreadPosition=function(_,slot,v) threadPositions[slot]=v;if slot==0 then clip=v end end,setHidden=function(_,v) hidden=v end,
  setTransform=function(_,v) world=v:getColumn(3) end,
  setPosition=function(_,v) committed=v end,delete=function() deleted=true end}
 scenetree={findObject=function(name) return name=='hotwRigActor' and actor or {delete=function() end} end}
-TorqueScriptLua={exec=function() end}
+TorqueScriptLua={exec=function(path)
+ if path=='/hotw/rigged/actor.cs' then return end
+ assert(path:match('_actor%.cs$'),'Only the actor bootstrap should execute during creation')
+ local script=assert(files[path])
+ local shape=assert(script:match('shapeFile="([^"]+)"'))
+ local sidecar=shape:gsub('%.cdae$','.cs')
+ assert(not files[sidecar] and not files[sidecar..'.dso'],'Shape must load without an imposter constructor sidecar')
+ local loaded=assert(script:find('new StaticShape(hotwRigActor)',1,true))
+ if not expectsEditor then
+  assert(not script:find('TSShapeConstructor',1,true),'Cached playback needs no editor constructor')
+  return
+ end
+ local callback=assert(script:find('function hotwRigConstructor',1,true))
+ local registered=assert(script:find('singleton TSShapeConstructor',1,true))
+ assert(loaded<callback and callback<registered,'Register the callback and constructor after loading the actor')
+ assert(script:find('baseShape="'..shape..'"',1,true),'Constructor must bind the loaded binary')
+ editorReady=true
+end}
 function loadJsonMaterialsFile() end
 function jsonReadFile() return {neutral_frame=50,frame_count=100,degrees_per_frame=6} end
-local files={}
 function writeFile(path,data) files[path]=data return true end
 function readFile(path) return files[path] end
-package.loaded['hotw/rigCache']={owned=function(path) return path=='/settings/hotw/cache/editor.dae' end,clean=function() end,nativeShape=function(path) return path:gsub('%.dae$','.cdae') end}
+package.loaded['hotw/rigCache']={owned=function(path) return path=='/settings/hotw/cache/editor.dae' end,clean=function() end,nativeShape=function(path)
+ editorPending,editorReady=expectsEditor,false
+ return path:gsub('%.dae$','_native.cdae')
+end}
 local prop={getLiveTransformWorld=function()
  local p=vec3(1,2,3)
  return {getColumn=function() return p end,setColumn=function(_,_,v) p=v end,toQuatF=function() end}
@@ -98,11 +123,14 @@ local edit={side='L',field='position',values={L={position={0,0,0}}},
   {name='hotw_edit_L_position_1',axis=1,min=-.5,max=.5},
   {name='hotw_edit_L_position_2',axis=2,min=-.5,max=.5},
   {name='hotw_edit_L_position_3',axis=3,min=-.5,max=.5}}}
+expectsEditor=true
 mod.setAsset('/settings/hotw/cache/editor.dae',edit)
-local declaration=files['/settings/hotw/cache/editor.cs']
+local declaration=files['/settings/hotw/cache/editor_actor.cs']
 assert(declaration and declaration:find('setSequenceBlend%("hotw_edit_L_position_1",true,"hotw_steer",49%)'))
 assert(declaration:find('function hotwRigConstructor')<declaration:find('singleton TSShapeConstructor'))
-assert(files['/settings/hotw/cache/editor_actor.cs']:find('datablock StaticShapeData'))
+assert(declaration:find('setSequenceCyclic%("hotw_steer",false%)'))
+assert(not files['/settings/hotw/cache/editor_native.cs'])
+assert(declaration:find('baseShape="/settings/hotw/cache/editor_native.cdae"',1,true))
 assert(declaration:find('setSequencePriority%("hotw_edit_L_position_1",39%)'))
 assert(declaration:find('setSequencePriority%("hotw_edit_L_position_2",38%)'))
 assert(declaration:find('setSequencePriority%("hotw_edit_L_position_3",37%)'))
@@ -111,5 +139,9 @@ assert(math.abs(threadPositions[1]-.5)<1e-8 and math.abs(threadPositions[2]-.5)<
 mod.setEditorValues({L={position={.1,0,0}}})
 assert(math.abs(threadPositions[1]-.6)<1e-8 and math.abs(threadPositions[2]-.5)<1e-8 and math.abs(threadPositions[3]-.5)<1e-8)
 mod.clear()
+expectsEditor=false
+p,a=draw(0)
+assert(math.abs(p-49/99)<1e-8 and not mod.diagnostics().editorActive,'Cached non-editor playback must still work')
+mod.clear()
 ''')
-print('PASS: native actor clip mapping through 20 revolutions in both directions, editor blend/scrubbing, full-lock/return, visibility and reset.')
+print('PASS: native actor clip mapping through 20 revolutions, sidecar-free constructor ordering, editor blend/scrubbing, visibility and reset.')

@@ -43,7 +43,7 @@ local function sample()
     local settings=require('hotw/wheelSettings')
     local values=settings.currentValues()
     local body=jsonReadFile('/hotw/bodyDefaults.json').vehicles['/vehicles/percheron/']
-    local hands=jsonReadFile('/hotw/handsDefaults.json').percheron_steer
+    local defaults=jsonReadFile('/hotw/handsDefaults.json');local hands=(defaults.wheels or defaults).percheron_steer
     result.bodyCalibration=deepcopy(values.arms)
     result.expectedBodyCalibration=body
     for _,field in ipairs({'position','rotation'}) do for i=1,3 do

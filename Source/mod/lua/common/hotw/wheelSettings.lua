@@ -25,6 +25,7 @@ local function load()
     if mesh and not saved[mesh] then saved[mesh]=deepcopy(saved[key]) end
   end
   defaults=jsonReadFile('/hotw/handsDefaults.json') or {}
+  defaults=defaults.wheels or defaults
   local body=jsonReadFile('/hotw/bodyDefaults.json')
   bodyDefaults=type(body)=='table' and body.vehicles or {}
 end

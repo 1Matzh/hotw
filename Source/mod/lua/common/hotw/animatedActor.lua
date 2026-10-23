@@ -80,15 +80,11 @@ function M.create()
           declaration=declaration..'%this.setSequenceBlend("'..clip.name..'",true,"'..steering.name..'",'..steering.neutral..');%this.setSequenceCyclic("'..clip.name..'",false);%this.setSequencePriority("'..clip.name..'",'..priority..');'
         end
         declaration=declaration..'} singleton TSShapeConstructor('..objectName..') { baseShape="'..shape..'"; }; '
-        -- Bind the constructor to the explicit binary rather than its DAE.
-        -- The clips exist after compilation, when setSequenceBlend is valid.
-        local constructorScript=shape:gsub('%.cdae$','.cs')
-        assert(writeFile(constructorScript,declaration)~=false and readFile(constructorScript)==declaration,'Failed to save editor constructor')
-        TorqueScriptLua.exec(constructorScript)
-        declaration=''
         editorConfig.constructorName=objectName
       end
-      declaration=declaration..'datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..shape..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'
+      -- Load the binary before registering its constructor, so onAdd applies
+      -- the edits to the loaded shape without a legacy imposter .cs sidecar.
+      declaration='datablock StaticShapeData(hotwRigDefinition) { shapeFile="'..shape..'"; }; new StaticShape(hotwRigActor) { dataBlock=hotwRigDefinition; position="0 0 -10000"; scale="1 1 1"; };'..declaration
       local script=asset:gsub('%.dae$','_actor.cs')
       assert(writeFile(script,declaration)~=false and readFile(script)==declaration,'Failed to save actor declaration')
       TorqueScriptLua.exec(script)
