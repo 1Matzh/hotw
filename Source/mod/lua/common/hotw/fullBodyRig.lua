@@ -19,7 +19,7 @@ local function globals(poses,phase,workspace)
   end
   return out
 end
-function M.prepare(calibrated,feetPath)
+function M.prepare(calibrated,feetPath,sizes)
   meta=meta or assert(jsonReadFile('/hotw/rigged/skeleton.json'))
   local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
@@ -64,6 +64,14 @@ function M.prepare(calibrated,feetPath)
     spec.legs[side]={hip=spec.names['DRIVER:RIG_Leg_'..side],knee=spec.names['DRIVER:RIG_Shin_'..side],
       ankle=spec.names['DRIVER:RIG_Hill_'..side],toe=spec.names['DRIVER:RIG_Foot_'..side]}
   end
+  require('hotw/sizeRig').prepare(spec,sizes)
+  for _,leg in pairs(spec.legs) do
+    local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
+    leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
+    leg.extensionStart=m.length(m.sub(a,h))+leg.length*.04
+    leg.extensionRange=math.max(leg.length*.08,leg.length-leg.extensionStart)
+    leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
+  end
   return spec
 end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
@@ -93,22 +101,66 @@ function M.footFrame(spec,side,pad)
   local rotation=m.mul(basis(pad.forward,pad.normal),m.inverse(basis(contact.forward,contact.up)))
   return m.matrix(rotation,m.sub(pad.position,m.apply(rotation,contact.position)))
 end
-local function legs(spec,out,targets)
+function M.freezeFeet(spec,feet,floor,enabled,editing)
+  if enabled~=false or editing then spec.stillFeet=nil;return feet end
+  if not spec.stillFeet then
+    spec.stillFeet={}
+    for _,side in ipairs({'L','R'}) do
+      local target=feet[side]
+      local ankle=target.ankle or M.footFrame(spec,side,target)
+      spec.stillFeet[side]={ankle=m.relative(floor,ankle),mesh=target.mesh}
+    end
+  end
+  -- Freeze in the physical cabin, never in world or rotated Body space.
+  for _,side in ipairs({'L','R'}) do
+    local still=spec.stillFeet[side];local ankle=m.compose(floor,still.ankle)
+    feet[side]={ankle=ankle,resting=true,mesh=still.mesh,
+      position=m.add(m.pos(ankle),m.apply(m.rot(ankle),spec.feet[side].position))}
+  end
+  return feet
+end
+local function extendedKnee(leg,hip,restKnee,ankle,seated)
+  local upper,lower,total=leg.upper,leg.lower,leg.length
+  local delta=m.sub(ankle,hip);local distance=m.length(delta)
+  -- Keep small pedal movements ankle-led. Farther contacts (e.g. a reclined
+  -- racing seat) release the seated knee limits smoothly instead of stretching
+  -- only the calf while the thigh stays locked to the original seat posture.
+  local start=leg.extensionStart
+  if distance<=start or total<1e-7 then return seated,0 end
+  local blend=math.min(1,(distance-start)/leg.extensionRange)
+  blend=blend*blend*(3-2*blend)
+  local direction=m.scale(delta,1/distance)
+  local hint=m.sub(restKnee,hip)
+  local pole=m.sub(hint,m.scale(direction,dot(hint,direction)))
+  if m.length(pole)<1e-7 then
+    pole=m.sub({0,0,1},m.scale(direction,direction[3]))
+    if m.length(pole)<1e-7 then pole=cross(direction,{1,0,0}) end
+  end
+  -- A 12-degree bend prevents a locked or inverted knee. Beyond physical
+  -- reach, stretch both segments proportionally and leave the foot on target.
+  local maximum=leg.maximumReach
+  local soft=total*.01;local reach=distance
+  if reach>maximum-soft then reach=maximum-soft*math.exp(-(reach-(maximum-soft))/soft) end
+  reach=math.max(math.abs(upper-lower)+1e-7,reach)
+  local along=(upper*upper-lower*lower+reach*reach)/(2*reach)
+  local height=math.sqrt(math.max(0,upper*upper-along*along))
+  local solved=m.add(hip,m.scale(m.add(m.scale(direction,along),m.scale(unit(pole),height)),distance/reach))
+  return m.add(seated,m.scale(m.sub(solved,seated),blend)),blend
+end
+local function legs(spec,out,targets,extension)
   for _,side in ipairs({'L','R'}) do
     local target=targets and targets[side]
     if target then
+      target.kneeExtension=0
       local indices=spec.legs[side]
       local b,c=spec.rest[indices.knee],spec.rest[indices.ankle]
       local knee,w=m.pos(b),m.pos(c)
       local ankle=target.ankle or M.footFrame(spec,side,target)
       local hip=spec.rest[indices.hip];local h=m.pos(hip)
-      local upper=m.length(m.sub(knee,h))
+      local upper=indices.upper
       if not target.resting or m.length(m.sub(m.pos(ankle),w))>1e-7 then
         local contact=m.pos(ankle)
-        -- Seated driving is ankle-led. Keep the knee near its authored
-        -- posture, allowing only a small upward/backward and lateral response.
-        -- The prepared calf skin blends this bone into the ankle, so contact
-        -- does not require raising the thigh to preserve a rigid shin length.
+        -- Nearby contacts retain the authored ankle-led seated posture.
         local sole=spec.feet[side]
         local toe=m.add(contact,m.apply(m.rot(ankle),sole.position))
         local originalToe=m.add(w,m.apply(m.rot(c),sole.position))
@@ -117,12 +169,16 @@ local function legs(spec,out,targets)
         local rise=math.max(0,(contact[3]-w[3])*.15+(contact[2]-w[2])*.1)
         knee={b[4]+math.max(-.03,math.min(.03,lateral)),
           b[8]+math.max(-.025,math.min(.025,depth)),b[12]+math.min(.02,rise)}
+        if extension>0 then
+          local solved,weight=extendedKnee(indices,h,m.pos(b),contact,knee)
+          knee=m.add(knee,m.scale(m.sub(solved,knee),extension));target.kneeExtension=weight*extension
+        end
         out[indices.hip]=m.matrix(m.mul(m.between(m.sub(m.pos(b),h),m.sub(knee,h)),m.rot(hip)),h)
         target.kneeOffset=dot(m.sub(knee,m.pos(b)),spec.lateral)
         target.thighLength=m.length(m.sub(knee,h));target.originalThighLength=upper
       end
       target.kneeRiseLimit=.02;target.kneeDepthLimit=.025;target.kneeLateralLimit=.03
-      target.originalCalfLength=m.length(m.sub(w,m.pos(b)))
+      target.originalCalfLength=indices.lower
       target.calfLength=m.length(m.sub(m.pos(ankle),knee))
       local contact=m.pos(ankle)
       -- Keep the proximal calf's authored roll; the prepared skin blends
@@ -171,7 +227,7 @@ M.solveArmElbow=armElbow
 function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -199,16 +255,18 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     local h=spec.names['DRIVER:RIG_HAND_'..side]
     local s=m.pos(spec.rest[u]); local a=m.compose(wheel,authored[u])
     local b=m.compose(wheel,authored[f]); local c=m.compose(wheel,authored[h])
-    local upper=m.length(m.sub(m.pos(b),m.pos(a)))
-    local lower=m.length(m.sub(m.pos(c),m.pos(b)))
+    local upper=m.length(m.sub(m.pos(b),m.pos(a)))*spec.sizes.body
+    local lower=m.length(m.sub(m.pos(c),m.pos(b)))*spec.sizes.body
     local target=m.pos(c)
+    local sourceWrist=target
+    if spec.handFactor~=1 then target=m.add(target,m.apply(m.rot(c),m.scale(spec.wheelGrips[side],1-spec.handFactor)))end
     local elbow=armElbow(s,m.pos(a),m.pos(b),target,upper,lower)
     -- Width is measured in the seated driver's frame, so a tilted/deformed
     -- wheel cannot reverse it. Move only the elbow; fixed shoulders and exact
     -- palms take priority, with the continuous sleeve stretching as needed.
     local width=tonumber(elbowWidth) or 0
     elbow=m.add(elbow,m.scale(spec.lateral,width*(side=='L' and 1 or -1)))
-    elbows[side]={s=s,e=elbow,w=target,
+    elbows[side]={s=s,e=elbow,w=target,sourceWrist=sourceWrist,
       upper=m.mul(m.between(m.sub(m.pos(b),m.pos(a)),m.sub(elbow,s)),m.rot(a)),
       lower=m.mul(m.between(m.sub(target,m.pos(b)),m.sub(target,elbow)),m.rot(b))}
   end
@@ -219,10 +277,23 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     if not side then out[i]=spec.rest[i]
     elseif b.name=='DRIVER:RIG_Arm_'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s,destination)
     elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e,destination)
+    elseif spec.handBones[i] and spec.handFactor~=1 then
+      local wrist,goal=elbows[side].sourceWrist,elbows[side].w
+      local value=m.compose(wheel,authored[i],destination)
+      value[4]=goal[1]+(value[4]-wrist[1])*spec.handFactor
+      value[8]=goal[2]+(value[8]-wrist[2])*spec.handFactor
+      value[12]=goal[3]+(value[12]-wrist[3])*spec.handFactor
+      out[i]=value
+    elseif b.name=='DRIVER:RIG_ForeArm_END_'..side and(spec.sizes.body~=1 or spec.handFactor~=1)then
+      local f=spec.names['DRIVER:RIG_ForeArm_'..side];local h=spec.names['DRIVER:RIG_HAND_'..side]
+      local offset=m.relative(authored[f],authored[i])
+      local length=m.length(m.sub(m.pos(authored[h]),m.pos(authored[f])))
+      local stretch=m.length(m.sub(elbows[side].w,elbows[side].e))/math.max(1e-9,length)
+      out[i]=m.matrix(m.mul(elbows[side].lower,m.rot(offset)),m.add(elbows[side].e,m.apply(elbows[side].lower,m.scale(m.pos(offset),stretch))),destination)
     else out[i]=m.compose(wheel,authored[i],destination) end
   end
   if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace) end
-  legs(spec,out,feet)
+  legs(spec,out,feet,animation and animation.legExtension or 0)
   require('hotw/headLook').apply(spec,out,look)
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
   return locals,out
@@ -237,11 +308,11 @@ function M.skeleton(spec,pose)
   end
   return result
 end
-function M.shape(modelPath,nativeReady)
+function M.shape(modelPath,nativeReady,sizeFactors)
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.
   local source=assert(readFile(modelPath or '/hotw/rigged/fullbody.dae'))
-  if nativeReady then return source end
+  if nativeReady then return require('hotw/sizeRig').shape(source,sizeFactors) end
   local bind,normBind={},{ }
   local scale
   for i,b in ipairs(meta.bones) do
@@ -270,6 +341,6 @@ function M.shape(modelPath,nativeReady)
 <source id="hotw_clock_interp"><Name_array id="hotw_clock_interp_array" count="2">LINEAR LINEAR</Name_array><technique_common><accessor source="#hotw_clock_interp_array" count="2" stride="1"><param name="INTERPOLATION" type="Name"/></accessor></technique_common></source>
 <sampler id="hotw_clock_sampler"><input semantic="INPUT" source="#hotw_clock_time"/><input semantic="OUTPUT" source="#hotw_clock_pose"/><input semantic="INTERPOLATION" source="#hotw_clock_interp"/></sampler><channel source="#hotw_clock_sampler" target="hotw_pose_clock/transform"/>
 </animation></library_animations><library_animation_clips><animation_clip id="hotw_pose" name="hotw_pose" start="0" end="1"><instance_animation url="#hotw_clock_anim"/></animation_clip></library_animation_clips>]]
-  return (source:gsub('<scene>',function() return animations..'<scene>' end))
+  return require('hotw/sizeRig').shape((source:gsub('<scene>',function() return animations..'<scene>' end)),sizeFactors)
 end
 return M

@@ -68,13 +68,18 @@ function M.update(vehicle,data,origin,rotation,alignment)
     end
     pending.samples=pending.samples+1
     if pending.samples<3 then return end
-    binding={owner=vehicle:getID(),offset=localOrigin,axes={},reference=ref,vdata=setmetatable({data},{__mode='v'})}
-    for i,axis in ipairs(axes) do binding.axes[i]=orientation:inversed()*(rotation*vec3(axis)) end
+    binding={owner=vehicle:getID(),offset=localOrigin,axes={},editorAxes={},reference=ref,vdata=setmetatable({data},{__mode='v'})}
+    local editor=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
+    for i,axis in ipairs(axes) do
+      binding.axes[i]=orientation:inversed()*(rotation*vec3(axis))
+      binding.editorAxes[i]=orientation:inversed()*(editor*vec3(axis))
+    end
     bindings[vehicle:getID()]=binding
     pending=nil
   end
   local anchor,orientation=frame(vehicle,position,binding.reference,chassis)
   if not anchor then return end
+  binding.orientation=orientation
   local out=MatrixF(true)
   for i,axis in ipairs(binding.axes) do out:setColumn(i-1,orientation*axis) end
   local base=quat(out:toQuatF())
@@ -87,6 +92,12 @@ function M.update(vehicle,data,origin,rotation,alignment)
   local offset=MatrixF(true); offset:setFromEuler(vec3(math.rad(rot[1]),math.rad(rot[2]),math.rad(rot[3])))
   out=out:mul(offset); out:setColumn(3,world)
   return out,binding.reference and 'seat nodes' or 'rigid cabin',cabin
+end
+-- Physical cabin axes for free foot adjustments. The character's imported
+-- axes and its body rotation are not the UI's horizontal/up/depth frame.
+function M.editorAxes()
+  if not binding or not binding.orientation then return end
+  return binding.orientation*binding.editorAxes[1],binding.orientation*binding.editorAxes[2],binding.orientation*binding.editorAxes[3]
 end
 function M.diagnostics()
   if binding then return {owner=binding.owner,kind=binding.reference and 'seat nodes' or 'rigid cabin',reference=binding.reference,offset={binding.offset.x,binding.offset.y,binding.offset.z}} end

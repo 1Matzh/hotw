@@ -55,7 +55,7 @@ local function ready()
   local vehicle=be:getPlayerVehicle(0)
   return key and vehicle and vehicle:getID()==owner and not (gameplay_walk and gameplay_walk.isWalking())
 end
-function M.editing()return editor~=nil end
+function M.editing()return editor~=nil and not editor.paused end
 function M.current()return pose end
 function M.state()
   if not ready() then return {success=true,available=false,message='No gear lever found in this vehicle.'} end
@@ -72,11 +72,14 @@ end
 function M.open()
   return action(function()
     assert(ready(),'No gear lever found in this vehicle.')
-    if editor then return M.state() end
+    if editor then editor.paused=false;return M.state() end
     serial=serial+1;editor={id=serial,original=deepcopy(pose)}
     pose=editable(pose)
     return M.state()
   end)
+end
+function M.setActive(id,enabled)
+  return action(function()check(id);editor.paused=enabled~=true;return M.state()end)
 end
 function M.preview(id,values)
   return action(function()check(id);pose=validate(values.lever);return M.state()end)

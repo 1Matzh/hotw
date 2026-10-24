@@ -1,7 +1,6 @@
 """Exercise ZIP-name migration using an isolated copy of the real installer."""
 from pathlib import Path
 import os
-import shutil
 import subprocess
 import tempfile
 
@@ -12,15 +11,20 @@ environment = {key: value for key, value in os.environ.items() if key.lower() !=
 with tempfile.TemporaryDirectory(prefix='hotw-install-name-') as directory:
     sandbox = Path(directory).resolve()
     assert sandbox != root and sandbox.is_relative_to(Path(tempfile.gettempdir()).resolve())
-    for scenario in ('fresh', 'legacy', 'both', 'current'):
+    for scenario in ('fresh', 'legacy', 'both', 'current', 'versioned', 'duplicate'):
         project = sandbox / scenario
         tools = project / 'Source/tools'
         tools.mkdir(parents=True)
         installer = tools / 'Install.ps1'
-        shutil.copyfile(root / 'Source/tools/Install.ps1', installer)
+        # This copy only installs dummy bytes into the fixture. Its behavior
+        # must not depend on whether the user's real game is currently open.
+        code=(root/'Source/tools/Install.ps1').read_text()
+        guard="Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue"
+        assert guard in code,'Production installer lost its running-game guard'
+        installer.write_text(code.replace(guard,'$false',1))
         dist = project / 'Dist'
         dist.mkdir()
-        (dist / 'handsonthewheel.zip').write_bytes(b'new-release')
+        (dist / 'hotw-0.4.0.zip').write_bytes(b'new-release')
         user = project / 'user'
         mods = user / 'mods'
         mods.mkdir(parents=True)
@@ -35,10 +39,20 @@ with tempfile.TemporaryDirectory(prefix='hotw-install-name-') as directory:
         if scenario in ('current', 'both'):
             (mods / 'handsonthewheel.zip').write_bytes(b'current-release')
             previous.append(b'current-release')
+        if scenario in ('versioned', 'duplicate'):
+            (mods / 'hotw-0.4.0.zip').write_bytes(b'versioned-release')
+            previous.append(b'versioned-release')
+        if scenario == 'duplicate':
+            (mods / 'hotw-0.3.0.zip').write_bytes(b'old-versioned-release')
+            previous.append(b'old-versioned-release')
+        (mods / 'unrelated-mod.zip').write_bytes(b'other-mod-preserved')
         command = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(installer), '-UserFolder', str(user)]
         result = subprocess.run(command, capture_output=True, text=True, env=environment)
         assert result.returncode == 0, result.stderr
-        assert (mods / 'handsonthewheel.zip').read_bytes() == b'new-release'
+        assert (mods / 'hotw-0.4.0.zip').read_bytes() == b'new-release'
+        assert not (mods / 'handsonthewheel.zip').exists()
+        assert not (mods / 'hotw-0.3.0.zip').exists()
+        assert (mods / 'unrelated-mod.zip').read_bytes() == b'other-mod-preserved'
         assert not (mods / 'handsonthewheels.zip').exists(), 'Do not leave two copies installed'
         assert personal.read_bytes() == b'personal-settings-preserved'
         backups = project / 'Source/backups'

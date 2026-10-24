@@ -20,9 +20,30 @@ function M.direction(interior,forward,camera,head)
   if weight==0 then return nil end
   return {x=x,y=y,z=z,weight=weight}
 end
+function M.select(direction,forward,up,follow,straight)
+  if not straight then return follow and direction or nil end
+  -- Combined mode follows only azimuth around the VEHICLE up axis. Camera
+  -- height/pitch and a rotated Body must not tilt the head up or down.
+  local x=up.y*forward.z-up.z*forward.y
+  local y=up.z*forward.x-up.x*forward.z
+  local z=up.x*forward.y-up.y*forward.x
+  local turn=0
+  if follow and direction then
+    local side=direction.x*x+direction.y*y+direction.z*z
+    local front=direction.x*forward.x+direction.y*forward.y+direction.z*forward.z
+    if side*side+front*front>1e-8 then
+      local weight=type(direction)=='table' and direction.weight or 1
+      turn=clamp(math.atan2(side,front),math.rad(-45),math.rad(45))*weight
+    end
+  end
+  local c,s=math.cos(turn),math.sin(turn)
+  return {x=forward.x*c+x*s,y=forward.y*c+y*s,z=forward.z*c+z*s}
+end
 function M.reset()
   owner,yaw,pitch,yawSpeed,pitchSpeed=nil,0,0,0,0
   angles.yaw,angles.pitch=0,0
+  angles.up=nil
+  angles.tilt=nil
 end
 local function damp(value,speed,target,dt)
   -- Exact critically damped response: no overshoot, stable across frame rates.
@@ -34,7 +55,7 @@ local function damp(value,speed,target,dt)
   if math.abs(nextValue-target)<1e-5 and math.abs(speed)<1e-4 then return target,0 end
   return nextValue,(speed-frequency*velocity*dt)*decay
 end
-function M.update(direction,dt,vehicle)
+function M.update(direction,dt,vehicle,tilt)
   if owner~=vehicle then M.reset();owner=vehicle end
   local targetYaw,targetPitch=0,0
   if direction then
@@ -51,6 +72,8 @@ function M.update(direction,dt,vehicle)
   -- First-person supplies BeamNG's FFI vec3, which rejects unknown fields.
   local weight=type(direction)=='table' and direction.weight or 1
   targetYaw,targetPitch=targetYaw*weight,targetPitch*weight
+  -- Positive UI tilt looks up; apply the static offset even with tracking off.
+  targetPitch=clamp(targetPitch-math.rad(tilt or 0),math.rad(-35),math.rad(45))
   local step=clamp(tonumber(dt) or 0,0,.1)
   yaw,yawSpeed=damp(yaw,yawSpeed,targetYaw,step)
   pitch,pitchSpeed=damp(pitch,pitchSpeed,targetPitch,step)
@@ -59,6 +82,8 @@ function M.update(direction,dt,vehicle)
   yaw=clamp(yaw,math.rad(-45),math.rad(45))
   pitch=clamp(pitch,math.rad(-35),math.rad(45))
   angles.yaw,angles.pitch=yaw,pitch
+  angles.up=nil
+  angles.tilt=nil
   return angles
 end
 local function rotation(y,p)
@@ -86,6 +111,30 @@ function M.apply(spec,out,look)
   out[neck]=m.matrix(m.mul(neckRotation,m.rot(spec.rest[neck])),pivot)
   local headPosition=m.add(pivot,m.apply(neckRotation,m.sub(m.pos(spec.rest[head]),pivot)))
   local headRotation=m.mul(rotation(look.yaw,look.pitch),aim.inverse)
+  if look.up then
+    -- Straight-ahead mode also removes authored head roll and compensates a
+    -- rotated Body, keeping the head upright relative to the vehicle's up axis.
+    local forward=m.apply(rotation(look.yaw,look.pitch),{0,-1,0})
+    local up=look.up
+    if look.tilt~=nil then
+      local vertical=forward[1]*up[1]+forward[2]*up[2]+forward[3]*up[3]
+      local flat={forward[1]-up[1]*vertical,forward[2]-up[2]*vertical,forward[3]-up[3]*vertical}
+      local length=m.length(flat)
+      if length>1e-7 then
+        local c,s=math.cos(look.tilt)/length,math.sin(look.tilt)
+        forward={flat[1]*c+up[1]*s,flat[2]*c+up[2]*s,flat[3]*c+up[3]*s}
+      end
+    end
+    local x={up[2]*forward[3]-up[3]*forward[2],up[3]*forward[1]-up[1]*forward[3],up[1]*forward[2]-up[2]*forward[1]}
+    local length=m.length(x)
+    if length>1e-7 then
+      x=m.scale(x,1/length)
+      local y=m.scale(forward,-1)
+      local z={x[2]*y[3]-x[3]*y[2],x[3]*y[1]-x[1]*y[3],x[1]*y[2]-x[2]*y[1]}
+      local desired={x[1],y[1],z[1],x[2],y[2],z[2],x[3],y[3],z[3]}
+      headRotation=m.mul(desired,m.inverse(m.rot(spec.rest[head])))
+    end
+  end
   out[head]=m.matrix(m.mul(headRotation,m.rot(spec.rest[head])),headPosition)
 end
 return M

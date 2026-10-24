@@ -115,7 +115,8 @@ def from_dae(folder):
         uv = data[uv_input.get('source')[1:]].copy();uv[:,1]=1-uv[:,1]
         indices = np.fromstring(primitive.find(Q('p')).text,sep=' ',dtype=int).reshape(-1,3)[:,0].reshape(-1,3)
         mat = materials[primitive.get('material')]
-        output.append({'positions':np.array(posed),'uv':uv,'indices':indices,'alphaTest':mat.get('alphaTest',False),'texture':ROOT/'mod'/mat['Stages'][0]['diffuseMap'].lstrip('/')})
+        stage=mat['Stages'][0]
+        output.append({'positions':np.array(posed),'uv':uv,'indices':indices,'alphaTest':mat.get('alphaTest',False),'texture':ROOT/'mod'/stage.get('baseColorMap',stage.get('diffuseMap')).lstrip('/')})
     return output
 
 

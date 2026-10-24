@@ -52,9 +52,11 @@ local cfg=deepcopy(initial.values); cfg.L.position[1]=.02; cfg.R.position[2]=-.0
 assert(m.apply(key,cfg,true).success)
 assert(m.state().hasSavedConfiguration==true,'Save immediately updates the configured status')
 assert(m.state().values.L.position[1]==.02)
+local beforeSwitch=builds
 vehicle=99; wheel.partOrigin='another_vehicle_slot'; assert(m.state().key==key,'Identity must not depend on vehicle or its slot ID')
 assert(m.state().hasSavedConfiguration==true,'A shared wheel keeps its saved status across vehicles')
 m.activate(key); local b=builds; m.activate(key); assert(builds==b,'No rebake during render')
+assert(builds==beforeSwitch,'Identical calibrated pose rebuilt on vehicle switch')
 local saved=disk['/settings/hotw/hands.json']; assert(saved.wheels[key].R.rotation[3]==5)
 wheel.partOrigin='other_wheel'; wheel.mesh='other_mesh'
 local other=m.state(); assert(other.key~=key and other.values.L.position[1]==0)
@@ -192,5 +194,23 @@ assert(require('hotw/calibrationFiles').same(bodyBefore,disk['/settings/hotw/bod
 local stale=m.openEditor('arms');car='/vehicles/second/'
 assert(not m.previewArmEditor(stale.session,adjusted).success,'Same wheel on another car retained the body editor lease')
 assert(not m.closeEditor(stale.session,true).success,'Stale body save was accepted')
+
+-- Posture works without opening the grid and saves only this vehicle's body.
+car='/vehicles/test/';m.activate(wheel.mesh)
+local state=m.state();local owner=state.key..'|'..state.vehicleKey..'|'..state.vehicleId
+local hands=deepcopy(disk['/settings/hotw/hands.json']);local position=deepcopy(state.values.arms.position)
+assert(m.applyPosture(owner,'elbowWidth',.12).success)
+assert(m.state().values.arms.elbowWidth==.12)
+assert(require('hotw/calibrationFiles').same(hands,disk['/settings/hotw/hands.json']))
+assert(m.state().values.arms.position[3]==position[3])
+assert(not m.applyPosture('stale','bend',.1).success)
+assert(not m.applyPosture(owner,'position',{0,0,0}).success)
+local edit=m.openEditor('arms');local changed=deepcopy(m.state().values);changed.arms.position[3]=-.25
+m.previewArmEditor(edit.session,changed)
+assert(m.applyPosture(owner,'elbowWidth',.19).success~=false)
+assert(disk['/settings/hotw/body.json'].vehicles[car].elbowWidth==.12,'A posture preview saved a grid edit')
+assert(m.closeEditor(edit.session,false).values.arms.elbowWidth==.12)
+assert(m.state().values.arms.position[3]==position[3])
+car='/vehicles/second/';assert(not m.applyPosture(owner,'natural',false).success)
 ''')
 print('PASS: bundled defaults, fresh install, personal overrides, ZIP updates, reset, legacy migration, wheel identity, persistence and editor leases.')

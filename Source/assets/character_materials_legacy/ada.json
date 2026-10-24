@@ -1,0 +1,232 @@
+{
+  "hotw_character_ada_0": {
+    "class": "Material",
+    "name": "hotw_character_ada_0",
+    "mapTo": "hotw_character_ada_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/0.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/1.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_1": {
+    "class": "Material",
+    "name": "hotw_character_ada_1",
+    "mapTo": "hotw_character_ada_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/2.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/3.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_2": {
+    "class": "Material",
+    "name": "hotw_character_ada_2",
+    "mapTo": "hotw_character_ada_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/4.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/5.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_3": {
+    "class": "Material",
+    "name": "hotw_character_ada_3",
+    "mapTo": "hotw_character_ada_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/6.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/7.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_4": {
+    "class": "Material",
+    "name": "hotw_character_ada_4",
+    "mapTo": "hotw_character_ada_4",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/8.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/9.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_5": {
+    "class": "Material",
+    "name": "hotw_character_ada_5",
+    "mapTo": "hotw_character_ada_5",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/10.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16
+      }
+    ]
+  },
+  "hotw_character_ada_6": {
+    "class": "Material",
+    "name": "hotw_character_ada_6",
+    "mapTo": "hotw_character_ada_6",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/11.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/12.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_7": {
+    "class": "Material",
+    "name": "hotw_character_ada_7",
+    "mapTo": "hotw_character_ada_7",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/8.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/9.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_8": {
+    "class": "Material",
+    "name": "hotw_character_ada_8",
+    "mapTo": "hotw_character_ada_8",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/13.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/14.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_9": {
+    "class": "Material",
+    "name": "hotw_character_ada_9",
+    "mapTo": "hotw_character_ada_9",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/15.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/16.normal.png"
+      }
+    ]
+  },
+  "hotw_character_ada_10": {
+    "class": "Material",
+    "name": "hotw_character_ada_10",
+    "mapTo": "hotw_character_ada_10",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/ada/textures/17.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/ada/textures/18.normal.png"
+      }
+    ]
+  }
+}

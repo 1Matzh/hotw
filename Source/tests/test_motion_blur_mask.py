@@ -45,6 +45,17 @@ m.update(.016);assert(made==1 and not m.diagnostics().active,'Mask allocated wit
 registry.unrelatedVehicle=actor;registry.hotwFullBodyDriver=actor
 m.update(.016);assert(m.diagnostics().active and m.diagnostics().actors==1 and made==8)
 local capture,binary,restore=registry.HOTWMotionBlurCapture,registry.HOTWMotionBlurBinary,registry.HOTWMotionBlurRestore
+ui_imgui={GetIO=function()return {DisplaySize={x=3840,y=2160}}end}
+m.update(.016)
+assert(m.diagnostics().expansion==132 and m.diagnostics().feather==48,'4K feather did not scale')
+assert(m.diagnostics().expansion-m.diagnostics().feather==84,'4K opaque guard shrank')
+ui_imgui.GetIO=function()return {DisplaySize={x=1280,y=720}}end
+m.update(.016)
+assert(m.diagnostics().expansion==44 and m.diagnostics().feather==16,'Small viewport feather is unbounded')
+assert(m.diagnostics().expansion-m.diagnostics().feather==28,'Small viewport opaque guard shrank')
+ui_imgui=nil;m.update(.016)
+assert(m.diagnostics().expansion==66 and m.diagnostics().feather==24 and m.diagnostics().roadEdgeProtection,'Default feather missing')
+assert(m.diagnostics().expansion-m.diagnostics().feather==42,'Default opaque road guard shrank')
 local prefs={debug={enabled=false,mask=true}}
 package.loaded['hotw/uiSettings']={get=function()return prefs end}
 local tip=2
@@ -89,5 +100,9 @@ shader=(root/'mod/shaders/common/postFx/hotw/pmDepthCommon.hlsl').read_text()
 assert 'EnvTraffic' not in shader and 'group==' not in shader
 assert 'CarCount' not in shader and 'HeliCount' not in shader
 coverage=(root/'mod/shaders/common/postFx/hotw/pmCachedCoverage.hlsl').read_text()
-assert 'max(c,PMCachedSoft(uv,c))' in coverage,'Feather must not weaken core hand coverage'
+assert 'if (c>=0.999) return c;' in coverage,'Feather must not weaken core hand coverage'
+assert 'smoothstep(inner,hotwMaskExpansionPx,high)' in coverage,'Fade needs refined distance, not the coarse ring index'
+restore=(root/'mod/shaders/common/postFx/hotw/pmRestoreP.hlsl').read_text()
+assert 'PMCachedCoverage(uv,PMHotwPixelIsRoad(uv))' in restore,'Road needs the tight silhouette guard'
+assert 'if (PMHotwPixelIsRoad(uv)) return blurred' not in restore,'Blanket road veto leaves exterior motion tails'
 print('PASS: HOTW-only mask, native pass ordering, cached ground, visibility, blur toggle, resource lifecycle, no native settings changes')

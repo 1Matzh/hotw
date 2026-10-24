@@ -39,6 +39,11 @@ function M.onExtensionLoaded()
   local path='/settings/hotw_hand_anchor_request.json'
   request=jsonReadFile(path);FS:removeFile(path)
   if not request or not request.expires or request.expires<os.time() then request=nil end
+  if request and testHeadLook then
+    local ui=require('hotw/uiSettings');local prefs=ui.state()
+    prefs.animation.headStraight=false;prefs.animation.headMovement=true;prefs.animation.headTilt=0
+    assert(ui.apply(prefs).success)
+  end
 end
 local function nextStage(n) stage=n;at=elapsed end
 local function nativeHands()

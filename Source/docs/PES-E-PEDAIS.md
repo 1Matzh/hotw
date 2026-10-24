@@ -8,9 +8,9 @@ Contatos oficiais incluídos, overrides legados e calibrações manuais continua
 
 Somente Save confirma as alterações em `settings/hotw/pedals.json`, na seção `poses`, com chave veículo/malha/função. Abrir o editor, carregar um carro, trocar personagem, dirigir, fazer preview e Cancel não gravam configurações de pedais. Campos extras de builds anteriores são preservados pelo salvamento manual, sem migração ou exclusão automática. A experiência depende de o veículo fornecer props animados válidos; um pedal inexistente ou imóvel não ganha animação pelo mod.
 
-A pose base, a deformação das pernas e as regras de transferência já aprovadas permanecem as mesmas. As seções abaixo documentam sua implementação e o histórico das alternativas anteriores.
+A pose base e as regras de transferência já aprovadas permanecem as mesmas. Em Body → Animation, Leg extension permite liberar a extensão para bancos reclinados e pedais distantes. O padrão é 0%, preservando a postura anterior; 100% usa toda a extensão adaptativa descrita abaixo. As seções abaixo documentam sua implementação e o histórico das alternativas anteriores.
 
-O personagem continua sendo um único StaticShape, com a malha e os 55 ossos originais. O quadril fica no banco e o joelho permanece perto da pose sentada. A ponta acompanha o pedal, com pequenos ajustes da perna. A canela usa deformação axial linear; a torção da bota fica restrita à faixa final do punho da calça. Isso permite estender/comprimir o segmento sem a dobra artificial provocada pela mistura de rotações em uma faixa longa. A pose neutra foi preservada; não há ossos novos, remapeamento por frame ou upload de vértices. Pesquisa e critérios em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
+O personagem continua sendo um único StaticShape, com a malha e os 55 ossos originais. O quadril fica no banco; perto da pose base, o joelho acompanha discretamente o pedal. Com a extensão opcional em 100%, a coxa e a canela se alinham gradualmente para alcançar contatos mais distantes, mantendo pelo menos 12° de dobra no joelho. A ponta e a orientação do pé continuam exatamente no alvo. A canela usa deformação axial linear; a torção da bota fica restrita à faixa final do punho da calça. A pose neutra foi preservada; não há ossos novos, remapeamento por frame ou upload de vértices. Pesquisa e critérios em [ERGONOMIA-DOS-PEDAIS.md](ERGONOMIA-DOS-PEDAIS.md).
 
 ## Comportamento
 
@@ -30,7 +30,9 @@ O personagem continua sendo um único StaticShape, com a malha e os 55 ossos ori
 
 - Reset descarta os vínculos dos pedais, mas reaproveita o personagem carregado. O debug e a malha usam a mesma pose; Targets/Values incluem os contatos dos pés.
 
-- O joelho acompanha discretamente o pé, sem tentar preservar um comprimento rígido da canela a qualquer custo. A subida é limitada a 2 cm acima da pose base; profundidade varia até 2,5 cm e lateral até 3 cm. A canela mantém sua referência proximal de roll; os pesos distais fazem a borda da calça seguir a torção da bota. Um pé de descanso deslocado também recebe a compensação; a postura original é preservada quando o tornozelo não muda de lugar. Ajustes extremos podem estender/comprimir a roupa para preservar o contato.
+- Nos contatos próximos, o joelho mantém os limites anteriores: subida de até 2 cm, profundidade de até 2,5 cm e lateral de até 3 cm. Com a extensão opcional ativa, quando a distância quadril–tornozelo ultrapassa a distância de repouso mais 4% do comprimento da perna, esses limites cedem gradualmente a um IK de dois segmentos. A extensão usa uma transição suave e dobra mínima de 12°, sem travar a perna reta. Além do alcance físico, os dois segmentos se estendem proporcionalmente para preservar o contato. O mesmo vale para um pé de descanso ajustado manualmente. Comprimentos e limites são calculados ao preparar o rig, respeitando a escala do corpo.
+
+Validação local desta correção: 6.696 poses de extensão nos nove personagens, com corpo em 50%, 100% e 150%, incluindo pedais elevados/laterais e alvos além do alcance. Os testes verificam continuidade, dobra mínima, proporção dos segmentos e preservação dos pés, quadril e mãos. Também passaram os 411 destinos de pedais, controles de transferência e 60 poses de deformação da canela, com a extensão desligada e ligada, mantendo os punhos da calça a menos de 0,3 mm das botas. Não foi feita nova validação visual no jogo nesta revisão.
 
 ## Contatos e personagens
 

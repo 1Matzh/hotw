@@ -2,11 +2,11 @@
   <div class="hotw-body hotw-lever" :aria-busy="busy || updating">
     <p v-if="ready && !state.available" class="hotw-empty">{{state.message || 'No gear lever found in this vehicle.'}}</p>
     <template v-if="!ready || state.available">
-      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1"><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <div class="hotw-setting hotw-setting-switch">
-            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />Editing mode</strong><span>Turn on to place the hand on this gear lever.</span></div>
+            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />Editing mode</strong><span>Turn on to adjust the hand position.</span></div>
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" aria-label="Enable hand editing" @update:model-value="setEditing" />
           </div>
         </div>
@@ -20,7 +20,7 @@
         </div>
       </div>
     </template>
-      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1"><span>Setup</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>Setup</span></h3>
       <slot name="placement" />
     <template v-if="state.available">
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
@@ -43,7 +43,7 @@ import HotwSelect from './HotwSelect.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
 const emit=defineEmits(['busy','selection','status','editing'])
-const props=defineProps({active:Boolean,disabled:Boolean})
+const props=defineProps({active:Boolean,disabled:Boolean,keepSession:Boolean,beforeSave:Function})
 const {api,events}=useBridge()
 const state=ref({available:false}),draft=ref({}),session=ref(null)
 const ready=ref(false)
@@ -85,18 +85,19 @@ function pump(){
 async function flush(){if(frame!==null){cancelAnimationFrame(frame);frame=null}pump();while(inflight){await inflight;if(pending)pump()}if(previewError)throw previewError}
 function flushSoon(){flush().catch(()=>{})}
 function dropPending(){pending=null;if(frame!==null){cancelAnimationFrame(frame);frame=null}}
-async function close(save){if(disposed || locked.value || !session.value)return;busy.value=true;const id=session.value;try{if(save)await flush();else{dropPending();if(inflight)await inflight}if(disposed)return;const data=check(await lua('closeLeverEditor',id,save));session.value=null;accept(data);notify(save?'Hand configuration saved.':'Changes discarded.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
+async function close(save,force=false){if(disposed || (!force && locked.value) || !session.value)return;busy.value=true;const id=session.value;try{if(save){await flush();if(props.beforeSave)await props.beforeSave()}else{dropPending();if(inflight)await inflight}if(disposed)return;const data=check(await lua('closeLeverEditor',id,save));session.value=null;accept(data);notify(save?'Hand configuration saved.':'Changes discarded.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
 async function reset(){if(disposed || locked.value || !session.value)return;busy.value=true;dropPending();try{if(inflight)await inflight;if(disposed)return;accept(await lua('resetLeverEditor',session.value,pedal.value));previewError=null;notify('Default lever grip restored. Save to keep this change.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
 watch(pedal,value=>{emit('selection',value);if(session.value && !busy.value)schedule()},{immediate:true})
 // Keep the component/data warm between tabs, but discard its editor lease.
-watch(()=>props.active,async active=>{if(active || !session.value)return;busy.value=true;dropPending();const id=session.value;try{if(inflight)await inflight;if(!disposed){accept(await lua('closeLeverEditor',id,false));session.value=null}}catch(e){error(e)}finally{if(!disposed)busy.value=false}})
+async function setActive(active){if(!session.value||disposed)return;await flush();accept(check(await lua('setLeverEditorActive',session.value,active)))}
+watch([()=>props.active,()=>props.keepSession],async ([active])=>{if(!session.value)return;if(active||props.keepSession){try{await setActive(active)}catch(e){error(e)}return}await close(false,true)})
 function startGrid(e){if(disposed || busy.value || !session.value || e.button!==0)return;e.preventDefault();grid.value.focus();grid.value.setPointerCapture(e.pointerId);gesture={id:e.pointerId,rect:grid.value.getBoundingClientRect(),base:[...vector.value],x:e.clientX,y:e.clientY,axes:[...axes.value],directions:[...directions.value],pedal:pedal.value,mode:mode.value,extent:extent.value,fine:fine.value};dragging.value=true;moveGrid(e)}
 function moveGrid(e){const g=gesture;if(!g || g.id!==e.pointerId)return;const values=[...g.base],sx=g.rect.width*.46,sy=g.rect.height*.46;values[g.axes[0]]=clamp(g.fine?g.base[g.axes[0]]+(e.clientX-g.x)/sx*g.extent*.2*g.directions[0]:(e.clientX-g.rect.left-g.rect.width/2)/sx*g.extent*g.directions[0],g.extent);values[g.axes[1]]=clamp(g.fine?g.base[g.axes[1]]-(e.clientY-g.y)/sy*g.extent*.2*g.directions[1]:-(e.clientY-g.rect.top-g.rect.height/2)/sy*g.extent*g.directions[1],g.extent);setVector(values,g.pedal,g.mode)}
 function endGrid(e){if(!gesture || (e && e.pointerId!==gesture.id))return;gesture=null;dragging.value=false;flushSoon()}
 function depthInput(e){if(disposed || locked.value || !session.value)return;const values=[...vector.value];values[axes.value[2]]=clamp(Number(e.target.value)*directions.value[2],extent.value);setVector(values)}
 function keyDown(e){const keys={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,1],ArrowDown:[1,-1]};if(!keys[e.key] || busy.value || !session.value)return;e.preventDefault();e.stopPropagation();const [component,direction]=keys[e.key],values=[...vector.value];values[axes.value[component]]=clamp(values[axes.value[component]]+direction*step.value*directions.value[component],extent.value);setVector(values)}
 async function refresh(){if(disposed || busy.value || updating.value || pending || gesture)return;try{const data=check(await lua('getLeverSettings'));if(disposed)return;if(data.key!==state.value.key || data.vehicleId!==state.value.vehicleId || data.side!==state.value.side || data.available!==state.value.available){const id=session.value;session.value=null;dropPending();accept(data);if(id)await lua('closeLeverEditor',id,false)}else if(!session.value)accept(data);else state.value={...state.value,pedals:data.pedals}}catch(e){error(e)}}
-defineExpose({open,close,session})
+defineExpose({open,close,session,setActive})
 onMounted(()=>{refresh();timer=setInterval(refresh,1000)})
 onBeforeUnmount(()=>{disposed=true;clearInterval(timer);dropPending();gesture=null;emit('busy',false);events.emit('toastrClose','hotw-lever-status');const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeLeverEditor',id,false)).catch(()=>{})})
 </script>

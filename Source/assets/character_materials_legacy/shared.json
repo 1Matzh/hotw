@@ -1,0 +1,59 @@
+{
+  "hotw_anchor": {
+    "Stages": [
+      {
+        "diffuseColor": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "class": "Material",
+    "mapTo": "hotw_anchor",
+    "name": "hotw_anchor",
+    "translucent": true,
+    "translucentBlendOp": "LerpAlpha",
+    "castShadows": false,
+    "doubleSided": true
+  },
+  "hotw_sleeves": {
+    "Stages": [
+      {
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "diffuseMap": "/hotw/textures/SUIT.color.png"
+      }
+    ],
+    "class": "Material",
+    "mapTo": "hotw_sleeves",
+    "name": "hotw_sleeves",
+    "translucent": false,
+    "doubleSided": true
+  },
+  "hotw_gloves": {
+    "Stages": [
+      {
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "diffuseMap": "/hotw/textures/DRIVER_Gloves.color.png"
+      }
+    ],
+    "class": "Material",
+    "mapTo": "hotw_gloves",
+    "name": "hotw_gloves",
+    "translucent": false,
+    "doubleSided": true
+  }
+}

@@ -1,4 +1,4 @@
-"""Exact toe contact and restrained, ankle-led seated leg poses."""
+"""Exact toe contact, seated pedal motion and gradual racing-seat extension."""
 from pathlib import Path
 import json,sys
 import numpy as np
@@ -19,6 +19,9 @@ assert len(spec.nodes)==55
 assert not json.loads((root/'mod/hotw/rigged/fullbody.json').read_text()).get('calfHelpers')
 def matrix(value):return np.array([value[n] for n in range(1,17)]).reshape(4,4)
 def vector(value):return np.array([value[n] for n in range(1,4)])
+def knee_bend(hip,knee,ankle):
+    thigh=knee-hip;calf=ankle-knee
+    return np.rad2deg(np.arccos(np.clip(thigh@calf/(np.linalg.norm(thigh)*np.linalg.norm(calf)),-1,1)))
 pads=json.loads((root/'mod/hotw/pedalContacts.json').read_text())['pedals']
 identity=table(np.eye(4).ravel().tolist())
 for side in ('L','R'):
@@ -47,17 +50,16 @@ for name,pad in pads.items():
             original_knee=matrix(spec.rest[knee])[:3,3]
             original_ankle=matrix(spec.rest[ankle])[:3,3]
             actual_knee=matrix(pose[knee])[:3,3]
-            assert actual_knee[2]>=original_knee[2]-1e-7,'Knee dropped below its seated baseline'
             frame=matrix(pose[ankle]);contact=spec.feet[side]
             np.testing.assert_allclose(frame[:3,3]+frame[:3,:3]@vector(contact.position),position,atol=1e-7)
             np.testing.assert_allclose(frame[:3,:3]@vector(contact.up),np.array(pad['normal'])/np.linalg.norm(pad['normal']),atol=1e-6)
             parent=matrix(pose[knee]);np.testing.assert_allclose(parent@matrix(locals_[ankle]),frame,atol=1e-7)
-            assert original_knee[2]-1e-7<=actual_knee[2]<=original_knee[2]+.020001,'Knee must remain near its seated height'
-            assert abs(actual_knee[1]-original_knee[1])<=.025001,'Thigh moved too far from its seated depth'
-            assert abs(actual_knee[0]-original_knee[0])<=.030001,'Leg spread far outside its original seated stance'
+            assert original_knee[2]-1e-7<=actual_knee[2]<=original_knee[2]+.020001,'Default knee height changed'
+            assert abs(actual_knee[1]-original_knee[1])<=.025001,'Default thigh depth changed'
+            assert abs(actual_knee[0]-original_knee[0])<=.030001,'Default leg spread changed'
             assert all(np.isfinite(matrix(pose[i])).all() for i in (hip,knee,ankle))
         cases+=1
-print(f'PASS: {cases} pedal poses; exact toe contact, fixed hips, bounded seated knees, original 55 bones.')
+print(f'PASS: {cases} pedal poses; original seated limits restored by default, exact toe contact, fixed hips, original 55 bones.')
 
 # A foot moved toward the seated hip must fold the knee upward, rather than
 # leaving the calf hanging beyond the ankle. Resting feet keep their pose.
@@ -163,3 +165,79 @@ for case in range(120):
         np.testing.assert_allclose(foot[:3,:3]@vector(contact.up),expected[:,2],atol=1e-7)
         np.testing.assert_allclose(foot[:3,:3]@vector(contact.forward),expected[:,1],atol=1e-6)
 print('PASS: 120 arbitrary editor rotations and offsets preserve exact toe anchoring on both feet.')
+
+# Reclined seats must lower/advance the knee toward the distant foot instead
+# of retaining a fixed seated thigh. Check the actual joint angle and lengths,
+# with exact boot transforms, continuous editor motion and unchanged hands.
+source=(root/'mod/hotw/rigged/driver.dae').read_text()
+characters=json.loads((root/'mod/hotw/characters.json').read_text())['characters']
+extension_cases=0
+for character in characters:
+    for size in (.5,1,1.5):
+        scaled=rig.prepare(source,character['feet'],table({'body':size,'hands':1,'feet':1}))
+        _,baseline=rig.pose(scaled,.5,identity,None,None,0)
+        for side in ('L','R'):
+            indices=scaled.legs[side]
+            hip=matrix(scaled.rest[indices.hip])[:3,3]
+            base_knee=matrix(scaled.rest[indices.knee])[:3,3]
+            boot=matrix(scaled.rest[indices.ankle])
+            upper=np.linalg.norm(base_knee-hip);lower=np.linalg.norm(boot[:3,3]-base_knee)
+            total=upper+lower;rest_distance=np.linalg.norm(boot[:3,3]-hip)
+            direction=(boot[:3,3]-hip)/rest_distance
+            previous=None;last_bend=None
+            for distance in np.linspace(rest_distance,total*1.4,121):
+                target=boot.copy();target[:3,3]=hip+direction*distance
+                local,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist()}}),None,None,None,table({'legExtension':1}))
+                knee=matrix(pose[indices.knee])[:3,3]
+                bend=knee_bend(hip,knee,target[:3,3])
+                assert bend>=11.999,'Extended leg locked or inverted'
+                if previous is not None:
+                    assert np.linalg.norm(knee-previous)<total*.02,'Knee snapped while extending the leg'
+                    assert bend<=last_bend+.05,'Knee folded more while the foot moved away'
+                if distance>=total*1.1:
+                    assert bend<13,'Racing-seat knee still bends too much'
+                    np.testing.assert_allclose(np.linalg.norm(knee-hip)/upper,np.linalg.norm(target[:3,3]-knee)/lower,atol=1e-6)
+                np.testing.assert_allclose(matrix(pose[indices.ankle]),target,atol=1e-7)
+                np.testing.assert_allclose(matrix(pose[indices.hip])[:3,3],hip,atol=1e-7)
+                for other in ('L','R'):
+                    hand=scaled.names['DRIVER:RIG_HAND_'+other]
+                    np.testing.assert_allclose(matrix(pose[hand]),matrix(baseline[hand]),atol=1e-7)
+                parent=matrix(pose[indices.knee])
+                np.testing.assert_allclose(parent@matrix(local[indices.ankle]),target,atol=1e-7)
+                previous=knee;last_bend=bend;extension_cases+=1
+            assert knee[2]<base_knee[2]-total*.04,'Distant foot did not release the seated knee height'
+            # Wide, elevated pedals use the same minimum bend without losing
+            # contact; the rest pole must also be finite at a collinear thigh.
+            for axis in ([.4,-1,.2],[-.4,-1,.6],(base_knee-hip)/upper):
+                ray=np.array(axis);ray/=np.linalg.norm(ray)
+                target=boot.copy();target[:3,3]=hip+ray*total*1.3
+                _,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist(),'resting':True}}),None,None,None,table({'legExtension':1}))
+                knee=matrix(pose[indices.knee])[:3,3]
+                assert np.isfinite(matrix(pose[indices.knee])).all()
+                assert 11.999<=knee_bend(hip,knee,target[:3,3])<13
+                np.testing.assert_allclose(matrix(pose[indices.ankle]),target,atol=1e-7)
+                extension_cases+=1
+print(f'PASS: {extension_cases} extended-leg poses across all nine characters and 50/100/150% body sizes: smooth reach, 12-degree minimum bend, exact feet, fixed hips/hands.')
+
+# A disabled pedal animation freezes the current stance in the cabin. Moving
+# the whole cabin must still carry the feet, and editing must bypass the freeze.
+spec=rig.prepare(source)
+feet={side:{'ankle':matrix(spec.rest[spec.legs[side].ankle]).ravel().tolist()}for side in ('L','R')}
+frozen=rig.freezeFeet(spec,table(feet),identity,False,False)
+original={side:matrix(frozen[side].ankle) for side in ('L','R')}
+angle=.4;floor=np.eye(4);floor[:3,:3]=[[np.cos(angle),-np.sin(angle),0],[np.sin(angle),np.cos(angle),0],[0,0,1]];floor[:3,3]=[.1,-.2,.3]
+for side in ('L','R'):feet[side]['ankle'][3]+=.3
+frozen=rig.freezeFeet(spec,table(feet),table(floor.ravel().tolist()),False,False)
+for side in ('L','R'):np.testing.assert_allclose(matrix(frozen[side].ankle),floor@original[side],atol=1e-7)
+for enabled,editing in ((True,False),(False,True)):
+    actual=rig.freezeFeet(spec,table(feet),identity,enabled,editing)
+    assert spec.stillFeet is None
+    for side in ('L','R'):np.testing.assert_allclose(matrix(actual[side].ankle).ravel(),feet[side]['ankle'],atol=1e-7)
+foot=matrix(spec.rest[spec.legs.R.ankle]);foot[1,3]-=.5
+knees=[]
+for amount in (0,.5,1):
+    _,pose=rig.pose(spec,.5,identity,None,None,0,0,table({'R':{'ankle':foot.ravel().tolist()}}),None,None,None,table({'legExtension':amount}))
+    knees.append(matrix(pose[spec.legs.R.knee])[:3,3])
+np.testing.assert_allclose(knees[1],(knees[0]+knees[2])*.5,atol=1e-7)
+assert np.linalg.norm(knees[0]-knees[2])>.04,'Leg extension slider has no visible effect'
+print('PASS: optional extension blends from original to extended posture; disabled pedal motion follows the cabin and permits manual editing.')

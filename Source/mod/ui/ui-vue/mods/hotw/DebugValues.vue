@@ -32,15 +32,16 @@ const groups=computed(()=>{
   const wheel=s.wheel||{},arms=wheel.values?.arms,body=[]
   pair(body,'Body',arms)
   if(arms)body.push(['Natural elbows',yes(arms.natural)],['Elbow bend',`${(arms.bend*100).toFixed(1)} cm`],['Elbow width',`${(arms.elbowWidth*100).toFixed(1)} cm`])
-  add('Body',[['Vehicle',wheel.vehicleKey||'—'],...body])
-  const hands=[['Steering wheel',wheel.key||'—']]
+  const sizes=s.sizes?.values||{}
+  add('Body',[['Vehicle',wheel.vehicleKey||'—'],['Size',`${Math.round((sizes.body||1)*100)}%`],...body])
+  const hands=[['Steering wheel',wheel.key||'—'],['Size',`${Math.round((sizes.hands||1)*100)}%`]]
   pair(hands,'Left hand',wheel.values?.L);pair(hands,'Right hand',wheel.values?.R);add('Steering wheel',hands)
   const lever=s.lever||{},grip=lever.values?.lever,rows=[['Gear lever',lever.key||'Not found'],['Hand',lever.side==='L'?'Left':'Right']]
   pair(rows,'Grip',grip)
   if(grip)rows.push(['Grip pitch / twist / yaw',vector(grip.gripRotation||[0,0,0],true)])
   rows.push(['Gesture',s.shift?.stage||'Idle'],['Contact weight',`${Math.round((s.shift?.weight||0)*100)}%`]);add('Gear lever',rows)
-  const feet=s.feet||{},pedals=[]
-  for(const pedal of feet.pedals||[]){pedals.push([pedal.label,pedal.mesh||'Not found']);pair(pedals,pedal.label,feet.values?.[pedal.value])}
+  const feet=s.feet||{},pedals=[['Foot size',`${Math.round((sizes.feet||1)*100)}%`]]
+  for(const pedal of feet.pedals||[]){const label=pedal.resting?(pedal.value==='clutch'?'Left resting foot':'Right resting foot'):pedal.label;pedals.push([label,pedal.mesh||'Not found']);pair(pedals,label,feet.values?.[pedal.value])}
   add('Pedals',pedals.length?pedals:[['Pedals','Not found']])
   const character=s.character||{},colors=s.colors||{},appearance=[['Character',character.name||character.id||'—'],['Author',character.author||'—']]
   for(const [key,label]of [['clothing','Clothing & accessories'],['skin','Skin & hair']]){
@@ -49,7 +50,9 @@ const groups=computed(()=>{
   add('Character',appearance)
   const settings=s.interface||{},visibility=settings.visibility||{},flags=[]
   for(const [key,label]of [['hands','Hands'],['arms','Arms'],['body','Body'],['upperBody','Upper body'],['lowerBody','Lower body'],['head','Head'],['officialDriver','Official driver']])flags.push([label,yes(visibility[key])])
-  flags.push(['Head movement',yes(settings.animation?.headMovement)])
+  const animation=settings.animation||{}
+  for(const [key,label]of [['headStraight','Look straight ahead'],['headMovement','Head follows camera'],['steering','Steering animation'],['pedals','Pedal animation'],['shifting','Gear shift animation']])flags.push([label,yes(animation[key])])
+  flags.push(['Head tilt',`${animation.headTilt||0}°`],['Leg extension',`${Math.round((animation.legExtension||0)*100)}%`])
   for(const [key,label]of [['enabled','Debug'],['skeleton','IK skeleton'],['targets','Hand targets'],['values','Technical values'],['wheel','Wheel reference'],['mask','Mask overlay']])flags.push([label,yes(settings.debug?.[key])])
   add('Options',flags)
   const mask=s.motionBlur||{}

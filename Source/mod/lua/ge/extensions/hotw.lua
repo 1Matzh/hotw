@@ -155,6 +155,7 @@ M.setArmsEnabled = function(value) armsEnabled = value == true end
 M.openHandEditor = wheelSettings.openEditor
 M.previewHandEditor = wheelSettings.previewEditor
 M.previewArmEditor = wheelSettings.previewArmEditor
+M.applyBodyPosture = wheelSettings.applyPosture
 M.resetHandEditor = wheelSettings.resetEditor
 M.resetArmEditor = wheelSettings.resetArmEditor
 M.closeHandEditor = wheelSettings.closeEditor
@@ -169,12 +170,15 @@ M.openLeverEditor = require('hotw/leverSettings').open
 M.previewLeverEditor = require('hotw/leverSettings').preview
 M.resetLeverEditor = require('hotw/leverSettings').reset
 M.closeLeverEditor = require('hotw/leverSettings').close
+M.setLeverEditorActive = require('hotw/leverSettings').setActive
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
 M.getCharacterColors = function() return require('hotw/characterColors').state() end
 M.applyCharacterColor = function(...) return require('hotw/characterColors').apply(...) end
 M.getWheelSettings = wheelSettings.state
+M.getSizeSettings = require('hotw/sizeSettings').state
+M.applySizeSettings = require('hotw/sizeSettings').apply
 -- Requested only while the Debug values panel is mounted; no background report.
 M.getDebugValues = function()
   local character=require('hotw/characters').current()
@@ -182,7 +186,7 @@ M.getDebugValues = function()
     lever=require('hotw/leverSettings').state(),interface=require('hotw/uiSettings').state(),
     character={id=character.id,name=character.name,author=character.author},
     colors=require('hotw/characterColors').state().values,
-    motionBlur=motionBlurMask.diagnostics(),shift=require('hotw/shiftAnimation').diagnostics()}
+    sizes=require('hotw/sizeSettings').state(),motionBlur=motionBlurMask.diagnostics(),shift=require('hotw/shiftAnimation').diagnostics()}
 end
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore

@@ -4,16 +4,23 @@
     "mapTo": "hotw_full_0",
     "name": "hotw_full_0",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/HELMET_2012.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/HELMET_2012.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.3,
+        "clearCoatFactor": 0.5,
+        "clearCoatRoughnessFactor": 0.2
       }
     ]
   },
@@ -22,16 +29,23 @@
     "mapTo": "hotw_full_1",
     "name": "hotw_full_1",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/HELMET_2012.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/HELMET_2012.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.3,
+        "clearCoatFactor": 0.5,
+        "clearCoatRoughnessFactor": 0.2
       }
     ]
   },
@@ -40,16 +54,21 @@
     "mapTo": "hotw_full_2",
     "name": "hotw_full_2",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/Helmet_2012_Glass.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/Helmet_2012_Glass.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.12
       }
     ]
   },
@@ -58,16 +77,21 @@
     "mapTo": "hotw_full_3",
     "name": "hotw_full_3",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/Helmet_2012_Glass.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/Helmet_2012_Glass.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.12
       }
     ]
   },
@@ -76,16 +100,22 @@
     "mapTo": "hotw_full_4",
     "name": "hotw_full_4",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/HANS.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/HANS.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.82,
+        "normalMap": "/hotw/pbr/default-4.normal.png"
       }
     ]
   },
@@ -94,16 +124,24 @@
     "mapTo": "hotw_full_5",
     "name": "hotw_full_5",
     "doubleSided": true,
+    "alphaTest": false,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/textures/DRIVER_Face.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/textures/DRIVER_Face.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16
+        "metallicFactor": 0,
+        "roughnessFactor": 0.86,
+        "normalMap": "/hotw/pbr/default-5.normal.png",
+        "normalMapStrength": 0.15,
+        "clearCoatFactor": 0
       }
     ]
   }

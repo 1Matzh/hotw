@@ -15,10 +15,11 @@ local poseScript,inspectScript,currentPose
 local frameTimer
 local detailContext,detailsReady
 local poseWorkspace
+local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset(); bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -39,8 +40,9 @@ function M.getMotionBounds()
       hiX=math.max(hiX,wx);hiY=math.max(hiY,wy);hiZ=math.max(hiZ,wz)
     end
   end
-  motionBox[1],motionBox[2],motionBox[3]=loX-.055,loY-.055,loZ-.055
-  motionBox[4],motionBox[5],motionBox[6]=hiX+.055,hiY+.055,hiZ+.055
+  local margin=.055*math.max(spec.sizes.body,spec.handFactor)
+  motionBox[1],motionBox[2],motionBox[3]=loX-margin,loY-margin,loZ-margin
+  motionBox[4],motionBox[5],motionBox[6]=hiX+margin,hiY+margin,hiZ+margin
   return motionBox
 end
 function M.clear()
@@ -52,7 +54,14 @@ function M.clear()
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
   require('hotw/rigCache').cleanFullBody()
-  spec,sourceAsset,poseScript,inspectScript,activeCharacter,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil;poseWorkspace=nil
+  spec,sourceAsset,poseScript,inspectScript,activeCharacter,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil;poseWorkspace=nil;activeSizeKey,activeSizes=nil,nil
+end
+local function resizeActor()
+  require('hotw/characterColors').detach()
+  if obj then obj:delete();obj=nil end
+  if definition then definition:delete();definition=nil end
+  if constructor then constructor:delete();constructor=nil end
+  previous={};visibilityKey=nil;poseWorkspace=nil
 end
 local function create(character)
   if obj then return end
@@ -61,7 +70,7 @@ local function create(character)
   serial=serial+1
   local stem=root..'body-'..os.time()..'-'..serial
   local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
-  assert(writeFile(asset,rig.shape(character.model,character.nativeReady))~=false,'Could not write full-body shape')
+  assert(writeFile(asset,rig.shape(character.model,character.nativeReady,spec and spec.sizeFactors))~=false,'Could not write full-body shape')
   asset=require('hotw/rigCache').nativeShape(asset)
   local script=[[function hotwApplyDriverPose(%shape,%driver) {
     %ok=true;
@@ -99,10 +108,11 @@ function M.setCharacter(character)
   -- Prepare before destroying the actor, so malformed metadata cannot remove
   -- the working driver. A native import failure is rolled back by characters.select.
   local asset=sourceAsset
-  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet) or nil
+  local sizes=activeSizes
+  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet,sizes) or nil
   if not obj then spec=nextSpec;return end
   M.clear()
-  spec,sourceAsset=nextSpec,asset
+  spec,sourceAsset=nextSpec,asset;activeSizes=sizes;activeSizeKey=sizes and sizes.key
   create(character)
 end
 local function visibility(preferences,interior)
@@ -142,7 +152,13 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   frameTimer:stopAndReset()
   local character=require('hotw/characters').current()
   if activeCharacter and activeCharacter~=character.id then M.setCharacter(character) end
-  if sourceAsset~=asset then spec=rig.prepare(assert(readFile(asset)),character.feet); sourceAsset=asset;poseWorkspace=nil end
+  local sizes=require('hotw/sizeSettings').current(vehicle,data,require('hotw/wheelSettings').currentKey())
+  if sourceAsset~=asset or activeSizeKey~=sizes.key then
+    if obj and activeSizeKey~=sizes.key then resizeActor()end
+    spec=rig.prepare(assert(readFile(asset)),character.feet,sizes);sourceAsset=asset;poseWorkspace=nil
+    activeSizeKey,activeSizes=sizes.key,sizes
+    diagnostics.sizes={body=sizes.body,hands=sizes.hands,feet=sizes.feet}
+  end
   create(character)
   local frame=require('hotw/animatedActor').getFrame()
   local wheel=prop:getLiveTransformWorld()
@@ -161,9 +177,24 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local feet=pedals.update(vehicle,data,origin,inverse,dt,dtReal)
   -- Rest in the cabin frame; without a clutch, the left boot rests laterally.
   local floor=relativeMatrix(cabin,inverse,origin)
+  local restAxes
   for _,side in ipairs({'L','R'}) do
-    if not feet[side] then feet[side]={ankle=rig.restFoot(spec,side,floor,feet.hasClutch),resting=true} end
+    if not feet[side] then
+      local ankle=rig.restFoot(spec,side,floor,feet.hasClutch)
+      local calibration=pedals.restCalibration(side)
+      if calibration and not restAxes then
+        local x,y,z=seat.editorAxes()
+        if x then
+          x,y,z=inverse*x,inverse*y,inverse*z
+          restAxes={x.x,y.x,z.x,x.y,y.y,z.y,x.z,y.z,z.z}
+        end
+      end
+      feet[side]={ankle=pedals.adjustRest(ankle,floor,calibration,restAxes),resting=true}
+    end
   end
+  local interface=require('hotw/uiSettings').get()
+  local animation=interface.animation or {}
+  rig.freezeFeet(spec,feet,floor,animation.pedals,require('hotw/pedalSettings').selected()~=nil)
   local interior=require('hotw/cameraPolicy').isInterior()
   -- First-person follows the view. External/free cameras attract the gaze.
   -- Use the authored head anchor to avoid feeding its own motion back into
@@ -171,14 +202,17 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
   local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
-  local interface=require('hotw/uiSettings').get()
-  if interface.animation and interface.animation.headMovement==false then direction=nil end
-  local look=headLook.update(direction,dtReal or dt,vehicle:getID())
+  local headForward=inverse*vehicle:getDirectionVector()
+  local headUp=animation.headStraight and inverse*vehicle:getDirectionVectorUp() or nil
+  direction=headLook.select(direction,headForward,headUp,animation.headMovement==true,animation.headStraight==true)
+  local look=headLook.update(direction,dtReal or dt,vehicle:getID(),headUp and 0 or animation.headTilt)
+  look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
+  look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin)
-  local shift=shifts.step(dt,edit~=nil)
+  local shift=shifts.step(dt,edit~=nil,animation.shifting)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift)
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -239,6 +273,7 @@ local function details()
       calfLength=feet[side].calfLength,originalCalfLength=feet[side].originalCalfLength,
       hip=m.pos(spec.rest[spec.legs[side].hip]),knee=m.pos(pose[spec.legs[side].knee]),kneeBase=m.pos(spec.rest[spec.legs[side].knee]),
       kneeRiseLimit=feet[side].kneeRiseLimit,kneeDepthLimit=feet[side].kneeDepthLimit,kneeLateralLimit=feet[side].kneeLateralLimit,
+      kneeExtension=feet[side].kneeExtension,
       mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
@@ -250,6 +285,8 @@ function M.getDebugSkeleton()
   end
   return debugPose,bodyFrame
 end
+-- Read-only frame for optional capture tools; no skeleton/debug allocation.
+function M.getPresentationFrame()return bodyFrame end
 local function nativeBone(name)
   if obj and currentPose then
     local index=assert(spec.names[name],'Unknown driver bone')

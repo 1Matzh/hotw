@@ -95,7 +95,9 @@ props[2]=native(.05,.1,1)
 local changed=settings.openEditor();data.props[2].mesh='replacement';targets.reset();update()
 assert(not settings.selected() and not settings.previewEditor(changed.session,changed.values,'brake').success,'Part changes must expire the lease')
 local noClutch=settings.openEditor();walking=true;assert(not settings.state().available and not settings.selected());walking=false
-data.props[3]=nil;targets.reset();assert(#settings.state().pedals==2,'Absent clutch must not appear in the selector')
+data.props[3]=nil;targets.reset()
+local absent=settings.state();assert(#absent.pedals==3 and absent.pedals[3].resting,'Absent clutch needs an editable resting foot')
+assert(not update().hasClutch and not update().L,'Resting reference must not create a physical clutch target')
 local before=writes;for i=1,100 do update() end;assert(writes==before,'Rendering may not save settings')
 -- Bundled/explicit contacts use the heel stance in driving and keep exactly the
 -- same pose on opening a zero-offset editor. Existing saved poses stay absolute.
@@ -149,5 +151,27 @@ near(settings.calibration(legacyKey).position[1],.01)
 assert(settings.closeEditor(edit.session,false).success)
 near(settings.calibration(legacyKey).position[1],.08)
 assert(writes==beforeCompatibility,'Bundled load, preview and cancel may not write personal settings')
+-- No pedal props: both feet remain editable and persist by vehicle, not by
+-- a made-up shared pedal mesh. Switching to another vehicle isolates them.
+data.props={};targets.reset();settings.clear()
+local noPedals=settings.state();assert(noPedals.available and #noPedals.pedals==2)
+assert(noPedals.pedals[1].resting and noPedals.pedals[2].resting)
+local edit=settings.openEditor();local value=deepcopy(edit.values)
+value.clutch.position={.04,.03,-.02};value.throttle.rotation={15,-10,20}
+assert(settings.previewEditor(edit.session,value,'clutch').success)
+local rest=settings.calibration(targets.editorProps(vehicle,data).clutch.key)
+near(rest.position[1],.04);assert(not update().hasClutch and not update().R)
+local matrix={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local moved=targets.adjustRest(matrix,matrix,rest)
+near(moved[4],.04);near(moved[8],.03);near(moved[12],-.02)
+local axes={1,0,0,0,0,1,0,-1,0};local moved=targets.adjustRest(matrix,matrix,rest,axes)
+near(moved[4],.04);near(moved[8],-.02);near(moved[12],-.03)
+assert(settings.closeEditor(edit.session,true).success)
+targets.reset();settings.clear();near(settings.state().values.clutch.position[1],.04)
+data={vehicleDirectory='/vehicles/other/',props={}};targets.reset();near(settings.state().values.clutch.position[1],0)
+data={vehicleDirectory='/vehicles/custom/',props={}};targets.reset();near(settings.state().values.clutch.position[1],.04)
+local cancel=settings.openEditor();local value=deepcopy(cancel.values);value.clutch.position[1]=.2
+settings.previewEditor(cancel.session,value,'clutch');settings.closeEditor(cancel.session,false)
+near(settings.state().values.clutch.position[1],.04)
 ''')
 print('PASS: live offsets/rotation, unknown pedal editing, save/reload/cancel/reset, failed-save recovery, bundled defaults and personal priority.')

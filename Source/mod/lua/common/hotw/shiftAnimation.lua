@@ -13,6 +13,8 @@ local eventCount=0
 local target=require('hotw/shifterTarget')
 local leverSettings=require('hotw/leverSettings')
 local previewActive=false
+local animationEnabled=true
+local replay=require('hotw/replayShifts')
 local curlAngles={12,28,18}
 local function smooth(x) x=math.max(0,math.min(1,x));return x*x*(3-2*x) end
 function M.reset()
@@ -22,6 +24,7 @@ function M.reset()
   target.reset();channels.target=nil;channels.contactError=nil
   channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil
   leverSettings.detach();previewActive=false
+  replay.reset()
 end
 local function startLever(c,token)
   local from=c.clip=='lever'and(c.weight or 0)or 0
@@ -32,7 +35,8 @@ local function startPaddle(c,side)
   c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.24
   c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
 end
-function M.event(id,kind,direction,token,phase)
+local function event(id,kind,direction,token,phase)
+  if not animationEnabled then return end
   if id~=vehicleId or (direction~=1 and direction~=-1) then return end
   if kind~='lever' and kind~='paddle' and kind~='sequential' then return end
   if kind=='sequential' then kind=(sequentialLever or not hasPaddles) and 'lever' or 'paddle' end
@@ -62,6 +66,10 @@ function M.event(id,kind,direction,token,phase)
   startPaddle(c,side)
   channels.contactError=nil
 end
+function M.event(id,kind,direction,token,phase)
+  if not replay.active()then event(id,kind,direction,token,phase)end
+end
+local function replayEvent(kind,direction,token,phase)event(vehicleId,kind,direction,token,phase)end
 function M.bind(vehicle,data,wheelOrigin)
   local id=vehicle:getID()
   if vehicleId~=id or binding~=data then
@@ -95,8 +103,9 @@ function M.bind(vehicle,data,wheelOrigin)
     if contact then offset=contact-wheelOrigin end
     leverSide=offset:dot(right)<0 and 'L' or 'R'
     leverSettings.bind(target.key(),id,leverSide)
+    replay.bind(vehicle,data)
   end
-  if leaseTime<=0 then
+  if not replay.active()and leaseTime<=0 then
     local command="if extensions.hotw_shiftEvents then extensions.hotw_shiftEvents.renew() end"
     if not observerLoaded then command="extensions.load('hotw_shiftEvents'); "..command;observerLoaded=true end
     vehicle:queueLuaCommand(command)
@@ -130,8 +139,15 @@ function M.updateTarget(vehicle,origin,inverse,cabin)
     channels.up={up.x,up.y,up.z}
   end
 end
-function M.step(dt,editing)
-  dt=math.max(0,math.min(dt or 0,.1))
+function M.step(dt,editing,enabled)
+  if enabled~=nil then animationEnabled=enabled~=false end
+  local discontinuity
+  dt,discontinuity=replay.update(dt or 0,replayEvent)
+  if discontinuity then
+    for _,c in pairs({channels.L,channels.R})do for k in pairs(c)do c[k]=nil end;c.time=0 end
+    observerLoaded=false;leaseTime=0
+  end
+  dt=math.max(0,math.min(dt or 0,replay.active()and .5 or .1))
   leaseTime=(leaseTime or 0)-dt
   if leverSettings.editing() then
     for _,s in ipairs({'L','R'}) do channels[s].clip=nil;channels[s].pending=nil end
@@ -141,17 +157,20 @@ function M.step(dt,editing)
     previewActive=false
     local c=channels[leverSide];c.stage='return';c.elapsed=0;c.from=c.weight or 1
   end
+  local remaining=dt
+  repeat
+  local step=math.min(remaining,.05);remaining=remaining-step
   for _,side in ipairs({'L','R'}) do
     local c=channels[side]
-    if editing then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil end
+    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil end
     if c.clip then
       if c.clip=='lever'and c.stage then
-        c.elapsed=(c.elapsed or 0)+dt;c.age=(c.age or 0)+dt;c.time=c.time+dt
+        c.elapsed=(c.elapsed or 0)+step;c.age=(c.age or 0)+step;c.time=c.time+step
         if c.stage=='reach'then
           c.weight=c.from+(1-c.from)*smooth(c.elapsed/.09)
           if c.elapsed>=.09 then c.stage='hold';c.elapsed=0;c.weight=1 end
         elseif c.stage=='hold'then
-          c.holdLeft=c.holdLeft-dt
+          c.holdLeft=c.holdLeft-step
           if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1 end
         elseif c.stage=='return'then
           c.weight=c.from*(1-smooth(c.elapsed/.2))
@@ -162,7 +181,7 @@ function M.step(dt,editing)
           end
         end
       else
-      c.time=c.time+dt
+      c.time=c.time+step
       if c.time>=c.duration then
         local pending=c.pending;c.clip=nil;c.pending=nil
         if pending then startPaddle(c,side)end
@@ -170,6 +189,7 @@ function M.step(dt,editing)
       end
     end
   end
+  until remaining<=0
   return channels
 end
 local function prepare(spec)
@@ -415,5 +435,5 @@ function M.apply(spec,out,state,workspace)
     end
   end
 end
-function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError} end
+function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
 return M

@@ -1,4 +1,4 @@
-param([string]$Variant='0.3.0',[switch]$IsolateMotionMask)
+param([string]$Variant='0.4.0',[switch]$IsolateMotionMask,[int]$TimeoutSeconds=420)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
@@ -14,6 +14,8 @@ if ($hadArchive) { Copy-Item -LiteralPath $destination -Destination $backup }
 $snapshot=@{}
 $captures=@('body','hands','debug','mask_unprotected','mask_protected','mask_reference','lever_zero','lever_mask_overlay','mask_debug_off','lever_shift_protected','lever_twist_negative','lever_twist_positive','pickup_before','pickup_after','pickup_twist_negative','pickup_twist_positive')
 $captures+=@(1..21 | ForEach-Object { "target_$_" })
+$captures+=@('size_before','size_after','size_small','size_large','size_feet','size_ui')
+foreach ($angle in @('rear','hands','side','exterior')) { foreach ($take in @('before','after','reference','overlay')) { $captures+="edges_$($angle)_$take" } }
 foreach ($view in $captures) {
   $path=Join-Path $userRoot "settings/hotw_interface_$view.png"
   $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
@@ -41,10 +43,10 @@ try {
     $isolated=$true
   }
   Copy-Item -LiteralPath (Join-Path $root 'Dist/handsonthewheel-hand-anchor-test.zip') -Destination $destination -Force
-  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+600;variant=$Variant} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $userRoot 'settings/hotw_hand_anchor_request.json') -Encoding ASCII
+  @{expires=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+[Math]::Max(600,$TimeoutSeconds+120);variant=$Variant} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $userRoot 'settings/hotw_hand_anchor_request.json') -Encoding ASCII
   $game=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
   Write-Output "Validating hand/body anchoring $Variant (PID $($game.Id))"
-  while (((Get-Date)-$started).TotalSeconds -lt 420 -and -not $game.HasExited) {
+  while (((Get-Date)-$started).TotalSeconds -lt $TimeoutSeconds -and -not $game.HasExited) {
     Start-Sleep -Seconds 3
     $reportPath=Join-Path $userRoot 'settings/hotw_hand_anchor_result.json'
     if ((Test-Path -LiteralPath $reportPath) -and (Get-Item -LiteralPath $reportPath).LastWriteTime -gt $started) {

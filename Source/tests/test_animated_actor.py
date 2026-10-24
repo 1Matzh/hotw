@@ -107,6 +107,11 @@ assert(after.creates==before.creates and after.poseUpdates==before.poseUpdates)
 assert(after.visibilityChanges==before.visibilityChanges and after.meshUploads==0)
 -- Menu controls must still hide each part independently, or the whole actor.
 local visibility=require('hotw/uiSettings').get().visibility
+local animation=require('hotw/uiSettings').get().animation
+animation.steering=false
+local still,angle=draw(150);assert(angle==0 and math.abs(still-49/99)<1e-8,'Disabled steering still animated')
+animation.steering=true
+local moving,angle=draw(150);assert(angle==150 and math.abs(moving-still)>.1,'Steering did not resume')
 for _,options in ipairs({{false,true},{true,false},{false,false},{true,true}}) do
  visibility.hands,visibility.arms=options[1],options[2]
  draw(0)

@@ -16,6 +16,7 @@ material=materials['hotw_anchor']
 assert material['translucent'] and material['Stages'][0]['diffuseColor'][3]==0
 assert material['castShadows'] is False
 assert E.parse(root/'rigged/driver.dae').findall('.//c:controller',ns)
-assert materials['hotw_gloves']['Stages'][0]['diffuseColor'][3]==1
-assert materials['hotw_sleeves']['Stages'][0]['diffuseColor'][3]==1
+for name in ('hotw_gloves','hotw_sleeves'):
+    stage=materials[name]['Stages'][0]
+    assert stage.get('baseColorFactor',stage.get('diffuseColor'))[3]==1
 print('PASS: cabin helper contains no static driver, remains transparent and casts no shadow; animated driver preserved.')

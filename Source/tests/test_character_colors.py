@@ -31,7 +31,7 @@ assert brian['hotw_character_brian_0']['source']==brian['hotw_character_brian_4'
 assert brian['hotw_character_brian_0']['group']=='clothing' and brian['hotw_character_brian_4']['group']=='skin'
 assert 'hotw_character_james_bond_2' not in {x['material'] for x in domains['james_bond']},'Eyes must stay original'
 for id in ['dummy_robot','t-800']:assert not any(e['group']=='skin' for e in domains[id])
-print('PASS: 1000 HSL/colorization cases match colorsys; seven authored material domains, shared-atlas isolation and protected eyes.')
+print('PASS: 1000 HSL/colorization cases match colorsys;',len(domains),'authored material domains, shared-atlas isolation and protected eyes.')
 lua.execute('''
 function deepcopy(v) if type(v)~='table' then return v end local out={} for k,x in pairs(v) do out[k]=deepcopy(x) end return out end
 local doc={schema=1,character='default',metadata='keep',colors={other={clothing={hue=30,strength=.5,lightness=0,mode='hue'}}}}
@@ -88,3 +88,20 @@ assert(colors.apply('clothing',{hue=30,strength=.4,lightness=0,mode='hue'}).succ
 finish();assert(not colors.state().error and maps.hotw_cloth~='/base.png' and maps.hotw_skin~='/base.png','First Apply lost the other saved group')
 ''')
 print('PASS: asynchronous jobs, alpha, per-material isolation, settings merge/rollback, bounded slots, independent reset, reload and no idle writes.')
+lua.execute('''
+local old=require('hotw/characterColors');old.detach()
+local read=jsonReadFile
+function jsonReadFile(p)
+ if p=='/hotw/characterColors.json'then return {schema=1,characters={default={{material='hotw_pbr',group='clothing',source='/base.png',map='/base.png',field='baseColorMap'}}}}end
+ return read(p)
+end
+local fields={}
+scenetree.findObject=function(name)return {setField=function(_,field,_,value)assert(name=='hotw_pbr'and field=='baseColorMap');fields[field]=value end,reload=function()end}end
+package.loaded['hotw/characterColors']=nil
+local c=require('hotw/characterColors')
+assert(c.apply('clothing',{hue=90,strength=.5,lightness=0,mode='colorize'}).success)
+for i=1,20 do c.step()end
+assert(not c.busy()and not c.state().error and fields.baseColorMap:find('/temp/hotw/appearance/',1,true))
+c.detach();assert(fields.baseColorMap=='/base.png','PBR detach did not restore albedo')
+''')
+print('PASS: PBR color edits and restoration use baseColorMap, retaining legacy diffuseMap support')

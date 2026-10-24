@@ -15,67 +15,89 @@
       "id": "ada",
       "name": "Resident Evil 5 Movie Ada Wong",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/ada/fullbody.xml",
       "meshes": "/hotw/characters/ada/fullbody.json",
       "feet": "/hotw/characters/ada/feet.json",
       "materials": "/hotw/characters/ada/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/ada.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/ada.png"
     },
     {
       "id": "brian",
       "name": "The Fast and The Furious Brian O'Conner",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/brian/fullbody.xml",
       "meshes": "/hotw/characters/brian/fullbody.json",
       "feet": "/hotw/characters/brian/feet.json",
       "materials": "/hotw/characters/brian/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/brian.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/brian.png"
     },
     {
       "id": "dummy_robot",
       "name": "Dummy Robot",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/dummy_robot/fullbody.xml",
       "meshes": "/hotw/characters/dummy_robot/fullbody.json",
       "feet": "/hotw/characters/dummy_robot/feet.json",
       "materials": "/hotw/characters/dummy_robot/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/dummy_robot.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/dummy_robot.png"
     },
     {
       "id": "james_bond",
       "name": "007 James Bond",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/james_bond/fullbody.xml",
       "meshes": "/hotw/characters/james_bond/fullbody.json",
       "feet": "/hotw/characters/james_bond/feet.json",
       "materials": "/hotw/characters/james_bond/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/james_bond.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/james_bond.png"
     },
     {
       "id": "rinoa",
       "name": "Final Fantasy 8 Rinoa",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/rinoa/fullbody.xml",
       "meshes": "/hotw/characters/rinoa/fullbody.json",
       "feet": "/hotw/characters/rinoa/feet.json",
       "materials": "/hotw/characters/rinoa/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/rinoa.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/rinoa.png"
     },
     {
       "id": "t-800",
       "name": "T-800 Terminator",
       "author": "taikoro3",
+      "nativeReady": true,
       "model": "/hotw/characters/t-800/fullbody.xml",
       "meshes": "/hotw/characters/t-800/fullbody.json",
       "feet": "/hotw/characters/t-800/feet.json",
       "materials": "/hotw/characters/t-800/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/t-800.png",
-      "nativeReady": true
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/t-800.png"
+    },
+    {
+      "id": "senna",
+      "name": "Ayrton Senna",
+      "author": "taikoro3",
+      "nativeReady": true,
+      "model": "/hotw/characters/senna/fullbody.xml",
+      "meshes": "/hotw/characters/senna/fullbody.json",
+      "feet": "/hotw/characters/senna/feet.json",
+      "materials": "/hotw/characters/senna/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/senna.png"
+    },
+    {
+      "id": "robocop",
+      "name": "ROBOCOP",
+      "author": "taikoro3",
+      "nativeReady": true,
+      "model": "/hotw/characters/robocop/fullbody.xml",
+      "meshes": "/hotw/characters/robocop/fullbody.json",
+      "feet": "/hotw/characters/robocop/feet.json",
+      "materials": "/hotw/characters/robocop/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/robocop.png"
     }
   ]
 }

@@ -6,17 +6,22 @@ local resolved=false
 local operation,previousBusy,previousTarget,px,py,ps
 local serial=0
 local function emit(phase)
+  -- Integer transaction data is recorded by HOTW's invisible native prop.
+  -- Keep tokens small enough to be exact in the engine's float prop value.
+  local kind=operation.kind=='lever'and 1 or operation.kind=='paddle'and 2 or 3
+  local state=phase=='begin'and 1 or phase=='hold'and 2 or 3
+  electrics.values.hotwShiftReplay=operation.id*32+kind*8+(operation.direction>0 and 4 or 0)+state
   obj:queueGameEngineLua(string.format("if extensions.hotw then extensions.hotw.onShiftEvent(%d,'%s',%d,%d,'%s') end",obj:getID(),operation.kind,operation.direction,operation.id,phase))
 end
 local function begin(kind,direction,target)
-  serial=serial+1;operation={kind=kind,direction=direction,id=serial,target=target,quiet=0,age=0,pulse=0}
+  serial=serial%65535+1;operation={kind=kind,direction=direction,id=serial,target=target,quiet=0,age=0,pulse=0}
   emit('begin')
 end
 function M.renew() lease=5 end
-function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil end
+function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;electrics.values.hotwShiftReplay=0 end
 function M.updateGFX(dt)
   lease=lease-(dt or 0)
-  if lease<=0 then previous=nil;previousMode=nil;operation=nil;previousBusy=nil;return end
+  if lease<=0 then previous=nil;previousMode=nil;operation=nil;previousBusy=nil;electrics.values.hotwShiftReplay=0;return end
   if not resolved then
     resolved=true
     local devices=powertrain.getDevicesByCategory('gearbox') or {}

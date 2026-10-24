@@ -1,0 +1,841 @@
+{
+  "default": [
+    {
+      "material": "hotw_full_0",
+      "metallic": 0.0,
+      "roughness": 0.3,
+      "maps": [
+        "baseColorMap"
+      ]
+    },
+    {
+      "material": "hotw_full_1",
+      "metallic": 0.0,
+      "roughness": 0.3,
+      "maps": [
+        "baseColorMap"
+      ]
+    },
+    {
+      "material": "hotw_full_2",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "maps": [
+        "baseColorMap"
+      ]
+    },
+    {
+      "material": "hotw_full_3",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "maps": [
+        "baseColorMap"
+      ]
+    },
+    {
+      "material": "hotw_full_4",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_full_5",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "ada": [
+    {
+      "material": "hotw_character_ada_0",
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "roughnessMap",
+        "metallicMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_1",
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "roughnessMap",
+        "metallicMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_2",
+      "metallic": 0.75,
+      "roughness": 0.3,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_3",
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "roughnessMap",
+        "metallicMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_4",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_5",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_6",
+      "metallic": 0.0,
+      "roughness": 0.58,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_7",
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "roughnessMap",
+        "metallicMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_8",
+      "metallic": 0.0,
+      "roughness": 0.58,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_9",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_ada_10",
+      "metallic": 0.75,
+      "roughness": 0.3,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "brian": [
+    {
+      "material": "hotw_character_brian_0",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_brian_1",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_brian_2",
+      "metallic": 0.0,
+      "roughness": 0.16,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_brian_3",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_brian_4",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_brian_5",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "dummy_robot": [
+    {
+      "material": "hotw_character_dummy_robot_0",
+      "metallic": 1.0,
+      "roughness": 0.5,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "metallicMap"
+      ]
+    },
+    {
+      "material": "hotw_character_dummy_robot_1",
+      "metallic": 1.0,
+      "roughness": 0.5,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap",
+        "metallicMap"
+      ]
+    }
+  ],
+  "james_bond": [
+    {
+      "material": "hotw_character_james_bond_0",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_james_bond_1",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_james_bond_2",
+      "metallic": 0.0,
+      "roughness": 0.16,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_james_bond_3",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "rinoa": [
+    {
+      "material": "hotw_character_rinoa_0",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_1",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_2",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_3",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_4",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_5",
+      "metallic": 0.0,
+      "roughness": 0.16,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_6",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_7",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_8",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_9",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_10",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_11",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_12",
+      "metallic": 0.0,
+      "roughness": 0.78,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_13",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_14",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_15",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_16",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_17",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_18",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_19",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_rinoa_20",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "t-800": [
+    {
+      "material": "hotw_character_t_800_0",
+      "metallic": 1.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_t_800_1",
+      "metallic": 1.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_t_800_2",
+      "metallic": 1.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_t_800_3",
+      "metallic": 0.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "emissiveMap"
+      ]
+    },
+    {
+      "material": "hotw_character_t_800_4",
+      "metallic": 1.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_t_800_5",
+      "metallic": 1.0,
+      "roughness": 0.2,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    }
+  ],
+  "senna": [
+    {
+      "material": "hotw_character_senna_0",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_1",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_2",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_3",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_4",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_5",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_6",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_7",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_senna_8",
+      "metallic": 0.0,
+      "roughness": 0.58,
+      "maps": [
+        "baseColorMap",
+        "opacityMap",
+        "normalMap"
+      ]
+    }
+  ],
+  "robocop": [
+    {
+      "material": "hotw_character_robocop_0",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_1",
+      "metallic": 0.0,
+      "roughness": 0.82,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_2",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_3",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_4",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_5",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_6",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_7",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_8",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_9",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_10",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_11",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_12",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_13",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_14",
+      "metallic": 0,
+      "roughness": 0.86,
+      "maps": [
+        "baseColorMap",
+        "normalMap",
+        "ambientOcclusionMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_15",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_16",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_17",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_18",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_19",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_20",
+      "metallic": 0.0,
+      "roughness": 0.16,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_21",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    },
+    {
+      "material": "hotw_character_robocop_22",
+      "metallic": 1.0,
+      "roughness": 0.28,
+      "maps": [
+        "baseColorMap",
+        "normalMap"
+      ]
+    }
+  ]
+}

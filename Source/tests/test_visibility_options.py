@@ -11,10 +11,21 @@ local ui=require('hotw/uiSettings')
 for _,old in ipairs({true,false}) do
  local s=ui.validate({visibility={body=old}})
  assert(s.visibility.upperBody==old and s.visibility.lowerBody==old,'Legacy body choice lost')
- assert(s.animation.headMovement==true and s.visibility.officialDriver==false)
+ assert(s.animation.headMovement==false and s.visibility.officialDriver==false)
+ assert(s.animation.headStraight and s.animation.steering and s.animation.pedals and s.animation.shifting)
+ assert(s.animation.legExtension==0 and s.animation.headTilt==0,'Legacy posture must remain the default')
 end
 local s=ui.validate({visibility={body=false,upperBody=true,lowerBody=false,officialDriver=true},animation={headMovement=false}})
 assert(s.visibility.upperBody and not s.visibility.lowerBody and s.visibility.officialDriver and not s.animation.headMovement)
+assert(ui.validate({animation={headStraight=true,headMovement=true}}).animation.headMovement,'Straight and camera follow must coexist')
+local prefs={headStraight=false,headMovement=false,steering=false,pedals=false,shifting=false,legExtension=.6,headTilt=-18}
+local custom=ui.validate({animation=prefs}).animation
+for k,v in pairs(prefs)do assert(custom[k]==v,'Animation option lost: '..k)end
+for _,bad in ipairs({-math.huge,math.huge,0/0,'25',{},true})do
+ local clean=ui.validate({animation={legExtension=bad,headTilt=bad}}).animation
+ assert(clean.legExtension==0 and clean.headTilt==0,'Invalid animation number accepted')
+end
+assert(ui.validate({animation={legExtension=1.1,headTilt=31}}).animation.legExtension==0)
 ''')
 source=(ROOT/'mod/lua/common/hotw/fullBodyRenderer.lua').read_text(encoding='utf-8')
 visibility=source[source.index('local function visibility('):source.index('local function transform(')]

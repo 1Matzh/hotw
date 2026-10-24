@@ -4,19 +4,23 @@
     "name": "hotw_character_brian_0",
     "mapTo": "hotw_character_brian_0",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/1.png"
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.82,
+        "normalMap": "/hotw/characters/brian/textures/1.normal.png"
       }
     ]
   },
@@ -25,19 +29,25 @@
     "name": "hotw_character_brian_1",
     "mapTo": "hotw_character_brian_1",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/2.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/2.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/3.png"
+        "metallicFactor": 0,
+        "roughnessFactor": 0.86,
+        "normalMap": "/hotw/characters/brian/textures/3.normal.png",
+        "normalMapStrength": 0.15,
+        "clearCoatFactor": 0
       }
     ]
   },
@@ -46,19 +56,23 @@
     "name": "hotw_character_brian_2",
     "mapTo": "hotw_character_brian_2",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/2.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/2.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/4.png"
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.16,
+        "normalMap": "/hotw/characters/brian/textures/4.normal.png"
       }
     ]
   },
@@ -67,19 +81,25 @@
     "name": "hotw_character_brian_3",
     "mapTo": "hotw_character_brian_3",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/2.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/2.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/4.png"
+        "metallicFactor": 0,
+        "roughnessFactor": 0.86,
+        "normalMap": "/hotw/characters/brian/textures/4.normal.png",
+        "normalMapStrength": 0.15,
+        "clearCoatFactor": 0
       }
     ]
   },
@@ -88,19 +108,25 @@
     "name": "hotw_character_brian_4",
     "mapTo": "hotw_character_brian_4",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/3.png"
+        "metallicFactor": 0,
+        "roughnessFactor": 0.86,
+        "normalMap": "/hotw/characters/brian/textures/3.normal.png",
+        "normalMapStrength": 0.15,
+        "clearCoatFactor": 0
       }
     ]
   },
@@ -109,19 +135,25 @@
     "name": "hotw_character_brian_5",
     "mapTo": "hotw_character_brian_5",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/brian/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/brian/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/brian/textures/1.png"
+        "metallicFactor": 0,
+        "roughnessFactor": 0.86,
+        "normalMap": "/hotw/characters/brian/textures/1.normal.png",
+        "normalMapStrength": 0.15,
+        "clearCoatFactor": 0
       }
     ]
   }

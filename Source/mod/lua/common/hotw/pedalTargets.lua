@@ -121,6 +121,15 @@ local function select(vehicle,data)
       p.waiting=true
     end
   end
+  -- A missing pedal still exposes a cabin-relative resting-foot editor. These
+  -- references never enter native prop lookup or pretend a clutch is fitted.
+  local function resting(side,signal)
+    local contact={position={0,0,0},normal={0,0,1},forward={0,1,0}}
+    selected[signal]={resting=true,signal=signal,mesh='Resting position',key='rest:'..tostring(data.vehicleDirectory or '')..':'..side,
+      contact=contact,fallback=contact,cabinAxes={1,0,0,0,1,0,0,0,1}}
+  end
+  if not selected.clutch then resting('L','clutch')end
+  if not selected.throttle and not selected.brake then resting('R','throttle')end
   return selected
 end
 local function current(vehicle,data)
@@ -131,13 +140,24 @@ local function current(vehicle,data)
   if not binding or ready or binding.owner~=vehicle:getID() or binding.data[1]~=data then
     binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data)}
     binding.signature=settings.signature(vehicle,binding.props)
-    binding.hasClutch=binding.props.clutch~=nil
+    binding.hasClutch=binding.props.clutch~=nil and not binding.props.clutch.resting
     for _,p in pairs(binding.props) do if p.waiting then binding.waiting=true end end
   end
   settings.checkOwner(binding.signature)
   return binding.props
 end
 function M.editorProps(vehicle,data) return current(vehicle,data) end
+function M.restCalibration(side)
+  local p=binding and binding.props[side=='L'and'clutch'or'throttle']
+  return p and p.resting and settings.calibration(p.key)or nil
+end
+function M.adjustRest(ankle,floor,value,editorAxes)
+  if not value then return ankle end
+  local rotation=editorAxes or m.rot(floor)
+  local pad={position=m.pos(ankle),normal=m.apply(rotation,{0,0,1}),forward=m.apply(rotation,{0,1,0})}
+  M.adjust(pad,value)
+  return m.matrix(m.mul(m.mul(basis(pad),m.inverse(rotation)),m.rot(ankle)),pad.position)
+end
 function M.editorBasis(p,contact)
   if not p.cabinAxes or not valid(contact) then return end
   return m.mul(p.cabinAxes,basis(contact))
@@ -194,7 +214,7 @@ local function calibration(p,dt)
   return s.result
 end
 local function target(vehicle,p,origin,inverse,dt)
-  if not p then return end
+  if not p or p.resting then return end
   -- Ease only calibration offsets, in prop-local coordinates. The native
   -- pedal motion and chassis movement remain exact, with no world-space lag.
   local calibration=calibration(p,dt)

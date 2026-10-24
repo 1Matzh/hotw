@@ -157,6 +157,8 @@ package.loaded['hotw/shiftAnimation']={reset=function() end}
 package.loaded['hotw/officialDriver']={restore=function() end}
 package.loaded['hotw/characterColors']={attach=function() end,detach=function() end}
 package.loaded['hotw/characters']={current=function() return character end}
+package.loaded['hotw/sizeSettings']={current=function()return {body=1,hands=1,feet=1,key='1:1:1'}end}
+package.loaded['hotw/wheelSettings']={currentKey=function()return 'test_wheel'end}
 package.loaded['hotw/animatedActor']={getFrame=function() return {} end}
 package.loaded['hotw/wheelFrame']={rotation=function() return {} end}
 package.loaded['hotw/rigCache']={cleanFullBody=function()

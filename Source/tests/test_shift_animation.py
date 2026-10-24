@@ -175,6 +175,12 @@ shifts.event(42,'sequential',1)
 assert(not shifts.diagnostics().right,'Sequential lever gesture without physical lever')
 shifts.event(42,'paddle',1)
 assert(shifts.diagnostics().right=='up','Paddle should not require lever')
+shifts.step(.01,false,false)
+assert(not shifts.diagnostics().right and not shifts.diagnostics().left,'Disabling left an active gesture')
+for _,kind in ipairs({'lever','paddle','sequential'})do shifts.event(42,kind,1,501,'begin')end
+assert(not shifts.diagnostics().right and not shifts.diagnostics().left,'Disabled gestures were queued')
+shifts.step(.01,false,true);shifts.event(42,'paddle',1,502,'begin')
+assert(shifts.diagnostics().right=='up','Gestures did not resume after enabling')
 shifts.reset()
 local target=require('hotw/shifterTarget')
 local data={nodes={[7]={cid=7,group={'shifter_lever'},pos={z=.5}},[8]={cid=8,group={'shifter_lever'},pos={z=.7}},[9]={cid=9,group={'shifter_body'},pos={z=2}}}}

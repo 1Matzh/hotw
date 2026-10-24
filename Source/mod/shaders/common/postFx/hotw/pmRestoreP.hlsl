@@ -34,11 +34,11 @@ float4 main(PMMaskPSInput IN):SV_TARGET0 {
   // Only touch the mask target inside the pre-expanded CPU-provided ROIs.
   bool inHotw=hotwMaskHotwCount>0.5 && all(uv>=hotwMaskHotwRect.xy) && all(uv<=hotwMaskHotwRect.zw);
   if (hotwMaskHasTarget<0.5 || !inHotw) return tex2Dlod(sceneTex,float4(uv,0,0));
-  float coverage=PMCachedCoverage(uv);
+  // Road stays blurred beyond the local silhouette guard. A blanket road
+  // veto leaves native hand/body streaks immediately outside the character.
+  float coverage=PMCachedCoverage(uv,PMHotwPixelIsRoad(uv));
   float4 blurred=tex2Dlod(sceneTex,float4(uv,0,0));
   if (coverage<=0.0) return blurred;
-  // Enforce the road cutoff after feather/expansion too, for HOTW alone.
-  if (PMHotwPixelIsRoad(uv)) return blurred;
   float4 clean=tex2Dlod(cleanTex,float4(uv,0,0));
   float4 restored=lerp(blurred,clean,coverage);
   if (hotwMaskDebug>0.5) restored.rgb=lerp(restored.rgb,float3(0.08,0.95,0.65),coverage*0.65);

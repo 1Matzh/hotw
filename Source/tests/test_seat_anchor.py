@@ -50,6 +50,8 @@ for _,rotation in ipairs({quatFromEuler(0,0,0),quatFromEuler(.5,-.8,2),quatFromE
  chassis=rotation;location=vec3(80,-100,50)
  local origin,rot=wheel()
  local result=assert(seat.update(vehicle,vehicleData,origin+vec3(0,5,3),quatFromEuler(1,2,3),{}))
+ local x,y,z=seat.editorAxes();local editor=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
+ assert((x-editor*vec3(1,0,0)):length()<1e-6 and(y-editor*vec3(0,1,0)):length()<1e-6 and(z-editor*vec3(0,0,1)):length()<1e-6,'Foot editor followed body rotation instead of the cabin')
  assert((result:getColumn(3)-origin):length()<1e-6,'Seat drifted with displaced wheel')
  for _,axis in ipairs({0,1,2}) do
   local a=vec3(0,0,0);a[axis==0 and 'x' or axis==1 and 'y' or 'z']=1

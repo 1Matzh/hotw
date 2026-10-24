@@ -42,7 +42,8 @@ def read(path):
     materials = []
     for _ in range(r.integer()):
         material = {'name': r.text(), 'shader': r.text()}
-        r.take(6)
+        blend_mode,alpha_tested,depth_mode=r.unpack('BBi')
+        material.update(blendMode=blend_mode,alphaTested=bool(alpha_tested),depthMode=depth_mode)
         properties = {}
         for _ in range(r.integer()):
             name = r.text()

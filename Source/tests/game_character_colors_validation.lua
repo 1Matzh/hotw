@@ -8,7 +8,7 @@ local function checkMaps(id,group,changed)
   local entries=jsonReadFile('/hotw/characterColors.json').characters[id]
   local count=0
   for _,entry in ipairs(entries) do if entry.group==group then
-    local path=scenetree.findObject(entry.material):getField('diffuseMap',0)
+    local path=scenetree.findObject(entry.material):getField(entry.field or 'diffuseMap',0)
     if changed then
       assert(path:find('/temp/hotw/appearance/',1,true)==1 and FS:fileExists(path),'Tinted material missing: '..entry.material)
       local original,output=GBitmap(),GBitmap();assert(original:loadFile(entry.source) and output:loadFile(path))

@@ -48,6 +48,10 @@ function M.inject(_,objID,vehicle)
   p.func='hotw_neutral'; p.rotation={x=0,y=0,z=0}
   p.min=0; p.max=0; p.offset=0; p.multiplier=0
   vehicle.props[nextId]=p
+  local signal=deepcopy(p)
+  signal.hotwSteeringAxis=nil;signal.hotwReplaySignal=1
+  signal.cid=nextId+1;signal.func='hotwShiftReplay';signal.hidden=true
+  vehicle.props[nextId+1]=signal
   vehicle.directoriesLoaded=vehicle.directoriesLoaded or {}
   table.insert(vehicle.directoriesLoaded,'/hotw/')
   loadJsonMaterialsFile('/hotw/main.materials.json')
@@ -59,7 +63,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   pid=nil
   local binding
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName then pid=p.pid; binding=p; break end
+    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal then pid=p.pid; binding=p; break end
   end
   if not pid then
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'

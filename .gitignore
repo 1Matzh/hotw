@@ -15,7 +15,12 @@ Source/experiments/ac_driver/
 Source/mod/hotw/ac_preview.json
 Dist/handsonthewheels.zip
 Dist/handsonthewheel.zip
+Media/*.zip
+Source/experiments/**/*.png
+Source/experiments/**/*.jpg
+Source/experiments/**/*.log
 
 Source/experiments/fullbody-test-*/
 Source/experiments/performance-*/
 Source/experiments/hand-anchor-*/
+Dist/*.zip

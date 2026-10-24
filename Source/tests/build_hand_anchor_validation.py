@@ -7,11 +7,13 @@ root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
 parser.add_argument('--shifts',action='store_true',help='Test 0.4.0 imported shift animation and vehicle events')
+parser.add_argument('--replay-shifts',action='store_true',help='Record and replay native lever/paddle transactions, pauses and seeks')
 parser.add_argument('--cvt-shifts',action='store_true',help='Test real Aurata CVT selector events and continuous ratio changes')
 parser.add_argument('--cvt-vehicles',type=Path,help='Additional CVT model/config pairs, with optional observer-only checks')
 parser.add_argument('--interface',action='store_true',help='Test 0.4.0 section navigation and calibration UI (use with --shifts)')
 parser.add_argument('--motion-mask',action='store_true',help='Native blur restoration, +/-120 degree grips and editor regression')
 parser.add_argument('--mask-overlay',action='store_true',help='Focused native coverage overlay with blur on/off')
+parser.add_argument('--mask-edges-baseline',type=Path,help='Compare mask edges against an earlier release ZIP')
 parser.add_argument('--shifter-targets',action='store_true',help='Inspect official node, floor and column shifter references')
 parser.add_argument('--shifter-columns',action='store_true',help='Focus shifter target regression on column selectors')
 parser.add_argument('--shifter-cases',type=Path,help='Explicit model/config pairs for focused target validation')
@@ -23,6 +25,7 @@ parser.add_argument('--pedal-loading',action='store_true',help='Test original au
 parser.add_argument('--pedal-props',action='store_true',help='Test direct native pedal references on unknown mod meshes')
 parser.add_argument('--official-pedals',action='store_true',help='Use the new Percheron and manual Pigeon in the pedal regression')
 parser.add_argument('--character-colors',action='store_true',help='Test independent character color domains and native UI')
+parser.add_argument('--sizes',action='store_true',help='Test character sizes and manual feet with no detected pedals')
 args=parser.parse_args()
 if args.official_pedals and not args.pedal_props:
     parser.error('--official-pedals requires --pedal-props')
@@ -38,11 +41,26 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
         out.writestr(entry.filename,data)
     script='game_seat_validation.lua' if args.seat else 'game_040_validation.lua' if args.compat_040 else 'game_character_colors_validation.lua' if args.character_colors else 'game_pedal_prop_validation.lua' if args.pedal_props else 'game_pedal_loading_validation.lua' if args.pedal_loading else 'game_elbow_validation.lua' if args.elbows else 'game_hand_anchor_validation.lua'
     if args.shifts: script='game_shift_validation.lua'
+    if args.replay_shifts: script='game_replay_shift_validation.lua'
     if args.interface: script='game_interface_validation.lua'
     if args.motion_mask: script='game_motion_mask_validation.lua'
     if args.mask_overlay: script='game_mask_overlay_validation.lua'
+    if args.mask_edges_baseline:
+        script='game_mask_edges_validation.lua'
+        with zipfile.ZipFile(args.mask_edges_baseline) as baseline:
+            old_path='shaders/common/postFx/hotw/'
+            test_path=old_path+'testing/edges-baseline/'
+            module=baseline.read('lua/common/hotw/motionBlurMask.lua').decode()
+            module=module.replace("local prefix='HOTWMotionBlur'","local prefix='HOTWEdgeBaseline'").replace(old_path,test_path)
+            out.writestr('hotw/testing/mask-baseline.lua',module)
+            for name in baseline.namelist():
+                if name.startswith(old_path)and name.endswith('.hlsl'):
+                    out.writestr(name.replace(old_path,test_path),baseline.read(name).replace(old_path.encode(),test_path.encode()))
     if args.shifter_targets: script='game_shifter_targets_validation.lua'
     if args.cvt_shifts: script='game_cvt_shift_validation.lua'
+    if args.sizes:
+        script='game_size_validation.lua'
+        out.writestr('ui/ui-vue/mods/hotw/index.js',(root/'Source/tests/game_size_ui.js').read_bytes())
     if args.cvt_vehicles: out.writestr('hotw/testing/cvt-vehicles.json',args.cvt_vehicles.read_bytes())
     if args.shifter_columns:
         import json

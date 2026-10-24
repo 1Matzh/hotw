@@ -1,0 +1,25 @@
+{
+  "before_runtime_sha256": "b4938e8ccce3e59bbeccd13a67d8f8dabc51cc24e5a883ea4f64734e069149bf",
+  "before_project_bytes": 9146522840,
+  "media_sha256": "26ce1f424cb112fbb736eae943ed55a1beafd7d42b079b0998d499a8d9f5215e",
+  "after_project_bytes": 1477945164,
+  "freed_bytes": 7668577676,
+  "after_runtime_sha256": "b4938e8ccce3e59bbeccd13a67d8f8dabc51cc24e5a883ea4f64734e069149bf",
+  "preserved": [
+    "Dist/hotw-0.4.0.zip",
+    "Source/backups/hotw-0.4.0-release.zip",
+    "Media/Video-Assets-0.4.0-2026-10-24.zip",
+    "Source/assets",
+    "Source/experiments/author-calibration-snapshot-20261022",
+    "JSON validation reports"
+  ],
+  "validation": [
+    "normal release ZIP byte-for-byte preserved",
+    "all final media verified against archive",
+    "materials/motion-mask/runtime-package tests passed",
+    "cleanup preview/removal test passed",
+    "installer six isolated migration scenarios passed",
+    "rebuilt ZIP matches all 304 release runtime files",
+    "Python and PowerShell syntax checks passed"
+  ]
+}

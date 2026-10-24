@@ -1,0 +1,32 @@
+"""Validate the exact distribution graph, including editable-color sources."""
+from pathlib import Path
+from zipfile import ZipFile
+import hashlib,json
+root=Path(__file__).resolve().parents[1];mod=root/'mod'
+layout=json.loads((root/'package-layout.json').read_text())
+files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
+with ZipFile(root.parent/'Dist/hotw-0.4.0.zip')as z:
+    names=set(z.namelist());assert names==set(files)-set(layout['excluded'])
+    for name in names:
+        if name in layout['overrides']:
+            entry=layout['overrides'][name]
+            assert hashlib.sha256(files[name].read_bytes()).hexdigest()==entry['sourceHash']
+            assert json.loads(z.read(name))==entry['content']
+        else:assert z.read(name)==files[name].read_bytes(),name
+    for name in names:
+        if not name.endswith('materials.json'):continue
+        for mat in json.loads(z.read(name)).values():
+            for stage in mat.get('Stages',[]):
+                for field,value in stage.items():
+                    if field.endswith('Map')and value:
+                        assert value.endswith('.dds'),value
+                        assert value.lstrip('/')in names,value
+    sources=set()
+    for entries in json.loads(z.read('hotw/characterColors.json'))['characters'].values():
+        for entry in entries:
+            assert entry['map'].endswith('.dds')and entry['source'].endswith('.png')
+            assert entry['map'].lstrip('/')in names and entry['source'].lstrip('/')in names
+            sources.add(entry['source'].lstrip('/'))
+    assert {n for n in names if n.startswith('hotw/')and n.endswith('.png')}==sources
+    assert not any(n.endswith('.kn5')or '/testing/'in n for n in names)
+print('PASS: compact ZIP matches source/overrides; all render DDS and CPU color PNGs present; no unused/source-only PNGs or test harness.')

@@ -13,7 +13,8 @@ from export_pedal_contacts import arrays
 from lupa.luajit21 import LuaRuntime
 
 catalog=json.loads((ROOT/'mod/hotw/characters.json').read_text())['characters']
-assert len(catalog)==7 and len({s['id'] for s in catalog})==7
+assert len(catalog)==9 and len({s['id'] for s in catalog})==9
+assert {'senna','robocop'} <= {s['id']for s in catalog}
 _,meta,neutral,binds=reference()
 bone_ids={b['id'] for b in meta['bones']}
 lua=LuaRuntime(unpack_returned_tuples=True)
@@ -96,10 +97,16 @@ for character in catalog:
         assert (count>=1).all() and (count<=4).all()
         assert pair[:,0].min()>=0 and pair[:,0].max()<len(joint_names)
         np.testing.assert_allclose(np.add.reduceat(weights[pair[:,1]],np.r_[0,np.cumsum(count)[:-1]]),1,atol=2e-6)
+        if character['id']=='robocop'and tri.get('material')=='hotw_character_robocop_13':
+            assert (count==1).all(),'Rigid toe plates were blended into the calf'
+            bone_names={b['id']:b['name']for b in meta['bones']}
+            assert all(bone_names[joint_names[j]].endswith(('RIG_Hill_L','RIG_Hill_R'))for j in pair[:,0]),'Toe armour still follows the calf extension'
     if character['id']!='default':
         assert report['author']=='taikoro3'
         assert actual_triangles==report['sourceTriangles'],'Source triangles were lost'
         assert report['calfSkin']['vertices']>0
+    if character['id']in {'senna','robocop'}:assert report['wristSkin']['vertices']>0
+    if character['id']=='robocop':assert report['bootSkin']['rigid']and report['bootSkin']['vertices']>0
     triangle_total+=actual_triangles
     spec=rig.prepare(clip,character['feet'])
     for side in ('L','R'):
@@ -128,6 +135,7 @@ FS.fileExists=function(_,p) return p~='/hotw/characters/ada/feet.json' and realE
 assert(characters.select('ada').success==false and #applied==0,'Missing asset replaced the working actor')
 FS.fileExists=realExists
 for _,character in ipairs(characters.state().characters) do assert(characters.select(character.id).success) end
+assert(characters.select('t-800').success)
 assert(characters.current().id=='t-800')
 characters.clearSession();assert(characters.current().id=='t-800','Saved character was not restored')
 failCharacter='ada'
@@ -143,4 +151,4 @@ assert memory['/settings/hotw/character.json']['character']=='default','Failed s
 assert memory['/settings/hotw/character.json']['metadata']=='keep' and memory['/settings/hotw/character.json']['colors']['default']['clothing']['hue']==30,'Selection erased appearance preferences or metadata'
 memory['/settings/hotw/character.json']={'schema':1,'character':'removed_character'}
 lua.execute("local s=require('hotw/characters');s.clearSession();assert(s.current().id=='default')")
-print('PASS: seven characters,',triangle_total,'preserved source triangles; saved selection, unknown IDs, missing selection fallback and import rollback; no calibration writes.')
+print('PASS:',len(catalog),'characters,',triangle_total,'preserved source triangles; saved selection, unknown IDs, missing selection fallback and import rollback; no calibration writes.')

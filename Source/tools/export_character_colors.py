@@ -12,6 +12,8 @@ domains={
  'james_bond': {'clothing':[0],'skin':[1,3]},
  'rinoa': {'clothing':[1,2,6,13,14,15,16,17,19,20],'skin':[0,3,4,8,9,10,11,12,18]},
  't-800': {'clothing':[0,1,4,5],'skin':[]},
+ 'senna': {'clothing':list(range(7)),'skin':[7,8]},
+ 'robocop': {'clothing':[i for i in range(23) if i not in (14,20)],'skin':[14]},
 }
 result={'schema':1,'characters':{}}
 catalog=json.loads((root/'hotw/characters.json').read_text())['characters']
@@ -26,11 +28,12 @@ for char in catalog:
    for i in indices:groups[f"hotw_character_{char['id'].replace('-','_')}_{i}"]=group
  entries=[]
  for name,group in sorted(groups.items()):
-  source=mats[name]['Stages'][0]['diffuseMap'];decode=source
+  stage=mats[name]['Stages'][0];field='baseColorMap' if 'baseColorMap'in stage else 'diffuseMap'
+  source=stage[field];decode=source
   if source.endswith('.dds'):
    decode=source[:-4]+'_color.png'
    Image.open(root/source.lstrip('/')).convert('RGBA').save(root/decode.lstrip('/'),optimize=True)
-  entries.append({'material':name,'group':group,'map':source,'source':decode})
+  entries.append({'material':name,'group':group,'map':source,'source':decode,'field':field})
  result['characters'][char['id']]=entries
 target=root/'hotw/characterColors.json'
 target.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')

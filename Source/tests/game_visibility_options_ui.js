@@ -20,25 +20,25 @@ export function onLoad(){
    await until(panel);const host=panel()
    const body=[...host.querySelectorAll('.hotw-tabs button')].find(e=>e.textContent.trim()==='Body');body.click();await nextTick()
    await until(()=>host.textContent.includes('Upper body'))
-   for(const label of ['Upper body','Lower body','Official driver','Head movement'])if(!host.textContent.includes(label))throw Error('Missing '+label)
+   for(const label of ['Upper body','Lower body','Official driver','Head follows camera'])if(!host.textContent.includes(label))throw Error('Missing '+label)
    const binding=host.__vueParentComponent?.setupState
    if(!binding?.interfaceSettings)throw Error('Interface bindings missing')
    const engine=command=>new Promise(resolve=>api.engineLua(command,resolve))
    const ready=async(check,label)=>{try{await until(check)}catch(e){throw Error(label+' '+JSON.stringify({target:binding.handTarget,wheel:binding.session,lever:binding.leverEditor?.session,editing:binding.handEditing,switching:binding.switchingHandTarget,busy:binding.actionBusy,leverBusy:binding.leverBusy,message:binding.message}))}}
    const scroll=host.querySelector('.hotw-scroll'),navigation=host.querySelector('.hotw-navigation')
-   const jump=async label=>{await sleep(80);const link=[...host.querySelectorAll('.hotw-section-links button')].find(e=>e.textContent===label);if(!link)throw Error('Missing section shortcut '+label);link.click();await sleep(650)}
+   const jump=async label=>{await sleep(80);const link=[...host.querySelectorAll('.hotw-section-links button')].find(e=>e.getAttribute('aria-label')===label);if(!link)throw Error('Missing section shortcut '+label);link.click();await sleep(650)}
    const top=navigation.getBoundingClientRect().top
    const tabsTop=host.querySelector('.hotw-tabs').getBoundingClientRect().top
    await jump('Animation')
-   if(host.querySelector('.hotw-section-links [aria-current="location"]')?.textContent!=='Animation')throw Error('Section highlight did not follow shortcut')
+   if(host.querySelector('.hotw-section-links [aria-current="location"]')?.getAttribute('aria-label')!=='Animation')throw Error('Section highlight did not follow shortcut')
    if(scroll.scrollTop<100||Math.abs(navigation.getBoundingClientRect().top-top)>1||Math.abs(host.querySelector('.hotw-tabs').getBoundingClientRect().top-tabsTop)>1)throw Error('Header/tabs moved during section navigation')
-   const head=host.querySelector('[aria-label="Enable head movement"]')
-   if(head.closest('fieldset').previousElementSibling.dataset.hotwSection!=='animation')throw Error('Head movement is not in Animation')
+   const head=host.querySelector('[aria-label="Head follows camera"]')
+   if(head.closest('.hotw-animation-group').previousElementSibling.dataset.hotwSection!=='animation')throw Error('Head follows camera is not in Animation')
    if(!host.querySelector('[aria-label="Show official driver"]').closest('.hotw-setting').textContent.includes('Show or hide the official game character.'))throw Error('Official driver description is not simple')
    const headerRect=navigation.getBoundingClientRect(),panelRect=host.getBoundingClientRect(),scrollRect=scroll.getBoundingClientRect()
    if(scroll.clientHeight<100||scrollRect.bottom>window.innerHeight+1||headerRect.bottom>panelRect.bottom)throw Error('Panel does not fit available height: '+JSON.stringify({panel:panelRect.toJSON(),scroll:scrollRect.toJSON()}))
    await sleep(350);await engine("screenshot.doScreenshot(nil,nil,'/settings/hotw_interface_body','png')");await sleep(1200)
-   const checkTitles=async()=>{await until(()=>{const titles=[...scroll.querySelectorAll('h3[data-hotw-section]')].filter(visible).map(e=>e.textContent.trim()),links=[...host.querySelectorAll('.hotw-section-links button')].map(e=>e.textContent);return stable(titles)===stable(links)})}
+   const checkTitles=async()=>{await until(()=>{const titles=[...scroll.querySelectorAll('h3[data-hotw-section]')].filter(visible).map(e=>e.textContent.trim()),links=[...host.querySelectorAll('.hotw-section-links button')].map(e=>e.getAttribute('aria-label'));return stable(titles)===stable(links)})}
    for(const [tab,label] of [['feet','Setup'],['character','Colors']]){binding.tab=tab;await nextTick();await jump(label);await checkTitles();if(scroll.scrollTop<50)throw Error(tab+' section shortcut did not scroll')}
    result.navigation={fixedHeader:true,body:true,feet:true,character:true}
    const wheels=stable(await engine("require('hotw/calibrationFiles').get('hands').wheels"))
@@ -71,7 +71,7 @@ export function onLoad(){
    const grid=host.querySelector('.hotw-lever .hotw-grid')
    grid.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await lever.flush()
    lever.mode='rotation';await nextTick()
-   await until(()=>[...host.querySelectorAll('.hotw-section-links button')].some(e=>e.textContent==='Rotation'));await checkTitles()
+   await until(()=>[...host.querySelectorAll('.hotw-section-links button')].some(e=>e.getAttribute('aria-label')==='Rotation'));await checkTitles()
    grid.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await lever.flush()
    if(lever.draft.lever.position[0]===before.position[0]||lever.draft.lever.gripRotation?.[0]===(before.gripRotation?.[0]||0))throw Error('Position/rotation controls did not change grip')
    const twist=host.querySelector('#hotw-lever-depth')
@@ -104,7 +104,7 @@ export function onLoad(){
    await jump('Current values');result.navigation.debug=true;result.navigation.matchTitles=true;result.navigation.preserveScroll=true;result.lever.debugStatus=true
    await until(()=>host.querySelectorAll('.hotw-value-group').length===7)
    const values=host.querySelector('.hotw-debug-values').textContent
-   for(const label of ['Body rotation','Left hand rotation','Right hand rotation','Grip pitch / twist / yaw','Pedals','Character','Head movement','Motion blur mask'])if(!values.includes(label))throw Error('Missing debug values: '+label)
+   for(const label of ['Body rotation','Left hand rotation','Right hand rotation','Grip pitch / twist / yaw','Pedals','Character','Head follows camera','Motion blur mask'])if(!values.includes(label))throw Error('Missing debug values: '+label)
    const debugSnapshot=await engine('extensions.hotw.getDebugValues()')
    if(!debugSnapshot.success||!debugSnapshot.feet||!debugSnapshot.colors||!debugSnapshot.motionBlur)throw Error('Incomplete debug snapshot')
    const overlay=host.querySelector('[aria-label="Show motion blur mask"]');if(!overlay)throw Error('Mask overlay switch missing')
@@ -118,6 +118,8 @@ export function onLoad(){
    binding.interfaceSettings.visibility.lowerBody=false
    binding.interfaceSettings.visibility.officialDriver=true
    binding.interfaceSettings.animation.headMovement=false
+   binding.interfaceSettings.animation.headStraight=false
+   binding.interfaceSettings.animation.headTilt=0
    binding.interfaceSettings.debug.enabled=true
    await nextTick();await binding.interfaceChanged();await sleep(400)
    const saved=await new Promise(resolve=>api.engineLua('extensions.hotw.getInterfaceSettings()',resolve))

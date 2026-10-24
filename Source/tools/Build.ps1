@@ -1,4 +1,4 @@
-param([string]$ArchiveName = 'handsonthewheel.zip')
+param([string]$ArchiveName = 'hotw-0.4.0.zip')
 $ErrorActionPreference = 'Stop'
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -10,6 +10,17 @@ $manifest = @(Get-Content -LiteralPath (Join-Path $projectRoot 'Source/package-f
 $actual = @(Get-ChildItem -LiteralPath $modRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($modRoot.Length + 1).Replace('\', '/') })
 $differences = @(Compare-Object $manifest $actual)
 if ($differences.Count) { throw ('Runtime files differ from Source/package-files.txt: ' + (($differences | ForEach-Object InputObject) -join ', ')) }
+$layout=Get-Content -LiteralPath (Join-Path $projectRoot 'Source/package-layout.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if($layout.schema -ne 1){throw 'Run prepare_runtime_package.py before building.'}
+foreach($entry in $layout.excluded){
+  if($entry -notin $manifest -or $entry -notmatch '^hotw/.+\.(?:png|dds)$'){throw "Invalid texture exclusion: $entry"}
+}
+$overrides=@{}
+foreach($property in $layout.overrides.PSObject.Properties){
+  $source=Join-Path $modRoot $property.Name
+  if($property.Name -notin $manifest -or (Get-FileHash -LiteralPath $source).Hash -ne $property.Value.sourceHash){throw "Package layout is stale for $($property.Name); run prepare_runtime_package.py."}
+  $overrides[$property.Name]=$property.Value.content
+}
 $temporaryPath = Join-Path $distRoot 'handsonthewheel.build.zip'
 New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 
@@ -30,7 +41,12 @@ try {
   try {
     foreach ($file in (Get-ChildItem -LiteralPath $modRoot -Recurse -File | Sort-Object FullName)) {
       $entryName = $file.FullName.Substring($modRoot.Length + 1).Replace('\', '/')
-      [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName) | Out-Null
+      if($entryName -in $layout.excluded){continue}
+      if($overrides.ContainsKey($entryName)){
+        $entry=$zip.CreateEntry($entryName)
+        $stream=$entry.Open()
+        try{$bytes=[Text.UTF8Encoding]::new($false).GetBytes(($overrides[$entryName] | ConvertTo-Json -Depth 100));$stream.Write($bytes,0,$bytes.Length)}finally{$stream.Dispose()}
+      }else{[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName) | Out-Null}
     }
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)

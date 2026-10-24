@@ -5,7 +5,7 @@ local current
 local function defaults()
   return {
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true,officialDriver=false},
-    animation={headMovement=true},
+    animation={headMovement=false,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,legExtension=0},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false,mask=false}
   }
 end
@@ -13,6 +13,9 @@ end
 local function boolean(value,fallback)
   if type(value)=='boolean' then return value end
   return fallback
+end
+local function number(value,lo,hi,fallback)
+  return type(value)=='number' and value==value and value>=lo and value<=hi and value or fallback
 end
 
 local function validate(value)
@@ -32,7 +35,9 @@ local function validate(value)
       head=boolean(visibility.head,base.visibility.head),
       officialDriver=boolean(visibility.officialDriver,false)
     },
-    animation={headMovement=boolean(animation.headMovement,true)},
+    animation={headMovement=boolean(animation.headMovement,false),headStraight=boolean(animation.headStraight,true),
+      headTilt=number(animation.headTilt,-30,30,0),steering=boolean(animation.steering,true),
+      pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),legExtension=number(animation.legExtension,0,1,0)},
     debug={
       enabled=boolean(debug.enabled,base.debug.enabled),
       values=boolean(debug.values,base.debug.values),

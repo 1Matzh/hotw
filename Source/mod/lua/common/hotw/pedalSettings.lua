@@ -95,7 +95,7 @@ function M.state()
       included=included or bundled~=nil and ok
       values[signal]=editor and deepcopy(editor.values[signal]) or ok and value or zero()
       local contact=editor and editor.contacts[signal] or ok and pose.contact or p.poseContact or p.contact or p.fallback
-      pedals[#pedals+1]={value=signal,label=labels[signal],mesh=p.mesh,hasCalibration=ok,automatic=p.automatic,
+      pedals[#pedals+1]={value=signal,label=p.resting and 'Resting position'or labels[signal],resting=p.resting==true,mesh=p.mesh,hasCalibration=ok,automatic=p.automatic,
         editorBasis=require('hotw/pedalTargets').editorBasis(editor and editor.props[signal] or p,contact)}
     end
   end

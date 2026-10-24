@@ -3,6 +3,7 @@ import argparse, zipfile
 root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('archive',type=Path)
+parser.add_argument('--release-comparison',action='store_true')
 args=parser.parse_args()
 target=root/'Dist/handsonthewheel-performance-test.zip'
 target.parent.mkdir(exist_ok=True)
@@ -12,5 +13,6 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
         if entry.filename=='scripts/hotw/modScript.lua':
             data+=b"\nsetExtensionUnloadMode('hotwPerformanceTest','manual')\nextensions.load('hotwPerformanceTest')\n"
         out.writestr(entry.filename,data)
-    out.writestr('lua/ge/extensions/hotwPerformanceTest.lua',(root/'Source/tests/game_performance.lua').read_bytes())
+    script='game_release_performance.lua' if args.release_comparison else 'game_performance.lua'
+    out.writestr('lua/ge/extensions/hotwPerformanceTest.lua',(root/'Source/tests'/script).read_bytes())
 print(target)

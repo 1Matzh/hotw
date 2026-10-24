@@ -108,10 +108,15 @@ function M.activate(key,car,owner)
   load()
   if car==nil then local c=assert(M.resolve());car,owner=c.vehicleKey,c.vehicleId end
   if activeKey==key and activeVehicleKey==car and activeVehicleId==owner then return activeAsset end
+  local c=validate(choose(key,car))
+  local reuse=activeAsset and applied and not editor and not previewOnly and not drag and same(c,applied)
   require('hotw/editorCamera').stop(false)
   require('hotw/animatedActor').setPreview(nil); drag=nil
   editor=nil; previewOnly=false
-  local c=validate(choose(key,car)); local asset,r=prepare(c)
+  -- Different vehicles can share the same calibrated pose. Keep the prepared
+  -- clip and the existing driver instead of baking it again just for a new ID.
+  local asset,r=activeAsset,report
+  if not reuse then asset,r=prepare(c) end
   applied=c; activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
   return asset
 end
@@ -249,6 +254,7 @@ end
 function M.currentValues()
   return applied
 end
+function M.currentKey()return activeKey end
 function M.currentEditorConfig()
   return editor and editor.edit or nil
 end
@@ -311,6 +317,22 @@ function M.previewArmEditor(id,value)
     applied=clean; previewOnly=true
     require('hotw/animatedActor').setPreview(nil)
     local state=M.state(); state.rebuilt=rebuild; return state
+  end)
+  return ok and result or {success=false,message=tostring(result)}
+end
+-- Posture controls do not need a placement/grid lease. With a lease they
+-- remain previews; without one, Apply saves only the chosen posture field.
+function M.applyPosture(owner,field,value)
+  local ok,result=pcall(function()
+    local state=M.state()
+    assert(state.available and state.key..'|'..state.vehicleKey..'|'..state.vehicleId==owner,'Vehicle changed. Reopen the settings.')
+    assert(field=='natural' or field=='bend' or field=='elbowWidth','Invalid posture option.')
+    local clean=deepcopy(state.values);clean.arms[field]=value;clean=validate(clean)
+    if editor then
+      assert(editor.scope=='arms','Close hand placement before changing body posture.')
+      return M.previewArmEditor(editor.id,clean)
+    end
+    return M.apply(state.key,clean,true,'arms')
   end)
   return ok and result or {success=false,message=tostring(result)}
 end

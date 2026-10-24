@@ -19,17 +19,15 @@ function Add-Target([string]$Path, [string]$Root) {
   $targets.Add([pscustomobject]@{Path=$resolved;Directory=$item.PSIsContainer;Files=$files.Count;Bytes=($files | Measure-Object Length -Sum).Sum})
 }
 
-foreach ($prefix in @('handsonthewheel', 'handsonthewheels')) {
-  foreach ($suffix in @('-pose-test.zip', '-calibration-test.zip', '-wheel-test.zip', '-bug-test.zip', '.build.zip')) {
-    Add-Target (Join-Path $projectRoot "Dist/$prefix$suffix") $projectRoot
-  }
-}
-Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Source/backups') -File -ErrorAction SilentlyContinue |
-  Where-Object Name -Match '^handsonthewheels?-\d{8}-\d{6}-\d{3}\.zip$' |
+Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Dist') -File -ErrorAction SilentlyContinue |
+  Where-Object Name -Match '^(?:hotw|handsonthewheels?)(?:[-.].*-(?:test|video)\.zip|-(?:test|video)\.zip|\.build\.zip)$' |
   ForEach-Object { Add-Target $_.FullName $projectRoot }
-foreach ($folder in @('Source/references', 'Source/experiments/ac_driver')) {
+Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Source/backups') -File -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -match '^(?:hotw|handsonthewheels?)[-.].*\.zip$' -and $_.Name -notmatch '-release\.zip$' } |
+  ForEach-Object { Add-Target $_.FullName $projectRoot }
+foreach ($folder in @('Source/references', 'Source/experiments')) {
   Get-ChildItem -LiteralPath (Join-Path $projectRoot $folder) -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Extension -in @('.png', '.blend1') } |
+    Where-Object { $_.Extension -in @('.png', '.jpg', '.jpeg', '.log', '.blend1') } |
     ForEach-Object { Add-Target $_.FullName $projectRoot }
 }
 foreach ($relative in @('Source/experiments/ac_driver/arms_animated.glb', 'Source/references/hand-placement-comparison.html')) {

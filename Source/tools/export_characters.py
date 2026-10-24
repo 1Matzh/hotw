@@ -106,6 +106,8 @@ def export_character(path, character_id, label):
     report = {'source': str(path.relative_to(ROOT)).replace('\\','/'), 'author':'taikoro3',
               'meshes':[], 'armSeamTrianglesDropped':0, 'newBones':0,
               'calfSkin':{'footNodeRole':'calf_extension','vertices':0}, 'sourceTriangles':0}
+    if character_id in {'senna','robocop'}:report['wristSkin']={'vertices':0}
+    if character_id=='robocop':report['bootSkin']={'vertices':0,'rigid':True}
     preview = []
 
     def texture(name):
@@ -126,7 +128,7 @@ def export_character(path, character_id, label):
             if normal and normal != original['mappings']['txDiffuse']:
                 stage['normalMap'] = texture(normal)
             materials[name] = {'class':'Material','name':name,'mapTo':name,'doubleSided':True,
-                               'alphaTest':True,'alphaRef':90,'Stages':[stage]}
+                               'alphaTest':original['alphaTested'],'alphaRef':90,'Stages':[stage]}
             fx = element(doc.find(Q('library_effects')), 'effect', id=name+'_fx')
             tech = element(element(fx, 'profile_COMMON'), 'technique', sid='common')
             element(element(element(tech, 'phong'), 'diffuse'), 'color', '1 1 1 1')
@@ -171,7 +173,13 @@ def export_character(path, character_id, label):
             new = sum(w*new_frames[j] for j,w in influences)
             positions[i] = np.linalg.solve(new, old @ np.r_[positions[i],1])[:3]
             normals[i] = np.linalg.solve(new[:3,:3], old[:3,:3] @ normals[i])
+        if character_id=='robocop':
+            from robot_boot_skin import rigid_boot_skin
+            report['bootSkin']['vertices']+=rigid_boot_skin(positions,normals,weights,names,inverse,neutral)
         report['calfSkin']['vertices'] += calf_skin(positions,normals,weights,names,inverse,neutral)
+        if character_id in {'senna','robocop'}:
+            from wrist_skin import wrist_skin
+            report['wristSkin']['vertices']+=wrist_skin(positions,normals,weights,names,inverse,neutral)
         normals /= np.maximum(1e-12,np.linalg.norm(normals,axis=1))[:,None]
         name = 'rig_hotw_'+part+'_'+character_id.replace('-','_')+'_'+str(serial)+'0'
         mat = material(n['material'])
@@ -292,6 +300,8 @@ def main():
                    'materials':'/hotw/characters/'+character_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/'+character_id+'.png'}
         catalog.append(entry)
     (ROOT/'mod/hotw/characters.json').write_text(json.dumps({'schema':1,'characters':catalog},indent=2)+'\n')
+    from export_character_pbr import convert_all
+    convert_all()
 
 
 if __name__ == '__main__':

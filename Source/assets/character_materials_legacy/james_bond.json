@@ -1,0 +1,86 @@
+{
+  "hotw_character_james_bond_0": {
+    "class": "Material",
+    "name": "hotw_character_james_bond_0",
+    "mapTo": "hotw_character_james_bond_0",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/james_bond/textures/0.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/james_bond/textures/1.normal.png"
+      }
+    ]
+  },
+  "hotw_character_james_bond_1": {
+    "class": "Material",
+    "name": "hotw_character_james_bond_1",
+    "mapTo": "hotw_character_james_bond_1",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/james_bond/textures/2.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/james_bond/textures/3.normal.png"
+      }
+    ]
+  },
+  "hotw_character_james_bond_2": {
+    "class": "Material",
+    "name": "hotw_character_james_bond_2",
+    "mapTo": "hotw_character_james_bond_2",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/james_bond/textures/4.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/james_bond/textures/5.normal.png"
+      }
+    ]
+  },
+  "hotw_character_james_bond_3": {
+    "class": "Material",
+    "name": "hotw_character_james_bond_3",
+    "mapTo": "hotw_character_james_bond_3",
+    "doubleSided": true,
+    "alphaTest": true,
+    "alphaRef": 90,
+    "Stages": [
+      {
+        "diffuseMap": "/hotw/characters/james_bond/textures/6.color.png",
+        "diffuseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "specularPower": 16,
+        "normalMap": "/hotw/characters/james_bond/textures/7.normal.png"
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ local retry=0
 local count=0
 local prefix='HOTWMotionBlur'
 local path='shaders/common/postFx/hotw/'
+local feather,expansion=24,66
 local function lookup(n)return scenetree and scenetree.findObject(n)end
 local function clamp(v,a,b)return math.max(a,math.min(b,v))end
 local function four(a,b,c,d)return string.format('%.9g %.9g %.9g %.9g',a,b,c,d or 0)end
@@ -60,7 +61,7 @@ local function configure(native,name)
     shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
     -- Includes/compositor changed without changing their resource names.
     -- Separate this shader variant from previously cached mod builds.
-    shader.defines='HOTW_MASK_REVISION=2'
+    shader.defines='HOTW_MASK_REVISION=4'
     shader:registerObject(prefix..spec[1]..'Shader')
     local fx=create('PostEffect',prefix..spec[1])
     effects[i]=fx
@@ -79,7 +80,7 @@ local function configure(native,name)
       fx:setShaderConst('$hotwMaskTolerance',.061);fx:setShaderConst('$hotwMaskUseWorldStretch',1)
     elseif i==3 then
       fx:setField('texture',1,'#HOTWCleanBuffer');fx:setField('texture',2,'#HOTWMaskBuffer')
-      fx:setShaderConst('$hotwMaskFeatherPx',48);fx:setShaderConst('$hotwMaskExpansionPx',17.94)
+      fx:setShaderConst('$hotwMaskFeatherPx',feather);fx:setShaderConst('$hotwMaskExpansionPx',expansion)
     end
   end
   schedule=key
@@ -139,7 +140,8 @@ local function inView(b,cam,right,forward,up,px,py,sx,sy,w,h)
   local hx,hy,hz=(b[4]-b[1])*.5+.418,(b[5]-b[2])*.5+.418,(b[6]-b[3])*.5+.418
   local function outside(x,y,z,d)return x*cx+y*cy+z*cz+math.abs(x)*hx+math.abs(y)*hy+math.abs(z)*hz+(d or 0)<0 end
   if outside(forward.x,forward.y,forward.z,-.1)then return false end
-  local dx,dy=163.94*2/w,163.94*2/h
+  local padding=94+feather+expansion
+  local dx,dy=padding*2/w,padding*2/h
   local a=1+px+dx
   if outside(sx*right.x+a*forward.x,sx*right.y+a*forward.y,sx*right.z+a*forward.z)then return false end
   a=1-px+dx
@@ -193,6 +195,10 @@ local function render(dt)
   end
   local w,h=1920,1080
   if ui_imgui and ui_imgui.GetIO then local size=ui_imgui.GetIO().DisplaySize;if size and size.x>=320 and size.y>=200 then w,h=size.x,size.y end end
+  -- The native blur footprint grows at higher render resolutions too.
+  -- Preserve the former 42 px opaque guard, then fade into native blur.
+  -- The fade stays outside the guard so fingers/road outlines remain clean.
+  feather=clamp(24*h/1080,16,48);expansion=clamp(66*h/1080,44,132)
   local visible=0
   for _,box in ipairs(boxes)do
     if inView(box,cam,right,forward,up,c1.x,c1.y,c0.x,c2.y,w,h)then visible=visible+1;boxes[visible]=box end
@@ -201,6 +207,7 @@ local function render(dt)
   count=visible
   if visible==0 then enable(false);previous=nil;ground=nil;return end
   configure(native,name);count=visible
+  effects[3]:setShaderConst('$hotwMaskFeatherPx',feather);effects[3]:setShaderConst('$hotwMaskExpansionPx',expansion)
   effects[3]:setShaderConst('$hotwMaskDebug',debugMask and 1 or 0)
   upload('CamRight',four(right.x,right.y,right.z));upload('CamForward',four(forward.x,forward.y,forward.z));upload('CamUp',four(up.x,up.y,up.z))
   upload('Projection',four(c1.x,c1.y,c0.x,c2.y));upload('InvViewport',four(1/w,1/h,0))
@@ -230,7 +237,7 @@ local function render(dt)
   end
   previous=previous or {};previous[1],previous[2],previous[3]=x,y,z
   effects[2]:setShaderConst('$hotwMaskWorldDirHotw',four(dx,dy,0));effects[2]:setShaderConst('$hotwMaskWorldExtHotw',four(span,span,0))
-  local margin=math.max(span,48)+48+17.94+4
+  local margin=span+feather+expansion+4
   upload('HotwRect',four(clamp(minU-margin/w,0,1),clamp(minV-margin/h,0,1),clamp(maxU+margin/w,0,1),clamp(maxV+margin/h,0,1)))
   surface(union,cam,math.min(dt,.25));upload('HasTarget',1);enable(true)
 end
@@ -242,5 +249,5 @@ function M.update(dt)
     if lastError~=tostring(err)then lastError=tostring(err);log('E','hotw','Motion blur mask: '..lastError)end
   else lastError=nil end
 end
-function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil,overlay=debugMask,livePose=true,feather=48,expansion=17.94}end
+function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil,overlay=debugMask,livePose=true,feather=feather,expansion=expansion,roadEdgeProtection=true}end
 return M

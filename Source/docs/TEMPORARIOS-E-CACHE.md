@@ -1,5 +1,11 @@
 # Temporários do Hands on the Wheel
 
+## Limpeza do projeto após a 0.4.0
+
+`Source/tools/Clean.ps1` mostra uma prévia; `-Apply` remove ZIPs de teste/gravação, backups intermediários e capturas/logs em experiments e references. Preserva modelos editáveis, texturas-fonte, calibrações, relatórios JSON, o ZIP normal e backups com sufixo `-release.zip`. A mídia final do vídeo fica em `Media/` e não é alvo da limpeza. Os roteiros e builders exclusivos da edição de vídeo foram retirados após o lançamento.
+
+## Arquivos gerados no jogo
+
 O importador nativo exige arquivos para carregar as malhas. A animação atualiza os ossos em memória: não grava DAE/CDAE por frame. Ajustar os pés também não gera modelos novos.
 
 Todos os arquivos de trabalho persistentes ficam em `temp/hotw`, divididos em `full-body`, `rig-cache` e `pedals`. As configurações do jogador continuam em `settings/hotw`.

@@ -22,7 +22,7 @@ end
 local function material(entry,texture)
   assert(entry.material:match('^hotw_'),'Invalid character material')
   local mat=assert(scenetree.findObject(entry.material),'Character material is unavailable.')
-  mat:setField('diffuseMap',0,texture);mat:reload()
+  mat:setField(entry.field or 'diffuseMap',0,texture);mat:reload()
 end
 local function clean(keep)
   for _,folder in ipairs({root,'/temp'..root}) do

@@ -4,19 +4,25 @@
     "name": "hotw_character_dummy_robot_0",
     "mapTo": "hotw_character_dummy_robot_0",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/dummy_robot/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/dummy_robot/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/dummy_robot/textures/1.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.5,
+        "normalMap": "/hotw/characters/dummy_robot/textures/1.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/dummy_robot/pbr/0-ao.data.png",
+        "metallicMap": "/hotw/characters/dummy_robot/pbr/robot-metallic.data.png"
       }
     ]
   },
@@ -25,19 +31,25 @@
     "name": "hotw_character_dummy_robot_1",
     "mapTo": "hotw_character_dummy_robot_1",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/dummy_robot/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/dummy_robot/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/dummy_robot/textures/1.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.5,
+        "normalMap": "/hotw/characters/dummy_robot/textures/1.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/dummy_robot/pbr/1-ao.data.png",
+        "metallicMap": "/hotw/characters/dummy_robot/pbr/robot-metallic.data.png"
       }
     ]
   }

@@ -203,6 +203,7 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
   assert(steering and type(steering.value)=='number','Missing steering angle')
   -- Native prop data is absolute steering degrees; no wrapped-angle integration.
   local angle=steering.value
+  if preferences.animation and preferences.animation.steering==false and not editorConfig then angle=0 end
   frame.steeringAngle=angle
   -- Each directional half of the clip spans one complete wheel revolution.
   local fraction=(math.abs(angle)%360)/360

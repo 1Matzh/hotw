@@ -1,4 +1,4 @@
-param([string]$UserFolder, [string]$ArchiveName = 'handsonthewheel.zip')
+param([string]$UserFolder, [string]$ArchiveName = 'hotw-0.4.0.zip')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
@@ -20,10 +20,12 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
 } elseif (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) {
   $modsRoot = Join-Path $userRoot 'mods'
 } else { throw "Cannot find an existing mods folder under $userRoot" }
-$destination = Join-Path $modsRoot 'handsonthewheel.zip'
-$legacyDestination = Join-Path $modsRoot 'handsonthewheels.zip'
+$destination = Join-Path $modsRoot 'hotw-0.4.0.zip'
+$legacyArchives = @(Get-ChildItem -LiteralPath $modsRoot -File -Filter '*.zip' | Where-Object {
+  $_.FullName -ne $destination -and $_.Name -match '^(?:handsonthewheels?(?:[-.].*)?|hotw-[0-9].*)\.zip$'
+})
 $archiveHash = (Get-FileHash -LiteralPath $archivePath).Hash
-$previousArchives = @($destination, $legacyDestination) | Where-Object { (Test-Path -LiteralPath $_) -and (Get-FileHash -LiteralPath $_).Hash -ne $archiveHash }
+$previousArchives = @(@($destination) + @($legacyArchives | ForEach-Object FullName)) | Where-Object { (Test-Path -LiteralPath $_) -and (Get-FileHash -LiteralPath $_).Hash -ne $archiveHash }
 if ($previousArchives) {
   $backupRoot = Join-Path $projectRoot 'Source\backups'
   New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
@@ -48,8 +50,8 @@ Copy-Item -LiteralPath $archivePath -Destination $destination -Force
 if ($archiveHash -ne (Get-FileHash -LiteralPath $destination).Hash) {
   throw 'Installed archive does not match Dist.'
 }
-if (Test-Path -LiteralPath $legacyDestination) {
-  if ((Get-Item -LiteralPath $legacyDestination).DirectoryName -ne [IO.Path]::GetFullPath($modsRoot)) { throw 'Unexpected legacy archive path.' }
-  Remove-Item -LiteralPath $legacyDestination
+foreach ($legacyArchive in $legacyArchives) {
+  if ($legacyArchive.DirectoryName -ne [IO.Path]::GetFullPath($modsRoot)) { throw 'Unexpected legacy archive path.' }
+  Remove-Item -LiteralPath $legacyArchive.FullName
 }
 Write-Output "Installed and verified: $destination"

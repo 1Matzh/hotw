@@ -188,10 +188,12 @@ function M.verifyFeet()
     local kneePosition=vec3(kneeValues[1],kneeValues[2],kneeValues[3])
     assert((kneePosition-vec3(kneeExpected[4],kneeExpected[8],kneeExpected[12])):length()<.002,'Native knee differs from leg IK')
     local leg=body().feet[side]
-    assert(kneePosition.z>=leg.kneeBase[3]-.002,'Knee dropped below its seated baseline')
-    assert(math.abs(kneePosition.x-leg.kneeBase[1])<=.032,'Leg spread outside its original seated stance')
-    assert(kneePosition.z<=leg.kneeBase[3]+leg.kneeRiseLimit+.002,'Knee rose too far from its seated stance')
-    assert(math.abs(kneePosition.y-leg.kneeBase[2])<=leg.kneeDepthLimit+.002,'Knee moved too far in depth')
+    if (leg.kneeExtension or 0)==0 then
+      assert(kneePosition.z>=leg.kneeBase[3]-.002,'Knee dropped below its seated baseline')
+      assert(math.abs(kneePosition.x-leg.kneeBase[1])<=.032,'Leg spread outside its original seated stance')
+      assert(kneePosition.z<=leg.kneeBase[3]+leg.kneeRiseLimit+.002,'Knee rose too far from its seated stance')
+      assert(math.abs(kneePosition.y-leg.kneeBase[2])<=leg.kneeDepthLimit+.002,'Knee moved too far in depth')
+    end
     local endpointRaw,endpointExpected=renderer.getNativeCalfEndpoint(side);local endpoint={}
     for n in endpointRaw:gmatch('%S+') do endpoint[#endpoint+1]=assert(tonumber(n)) end
     assert(#endpoint==7,'Native calf endpoint missing')

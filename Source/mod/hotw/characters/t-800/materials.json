@@ -4,19 +4,24 @@
     "name": "hotw_character_t_800_0",
     "mapTo": "hotw_character_t_800_0",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/1.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/1.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/t-800/pbr/0-albedo-ao.data.png"
       }
     ]
   },
@@ -25,19 +30,24 @@
     "name": "hotw_character_t_800_1",
     "mapTo": "hotw_character_t_800_1",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/1.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/1.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/t-800/pbr/1-albedo-ao.data.png"
       }
     ]
   },
@@ -46,19 +56,24 @@
     "name": "hotw_character_t_800_2",
     "mapTo": "hotw_character_t_800_2",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/2.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/2.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/3.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/3.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/t-800/pbr/2-albedo-ao.data.png"
       }
     ]
   },
@@ -67,19 +82,31 @@
     "name": "hotw_character_t_800_3",
     "mapTo": "hotw_character_t_800_3",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/2.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/2.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/3.png"
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/3.normal.png",
+        "emissiveMap": "/hotw/characters/t-800/pbr/eyes-emission.color.png",
+        "emissiveFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "emissiveIntensityNits": 800
       }
     ]
   },
@@ -88,19 +115,24 @@
     "name": "hotw_character_t_800_4",
     "mapTo": "hotw_character_t_800_4",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/4.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/4.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/5.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/5.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/t-800/pbr/4-albedo-ao.data.png"
       }
     ]
   },
@@ -109,19 +141,24 @@
     "name": "hotw_character_t_800_5",
     "mapTo": "hotw_character_t_800_5",
     "doubleSided": true,
-    "alphaTest": true,
+    "alphaTest": false,
     "alphaRef": 90,
+    "version": 1.5,
+    "dynamicCubemap": true,
+    "materialTag0": "hotw",
     "Stages": [
       {
-        "diffuseMap": "/hotw/characters/t-800/textures/0.png",
-        "diffuseColor": [
+        "baseColorMap": "/hotw/characters/t-800/textures/0.color.png",
+        "baseColorFactor": [
           1,
           1,
           1,
           1
         ],
-        "specularPower": 16,
-        "normalMap": "/hotw/characters/t-800/textures/1.png"
+        "metallicFactor": 1.0,
+        "roughnessFactor": 0.2,
+        "normalMap": "/hotw/characters/t-800/textures/1.normal.png",
+        "ambientOcclusionMap": "/hotw/characters/t-800/pbr/5-albedo-ao.data.png"
       }
     ]
   }

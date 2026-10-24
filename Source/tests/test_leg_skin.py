@@ -30,11 +30,11 @@ for vertex in node['vertices']:
     original.append((skin@T@np.r_[vertex[:3],1])[:3])
 original=np.array(original)
 doc=E.parse(folder/'fullbody.dae')
-skin=doc.find('.//c:controller[@id="rig_hotw_body0_skin"]/c:skin',ns)
+skin=doc.find('.//c:controller[@id="rig_hotw_lowerbody0_skin"]/c:skin',ns)
 joint_ids=skin.find('c:source/c:Name_array',ns).text.split();joint_names=[names[i] for i in joint_ids]
 binds=np.fromstring(skin.find('c:source/c:float_array',ns).text,sep=' ').reshape(-1,4,4)
-vertices=np.fromstring(doc.find('.//c:float_array[@id="rig_hotw_body0_pos_array"]',ns).text,sep=' ').reshape(-1,3)
-weight_values=np.fromstring(doc.find('.//c:float_array[@id="rig_hotw_body0_weights_array"]',ns).text,sep=' ')
+vertices=np.fromstring(doc.find('.//c:float_array[@id="rig_hotw_lowerbody0_pos_array"]',ns).text,sep=' ').reshape(-1,3)
+weight_values=np.fromstring(doc.find('.//c:float_array[@id="rig_hotw_lowerbody0_weights_array"]',ns).text,sep=' ')
 counts=np.fromstring(skin.find('c:vertex_weights/c:vcount',ns).text,sep=' ',dtype=int)
 pairs=np.fromstring(skin.find('c:vertex_weights/c:v',ns).text,sep=' ',dtype=int).reshape(-1,2)
 weights=[];offset=0
@@ -69,20 +69,21 @@ def table(v):
     if isinstance(v,list):return lua.table_from([table(x) for x in v])
     return v
 lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text()))
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text()
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 rig=lua.eval("require('hotw/fullBodyRig')");spec=rig.prepare((folder/'driver.dae').read_text())
 def matrix(v):return np.array([v[i] for i in range(1,17)]).reshape(4,4)
 native_binds=binds.copy();native_binds[:,:3,:]*=spec.scale
 cases=0
-for side in ('L','R'):
+for side,extension in ((side,extension)for side in ('L','R')for extension in (0,1)):
     ankle_index=spec.legs[side].ankle;rest_foot=matrix(spec.rest[ankle_index])
     sole=np.array([spec.feet[side].position[i] for i in range(1,4)])
     toe=(rest_foot@np.r_[sole,1])[:3]
-    for depth in (-.1,0,.1):
+    for depth in (-.7,-.4,-.1,0,.1):
         for yaw in (-25,0,25):
             angle=np.deg2rad(yaw);rotation=np.array([[np.cos(angle),-np.sin(angle),0],[np.sin(angle),np.cos(angle),0],[0,0,1]])
             foot=rest_foot.copy();foot[:3,:3]=rotation@rest_foot[:3,:3];foot[:3,3]=toe+[0,depth,0]-foot[:3,:3]@sole
-            _,pose=rig.pose(spec,.5,table(np.eye(4).ravel().tolist()),None,None,0,0,table({side:{'ankle':foot.ravel().tolist()}}))
+            _,pose=rig.pose(spec,.5,table(np.eye(4).ravel().tolist()),None,None,0,0,table({side:{'ankle':foot.ravel().tolist()}}),None,None,None,table({'legExtension':extension}))
             frames={b['name']:matrix(pose[i+1]) for i,b in enumerate(meta['bones'])}
             actual=deform(frames,native_binds)
             assert np.isfinite(actual).all()

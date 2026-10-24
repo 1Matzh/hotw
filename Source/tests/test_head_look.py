@@ -110,3 +110,59 @@ for frame in (0,.5,1):
         np.testing.assert_allclose([actual_yaw,actual_pitch],[np.clip(yaw,-45,45),pitch],atol=.002)
         np.testing.assert_allclose(delta.T@delta,np.eye(3),atol=1e-10)
 print('PASS: head look follows camera signs with bounded, frame-independent smoothing; neck attachment, rest pose, arms and legs remain intact.')
+
+for tilt in (-30,-15,0,15,30):
+    look.reset()
+    for _ in range(120):v=look.update(None,1/60,1,tilt)
+    np.testing.assert_allclose(np.degrees([v.yaw,v.pitch]),[0,-tilt],atol=.002)
+for y,p,r in ((0,0,0),(20,15,10),(-20,-15,-10)):
+    y,p,r=np.radians([y,p,r])
+    z=np.array([[np.cos(y),-np.sin(y),0],[np.sin(y),np.cos(y),0],[0,0,1]])
+    x=np.array([[1,0,0],[0,np.cos(p),-np.sin(p)],[0,np.sin(p),np.cos(p)]])
+    roll=np.array([[np.cos(r),0,np.sin(r)],[0,1,0],[-np.sin(r),0,np.cos(r)]])
+    body=z@x@roll
+    facing=body.T@np.array([0,-1,0]);up=body.T@np.array([0,0,1])
+    look.reset()
+    for _ in range(120):v=look.update(table(dict(zip(('x','y','z'),facing))),1/60,1,0)
+    v.up=table(up.tolist())
+    _,pose=rig.pose(spec,.5,ident,None,None,0,None,None,v)
+    head_rotation=body@matrix(pose[head])[:3,:3]
+    np.testing.assert_allclose(head_rotation@np.array([0,-1,0]),[0,-1,0],atol=.0001)
+    np.testing.assert_allclose(head_rotation@np.array([0,0,1]),[0,0,1],atol=.0001)
+print('PASS: head tilt signs with tracking disabled; straight mode compensates Body yaw/pitch/roll and faces vehicle forward/up.')
+
+# Both switches can stay on. Camera elevation must not pitch a level head,
+# including a Body that has been tilted/rotated by the user.
+for body in (np.eye(3),body):
+    car_forward=body.T@np.array([0,-1,0]);car_up=body.T@np.array([0,0,1])
+    f=table(dict(zip(('x','y','z'),car_forward)));u=table(dict(zip(('x','y','z'),car_up)))
+    for follow in (False,True):
+        for yaw in (-70,-25,0,25,70):
+            previous=None
+            for elevation in (-75,0,75):
+                y,p=np.radians([yaw,elevation])
+                world=np.array([np.sin(y)*np.cos(p),-np.cos(y)*np.cos(p),-np.sin(p)])
+                d=table(dict(zip(('x','y','z'),body.T@world)))
+                target=look.select(d,f,u,follow,True)
+                look.reset()
+                for _ in range(120):v=look.update(target,1/60,1,0)
+                v.up=table(car_up.tolist());v.tilt=0
+                _,pose=rig.pose(spec,.5,ident,None,None,0,None,None,v)
+                r=body@matrix(pose[head])[:3,:3];actual=r@np.array([0,-1,0])
+                np.testing.assert_allclose(actual[2],0,atol=1e-7)
+                np.testing.assert_allclose(r@np.array([0,0,1]),[0,0,1],atol=1e-7)
+                if previous is not None:np.testing.assert_allclose(actual,previous,atol=1e-7)
+                if not follow:np.testing.assert_allclose(actual,[0,-1,0],atol=.0001)
+                elif yaw!=0:assert actual[0]*yaw>0,'Combined mode failed to follow sideways'
+                previous=actual
+                # A static tilt is independent of camera elevation.
+                v.tilt=math.radians(12)
+                _,pose=rig.pose(spec,.5,ident,None,None,0,None,None,v)
+                facing=body@matrix(pose[head])[:3,:3]@np.array([0,-1,0])
+                np.testing.assert_allclose(facing[2],np.sin(math.radians(12)),atol=1e-7)
+    d=direction(20,25)
+    assert look.select(d,f,u,False,False) is None
+    assert lua.eval('rawequal')(look.select(d,f,u,True,False),d),'Free tracking lost vertical camera motion'
+    straight=look.select(None,f,u,True,True)
+    np.testing.assert_allclose([straight.x,straight.y,straight.z],car_forward,atol=1e-7)
+print('PASS: all four head option combinations; combined mode tracks yaw only, remains level through camera elevation/rotated Body, preserves tilt and rear-camera rest.')

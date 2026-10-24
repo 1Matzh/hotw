@@ -31,6 +31,18 @@ local covet={nodes={[0]=data.nodes[0],[1]={cid=1,pos=v(0,0,.5),group={'covet_shi
  [2]={cid=2,pos=v(0,0,.3),group={'covet_shifterbase_M'}}},flexbodies={{mesh='covet_shifter_lever_M',_group_nodes={1,2,0}}}}
 t.prepare(covet);assert(#covet.flexbodies[1].hotwContactNodes==1)
 t.bind(covet);assert(t.diagnostics().node==1,'Bare manual shifter group was rejected or included base/roof')
+-- Piccolina's stock 4/5-speed lever and boot share one flexbody. Its real tip
+-- sh_l3 belongs to the boot group; the transmission and base are not targets.
+for _,gears in ipairs({'4M','5M'})do
+ local piccolina={nodes={[0]={cid=0,pos=v(0,0,1.5),group='body'},
+  [1]={cid=1,pos=v(0,-.43,.613),group={'autobello_shifterboot_M'}},
+  [2]={cid=2,pos=v(.03,-.475,.5),group='autobello_shifterboot_M'},
+  [3]={cid=3,pos=v(.05,-.505,.38),group='autobello_shifterbase_M'}},
+  flexbodies={{mesh='autobello_shifter_'..gears,_group_nodes={0,1,2,3},hotwContactNodes={}}}}
+ t.prepare(piccolina);assert(#piccolina.flexbodies[1].hotwContactNodes==2)
+ for _,n in pairs(piccolina.nodes)do n.group=nil end
+ t.bind(piccolina);assert(t.isPresent()and t.diagnostics().node==1 and t.key()=='autobello_shifter_'..gears,'Piccolina tip missing')
+end
 t.bind(data)
 local origin=v(10,20,30);local yaw=0
 local vehicle={getPosition=function()return origin end,getNodePosition=function(_,id)return data.nodes[id].pos end,

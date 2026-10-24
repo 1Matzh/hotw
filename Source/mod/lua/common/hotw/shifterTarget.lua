@@ -8,6 +8,7 @@ local function named(group)
   return(s:find('shifter',1,true)or s:find('gear_lever',1,true)or s:find('gearlever',1,true)or s:find('shiftknob',1,true))and
     (s:find('knob',1,true)or s:find('stick',1,true)or s:find('lever',1,true)
       or s:match('shifter_[ma]$')or s:match('shifter$'))
+    or s:match('shifterboot_[ma]$')
 end
 local function leverGroup(group)
   if type(group)=='table'then
@@ -36,7 +37,7 @@ function M.prepare(data)
   for id,n in pairs(data.nodes or {})do if leverGroup(n.group)then members[n.cid or id]=true end end
   for _,mesh in pairs(data.flexbodies or {})do
     local name=(mesh.originalMesh or mesh.mesh or ''):lower()
-    if leverName(name)and not auxiliary(name)and mesh.hotwContactNodes==nil then
+    if leverName(name)and not auxiliary(name)and (mesh.hotwContactNodes==nil or #mesh.hotwContactNodes==0) then
       local ids={}
       for _,id in pairs(mesh._group_nodes or {})do if members[id]then ids[#ids+1]=id end end
       table.sort(ids);mesh.hotwContactNodes=ids
@@ -63,7 +64,7 @@ function M.bind(data)
     if leverName(name)and not auxiliary(name)and not mesh.disabled and not mesh.hidden then
       local rank=(name:find('knob',1,true)and 104 or name:find('stick',1,true)and 102 or 100)-(rangeSelector(name)and 80 or 0)
       local ids=mesh.hotwContactNodes
-      if ids then
+      if ids and #ids>0 then
         for _,id in ipairs(ids)do consider(id,mesh.originalMesh or mesh.mesh,rank,'knob nodes')end
       else
         -- Hot reload/debug data can predate phase-2 metadata. A retained first
