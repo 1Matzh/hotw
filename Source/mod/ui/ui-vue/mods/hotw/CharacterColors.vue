@@ -1,6 +1,5 @@
 <template>
-  <section class="hotw-character-colors" aria-label="Character colors" :aria-busy="working">
-    <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>Colors</span></h3>
+  <div class="hotw-color-settings" :aria-busy="working">
     <p class="hotw-color-intro">Choose a color, then Apply. Each choice is saved for this character.</p>
     <div v-for="group in groups" :key="group.id" class="hotw-setting hotw-color-card">
       <div class="hotw-setting-copy"><strong><HotwIcon :name="group.icon" />{{group.label}}</strong><span>{{group.description}}</span></div>
@@ -11,7 +10,7 @@
       <p v-else class="hotw-color-unavailable">This character has no {{group.id==='skin'?'skin or hair':'clothing or accessories'}}.</p>
     </div>
     <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="working" @click="load">Try again</BngButton>
-  </section>
+  </div>
 </template>
 <script setup>
 import {ref,watch,onMounted,onBeforeUnmount} from 'vue'
@@ -41,7 +40,6 @@ onMounted(load)
 onBeforeUnmount(()=>{disposed=true;serial++;clearTimeout(timer);events.emit('toastrClose','hotw-color-status')})
 </script>
 <style>
-.hotw-character-colors{margin-top:22px}
 .hotw-color-intro{color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 12px}
 .hotw-color-card{margin-bottom:10px}
 .hotw-color-buttons{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px}

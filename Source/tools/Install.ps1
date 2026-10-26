@@ -1,4 +1,4 @@
-param([string]$UserFolder, [string]$ArchiveName = 'hotw-0.4.0.zip')
+param([string]$UserFolder, [string]$ArchiveName = 'hotw-0.4.1.zip')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
@@ -20,7 +20,7 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
 } elseif (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) {
   $modsRoot = Join-Path $userRoot 'mods'
 } else { throw "Cannot find an existing mods folder under $userRoot" }
-$destination = Join-Path $modsRoot 'hotw-0.4.0.zip'
+$destination = Join-Path $modsRoot 'hotw-0.4.1.zip'
 $legacyArchives = @(Get-ChildItem -LiteralPath $modsRoot -File -Filter '*.zip' | Where-Object {
   $_.FullName -ne $destination -and $_.Name -match '^(?:handsonthewheels?(?:[-.].*)?|hotw-[0-9].*)\.zip$'
 })

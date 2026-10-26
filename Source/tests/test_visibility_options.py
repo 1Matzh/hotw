@@ -26,6 +26,18 @@ for _,bad in ipairs({-math.huge,math.huge,0/0,'25',{},true})do
  assert(clean.legExtension==0 and clean.headTilt==0,'Invalid animation number accepted')
 end
 assert(ui.validate({animation={legExtension=1.1,headTilt=31}}).animation.legExtension==0)
+local file,writes=nil,0
+deepcopy=function(v)if type(v)~='table'then return v end;local o={};for k,x in pairs(v)do o[k]=deepcopy(x)end;return o end
+jsonReadFile=function()return deepcopy(file)end
+jsonWriteFile=function(_,v)file=deepcopy(v);writes=writes+1 end
+FS={directoryCreate=function()end}
+for _,amount in ipairs({0,1,.25,.8,0,1,.65})do
+ local settings=ui.state();settings.animation.legExtension=amount
+ assert(ui.apply(settings).success)
+ assert(ui.get().animation.legExtension==amount,'Repeated extension changes stopped responding')
+end
+assert(writes==7)
+ui.clearSession();assert(ui.get().animation.legExtension==.65,'Committed extension was not retained')
 ''')
 source=(ROOT/'mod/lua/common/hotw/fullBodyRenderer.lua').read_text(encoding='utf-8')
 visibility=source[source.index('local function visibility('):source.index('local function transform(')]

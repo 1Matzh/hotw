@@ -16,7 +16,10 @@
       </button>
     </div>
     <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">Try again</BngButton>
-    <CharacterColors :character="selected" :disabled="disabled || busy" @busy="setColorBusy" />
+    <section class="hotw-character-colors" aria-label="Character colors">
+      <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>Colors</span></h3>
+      <CharacterColors v-if="characters.length" :character="selected" :disabled="disabled || busy" @busy="setColorBusy" />
+    </section>
   </div>
 </template>
 
@@ -31,19 +34,21 @@ const emit=defineEmits(['busy'])
 const {api,events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
 const colorBusy=ref(false)
-let disposed=false
+let disposed=false,loadTimer=null
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not load characters.');if(disposed)return;characters.value=data.characters;selected.value=data.selected;failed.value=false}
 function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value)}
 function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value)}
-async function load(){if(busy.value)return;setBusy(true);try{accept(await lua('getCharacters'))}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{if(!disposed)setBusy(false)}}
+// Reading the catalog does not mutate the driver and must not lock other tabs.
+async function load(){if(busy.value)return;busy.value=true;try{const timeout=new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(Error('Could not load characters. Please try again.')),8000)});accept(await Promise.race([lua('getCharacters'),timeout]))}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{clearTimeout(loadTimer);loadTimer=null;if(!disposed)busy.value=false}}
 async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===selected.value)return;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed)setBusy(false)}}
 onMounted(load)
-onBeforeUnmount(()=>{disposed=true;events.emit('toastrClose','hotw-character-status')})
+onBeforeUnmount(()=>{disposed=true;clearTimeout(loadTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
 </script>
 
 <style>
+.hotw-character-colors { margin-top: 22px; }
 .hotw-character-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .hotw-character-card { appearance: none; min-width: 0; padding: 0; overflow: hidden; text-align: center; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 7px; cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
 .hotw-character-card:hover:not(:disabled) { border-color: var(--muted); background: #2b3039; }

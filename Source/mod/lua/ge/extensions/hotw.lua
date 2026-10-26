@@ -1,4 +1,4 @@
--- Hands on the Wheel 0.4.0 beta: shared characters, calibration and shift animation.
+-- Hands on the Wheel 0.4.1 beta: shared characters, calibration and shift animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -10,7 +10,8 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.4.0'
+local version = '0.4.1 beta'
+local tabInput
 
 local function status(message)
   if message ~= lastStatus then
@@ -121,11 +122,16 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
-M.onClientEndMission = function() preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onUpdate = function(dt)
+  if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()
+end
+M.setTabInput = function(value)
+  tabInput=tabInput or require('hotw/tabInput')
+  return tabInput.setEnabled(value)
 end
 -- Detailed reports are opt-in; normal gameplay performs no periodic disk writes.
 M.writeRenderDiagnostics = function()

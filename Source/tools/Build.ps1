@@ -1,4 +1,4 @@
-param([string]$ArchiveName = 'hotw-0.4.0.zip')
+param([string]$ArchiveName = 'hotw-0.4.1.zip')
 $ErrorActionPreference = 'Stop'
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

@@ -2,16 +2,16 @@
 -- One invisible prop carries the live observer's transaction, including its
 -- hold/release phases. Older recordings can use their physical lever props.
 local M={}
-local vehicle,signal,sources,time,file,playing,last,token
+local vehicle,signal,sources,time,file,playing,last,token,started
 local legacySerial=0
 local kinds={[1]='lever',[2]='paddle',[3]='sequential'}
-local phases={[1]='begin',[2]='hold',[3]='end'}
+local phases={[0]='prepare',[1]='begin',[2]='hold',[3]='end'}
 local leverFuncs={hPatternAxisX=true,hPatternAxisY=true,columnAxisX=true,columnAxisY=true,
   dualAxisX=true,dualAxisY=true,sequentialLeverY=true,gearModeIndex=true,gear_A=true,gear_M=true,
   gear_x=true,gear_y=true}
 local function finite(v)return type(v)=='number'and v==v and math.abs(v)<math.huge end
 function M.active()return core_replay and core_replay.state and core_replay.state.state=='playback'end
-function M.reset()vehicle,signal,sources,time,file,playing,last,token=nil,nil,nil,nil,nil,nil,nil,nil end
+function M.reset()vehicle,signal,sources,time,file,playing,last,token,started=nil,nil,nil,nil,nil,nil,nil,nil,nil end
 function M.bind(owner,data)
   vehicle=owner;signal=nil;sources={}
   for _,p in pairs(data.props or{})do
@@ -41,7 +41,7 @@ end
 function M.update(dt,emit)
   if not M.active()then
     local changed=playing==true
-    playing=false;time=nil;file=nil;last=nil;token=nil
+    playing=false;time=nil;file=nil;last=nil;token=nil;started=false
     return dt,changed
   end
   local state=core_replay.state
@@ -51,7 +51,7 @@ function M.update(dt,emit)
   playing=true;time=now;file=state.loadedFile
   local raw=signal and value(signal)
   if changed then
-    last=raw;token=nil
+    last=raw;token=nil;started=false
     local _,_,id=decode(raw);token=id
     for _,s in ipairs(sources or{})do s.value=value(s.pid)end
     return 0,true
@@ -63,10 +63,11 @@ function M.update(dt,emit)
       if raw~=last then
         -- Fast playback can skip the begin/hold frames. A new transaction
         -- still gets one gesture; seeks already baseline the token above.
-        if id~=token then emit(kind,direction,id,'begin');token=id end
-        if phase~='begin'then emit(kind,direction,id,phase)end
+        local fresh=id~=token
+        if fresh then emit(kind,direction,id,phase=='prepare'and'prepare'or'begin');token=id;started=true end
+        if phase~='begin'and not(fresh and phase=='prepare')and(phase~='prepare'or started)then emit(kind,direction,id,phase)end
         last=raw
-      elseif phase~='end'and id==token then emit(kind,direction,id,'hold')end
+      elseif phase~='end'and id==token and(phase~='prepare'or started)then emit(kind,direction,id,phase=='prepare'and'prepare'or'hold')end
     end
   else
     local moving,direction,kind=false,1,'lever'

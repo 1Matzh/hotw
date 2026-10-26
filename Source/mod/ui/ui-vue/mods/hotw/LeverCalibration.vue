@@ -70,7 +70,8 @@ function notify(text,type='success'){if(!disposed)events.emit('toastrMsg',{label
 function error(e){notify(e.message || String(e),'error')}
 function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;emit('status',data);if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'lever'}
 function setVector(values,selected=pedal.value,field=mode.value){draft.value[selected][field==='rotation'?'gripRotation':field]=values.map(n=>clamp(n,field==='position'?.5:180));schedule()}
-watch(locked,value=>emit('busy',value))
+// A parent's disabled flag is not work owned by this hidden editor.
+watch(()=>busy.value||dragging.value,value=>emit('busy',value))
 watch(session,value=>emit('editing',Boolean(value)))
 async function open(){if(disposed || locked.value)return;busy.value=true;try{const data=check(await lua('openLeverEditor'));if(disposed){if(data.session)await lua('closeLeverEditor',data.session,false);return}if(!data.session)throw Error(data.message || 'Could not start gear lever editing.');accept(data);session.value=data.session;previewError=null;if(pedal.value!==data.selected)schedule();notify('Hand editing is ready.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
 function setEditing(enabled){if(enabled)open();else close(false)}

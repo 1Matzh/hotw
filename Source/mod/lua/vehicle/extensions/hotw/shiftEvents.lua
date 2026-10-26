@@ -5,23 +5,24 @@ local previous,previousMode,gearbox,kind
 local resolved=false
 local operation,previousBusy,previousTarget,px,py,ps
 local serial=0
+local hasClutch,clutchHeld=false,false
 local function emit(phase)
   -- Integer transaction data is recorded by HOTW's invisible native prop.
   -- Keep tokens small enough to be exact in the engine's float prop value.
   local kind=operation.kind=='lever'and 1 or operation.kind=='paddle'and 2 or 3
-  local state=phase=='begin'and 1 or phase=='hold'and 2 or 3
+  local state=phase=='prepare'and 0 or phase=='begin'and 1 or phase=='hold'and 2 or 3
   electrics.values.hotwShiftReplay=operation.id*32+kind*8+(operation.direction>0 and 4 or 0)+state
   obj:queueGameEngineLua(string.format("if extensions.hotw then extensions.hotw.onShiftEvent(%d,'%s',%d,%d,'%s') end",obj:getID(),operation.kind,operation.direction,operation.id,phase))
 end
-local function begin(kind,direction,target)
-  serial=serial%65535+1;operation={kind=kind,direction=direction,id=serial,target=target,quiet=0,age=0,pulse=0}
-  emit('begin')
+local function begin(kind,direction,target,preparing)
+  serial=serial%65535+1;operation={kind=kind,direction=direction,id=serial,target=target,quiet=0,age=0,pulse=0,clutchControlled=preparing}
+  emit(preparing and 'prepare' or 'begin')
 end
-function M.renew() lease=5 end
-function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;electrics.values.hotwShiftReplay=0 end
+function M.renew(clutch) lease=5;if clutch~=nil then hasClutch=clutch==true end end
+function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;clutchHeld=false;electrics.values.hotwShiftReplay=0 end
 function M.updateGFX(dt)
   lease=lease-(dt or 0)
-  if lease<=0 then previous=nil;previousMode=nil;operation=nil;previousBusy=nil;electrics.values.hotwShiftReplay=0;return end
+  if lease<=0 then previous=nil;previousMode=nil;operation=nil;previousBusy=nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;return end
   if not resolved then
     resolved=true
     local devices=powertrain.getDevicesByCategory('gearbox') or {}
@@ -36,12 +37,18 @@ function M.updateGFX(dt)
   if type(gear)~='number' then previous=nil;previousMode=nil;return end
   local mode=tostring(values.gear or ''):match('^([PRNDSM])')
   local old,oldMode=previous,previousMode;previous=gear;previousMode=mode
+  -- This is the driver's input, unlike values.clutch which includes auto-clutch.
+  local clutch=tonumber(values.clutch_input)or 0
+  local wasClutch=clutchHeld
+  clutchHeld=hasClutch and kind=='manualGearbox'and clutch==clutch and clutch<math.huge and clutch>=(wasClutch and .1 or .25)
   local busy=values.isShifting==true or values.isShifting==1
   local wasBusy=previousBusy;previousBusy=busy
   local x,y,s=values.hPatternAxisX or 0,values.hPatternAxisY or 0,values.sequentialLeverY or values.dualAxisY or 0
   local moving=px and(math.abs(x-px)+math.abs(y-py)+math.abs(s-ps)>.001)
   px,py,ps=x,y,s
   if not gearbox or old==nil then return end
+  if clutchHeld and not wasClutch and not operation then begin('lever',1,nil,true)end
+  if clutchHeld and operation and operation.kind=='lever' then operation.clutchControlled=true end
   local manual=kind=='manualGearbox' or kind=='sequentialGearbox'
   local selector=not manual and oldMode and mode and oldMode~=mode
   local target=tonumber(gearbox.targetGearIndex)
@@ -60,9 +67,11 @@ function M.updateGFX(dt)
   if operation then
     local dt=math.max(0,dt or 0)
     operation.age=operation.age+dt;operation.pulse=operation.pulse+dt
-    if busy and manual or moving then operation.quiet=0 else operation.quiet=operation.quiet+dt end
-    if operation.quiet>.18 or operation.age>2.3 then emit('end');operation=nil
-    elseif operation.pulse>=.08 then emit('hold');operation.pulse=0 end
+    if clutchHeld then operation.age=0 end
+    if clutchHeld or busy and manual or moving then operation.quiet=0 else operation.quiet=operation.quiet+dt end
+    local released=operation.clutchControlled and not clutchHeld and not busy and not moving
+    if released or operation.quiet>.18 or operation.age>2.3 then emit('end');operation=nil
+    elseif operation.pulse>=.08 then emit(clutchHeld and 'prepare' or 'hold');operation.pulse=0 end
   end
 end
 return M

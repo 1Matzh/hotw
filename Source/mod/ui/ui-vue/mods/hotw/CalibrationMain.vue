@@ -1,18 +1,22 @@
 <template>
-  <section ref="panel" class="hotw-panel" :aria-busy="actionBusy || sizeBusy || updating || feetBusy || characterBusy || leverBusy">
+  <section ref="panel" class="hotw-panel" :aria-busy="navigationBusy || updating">
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.4.0 beta</span>
+      <span class="hotw-version" aria-label="Mod version">v0.4.1 beta</span>
     </header>
 
-    <nav class="hotw-tabs" aria-label="Hands on the Wheel settings">
-      <button v-for="item in tabs" :key="item.value" type="button" :disabled="locked || feetBusy || characterBusy || leverBusy || (item.value==='character' && Boolean(session))" :class="{active:tab===item.value}" :aria-pressed="tab===item.value" @click="tab=item.value">
+    <div class="hotw-tab-navigation">
+    <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><HotwIcon name="key-q" /></span>
+    <nav ref="tabList" class="hotw-tabs" role="tablist" aria-label="Hands on the Wheel settings. Q: previous tab. E: next tab." aria-keyshortcuts="Q E" @keydown="tabKeys">
+      <button v-for="item in tabs" :key="item.value" type="button" role="tab" :data-hotw-tab="item.value" :disabled="tabDisabled(item.value)" :class="{active:tab===item.value}" :aria-selected="tab===item.value" :tabindex="tab===item.value?0:-1" @click="selectTab(item.value)">
         <HotwIcon :name="item.icon" /><span>{{item.label}}</span>
       </button>
     </nav>
+    <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><HotwIcon name="key-e" /></span>
+    </div>
     <nav class="hotw-section-links" aria-label="Sections in this tab">
-      <button v-for="section in sections" :key="section.id" type="button" :aria-current="activeSection===section.id?'location':undefined" :class="{active:activeSection===section.id}" :title="section.label" :aria-label="section.label" @click="goToSection(section.id)"><HotwIcon :name="section.icon" /></button>
+      <button v-for="section in sections" :key="section.id" type="button" :aria-current="activeSection===section.id?'location':undefined" :class="{active:activeSection===section.id}" :aria-label="section.label" @click="goToSection(section.id)"><HotwIcon :name="section.icon" /></button>
     </nav>
     </div>
 
@@ -117,7 +121,7 @@
     </div>
 
     <FeetCalibration v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" />
-    <CharacterPanel v-show="tab==='character'" :disabled="Boolean(session) || actionBusy || feetBusy || leverBusy" @busy="characterBusy=$event" />
+    <CharacterPanel v-if="tab==='character'" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" />
 
     <div v-if="tab==='debug'" class="hotw-body">
       <h3 class="hotw-section-title" data-hotw-section="configurations" tabindex="-1" data-hotw-icon="configurations"><HotwIcon name="configurations" /><span>Configurations</span></h3>
@@ -196,7 +200,7 @@ const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,upperBod
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
-const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),wheelGrid=ref(null),bodyGrid=ref(null),panel=ref(null),content=ref(null)
+const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),wheelGrid=ref(null),bodyGrid=ref(null),panel=ref(null),content=ref(null),tabList=ref(null)
 const grid=computed(()=>tab.value==='arms'?bodyGrid.value:wheelGrid.value)
 const activeSection=ref('position')
 let sectionJump=null
@@ -212,6 +216,35 @@ function goToSection(id){const element=sectionElements().find(e=>e.dataset.hotwS
 const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false)
 const sizeBusy=ref(false)
 const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>actionBusy.value||dragging.value||switchingHandTarget.value||sizeBusy.value)
+// Only an active panel's operation may hold navigation. Hidden editors can
+// finish background reads without trapping the player on the Body tab.
+const navigationBusy=computed(()=>locked.value || (tab.value==='feet'&&feetBusy.value) || (tab.value==='character'&&characterBusy.value) || (tab.value==='hands'&&handTarget.value==='lever'&&leverBusy.value))
+function tabDisabled(value){return navigationBusy.value || (value==='character'&&Boolean(session.value))}
+function selectTab(value,focus=false){if(disposed||tabDisabled(value)||!tabs.some(item=>item.value===value))return;tab.value=value;if(focus)nextTick(()=>tabList.value?.querySelector('[data-hotw-tab="'+value+'"]')?.focus())}
+function moveTab(direction){const options=tabs.filter(item=>!tabDisabled(item.value));if(!options.length)return;const index=options.findIndex(item=>item.value===tab.value);selectTab(options[(index+direction+options.length)%options.length].value,true)}
+let tabInputTimer=null,lastTabInput=null
+function textEntry(target){return Boolean(target?.closest?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])'))}
+function tabInputVisible(){const host=panel.value;return !disposed&&Boolean(host?.getClientRects().length)&&window.getComputedStyle(host).visibility!=='hidden'}
+function shortcutTab(direction,source){
+  if(!tabInputVisible()||textEntry(document.activeElement))return
+  const now=performance.now()
+  // Some CEF builds also send DOM keydown. One physical press must move once.
+  if(lastTabInput&&lastTabInput.source!==source&&lastTabInput.direction===direction&&now-lastTabInput.at<150)return
+  lastTabInput={direction,source,at:now};moveTab(direction)
+}
+function nativeTabInput(direction){if(direction===-1||direction===1)shortcutTab(direction,'native')}
+function updateTabInput(){lua('setTabInput',tabInputVisible()&&!textEntry(document.activeElement)).catch(error)}
+function tabShortcut(e){
+  if(disposed||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+  const key=e.key?.toLowerCase(),host=panel.value
+  if(!['q','e'].includes(key)||!host?.getClientRects().length||window.getComputedStyle(host).visibility==='hidden')return
+  // The pause menu can keep focus outside the mod. Capture at the window,
+  // but leave text entry and other editable fields alone.
+  const target=e.target||document.activeElement
+  if(textEntry(target))return
+  e.preventDefault();e.stopPropagation();shortcutTab(key==='e'?1:-1,'dom')
+}
+function tabKeys(e){if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='ArrowLeft'||e.key==='ArrowRight')moveTab(e.key==='ArrowRight'?1:-1);else{const options=tabs.filter(item=>!tabDisabled(item.value));if(options.length)selectTab(options[e.key==='Home'?0:options.length-1].value,true)}}
 const activeScope=computed(()=>tab.value==='arms'?'arms':'hands'),activeMode=computed(()=>activeScope.value==='arms'?armMode.value:mode.value),activeFine=computed(()=>activeScope.value==='arms'?armFine.value:fine.value)
 // Rotation tilts around the axes perpendicular to each screen direction.
 const activeAxes=computed(()=>activeMode.value==='rotation'?[2,0,1]:[0,2,1]),activeDirections=computed(()=>activeMode.value==='rotation'?[-1,-1,-1]:[-1,1,-1])
@@ -281,6 +314,8 @@ watch(tab,async value=>{cancelSectionJump();if(value!=='hands')handEditing.value
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
+onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('focusin',updateTabInput);events.on('HotwTabInput',nativeTabInput);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
+onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('focusin',updateTabInput);events.off('HotwTabInput',nativeTabInput);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
 onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
 </script>
@@ -320,7 +355,11 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 2px 0 20px; }
 .hotw-header h2 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -.4px; }
 .hotw-version { color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 500; white-space: nowrap; }
-.hotw-tabs { display: flex; gap: 4px; padding: 0 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.hotw-tab-navigation { display: flex; align-items: stretch; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.hotw-tab-hint { flex: 0 0 24px; display: grid; place-items: center; pointer-events: none; user-select: none; }
+.hotw-tab-hint.is-disabled { opacity: .45; }
+.hotw-tab-hint .hotw-icon { width: 20px; height: 20px; }
+.hotw-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; padding: 0; }
 .hotw-tabs button {
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
   background: transparent; color: var(--muted); min-width: 0; flex: 1 1 auto;

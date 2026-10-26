@@ -9,6 +9,7 @@ local observerLoaded=false
 local leverSide='R'
 local sequentialLever=false
 local hasPaddles=false
+local hasClutch=false
 local eventCount=0
 local target=require('hotw/shifterTarget')
 local leverSettings=require('hotw/leverSettings')
@@ -21,6 +22,7 @@ function M.reset()
   for _,side in ipairs({'L','R'}) do local c=channels[side];for key in pairs(c)do c[key]=nil end;c.time=0 end
   vehicleId,binding,leaseTime=nil,nil,nil
   observerLoaded=false
+  hasClutch=false
   target.reset();channels.target=nil;channels.contactError=nil
   channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil
   leverSettings.detach();previewActive=false
@@ -30,10 +32,12 @@ local function startLever(c,token)
   local from=c.clip=='lever'and(c.weight or 0)or 0
   c.clip='lever';c.pending=nil;c.time=0;c.duration=.72;c.stage='reach'
   c.elapsed=0;c.from=from;c.weight=from;c.posePhase=.5;c.holdLeft=.18;c.age=0;c.token=token
+  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
 end
 local function startPaddle(c,side)
   c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.24
   c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
+  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
 end
 local function event(id,kind,direction,token,phase)
   if not animationEnabled then return end
@@ -44,8 +48,19 @@ local function event(id,kind,direction,token,phase)
   if kind=='lever' and not target.isPresent() then return end
   local side=kind=='lever' and leverSide or (direction>0 and 'R' or 'L')
   local c=channels[side]
+  if phase=='prepare' then
+    if kind~='lever' then return end
+    if token and c.lastToken==token then
+      if c.clip=='lever'and c.token==token then c.preparing=true;c.prepareLease=.3;c.prepareRenewed=true;c.holdLeft=.18 end
+      return
+    end
+    c.lastToken=token;eventCount=eventCount+1;channels.contactError=nil
+    startLever(c,token);c.preparing=true;c.prepareLease=.3;c.prepareRenewed=true
+    return
+  end
   if phase and phase~='begin' then
     if kind=='lever' and c.clip=='lever'and c.token==token then
+      if c.preparing then c.preparing=nil;c.age=0 end
       if phase=='end'then c.holdLeft=math.min(c.holdLeft or .12,.12)
       else c.holdLeft=.18 end
     end
@@ -70,7 +85,7 @@ function M.event(id,kind,direction,token,phase)
   if not replay.active()then event(id,kind,direction,token,phase)end
 end
 local function replayEvent(kind,direction,token,phase)event(vehicleId,kind,direction,token,phase)end
-function M.bind(vehicle,data,wheelOrigin)
+function M.bind(vehicle,data,wheelOrigin,clutch)
   local id=vehicle:getID()
   if vehicleId~=id or binding~=data then
     M.reset();vehicleId=id;binding=data;leaseTime=0
@@ -105,8 +120,9 @@ function M.bind(vehicle,data,wheelOrigin)
     leverSettings.bind(target.key(),id,leverSide)
     replay.bind(vehicle,data)
   end
+  if clutch~=nil and hasClutch~=(clutch==true)then hasClutch=clutch==true;leaseTime=0 end
   if not replay.active()and leaseTime<=0 then
-    local command="if extensions.hotw_shiftEvents then extensions.hotw_shiftEvents.renew() end"
+    local command="if extensions.hotw_shiftEvents then extensions.hotw_shiftEvents.renew("..tostring(hasClutch)..") end"
     if not observerLoaded then command="extensions.load('hotw_shiftEvents'); "..command;observerLoaded=true end
     vehicle:queueLuaCommand(command)
     leaseTime=2
@@ -148,6 +164,11 @@ function M.step(dt,editing,enabled)
     observerLoaded=false;leaseTime=0
   end
   dt=math.max(0,math.min(dt or 0,replay.active()and .5 or .1))
+  for index=1,2 do
+    local c=index==1 and channels.L or channels.R
+    if c.prepareRenewed and c.preparing then c.prepareLease=math.max(.3,dt+.1)end
+    c.prepareRenewed=nil
+  end
   leaseTime=(leaseTime or 0)-dt
   if leverSettings.editing() then
     for _,s in ipairs({'L','R'}) do channels[s].clip=nil;channels[s].pending=nil end
@@ -162,16 +183,22 @@ function M.step(dt,editing,enabled)
   local step=math.min(remaining,.05);remaining=remaining-step
   for _,side in ipairs({'L','R'}) do
     local c=channels[side]
-    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil end
+    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil end
     if c.clip then
       if c.clip=='lever'and c.stage then
         c.elapsed=(c.elapsed or 0)+step;c.age=(c.age or 0)+step;c.time=c.time+step
+        if c.preparing then
+          c.prepareLease=(c.prepareLease or 0)-step
+          if c.prepareLease<=0 then c.preparing=nil;c.holdLeft=0 end
+        end
         if c.stage=='reach'then
           c.weight=c.from+(1-c.from)*smooth(c.elapsed/.09)
           if c.elapsed>=.09 then c.stage='hold';c.elapsed=0;c.weight=1 end
         elseif c.stage=='hold'then
-          c.holdLeft=c.holdLeft-step
-          if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1 end
+          if not c.preparing then
+            c.holdLeft=c.holdLeft-step
+            if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1 end
+          end
         elseif c.stage=='return'then
           c.weight=c.from*(1-smooth(c.elapsed/.2))
           if c.elapsed>=.2 then
@@ -435,5 +462,5 @@ function M.apply(spec,out,state,workspace)
     end
   end
 end
-function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
+function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,hasClutch=hasClutch,preparing=c.preparing==true,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
 return M

@@ -209,7 +209,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
   poseWorkspace=poseWorkspace or rig.workspace()
-  shifts.bind(vehicle,data,frame.origin)
+  shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
   local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation)

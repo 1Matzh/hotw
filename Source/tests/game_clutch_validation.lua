@@ -1,0 +1,94 @@
+-- Temporary native regression: actual vehicle input, gearbox and driver actor.
+local M={dependencies={'hotw'}}
+local elapsed,stage,at,index=0,0,0,1
+local cases={{model='bolide',config='350'},{model='etkc',config='kc4_250_M'},{model='etkc',config='kc8_ttsport_DCT',automatic=true}}
+local result={finished=false,success=false,cases={}}
+local baseline,count,check,telemetry
+local function nextStage(value)stage=value;at=elapsed end
+local function command(code)be:getPlayerVehicle(0):queueLuaCommand(code)end
+function M.telemetry(value)telemetry=value end
+local function sample()
+ command("local kind;for _,g in pairs(powertrain.getDevicesByCategory('gearbox'))do kind=g.type end;obj:queueGameEngineLua('extensions.hotwClutchTest.telemetry('..serialize({gear=electrics.values.gearIndex,clutch=electrics.values.clutch_input,kind=kind})..')')")
+end
+local function hand(side)
+ local raw,expected=require('hotw/fullBodyRenderer').getNativeHand(side)
+ assert(raw and expected,'Missing native hand')
+ local values={};for value in raw:gmatch('%S+')do values[#values+1]=tonumber(value)end
+ assert(#values==7,'Incomplete native hand transform')
+ local position=vec3(values[1],values[2],values[3])
+ assert((position-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native hand did not follow the IK pose')
+ return position
+end
+local function finish()
+ result.finished=true;result.success=true
+ jsonWriteFile('/settings/hotw_clutch_result.json',result,true);nextStage(99)
+end
+local function nextCase()
+ result.cases[#result.cases+1]=check;index=index+1
+ if cases[index]then core_vehicles.replaceVehicle(cases[index].model,{config=cases[index].config});telemetry=nil;nextStage(2)
+ else finish()end
+end
+function M.onUpdate(dtReal)
+ elapsed=elapsed+(dtReal or 0)
+ local ok,err=pcall(function()
+  local shifts=require('hotw/shiftAnimation')
+  if stage==0 and elapsed>4 then
+   freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json');nextStage(1)
+  elseif stage==1 and elapsed-at>15 and be:getPlayerVehicle(0)then
+   local prefs=require('hotw/uiSettings').state();prefs.animation.shifting=true
+   assert(require('hotw/uiSettings').apply(prefs).success)
+   core_vehicles.replaceVehicle(cases[index].model,{config=cases[index].config});nextStage(2)
+  elseif stage==2 and elapsed-at>10 then
+   assert(require('hotw/fullBodyRenderer').isDrawing(),'Driver did not load')
+   command("controller.mainController.setGearboxMode('realistic');electrics.setIgnitionLevel(0);input.event('parkingbrake',1,2);input.event('clutch',0,2)")
+   nextStage(3)
+  elseif stage==3 and elapsed-at>1 then
+   local d=shifts.diagnostics();count=d.events
+   check={model=cases[index].model,config=cases[index].config,hasClutch=d.hasClutch,leverSide=d.leverSide}
+   assert(d.target.present,'Expected physical gear lever')
+   if not cases[index].automatic then assert(d.hasClutch,'Real clutch pedal not detected');baseline=hand(d.leverSide)end
+   command("input.event('clutch',1,2)");nextStage(4)
+  elseif stage==4 and elapsed-at>1 then
+   local d=shifts.diagnostics();sample()
+   if cases[index].automatic then
+    assert(not d.preparing and d.events==count,'Automatic/DCT clutch input anticipated a lever shift')
+    check.noAutomaticAnticipation=true;command("input.event('clutch',0,2)");nextCase()
+   else
+    assert(d.preparing and d.stage=='hold'and d.weight==1,'Driver clutch did not anticipate the shift')
+    assert(d.events==count+1,'Clutch press generated more than one reach')
+    assert(d.contactError and d.contactError<.001,'Prepared palm missed the lever')
+    check.handTravel=(hand(d.leverSide)-baseline):length();assert(check.handTravel>.02,'Native actor hand did not move to the lever')
+    check.anticipated=true;nextStage(5)
+   end
+  elseif stage==5 and elapsed-at>6 then
+   local d=shifts.diagnostics()
+   assert(d.preparing and d.weight==1 and d.events==count+1,'Long clutch hold expired or repeated')
+   assert(telemetry and telemetry.clutch>.9,'Actual clutch input never reached the vehicle')
+   check.gearWhileWaiting=telemetry.gear;check.gearbox=telemetry.kind;check.longHold=true
+   command("input.event('clutch',0,2)");nextStage(6)
+  elseif stage==6 and elapsed-at>.65 then
+   local d=shifts.diagnostics();assert(not d.left and not d.right,'No-shift clutch release left a hand at the lever')
+   assert((hand(d.leverSide)-baseline):length()<.004,'Hand did not return to its wheel pose')
+   check.cancelledWithoutShift=true;command("input.event('clutch',1,2)");nextStage(7)
+  elseif stage==7 and elapsed-at>.25 then
+   local d=shifts.diagnostics();assert(d.preparing and d.weight==1,'Second clutch press did not prepare')
+   count=d.events;command('controller.mainController.shiftToGearIndex(2)');nextStage(8)
+  elseif stage==8 and elapsed-at>1 then
+   local d=shifts.diagnostics();sample()
+   assert(d.events==count and d.preparing and d.weight==1,'Actual shift repeated the reach or dropped the hand')
+   hand(d.leverSide);nextStage(9)
+  elseif stage==9 and elapsed-at>.15 then
+   assert(telemetry and telemetry.gear==2,'Native manual gearbox did not engage second gear')
+   check.actualShift=true;command("input.event('clutch',0,2)");nextStage(10)
+  elseif stage==10 and elapsed-at>1.2 then
+   local d=shifts.diagnostics();assert(not d.left and not d.right and d.events==count,'Completed shift generated an extra gesture')
+   check.singleReturn=true;nextCase()
+  elseif stage==99 and elapsed-at>2 then shutdown(0);stage=100 end
+  assert(elapsed<230 or result.finished,'Native clutch regression timed out')
+ end)
+ if not ok then
+  result.finished=true;result.error=tostring(err);result.stage=stage;result.case=cases[index]
+  jsonWriteFile('/settings/hotw_clutch_result.json',result,true);nextStage(99)
+ end
+end
+return M

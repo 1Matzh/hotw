@@ -1,6 +1,11 @@
 <template>
   <svg class="hotw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    <path v-for="(d,index) in (paths[name] || paths.move)" :key="index" :d="d" />
+    <template v-if="name==='key-q'||name==='key-e'">
+      <rect x="2" y="2" width="20" height="20" rx="4" fill="#f2f2f2" stroke="none" />
+      <path v-if="name==='key-q'" d="M16 10.5v2a4 4 0 0 1-8 0v-2a4 4 0 0 1 8 0M13 13l4 4" stroke="#20242c" stroke-width="2" />
+      <path v-else d="M16 7H9v10h7M9 12h6" stroke="#20242c" stroke-width="2" />
+    </template>
+    <path v-for="(d,index) in (paths[name] || paths.move)" v-else :key="index" :d="d" />
   </svg>
 </template>
 <script setup>

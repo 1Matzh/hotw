@@ -10,7 +10,7 @@ New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 $started=Get-Date
 $gameProcess=$null
 $report=$null
-$stableArchive='hotw-0.4.0.zip'
+$stableArchive='hotw-0.4.1.zip'
 $originalFiles=@{}
 foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json')) {
   $path=Join-Path $userRoot $relative

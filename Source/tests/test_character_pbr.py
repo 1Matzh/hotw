@@ -45,6 +45,6 @@ for char in catalog:
   if int(name.rsplit('_',1)[-1])in skin.get(char['id'],set()):
    assert stage['metallicFactor']==0 and stage['roughnessFactor']>=.8
    assert 'roughnessMap'not in stage and 'metallicMap'not in stage and stage.get('clearCoatFactor',0)==0,'Skin regained wet/metal treatment'
-with ZipFile(root.parent/'Dist/hotw-0.4.0.zip')as z:
+with ZipFile(root.parent/'Dist'/('hotw-'+json.loads((root/'mod/mod_info/handsonthewheel/info.json').read_text())['version']+'.zip'))as z:
  assert not any('/video/'in n or 'hotwVideo'in n for n in z.namelist())
 print('PASS: 9 PBR characters, actual maps/alpha, Terminator metal/eye mask, protected skin, source mappings and normal release package.')

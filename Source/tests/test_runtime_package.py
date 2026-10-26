@@ -5,7 +5,8 @@ import hashlib,json
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
-with ZipFile(root.parent/'Dist/hotw-0.4.0.zip')as z:
+version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['version']
+with ZipFile(root.parent/'Dist'/('hotw-'+version+'.zip'))as z:
     names=set(z.namelist());assert names==set(files)-set(layout['excluded'])
     for name in names:
         if name in layout['overrides']:

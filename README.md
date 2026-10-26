@@ -2,7 +2,7 @@
 
 Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, nove personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
 
-**Versão publicada: 0.4.0.** O pacote para distribuição é `Dist/hotw-0.4.0.zip`.
+**Versão em preparação: 0.4.1 beta.** Última versão publicada: 0.4.0. O novo pacote para distribuição é `Dist/hotw-0.4.1.zip`.
 
 ## Configuração no jogo
 
@@ -14,7 +14,11 @@ Mod para BeamNG.drive com motorista completo, animações de volante, pedais e t
 
 Ative **Editing mode** para usar a grade e seus controles de posição/rotação. As demais opções podem ser usadas sem iniciar a edição. Os sliders com **Apply** precisam ser aplicados antes de salvar. **Save** grava; **Cancel** descarta o preview. Em Hands, salvar preserva os ajustes pendentes do volante e da alavanca.
 
+Com o menu visível, **Q** volta uma aba e **E** avança. Os indicadores de tecla nas extremidades da barra são apenas visuais. Com o foco nos botões das abas, use também as setas esquerda/direita, **Home** e **End**. Os atalhos não interferem na digitação em campos de texto. Operações de edição em andamento mantêm a navegação bloqueada até terminar.
+
 O corpo acompanha a cabine; mãos e pés acompanham as referências animadas do veículo. A troca de marcha suporta alavancas e paddles, incluindo seletores automáticos P/R/N/D e eventos em novas gravações de replay. A cabeça pode permanecer reta e acompanhar a câmera lateralmente; acompanhar a câmera vem desligado por padrão. As animações de volante, pedais e marcha têm controles independentes.
+
+Nos carros manuais com pedal de embreagem e alavanca, pressionar a embreagem antecipa a mão até o câmbio. Ela espera enquanto o pedal estiver pressionado e volta ao volante ao soltá-lo, mesmo sem trocar de marcha. A embreagem automática não inicia essa antecipação.
 
 A máscara de motion blur protege o motorista sem alterar as opções gráficas do jogador. O personagem oficial pode ser mostrado pelo menu. A câmera Enhanced Interior Camera usa as mesmas regras de visibilidade da câmera interna normal.
 
@@ -46,7 +50,7 @@ Os oito personagens adicionais são modelos de taikoro3, com uso autorizado conf
 # Preparar o pacote após modificar materiais ou texturas
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-0.4.0.zip
+# Gerar Dist/hotw-0.4.1.zip
 & Source/tools/Build.ps1
 
 # Instalar com o jogo fechado; mantém uma única cópia do HOTW
@@ -63,6 +67,8 @@ Para acrescentar padrões do autor, use `export_body_defaults.py`, `export_wheel
 
 ## Documentação
 
+- [Antecipação pela embreagem — 0.4.1](Source/docs/EMBREAGEM-0.4.1.md)
+- [Atalhos das abas](Source/docs/ATALHOS-ABAS.md)
 - [Animações, postura e salvamento](Source/docs/ANIMACAO-E-AJUSTES-0.4.0.md)
 - [Materiais PBR](Source/docs/MATERIAIS-PBR.md)
 - [Troca de marcha](Source/docs/TROCA-DE-MARCHA-0.4.0.md)

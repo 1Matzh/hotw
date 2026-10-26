@@ -68,8 +68,6 @@ function M.prepare(calibrated,feetPath,sizes)
   for _,leg in pairs(spec.legs) do
     local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
     leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
-    leg.extensionStart=m.length(m.sub(a,h))+leg.length*.04
-    leg.extensionRange=math.max(leg.length*.08,leg.length-leg.extensionStart)
     leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
   end
   return spec
@@ -122,13 +120,9 @@ end
 local function extendedKnee(leg,hip,restKnee,ankle,seated)
   local upper,lower,total=leg.upper,leg.lower,leg.length
   local delta=m.sub(ankle,hip);local distance=m.length(delta)
-  -- Keep small pedal movements ankle-led. Farther contacts (e.g. a reclined
-  -- racing seat) release the seated knee limits smoothly instead of stretching
-  -- only the calf while the thigh stays locked to the original seat posture.
-  local start=leg.extensionStart
-  if distance<=start or total<1e-7 then return seated,0 end
-  local blend=math.min(1,(distance-start)/leg.extensionRange)
-  blend=blend*blend*(3-2*blend)
+  -- The slider blends into the two-bone solution at every contact distance.
+  -- Do not gate it on reach: nearby pedals must respond to repeated edits too.
+  if distance<1e-7 or total<1e-7 then return seated,0 end
   local direction=m.scale(delta,1/distance)
   local hint=m.sub(restKnee,hip)
   local pole=m.sub(hint,m.scale(direction,dot(hint,direction)))
@@ -145,7 +139,7 @@ local function extendedKnee(leg,hip,restKnee,ankle,seated)
   local along=(upper*upper-lower*lower+reach*reach)/(2*reach)
   local height=math.sqrt(math.max(0,upper*upper-along*along))
   local solved=m.add(hip,m.scale(m.add(m.scale(direction,along),m.scale(unit(pole),height)),distance/reach))
-  return m.add(seated,m.scale(m.sub(solved,seated),blend)),blend
+  return solved,1
 end
 local function legs(spec,out,targets,extension)
   for _,side in ipairs({'L','R'}) do
