@@ -12,6 +12,7 @@
 defineProps({name:{type:String,default:'move'}})
 // Original HOTW line drawings. A shared grid and stroke keep the set consistent.
 const paths={
+  general:['M10 2h4v3l3 1.7 2.6-1.5 2 3.5-2.6 1.5v3.6l2.6 1.5-2 3.5-2.6-1.5-3 1.7v3h-4v-3l-3-1.7-2.6 1.5-2-3.5L5 13.8v-3.6L2.4 8.7l2-3.5L7 6.7 10 5z','M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0'],
   body:['M9 4a3 3 0 1 0 6 0 3 3 0 0 0-6 0','M7 8l-3 7 2 1 3-4v8h3v-6h0v6h3v-8l3 4 2-1-3-7-3 1h-4z'],
   hand:['M7 13V7a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2 6-6 6h-2c-2 0-3-1-4-3l-3-5a1.5 1.5 0 0 1 2-2z'],
   feet:['M5 3c-2 2-2 5-1 7l2 3v5c0 3 5 3 5 0l-1-6-2-3V5c0-2-2-3-3-2z','M17 3c2 2 2 5 1 7l-2 3v5c0 3-5 3-5 0l1-6 2-3V5c0-2 2-3 3-2z'],

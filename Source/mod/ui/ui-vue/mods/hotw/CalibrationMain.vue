@@ -50,7 +50,7 @@
     </div>
 
     <div v-if="state.available && tab==='arms'" class="hotw-body">
-      <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>General</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="general"><HotwIcon name="general" /><span>General</span></h3>
       <fieldset class="hotw-options">
         <SettingRow icon="body" title="Enable mod" description="Show and animate the HOTW character." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
         <SettingRow icon="layers" title="Motion blur mask" description="Protect the character from motion blur." switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" aria-label="Enable motion blur mask" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
@@ -380,7 +380,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
   background: transparent; color: var(--muted); min-width: max-content; flex: 1 0 auto;
   padding: 12px 5px; display: flex; align-items: center; justify-content: center;
-  gap: 5px; font: 600 12px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
+  gap: 5px; font: 600 14px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
 }
 .hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
@@ -462,7 +462,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   .hotw-scroll { padding: 0 10px 12px; }
   .hotw-header { padding-bottom: 12px; }
   .hotw-header h2 { font-size: 20px; }
-  .hotw-tabs button { font-size: 11px; padding: 10px 3px; }
+  .hotw-tabs button { font-size: 13px; padding: 10px 3px; }
   .hotw-tab-hint { flex-basis: 18px; }
   .hotw-tab-hint .hotw-icon { width: 16px; height: 16px; }
   .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
@@ -492,7 +492,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   .hotw-options .hotw-setting:not(.hotw-setting-switch) { grid-template-columns: 1fr; }
   .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
   .hotw-placement-card { padding: 12px; }
-  .hotw-tabs button { flex-direction: column; font-size: 11px; padding: 10px 3px; gap: 4px; }
+  .hotw-tabs button { flex-direction: column; font-size: 13px; padding: 10px 3px; gap: 4px; }
   .hotw-support-row { gap: 10px; }
   .hotw-support { padding: 12px; }
   .hotw-support-link { padding: 10px; gap: 10px; }

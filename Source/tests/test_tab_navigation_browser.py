@@ -82,6 +82,11 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   assert(layout.labels.every(s=>s.scroll<=s.width+1),JSON.stringify({width,layout}));
  }
  await page.screenshot({path:OUTPUT+'/compact.png'});
+ await page.getByRole('tab',{name:'Body',exact:true}).click();
+ await page.getByRole('button',{name:'General',exact:true}).waitFor();
+ assert.equal(await page.locator('[data-hotw-section="general"] svg path').count(),2,'General gear icon missing');
+ assert(await page.locator('.hotw-tabs button').evaluateAll(xs=>xs.every(e=>parseFloat(getComputedStyle(e).fontSize)>=13)),'Tab text is still too small');
+ await page.screenshot({path:OUTPUT+'/general.png'});
  await page.evaluate(()=>{app.unmount();window.qeConsumed=false;window.addEventListener('keydown',e=>qeConsumed=e.defaultPrevented)});
  await page.keyboard.press('e');assert.equal(await page.evaluate(()=>qeConsumed),false,'Shortcut leaked after unmount');
  assert.deepEqual(errors,[]);
