@@ -19,9 +19,12 @@ Preparação pela embreagem, hold, eventos de replay e deduplicação continuam
 usando a mesma máquina de estados. Uma nova troca durante o retorno parte
 da fase atual, sem reiniciar a mão no volante.
 
-`leverTransition.lua` corrige os extremos da trajetória conforme o volante
-atual e o contato físico da alavanca, incluindo posição/rotação salvas, lado
-e escala das mãos. O IK mantém os ombros e distribui o roll pela manga/luva.
+`leverTransition.lua` preserva o afastamento autoral dos frames 1–7 no espaço
+do volante atual, incluindo sua inclinação. Só depois começa a adaptar a
+trajetória ao contato físico da alavanca, usando uma curva quíntica com
+velocidade e aceleração zero nos limites. Assim o ajuste de posição/rotação
+da alavanca não puxa a mão através do volante no início ou no final da volta.
+O IK mantém os ombros e distribui o roll pela manga/luva.
 As falanges usam os keyframes autorais; a curvatura procedural anterior não
 é adicionada novamente. Em fase zero a pose é exatamente a do volante atual.
 Paddles continuam usando seus próprios clips.
@@ -30,4 +33,5 @@ Validação: `test_authored_shift_transition.py` verifica as duas Actions,
 36 combinações de escala/volante/alavanca, poses intermediárias dos dedos,
 reversibilidade, continuidade e contato final. `test_shifter_skin.py` aplica
 as poses novas aos vértices reais da luva. A regressão nativa da embreagem
-também cobre a alavanca à esquerda do Miramar e as fases de ida/volta no ator.
+também cobre a alavanca à esquerda do Miramar e as fases de ida/volta no ator,
+comparando posição e orientação na saída/chegada ao volante com o clip autoral.

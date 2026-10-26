@@ -9,11 +9,13 @@
       "config":"350",
       "gearWhileWaiting":0,
       "gearbox":"manualGearbox",
-      "handTravel":0.32429096292094,
+      "handTravel":0.32429022912763,
       "hasClutch":true,
       "leverSide":"R",
       "longHold":true,
       "model":"bolide",
+      "releasePathSamples":8,
+      "returnPathSamples":12,
       "singleReturn":true
     },
     {
@@ -24,11 +26,13 @@
       "cancelledWithoutShift":true,
       "gearWhileWaiting":0,
       "gearbox":"manualGearbox",
-      "handTravel":0.2531042546138,
+      "handTravel":0.25310851808813,
       "hasClutch":true,
       "leverSide":"L",
       "longHold":true,
       "model":"miramar",
+      "releasePathSamples":8,
+      "returnPathSamples":10,
       "singleReturn":true
     },
     {
@@ -40,11 +44,13 @@
       "config":"kc4_250_M",
       "gearWhileWaiting":0,
       "gearbox":"manualGearbox",
-      "handTravel":0.2022582830131,
+      "handTravel":0.20225820075629,
       "hasClutch":true,
       "leverSide":"R",
       "longHold":true,
       "model":"etkc",
+      "releasePathSamples":8,
+      "returnPathSamples":12,
       "singleReturn":true
     },
     {

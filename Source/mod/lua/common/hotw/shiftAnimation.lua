@@ -405,14 +405,14 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
     end
   end
 end
-function M.apply(spec,out,state,workspace)
+function M.apply(spec,out,state,workspace,wheel)
   if not state or (not state.L.clip and not state.R.clip) then return end
   prepare(spec)
   for _,side in ipairs({'R','L'}) do
     local c=state[side]
     if c.clip then
       if c.clip=='lever' and state.target and c.transition~=nil then
-        require('hotw/leverTransition').apply(spec,out,side,c.transition,state,reach)
+        require('hotw/leverTransition').apply(spec,out,side,c.transition,state,reach,wheel)
         if c.transition>=1-1e-8 then
           local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))

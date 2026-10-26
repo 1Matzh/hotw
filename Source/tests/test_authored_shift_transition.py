@@ -36,7 +36,7 @@ for _,side in ipairs({'L','R'})do
     local state={L={},R={},target=target,up={0,0,1},gripRotation={15,125,-10}}
     state[side]={clip='lever',duration=1,time=.5,posePhase=.5,weight=1,transition=0}
     local samples={}
-    for _,p in ipairs({0,.00001,.1,.25,.5,.75,.9,1,.9,.75,.5,.25,.1,.00001,0})do
+    for _,p in ipairs({0,.00001,.1,.1999,.2,.2001,.25,.5,.75,.9,.99999,1,.99999,.9,.75,.5,.25,.2001,.2,.1999,.1,.00001,0})do
      state[side].transition=p
      local _,pose=rig.pose(spec,angle,identity,nil,nil,0,nil,nil,nil,workspace,state)
      for i,bone in ipairs(spec.nodes)do
@@ -76,4 +76,32 @@ for _,side in ipairs({'L','R'})do
  end
 end
 print('PASS: '..cases..' calibrated cases, both authored hands, 61 samples, reverse identity, fixed other limbs, exact finger/knob endpoints and continuous entry.')
+
+-- Changing the knob location must not pull the release through the wheel.
+-- Compare the actual wrist against the user's original release in wheel
+-- space, including tilted wheels and a saved lever far ahead of the demo.
+for _,side in ipairs({'R','L'})do
+ local spec=rig.prepare(source);local h=spec.names['DRIVER:RIG_HAND_'..side]
+ local clip=authored[side];local first=m.sample({clip.hand},1,clip.frames,0)
+ for _,tilt in ipairs({0,.45,-.35})do
+  local wheel=m.matrix(m.axisAngle({1,0,0},tilt),{.02,-.06,.04})
+  local _,base=rig.pose(spec,(spec.neutral-1)/(spec.frames-1),wheel)
+  for _,offset in ipairs({-.25,0,.25})do
+   local state={L={},R={},target={side=='R'and-.35 or .35,offset,-.28},up={0,0,1},gripRotation={20,75,-15}}
+   state[side]={clip='lever',duration=1,time=.5,weight=1}
+   for _,p in ipairs({1/60,.05,.1,.15,.2})do
+    state[side].transition=p
+    local _,pose=rig.pose(spec,(spec.neutral-1)/(spec.frames-1),wheel,nil,nil,0,nil,nil,nil,nil,state)
+    local source=m.sample({clip.hand},1,clip.frames,p)
+    local expected=m.apply(m.rot(wheel),m.sub(m.pos(source),m.pos(first)))
+    local actual=m.sub(m.pos(pose[h]),m.pos(base[h]))
+    assert(m.length(m.sub(actual,expected))<.00001,'Live lever calibration changed authored wheel release: '..side..' phase='..p)
+    local turn=m.mul(m.rot(base[h]),m.inverse(m.rot(first)))
+    local expectedRotation=m.mul(turn,m.rot(source));local actualRotation=m.rot(pose[h])
+    for n=1,9 do assert(math.abs(actualRotation[n]-expectedRotation[n])<.00001,'Lever rotation changed authored release orientation: '..side..' phase='..p)end
+   end
+  end
+ end
+end
+print('PASS: authored wheel release direction survives both hands, tilted wheels and lever calibration; return follows the same path backwards.')
 ''')

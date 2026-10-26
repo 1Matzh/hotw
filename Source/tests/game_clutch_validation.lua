@@ -4,6 +4,39 @@ local elapsed,stage,at,index=0,0,0,1
 local cases={{model='bolide',config='350'},{model='miramar',side='L'},{model='etkc',config='kc4_250_M'},{model='etkc',config='kc8_ttsport_DCT',automatic=true}}
 local result={finished=false,success=false,cases={}}
 local baseline,count,check,telemetry
+local motionError
+local function verifyReleasePath()
+ local shifts=require('hotw/shiftAnimation');local apply=shifts.apply
+ local clips=jsonReadFile('/hotw/rigged/shift-transition.json').clips
+ local m=require('hotw/clipIK').rigMath
+ shifts.apply=function(spec,out,state,workspace,wheel)
+  local witnesses={}
+  if check and wheel and state.target then
+   for _,side in ipairs({'L','R'})do
+    local c=state[side];local p=c.transition
+    if c.clip=='lever'and p and p>0 and p<=.2 then
+     local h=spec.names['DRIVER:RIG_HAND_'..side];local clip=clips[side]
+     local first=m.sample({clip.hand},1,clip.frames,0)
+     local pose=m.sample({clip.hand},1,clip.frames,p)
+     witnesses[#witnesses+1]={side=side,hand=h,stage=c.stage,
+      point=m.add(m.pos(out[h]),m.apply(m.rot(wheel),m.sub(m.pos(pose),m.pos(first)))),
+      rotation=m.mul(m.mul(m.rot(out[h]),m.inverse(m.rot(first))),m.rot(pose))}
+    end
+   end
+  end
+  apply(spec,out,state,workspace,wheel)
+  for _,w in ipairs(witnesses)do
+   local ok,err=pcall(function()
+    assert(m.length(m.sub(m.pos(out[w.hand]),w.point))<.00001,'Native path reversed the authored wheel withdrawal: '..w.side)
+    local rotation=m.rot(out[w.hand])
+    for n=1,9 do assert(math.abs(rotation[n]-w.rotation[n])<.00001,'Native wrist orientation crossed the wheel during release')end
+    local field=w.stage=='return'and'returnPathSamples'or'releasePathSamples'
+    check[field]=(check[field]or 0)+1
+   end)
+   if not ok then motionError=tostring(err)end
+  end
+ end
+end
 local function nextStage(value)stage=value;at=elapsed end
 local function command(code)be:getPlayerVehicle(0):queueLuaCommand(code)end
 function M.telemetry(value)telemetry=value end
@@ -26,6 +59,7 @@ end
 local function nextCase()
  if not cases[index].automatic then
   assert(check.authoredReach and check.authoredReturn,'Authored intermediate reach/return was not uploaded by the native renderer')
+  assert((check.releasePathSamples or 0)>0 and(check.returnPathSamples or 0)>0,'Native wheel departure/arrival path was not sampled')
  end
  result.cases[#result.cases+1]=check;index=index+1
  if cases[index]then core_vehicles.replaceVehicle(cases[index].model,{config=cases[index].config});telemetry=nil;nextStage(2)
@@ -35,6 +69,7 @@ function M.onUpdate(dtReal)
  elapsed=elapsed+(dtReal or 0)
  local ok,err=pcall(function()
   local shifts=require('hotw/shiftAnimation')
+  assert(not motionError,motionError)
   local current=shifts.diagnostics()
   if check and current.transition and current.transition>0 and current.transition<1 then
    hand(current.leverSide)
@@ -43,6 +78,7 @@ function M.onUpdate(dtReal)
    elseif current.stage=='return'then check.authoredReturn=true end
   end
   if stage==0 and elapsed>4 then
+   verifyReleasePath()
    freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json');nextStage(1)
   elseif stage==1 and elapsed-at>15 and be:getPlayerVehicle(0)then
    local prefs=require('hotw/uiSettings').state();prefs.animation.shifting=true

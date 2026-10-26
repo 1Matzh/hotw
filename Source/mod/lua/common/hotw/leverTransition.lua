@@ -35,10 +35,13 @@ local function blend(cache,a,b,p,out)
   for n=1,16 do pair[n]=a[n];pair[n+16]=b[n]end
   return m.sample(cache.pair,1,2,p,out,cache.scratch)
 end
-local function position(authored,first,last,liveFirst,liveLast,p)
-  return m.add(m.pos(authored),m.add(m.scale(m.sub(m.pos(liveFirst),m.pos(first)),1-p),m.scale(m.sub(m.pos(liveLast),m.pos(last)),p)))
+local function position(authored,first,last,liveFirst,liveLast,frame,weight)
+  local start=m.pos(liveFirst)
+  local path=m.add(start,m.apply(frame,m.sub(m.pos(authored),m.pos(first))))
+  local finish=m.add(start,m.apply(frame,m.sub(m.pos(last),m.pos(first))))
+  return m.add(path,m.scale(m.sub(m.pos(liveLast),finish),weight))
 end
-function M.apply(spec,out,side,p,state,reach)
+function M.apply(spec,out,side,p,state,reach,wheel)
   p=math.max(0,math.min(1,p))
   if p<=0 then return end -- exact current steering, without an endpoint snap
   local cache=prepare(spec);local s=cache[side];local c=clips[side]
@@ -52,10 +55,18 @@ function M.apply(spec,out,side,p,state,reach)
   local elbow=sample(c,c.elbow,p,s.elbowSample,cache.scratch);s.elbowSample=elbow
   local start=m.mul(m.rot(firstHand),m.inverse(m.rot(s.firstHand)))
   local finish=m.mul(m.rot(lastHand),m.inverse(m.rot(s.lastHand)))
-  local correction=blend(cache,m.matrix(start,{0,0,0}),m.matrix(finish,{0,0,0}),p)
+  -- Frames 1–7 withdraw from the wheel before reaching for the knob. Linear
+  -- endpoint warping injected the knob offset immediately, reversing that
+  -- withdrawal on some calibrations. Preserve the release in wheel space,
+  -- then ease the endpoint correction in with zero velocity/acceleration.
+  local release=c.releasePhase or .2
+  local t=math.max(0,math.min(1,(p-release)/(1-release)))
+  local weight=t*t*t*(t*(t*6-15)+10)
+  local frame=wheel and m.rot(wheel)or start
+  local correction=blend(cache,m.matrix(start,{0,0,0}),m.matrix(finish,{0,0,0}),weight)
   local goal={rotation=m.mul(m.rot(correction),m.rot(hand)),
-    wrist=position(hand,s.firstHand,s.lastHand,firstHand,lastHand,p),
-    elbow=position(elbow,s.firstElbow,s.lastElbow,firstElbow,lastElbow,p),blend=p*p*(3-2*p)}
+    wrist=position(hand,s.firstHand,s.lastHand,firstHand,lastHand,frame,weight),
+    elbow=position(elbow,s.firstElbow,s.lastElbow,firstElbow,lastElbow,frame,weight),blend=p*p*(3-2*p)}
   for i,base in pairs(s.base)do out[i]=base end
   -- Keep anatomical arm roll/cuff deformation and the fixed shoulder solve,
   -- using the authored wrist path and elbow direction as the IK guides.

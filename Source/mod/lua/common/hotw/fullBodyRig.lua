@@ -286,7 +286,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       out[i]=m.matrix(m.mul(elbows[side].lower,m.rot(offset)),m.add(elbows[side].e,m.apply(elbows[side].lower,m.scale(m.pos(offset),stretch))),destination)
     else out[i]=m.compose(wheel,authored[i],destination) end
   end
-  if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace) end
+  if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace,wheel) end
   legs(spec,out,feet,animation and animation.legExtension or 0)
   require('hotw/headLook').apply(spec,out,look)
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
