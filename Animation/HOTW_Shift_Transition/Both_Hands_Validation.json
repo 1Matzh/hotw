@@ -1,0 +1,16 @@
+{
+  "source": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Animation\\HOTW_Shift_Transition\\HOTW_Shift_Transition.blend",
+  "copy": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Animation\\HOTW_Shift_Transition\\HOTW_Shift_Transition_Both_Hands.blend",
+  "sourceHash": "b5343b30775728ac5b95d7b76c779c9cd108677116eba26cd4bc4efe34bf37a0",
+  "visibleFingerBones": {
+    "RIGHT": 15,
+    "LEFT": 15
+  },
+  "preservedActions": [
+    "HOTW \u2022 Wheel to lever \u2022 LEFT",
+    "HOTW \u2022 Wheel to lever \u2022 RIGHT"
+  ],
+  "preservedFCurves": 982,
+  "frame": 1,
+  "activeAction": "HOTW \u2022 Wheel to lever \u2022 RIGHT"
+}

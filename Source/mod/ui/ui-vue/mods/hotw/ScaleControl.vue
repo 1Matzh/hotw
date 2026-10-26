@@ -23,7 +23,7 @@ const pending=computed(()=>draft.value!==saved.value)
 let disposed=false,timer
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not update size.');const changed=data.key!==state.value.key,wasPending=pending.value;state.value={...data,available:data.available&&(props.scope!=='hands'||data.handsAvailable)};if(data.values){saved.value=Math.round(data.values[props.scope]*100);if(changed||!wasPending)draft.value=saved.value}}
-function error(e){if(!disposed)events.emit('toastrMsg',{label:'hotw-size-error',type:'error',title:'Hands on the Wheel: Warnings',msg:e.message,config:{timeOut:10000,closeButton:true}})}
+function error(e){if(!disposed)events.emit('toastrMsg',{label:'hotw-size-error',type:'error',title:'Hands on the Wheel: Error',msg:e.message,config:{timeOut:10000,closeButton:true}})}
 async function refresh(){if(disposed||!props.active||busy.value)return;try{const data=await lua('getSizeSettings');if(!disposed)accept(data)}catch(e){error(e)}}
 async function apply(){if(disposed||busy.value||props.disabled||!pending.value)return;busy.value=true;emit('busy',true);try{const data=await lua('applySizeSettings',props.scope,draft.value/100,state.value.key);if(!disposed){accept(data);draft.value=saved.value}}catch(e){error(e)}finally{if(!disposed){busy.value=false;emit('busy',false)}}}
 watch(()=>props.active,active=>{if(active)refresh();else draft.value=saved.value})

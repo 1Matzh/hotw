@@ -149,7 +149,8 @@ end
 shifts.reset();assert(not shifts.diagnostics().vehicleId)
 shifts.bind(vehicle,{props={{mesh='test_shifter',pid=0,func='hPatternAxisX'}}},v(0,0,0))
 shifts.event(42,'lever',1,100,'begin')
-shifts.step(.09,false);assert(shifts.diagnostics().weight==1,'Lever contact was late')
+assert(shifts.step(.045,false).R.transition==.5,'Authored reach does not advance linearly through user keyframes')
+shifts.step(.045,false);assert(shifts.diagnostics().weight==1 and shifts.diagnostics().transition==1,'Lever contact was late')
 for i=1,12 do shifts.event(42,'lever',1,100,'hold');shifts.step(.06,false)end
 assert(shifts.diagnostics().stage=='hold','Hand left moving lever')
 local count=shifts.diagnostics().events

@@ -1,0 +1,109 @@
+{
+  "frames": [
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 LEFT",
+      "frame": 1,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 LEFT",
+      "frame": 8,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.881694093609204e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 LEFT",
+      "frame": 16,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 3.2201681710741385e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 LEFT",
+      "frame": 24,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 2.7637536810325694e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 LEFT",
+      "frame": 31,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 3.0574626518313874e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 RIGHT",
+      "frame": 1,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.1944189326376765e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 RIGHT",
+      "frame": 8,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 2.3324006561187697e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 RIGHT",
+      "frame": 16,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 2.010276550536162e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 RIGHT",
+      "frame": 24,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 1.9542689693874122e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    },
+    {
+      "action": "HOTW \u2022 Wheel to lever \u2022 RIGHT",
+      "frame": 31,
+      "gaps": {
+        "DRIVER:RIG_ForeArm_L": 4.905091306225392e-07,
+        "DRIVER:RIG_Shin_L": 1.043221770771275e-05,
+        "DRIVER:RIG_ForeArm_R": 2.0047462056687042e-07,
+        "DRIVER:RIG_Shin_R": 9.37660822291917e-06
+      }
+    }
+  ],
+  "packedImages": 4,
+  "actions": [
+    "HOTW \u2022 Wheel to lever \u2022 LEFT",
+    "HOTW \u2022 Wheel to lever \u2022 RIGHT"
+  ]
+}

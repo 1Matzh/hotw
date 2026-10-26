@@ -1,7 +1,7 @@
 -- Temporary native regression: actual vehicle input, gearbox and driver actor.
 local M={dependencies={'hotw'}}
 local elapsed,stage,at,index=0,0,0,1
-local cases={{model='bolide',config='350'},{model='etkc',config='kc4_250_M'},{model='etkc',config='kc8_ttsport_DCT',automatic=true}}
+local cases={{model='bolide',config='350'},{model='miramar',side='L'},{model='etkc',config='kc4_250_M'},{model='etkc',config='kc8_ttsport_DCT',automatic=true}}
 local result={finished=false,success=false,cases={}}
 local baseline,count,check,telemetry
 local function nextStage(value)stage=value;at=elapsed end
@@ -24,6 +24,9 @@ local function finish()
  jsonWriteFile('/settings/hotw_clutch_result.json',result,true);nextStage(99)
 end
 local function nextCase()
+ if not cases[index].automatic then
+  assert(check.authoredReach and check.authoredReturn,'Authored intermediate reach/return was not uploaded by the native renderer')
+ end
  result.cases[#result.cases+1]=check;index=index+1
  if cases[index]then core_vehicles.replaceVehicle(cases[index].model,{config=cases[index].config});telemetry=nil;nextStage(2)
  else finish()end
@@ -32,6 +35,13 @@ function M.onUpdate(dtReal)
  elapsed=elapsed+(dtReal or 0)
  local ok,err=pcall(function()
   local shifts=require('hotw/shiftAnimation')
+  local current=shifts.diagnostics()
+  if check and current.transition and current.transition>0 and current.transition<1 then
+   hand(current.leverSide)
+   assert(package.loaded['hotw/leverTransition'],'Authored transition module did not load')
+   if current.stage=='reach'then check.authoredReach=true
+   elseif current.stage=='return'then check.authoredReturn=true end
+  end
   if stage==0 and elapsed>4 then
    freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json');nextStage(1)
   elseif stage==1 and elapsed-at>15 and be:getPlayerVehicle(0)then
@@ -45,6 +55,7 @@ function M.onUpdate(dtReal)
   elseif stage==3 and elapsed-at>1 then
    local d=shifts.diagnostics();count=d.events
    check={model=cases[index].model,config=cases[index].config,hasClutch=d.hasClutch,leverSide=d.leverSide}
+   if cases[index].side then assert(d.leverSide==cases[index].side,'Left-hand gear lever fixture changed')end
    assert(d.target.present,'Expected physical gear lever')
    if not cases[index].automatic then assert(d.hasClutch,'Real clutch pedal not detected');baseline=hand(d.leverSide)end
    command("input.event('clutch',1,2)");nextStage(4)

@@ -12,6 +12,7 @@ def table(value):
     return value
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
 source=(root/'mod/hotw/rigged/driver.dae').read_text(encoding='utf-8')
 lua.globals().source=source
 lua.execute('''
@@ -21,7 +22,7 @@ rig=require('hotw/fullBodyRig');maths=require('hotw/clipIK').rigMath;spec=rig.pr
 function skinPose(side,twist)
  local hand=spec.names['DRIVER:RIG_HAND_'..side]
  local state={L={},R={},target=maths.add(maths.pos(spec.rest[hand]),{side=='R'and -.03 or .03,-.04,-.2}),gripRotation={0,twist,0}}
- state[side]={clip='lever',duration=1,time=.5}
+ state[side]={clip='lever',duration=1,time=.5,weight=1,transition=1}
  local _,pose=rig.pose(spec,.5,{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},nil,nil,0,nil,nil,nil,nil,state)
  return pose
 end

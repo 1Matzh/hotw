@@ -313,6 +313,7 @@ hotw/rigged/fullbody.dae
 hotw/rigged/fullbody.json
 hotw/rigged/grip.json
 hotw/rigged/shifts.json
+hotw/rigged/shift-transition.json
 hotw/rigged/skeleton.json
 hotw/rigged/steering.json
 hotw/shifterContacts.json
@@ -352,6 +353,7 @@ lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/headLook.lua
 lua/common/hotw/leverSettings.lua
+lua/common/hotw/leverTransition.lua
 lua/common/hotw/motionBlurMask.lua
 lua/common/hotw/officialDriver.lua
 lua/common/hotw/pedalGeometry.lua

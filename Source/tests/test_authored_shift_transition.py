@@ -1,0 +1,79 @@
+"""Exercise the shipped Lua sampler, calibrated IK, reverse phase and authored fingers."""
+from pathlib import Path
+import json,sys,hashlib
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'tools/vendor'))
+from lupa.luajit21 import LuaRuntime
+lua=LuaRuntime(unpack_returned_tuples=True)
+def table(v):
+    if isinstance(v,dict):return lua.table_from({k:table(x)for k,x in v.items()})
+    if isinstance(v,list):return lua.table_from([table(x)for x in v])
+    return v
+payload=json.loads((root/'mod/hotw/rigged/shift-transition.json').read_text())
+source=root.parent/'Animation/HOTW_Shift_Transition/HOTW_Shift_Transition_Both_Hands.blend'
+assert payload['sourceHash']==hashlib.sha256(source.read_bytes()).hexdigest()
+for clip in payload['clips'].values():
+    assert clip['frames']==61 and len(clip['fingers'])==15
+    assert all(len(values)==61*16 for values in [clip['hand'],clip['elbow'],*clip['fingers'].values()])
+lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
+lua.globals().source=(root/'mod/hotw/rigged/driver.dae').read_text()
+lua.globals().authored=table(payload['clips'])
+lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
+lua.execute('''
+package.loaded['hotw/calibrationFiles']={get=function()return {wheels={}}end}
+local rig=require('hotw/fullBodyRig');local shifts=require('hotw/shiftAnimation');local m=require('hotw/clipIK').rigMath
+local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local function copy(a)local out={};for i,x in ipairs(a)do out[i]={unpack(x)}end;return out end
+local cases=0
+for _,side in ipairs({'L','R'})do
+ for _,sizes in ipairs({{body=1,hands=1,feet=1},{body=.7,hands=1.3,feet=1},{body=1.3,hands=.6,feet=1}})do
+  local spec=rig.prepare(source,nil,sizes)
+  local workspace=rig.workspace()
+  for _,angle in ipairs({.15,(spec.neutral-1)/(spec.frames-1),.85})do
+   local _,baseline=rig.pose(spec,angle,identity);baseline=copy(baseline)
+   for _,target in ipairs({{side=='R'and-.3 or .3,.18,-.28},{side=='R'and-.2 or .2,-.02,.05}})do
+    local state={L={},R={},target=target,up={0,0,1},gripRotation={15,125,-10}}
+    state[side]={clip='lever',duration=1,time=.5,posePhase=.5,weight=1,transition=0}
+    local samples={}
+    for _,p in ipairs({0,.00001,.1,.25,.5,.75,.9,1,.9,.75,.5,.25,.1,.00001,0})do
+     state[side].transition=p
+     local _,pose=rig.pose(spec,angle,identity,nil,nil,0,nil,nil,nil,workspace,state)
+     for i,bone in ipairs(spec.nodes)do
+      for n=1,16 do
+       assert(pose[i][n]==pose[i][n]and math.abs(pose[i][n])<10,'Invalid authored pose')
+       if spec.sides[i]~=side or p==0 then assert(math.abs(pose[i][n]-baseline[i][n])<1e-8,'Wrong limb or wheel endpoint changed')end
+       if p==.00001 then assert(math.abs(pose[i][n]-baseline[i][n])<.001,'Snap entering authored animation: '..bone.name)end
+       if samples[p]then assert(math.abs(pose[i][n]-samples[p][i][n])<1e-8,'Return did not reverse the same authored pose')end
+      end
+     end
+     samples[p]=copy(pose)
+     if sizes.body==1 and sizes.hands==1 and math.abs(angle-(spec.neutral-1)/(spec.frames-1))<1e-8 and p>0 then
+      for name,values in pairs(authored[side].fingers)do
+       local i=spec.names[name];local actual=m.relative(pose[spec.nodes[i].parent],pose[i])
+       local expected=m.sample({values},1,authored[side].frames,p)
+       -- Blender's Euler endpoint decomposition differs slightly from the
+       -- live steering matrices; the wheel correction fades out on arrival.
+       for n=1,16 do assert(math.abs(actual[n]-expected[n])<.002,'Authored intermediate finger keyframe was lost: '..name..' side='..side..' p='..p..' n='..n..' actual='..actual[n]..' expected='..expected[n])end
+      end
+     end
+     if p==1 then
+      assert(state.contactError and state.contactError<.00001,'Saved lever contact missed')
+      for name,values in pairs(authored[side].fingers)do
+       local i=spec.names[name];local actual=m.relative(pose[spec.nodes[i].parent],pose[i])
+       local expected=m.sample({values},1,authored[side].frames,1)
+       for n=1,16 do
+        local factor=(n==4 or n==8 or n==12)and spec.handFactor or 1
+        assert(math.abs(actual[n]-expected[n]*factor)<.00001,'Authored finger endpoint changed: '..name)
+       end
+      end
+     end
+    end
+    assert(m.length(m.sub(m.pos(samples[.5][spec.names['DRIVER:RIG_HAND_'..side]]),m.pos(baseline[spec.names['DRIVER:RIG_HAND_'..side]])))>.01,'No authored reach')
+    cases=cases+1
+   end
+  end
+ end
+end
+print('PASS: '..cases..' calibrated cases, both authored hands, 61 samples, reverse identity, fixed other limbs, exact finger/knob endpoints and continuous entry.')
+''')

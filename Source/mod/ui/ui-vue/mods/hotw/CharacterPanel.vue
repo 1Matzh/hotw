@@ -18,7 +18,7 @@
     <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">Try again</BngButton>
     <section class="hotw-character-colors" aria-label="Character colors">
       <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>Colors</span></h3>
-      <CharacterColors v-if="characters.length" :character="selected" :disabled="disabled || busy" @busy="setColorBusy" />
+      <CharacterColors v-if="characters.length" :character="selected" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
     </section>
   </div>
 </template>
@@ -29,14 +29,14 @@ import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
 import CharacterColors from './CharacterColors.vue'
 import {BngButton,ACCENTS} from '@/common/components/base'
-const props=defineProps({disabled:Boolean})
+const props=defineProps({disabled:Boolean,confirmReset:Function})
 const emit=defineEmits(['busy'])
 const {api,events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
 const colorBusy=ref(false)
 let disposed=false,loadTimer=null
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
-function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
+function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not load characters.');if(disposed)return;characters.value=data.characters;selected.value=data.selected;failed.value=false}
 function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value)}
 function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value)}

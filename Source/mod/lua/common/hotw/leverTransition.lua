@@ -1,0 +1,77 @@
+-- Authored Blender motion, retargeted between live wheel and lever endpoints.
+-- Returning uses the same phase backwards, including every finger keyframe.
+local M={}
+local m=require('hotw/clipIK').rigMath
+local clips
+local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local function sample(c,track,p,out,scratch)return m.sample(track,1,c.frames,p,out,scratch)end
+local function prepare(spec)
+  if spec.leverTransition then return spec.leverTransition end
+  if not clips then
+    clips=assert(jsonReadFile('/hotw/rigged/shift-transition.json')).clips
+    for _,c in pairs(clips)do
+      c.hand={c.hand};c.elbow={c.elbow}
+      for name,values in pairs(c.fingers)do c.fingers[name]={values}end
+    end
+  end
+  local cache={scratch={a={},b={},next={},inverse={},delta={},axis={},turn={},rotation={}},pair={{}}}
+  for _,side in ipairs({'L','R'})do
+    local c=clips[side];local s={base={},result={},fingers={}}
+    s.hand=spec.names['DRIVER:RIG_HAND_'..side];s.elbow=spec.names['DRIVER:RIG_ForeArm_'..side]
+    s.firstHand=sample(c,c.hand,0);s.lastHand=sample(c,c.hand,1)
+    s.firstElbow=sample(c,c.elbow,0);s.lastElbow=sample(c,c.elbow,1)
+    for i,b in ipairs(spec.nodes)do
+      if spec.sides[i]==side then
+        s.base[i]={};s.result[i]={}
+        if c.fingers[b.name]then s.fingers[i]={track=c.fingers[b.name],first=sample(c,c.fingers[b.name],0),localPose={},sample={}}end
+      end
+    end
+    cache[side]=s
+  end
+  spec.leverTransition=cache;return cache
+end
+local function blend(cache,a,b,p,out)
+  local pair=cache.pair[1]
+  for n=1,16 do pair[n]=a[n];pair[n+16]=b[n]end
+  return m.sample(cache.pair,1,2,p,out,cache.scratch)
+end
+local function position(authored,first,last,liveFirst,liveLast,p)
+  return m.add(m.pos(authored),m.add(m.scale(m.sub(m.pos(liveFirst),m.pos(first)),1-p),m.scale(m.sub(m.pos(liveLast),m.pos(last)),p)))
+end
+function M.apply(spec,out,side,p,state,reach)
+  p=math.max(0,math.min(1,p))
+  if p<=0 then return end -- exact current steering, without an endpoint snap
+  local cache=prepare(spec);local s=cache[side];local c=clips[side]
+  for i,base in pairs(s.base)do for n=1,16 do base[n]=out[i][n]end end
+  -- Resolve the physical knob, cabin and saved wrist rotation first. This is
+  -- the endpoint, not a second animation layered on the user's finger poses.
+  reach(spec,out,side,state.target,1,state.up,state.handRotation,state.gripRotation)
+  local firstHand,lastHand=s.base[s.hand],out[s.hand]
+  local firstElbow,lastElbow=s.base[s.elbow],out[s.elbow]
+  local hand=sample(c,c.hand,p,s.handSample,cache.scratch);s.handSample=hand
+  local elbow=sample(c,c.elbow,p,s.elbowSample,cache.scratch);s.elbowSample=elbow
+  local start=m.mul(m.rot(firstHand),m.inverse(m.rot(s.firstHand)))
+  local finish=m.mul(m.rot(lastHand),m.inverse(m.rot(s.lastHand)))
+  local correction=blend(cache,m.matrix(start,{0,0,0}),m.matrix(finish,{0,0,0}),p)
+  local goal={rotation=m.mul(m.rot(correction),m.rot(hand)),
+    wrist=position(hand,s.firstHand,s.lastHand,firstHand,lastHand,p),
+    elbow=position(elbow,s.firstElbow,s.lastElbow,firstElbow,lastElbow,p),blend=p*p*(3-2*p)}
+  for i,base in pairs(s.base)do out[i]=base end
+  -- Keep anatomical arm roll/cuff deformation and the fixed shoulder solve,
+  -- using the authored wrist path and elbow direction as the IK guides.
+  reach(spec,out,side,state.target,1,state.up,state.handRotation,state.gripRotation,goal)
+  for i,bone in ipairs(spec.nodes)do
+    local f=s.fingers[i]
+    if f then
+      local value=sample(c,f.track,p,f.sample,cache.scratch)
+      local live=m.relative(s.base[bone.parent],s.base[i],f.localPose)
+      local offset=m.mul(m.rot(live),m.inverse(m.rot(f.first)))
+      local turn=blend(cache,m.matrix(offset,{0,0,0}),identity,p)
+      local factor=spec.handFactor or 1
+      local pos=m.add(m.scale(m.pos(value),factor),m.scale(m.sub(m.pos(live),m.scale(m.pos(f.first),factor)),1-p))
+      local localPose=m.matrix(m.mul(m.rot(turn),m.rot(value)),pos,f.localPose)
+      out[i]=m.compose(out[bone.parent],localPose,s.result[i])
+    end
+  end
+end
+return M

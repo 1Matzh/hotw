@@ -61,6 +61,25 @@ export function onLoad(){
     result.layouts.push(width)
    }
    host.style.width='320px';host.style.maxWidth='320px'
+   await lua('extensions.hotw.hotwTestResetCalls={};for _,name in ipairs({"resetArmEditor","resetHandEditor","resetFootEditor","resetLeverEditor"})do local key,original=name,extensions.hotw[name];extensions.hotw[key]=function(...)local counts=extensions.hotw.hotwTestResetCalls;counts[key]=(counts[key]or 0)+1;return original(...)end end;return true')
+   result.confirmations=[]
+   async function verifyReset(footer,method){
+    const popup=()=>[...document.querySelectorAll('.popup')].find(e=>visible(e)&&e.querySelector('.popup-title')?.textContent.startsWith('Reset '))
+    const before=await lua('return extensions.hotw.hotwTestResetCalls.'+method+' or 0')
+    for(const accepted of [false,true]){
+     const reset=[...footer.querySelectorAll('button')].find(e=>visible(e)&&e.textContent.includes('Reset'))
+     reset.click();await until(popup,'Native reset confirmation did not open')
+     await sleep(150)
+     assert(!(await lua('return require("hotw/tabInput").isEnabled()')),'Q/E still captures keys over native confirmation')
+     assert((await lua('return extensions.hotw.hotwTestResetCalls.'+method+' or 0'))===before,'Reset ran before confirmation')
+     const label=accepted?'Reset':'Cancel'
+     ;[...popup().querySelectorAll('button')].find(e=>e.textContent.trim()===label).click()
+     await until(()=>!popup(),'Native confirmation did not close');await until(ready,'Reset operation stayed busy')
+     await sleep(200)
+     assert((await lua('return extensions.hotw.hotwTestResetCalls.'+method+' or 0'))===before+(accepted?1:0),'Reset confirmation was ignored')
+     result.confirmations.push(method+':'+label)
+    }
+   }
    for(const [tab,label]of [['arms','Enable editing'],['hands','Enable editing'],['feet','Enable foot editing']]){
     host.querySelector('[data-hotw-tab="'+tab+'"]').click();await until(ready,'Editing tab busy');await sleep(250)
     const toggle=[...host.querySelectorAll('[aria-label="'+label+'"]')].find(visible)
@@ -76,28 +95,47 @@ export function onLoad(){
     host.querySelector('[data-hotw-tab="character"]').click();assert(selected()===tab,'Tab switch discarded '+tab+' editing')
     const guard=await lua('local entry=extensions.ui_router.getCurrent();local gm=require("ge/extensions/ui/router/managers/guardManager");return gm.executeGuards(entry.resolved.exitGuards,{},{}).result')
     assert(guard===false,'Pause exit was not protected in '+tab)
-    await sleep(100);assert(footer.querySelector('[role="alert"]'),'Exit warning missing')
+    await sleep(100);assert(!footer.querySelector('[role="alert"]'),'Edit warning is duplicated in the footer')
+    const warning=[...document.querySelectorAll('.toast-item--warning')].find(e=>e.textContent.includes('Save or cancel your changes'))
+    assert(warning,'Edit warning is not an orange native warning toast')
+    await verifyReset(footer,tab==='arms'?'resetArmEditor':tab==='feet'?'resetFootEditor':'resetHandEditor')
     if(tab==='hands'){
      const target=[...host.querySelectorAll('.hotw-placement-target')].find(visible)
      target.querySelector('[aria-label="Next option"]').click()
      await until(()=>[...footer.querySelectorAll('button')].some(e=>visible(e)&&e.textContent.includes('Reset gear lever')),'Gear lever actions did not move into pinned footer')
      await until(ready,'Gear lever switch stayed busy')
      assert([...footer.querySelectorAll('button')].filter(visible).length===3,'Wheel and lever actions overlapped')
+     await verifyReset(footer,'resetLeverEditor')
     }
     ;[...footer.querySelectorAll('button')].find(e=>e.textContent.includes('Cancel')).click()
     await until(()=>!visible(footer),'Cancel did not release editor in '+tab)
     await until(ready,'Cancel stayed busy in '+tab)
    }
    host.querySelector('[data-hotw-tab="arms"]').click();await sleep(250)
+   result.officialDriver=await lua('local v=be:getPlayerVehicle(0);local id=v:getID();local data=core_vehicle_manager.getVehicleData(id).vdata;local path;for _,seat in ipairs(gameplay_seatOccupants.getSeats(id))do if seat.isDriver then path=seat.partPath;break end end;local meshes={};local driver=require("hotw/officialDriver");driver.restore();for _,list in ipairs({data.flexbodies or {},data.props or {}})do for _,entry in pairs(list)do local kind=entry.originalMesh or entry.mesh;if entry.partPath==path and (kind=="character_head" or kind=="character_torso")then meshes[entry.mesh]=kind;v:setMeshAlpha(0,entry.mesh)end end end;driver.update(v,data,true);extensions.hotw.hotwTestOfficialMeshes=meshes;return {meshes=meshes,nativeEnabled=settings.getValue("enableSeatOccupants",true)}')
+   assert(Object.keys(result.officialDriver.meshes).length>=2,'Fixture is missing native driver meshes')
    for(const [label,key]of [['Enable mod','enabled'],['Enable motion blur mask','motionBlurMask']]){
     const toggle=host.querySelector('[aria-label="'+label+'"]');toggle.click();await sleep(400)
     assert(!(await lua('return require("hotw/uiSettings").get().general.'+key)),'Switch did not persist: '+label)
-    if(key==='enabled')assert(!(await lua('return require("hotw/fullBodyRenderer").isDrawing()')),'Disabled mod kept rendering')
+    if(key==='enabled'){
+     assert(!(await lua('return require("hotw/fullBodyRenderer").isDrawing()')),'Disabled mod kept rendering')
+     result.officialDriver.restored=await lua('local v=be:getPlayerVehicle(0);local values={};for mesh,kind in pairs(extensions.hotw.hotwTestOfficialMeshes)do values[kind]=v:getMeshAlpha(mesh)end;return values')
+     assert(result.officialDriver.restored.character_torso>0,'Disabling HOTW did not restore the native driver without resetting the vehicle')
+    }
     assert(!(await lua('return require("hotw/motionBlurMask").diagnostics().active')),'Disabled switch kept mask active')
     toggle.click();await sleep(500)
    }
    host.style.width='';host.style.maxWidth=''
    result.editorsProtected=true;result.generalSwitches=true
+   host.querySelector('[data-hotw-tab="debug"]').click();await until(ready,'Debug stayed busy');await sleep(200)
+   const debugToggle=host.querySelector('[aria-label="Enable debug overlay"]')
+   if(debugToggle.classList.contains('bng-switch-on')){debugToggle.click();await sleep(200)}
+   const debugGroup=host.querySelector('[data-hotw-section="overlay"]').nextElementSibling
+   assert(debugGroup.querySelectorAll('.hotw-disabled[aria-disabled="true"]').length===5,'Debug only disabled the toggles, not their setting cards')
+   debugToggle.click();await sleep(200)
+   assert(debugGroup.querySelectorAll('.hotw-disabled').length===0,'Debug cards remained dimmed after enabling')
+   debugToggle.click();await sleep(200);host.querySelector('[data-hotw-tab="arms"]').click()
+   result.debugDisabledCards=true
    const debugBefore=await lua('local s=require("hotw/uiSettings").state();local old=deepcopy(s.debug);s.debug.enabled=true;s.debug.mask=true;assert(require("hotw/uiSettings").apply(s).success);return old')
    await sleep(500)
    result.mask=await lua('local m=require("hotw/motionBlurMask").diagnostics();local f=scenetree.findObject("HOTWMotionBlurCapture");m.captureFormat=f and f:getField("targetFormat",0);return m')

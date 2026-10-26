@@ -5,6 +5,7 @@ local owner,boundData
 local meshes={}
 function M.restore()
   if not owner then return end
+  local id=owner
   local vehicle=owner and be:getObjectByID(owner)
   if vehicle then
     local enabled=settings.getValue('enableSeatOccupants',true)~=false
@@ -14,6 +15,14 @@ function M.restore()
     end
   end
   owner,boundData=nil,nil;meshes={}
+  -- Native alpha may still be zero during initial occupant loading. Refresh
+  -- the game's current visibility, overrides and camera mask after releasing
+  -- our suppression instead of leaving that stale zero until a vehicle reset.
+  local occupants=gameplay_seatOccupants
+  local presence=occupants and occupants.getPlayerPresence and occupants.getPlayerPresence(0)
+  if vehicle and presence and presence.vehicleId==id and occupants.onCameraChanged then
+    occupants.onCameraChanged(0,nil,id)
+  end
 end
 function M.update(vehicle,data,visible)
   local occupants=gameplay_seatOccupants

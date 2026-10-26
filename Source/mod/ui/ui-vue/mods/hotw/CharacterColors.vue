@@ -18,7 +18,7 @@ import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
 import HotwIcon from './HotwIcon.vue'
 import ColorWheel from './ColorWheel.vue'
-const props=defineProps({character:String,disabled:Boolean})
+const props=defineProps({character:String,disabled:Boolean,confirmReset:Function})
 const emit=defineEmits(['busy'])
 const {api,events}=useBridge()
 const groups=[{id:'clothing',label:'Clothing & accessories',icon:'body',description:'Change the outfit without changing skin or hair.'},{id:'skin',label:'Skin & hair',icon:'head',description:'Change skin and hair without changing the outfit.'}]
@@ -27,14 +27,14 @@ const draft=ref({clothing:base(),skin:base()}),saved=ref(copy(draft.value)),avai
 let disposed=false,timer=null,serial=0,applying=false
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function busy(value){working.value=value;emit('busy',value)}
-function notify(message,type='error'){if(!disposed)events.emit('toastrMsg',{label:'hotw-color-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg:message,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
+function notify(message,type='error'){if(!disposed)events.emit('toastrMsg',{label:'hotw-color-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:message,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Could not load character colors.');return data}
 function changed(group){return JSON.stringify(draft.value[group])!==JSON.stringify(saved.value[group])}
 function original(group){const v=saved.value[group];return v.strength===0&&v.lightness===0&&!changed(group)}
 function schedule(){clearTimeout(timer);timer=setTimeout(load,180)}
 async function load(){const run=++serial;try{const data=check(await lua('getCharacterColors'));if(disposed||run!==serial||data.character!==props.character)return;available.value=data.available;failed.value=false;if(data.busy){busy(true);schedule();return}busy(false);saved.value=copy(data.values);draft.value=copy(data.values);if(applying){applying=false;if(data.error)notify(data.error);else notify('Character colors saved.','success')}}catch(e){if(!disposed){failed.value=true;applying=false;busy(false);notify(e.message)}}}
 async function apply(group){if(working.value||props.disabled)return;busy(true);applying=true;try{check(await lua('applyCharacterColor',group,copy(draft.value[group])));schedule()}catch(e){applying=false;busy(false);notify(e.message)}}
-function reset(group){draft.value[group]=base();apply(group)}
+async function reset(group){if(working.value||props.disabled)return;const character=props.character,label=groups.find(item=>item.id===group)?.label.toLowerCase()+' colors';if(!props.confirmReset||!await props.confirmReset(label)||disposed||props.character!==character)return;draft.value[group]=base();await apply(group)}
 watch(()=>props.character,()=>{clearTimeout(timer);applying=false;load()})
 onMounted(load)
 onBeforeUnmount(()=>{disposed=true;serial++;clearTimeout(timer);events.emit('toastrClose','hotw-color-status')})

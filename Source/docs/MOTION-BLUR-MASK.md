@@ -9,8 +9,9 @@ usa `HOTW_MASK_REVISION=5` para não reutilizar a compilação anterior.
 Os controles **Enable mod** e **Motion blur mask**, em Body > General,
 desligam os efeitos privados sem modificar os ajustes gráficos do jogador.
 A validação local cobre criação do buffer, ciclo de ativação/desativação,
-compilação e saída SDR. A aparência final em um monitor com saída HDR ativa
-ainda precisa ser confirmada em hardware compatível.
+compilação e saída SDR. Em 26/10/2026, o autor confirmou no jogo que a saída
+HDR ativa resolveu o aspecto cinza da máscara. O diagnóstico local também
+registrou suporte HDR e saída scRGB em Direct3D 12 e Vulkan no monitor usado.
 
 Integração autorizada do `PMDepthMask_V025_HOTW_GROUND_CUTOFF.zip`, em 21/10/2026.
 O código original foi fornecido na instalação local pelo autor do HOTW após obter

@@ -30,13 +30,16 @@ function M.reset()
 end
 local function startLever(c,token)
   local from=c.clip=='lever'and(c.weight or 0)or 0
+  local transition=c.clip=='lever'and(c.transition or from)or 0
   c.clip='lever';c.pending=nil;c.time=0;c.duration=.72;c.stage='reach'
   c.elapsed=0;c.from=from;c.weight=from;c.posePhase=.5;c.holdLeft=.18;c.age=0;c.token=token
+  c.transition=transition;c.transitionFrom=transition
   c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
 end
 local function startPaddle(c,side)
   c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.24
   c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
+  c.transition=nil;c.transitionFrom=nil
   c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
 end
 local function event(id,kind,direction,token,phase)
@@ -173,17 +176,19 @@ function M.step(dt,editing,enabled)
   if leverSettings.editing() then
     for _,s in ipairs({'L','R'}) do channels[s].clip=nil;channels[s].pending=nil end
     local c=channels[leverSide];c.clip='lever';c.time=.36;c.duration=.72;c.stage='editor';c.weight=1;c.posePhase=.5
+    c.transition=1
     previewActive=true;return channels
   elseif previewActive then
     previewActive=false
     local c=channels[leverSide];c.stage='return';c.elapsed=0;c.from=c.weight or 1
+    c.transitionFrom=c.transition or 1
   end
   local remaining=dt
   repeat
   local step=math.min(remaining,.05);remaining=remaining-step
   for _,side in ipairs({'L','R'}) do
     local c=channels[side]
-    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil end
+    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil;c.transition=nil;c.transitionFrom=nil end
     if c.clip then
       if c.clip=='lever'and c.stage then
         c.elapsed=(c.elapsed or 0)+step;c.age=(c.age or 0)+step;c.time=c.time+step
@@ -193,17 +198,20 @@ function M.step(dt,editing,enabled)
         end
         if c.stage=='reach'then
           c.weight=c.from+(1-c.from)*smooth(c.elapsed/.09)
-          if c.elapsed>=.09 then c.stage='hold';c.elapsed=0;c.weight=1 end
+          c.transition=c.transitionFrom+(1-c.transitionFrom)*math.min(1,c.elapsed/.09)
+          if c.elapsed>=.09 then c.stage='hold';c.elapsed=0;c.weight=1;c.transition=1 end
         elseif c.stage=='hold'then
           if not c.preparing then
             c.holdLeft=c.holdLeft-step
-            if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1 end
+            if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1;c.transitionFrom=1 end
           end
         elseif c.stage=='return'then
           c.weight=c.from*(1-smooth(c.elapsed/.2))
+          c.transition=c.transitionFrom*(1-math.min(1,c.elapsed/.2))
           if c.elapsed>=.2 then
             local pending=c.pending
             c.clip=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
+            c.transition=nil;c.transitionFrom=nil
             if pending then startPaddle(c,side)end
           end
         end
@@ -320,7 +328,7 @@ local function closeGrip(spec,out,side,weight)
     end
   end
 end
-local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
+local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,authored)
   if weight<=1e-8 then return end
   local u=spec.names['DRIVER:RIG_Arm_'..side]
   local f=spec.names['DRIVER:RIG_ForeArm_'..side]
@@ -331,8 +339,14 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
   local lower=m.length(m.sub(m.pos(spec.rest[h]),m.pos(spec.rest[f])))
   -- Keep the bend below the shoulder and slightly outside the torso. The
   -- steering clip's pole is not a valid pole for a console-level contact.
-  local pole=m.add(s,{side=='R' and -.08 or .08,.1,-.28})
+  local pole=authored and authored.elbow or m.add(s,{side=='R' and -.08 or .08,.1,-.28})
   local solve=require('hotw/fullBodyRig').solveArmElbow
+  local rotation,wrist,elbow
+  if authored then
+    rotation=authored.rotation;wrist=authored.wrist
+    elbow=solve(s,s,pole,wrist,upper,lower)
+    elbow=m.add(e,m.scale(m.sub(elbow,e),authored.blend))
+  else
   local hint=solve(s,s,pole,point,upper,lower)
   up=up or {0,0,1}
   local forward=m.sub(point,hint)
@@ -342,13 +356,14 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
   -- the grip's anatomical frame rather than mislabelled cabin Euler axes.
   if adjustment then basis=m.mul(adjustment,basis) end
   if gripAdjustment then basis=m.mul(basis,M.gripRotation(gripAdjustment)) end
-  local rotation=m.mul(basis,gripFrame(spec,side))
+  rotation=m.mul(basis,gripFrame(spec,side))
   local desiredHand=blend(spec,c,m.matrix(rotation,w),weight,spec.shiftLocal)
   rotation=m.rot(desiredHand)
   local desired=m.sub(point,m.apply(rotation,M.gripOffset(spec,side)))
-  local wrist=m.add(w,m.scale(m.sub(desired,w),weight))
-  local elbow=solve(s,s,pole,wrist,upper,lower)
+  wrist=m.add(w,m.scale(m.sub(desired,w),weight))
+  elbow=solve(s,s,pole,wrist,upper,lower)
   elbow=m.add(e,m.scale(m.sub(elbow,e),weight))
+  end
   local upperTurn=m.between(m.sub(e,s),m.sub(elbow,s))
   local lowerTurn=m.between(m.sub(w,e),m.sub(wrist,elbow))
   -- The glove is weighted to ForeArm, ForeArm_END and HAND. Turning only
@@ -359,7 +374,8 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
   local localAxis=m.apply(m.inverse(m.rot(bind[f])),m.sub(m.pos(bind[h]),m.pos(bind[f])))
   fore=m.mul(m.between(m.apply(fore,localAxis),m.sub(wrist,elbow)),fore)
   local oldFore=m.mul(lowerTurn,m.rot(b))
-  fore=m.rot(blend(spec,m.matrix(oldFore,elbow),m.matrix(fore,elbow),weight,spec.shiftDelta))
+  local rollWeight=authored and authored.blend or weight
+  fore=m.rot(blend(spec,m.matrix(oldFore,elbow),m.matrix(fore,elbow),rollWeight,spec.shiftDelta))
   -- Share axial roll across the arm instead of moving the entire twist
   -- discontinuity from the glove to the elbow seam. Bone endpoints stay put.
   local axis=unit(m.sub(wrist,elbow))
@@ -368,7 +384,7 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
   local roll=math.atan2(dot(axis,cross(x,y)),dot(x,y))
   local expected=gripAdjustment and -math.rad(gripAdjustment[2])or 0
   roll=roll+2*math.pi*math.floor((expected-roll)/(2*math.pi)+.5)
-  local upperRotation=m.mul(m.axisAngle(m.sub(elbow,s),roll*.5*weight),m.mul(upperTurn,m.rot(a)))
+  local upperRotation=m.mul(m.axisAngle(m.sub(elbow,s),roll*.5*rollWeight),m.mul(upperTurn,m.rot(a)))
   local handTurn=m.mul(rotation,m.inverse(m.rot(c)))
   for i,bone in ipairs(spec.nodes) do
     if spec.sides[i]==side then
@@ -382,7 +398,7 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment)
         local along=m.pos(localBind)
         local factor=m.length(m.sub(wrist,elbow))/math.max(1e-9,m.length(localAxis))
         local goal=m.matrix(m.mul(fore,m.rot(localBind)),m.add(elbow,m.apply(fore,m.scale(along,factor))))
-        out[i]=blend(spec,out[i],goal,weight,spec.shiftResult[i])
+        out[i]=blend(spec,out[i],goal,rollWeight,spec.shiftResult[i])
       else out[i]=m.matrix(m.mul(handTurn,m.rot(out[i])),m.add(wrist,m.apply(handTurn,m.sub(m.pos(out[i]),w)))) end
     end
   end
@@ -393,6 +409,13 @@ function M.apply(spec,out,state,workspace)
   for _,side in ipairs({'R','L'}) do
     local c=state[side]
     if c.clip then
+      if c.clip=='lever' and state.target and c.transition~=nil then
+        require('hotw/leverTransition').apply(spec,out,side,c.transition,state,reach)
+        if c.transition>=1-1e-8 then
+          local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
+          state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))
+        end
+      else
       local clip=clips[c.clip];local phase=c.posePhase or math.min(1,c.time/c.duration)
       local weight=c.weight or smooth(phase/.2)*smooth((1-phase)/.25)
       local sourceSide=c.clip=='lever' and 'R' or side
@@ -459,8 +482,9 @@ function M.apply(spec,out,state,workspace)
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))
         end
       end
+      end
     end
   end
 end
-function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,hasClutch=hasClutch,preparing=c.preparing==true,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
+function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,hasClutch=hasClutch,preparing=c.preparing==true,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,transition=c.transition,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
 return M

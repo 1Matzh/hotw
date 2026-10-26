@@ -38,6 +38,17 @@ driver.restore();assert(alpha.head==0 and alpha.torso==.3)
 driver.update(vehicle,data,true);nativeEnabled=false;driver.restore()
 assert(alpha.head==0 and alpha.torso==0,'Global native visibility preference was ignored')
 nativeEnabled=true
+local refreshed=0
+gameplay_seatOccupants.onCameraChanged=function(player,cam,id)
+ assert(player==0 and id==current);refreshed=refreshed+1
+ alpha.head=nativeEnabled and 1 or 0;alpha.torso=nativeEnabled and 1 or 0
+end
+alpha.head=0;alpha.torso=0;driver.update(vehicle,data,true);driver.restore()
+assert(alpha.head==1 and alpha.torso==1 and refreshed==1,'Zero-alpha snapshot was not refreshed')
+driver.restore();assert(refreshed==1,'Native visibility refreshed every hidden frame')
+driver.update(vehicle,data,true);nativeEnabled=false;driver.restore()
+assert(alpha.head==0 and alpha.torso==0,'Global disabled preference ignored during refresh')
+nativeEnabled=true
 driver.update(vehicle,data,true);current=2;driver.restore() -- destroyed owner
 gameplay_seatOccupants=nil;driver.update(vehicle,data,true) -- 0.39
 ''')
