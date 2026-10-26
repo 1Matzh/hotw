@@ -12,8 +12,9 @@ não é salvo nem modificado. O JSON registra o SHA-256 do `.blend` usado.
 
 O runtime carrega `hotw/rigged/shift-transition.json` uma vez. A fase avança
 de 0 a 1 na aproximação, permanece em 1 no contato e volta de 1 a 0 no retorno.
-O tempo de aproximação/retorno da máquina de estados existente é mantido
-(0,09 s / 0,20 s); a duração da cena Blender é normalizada para esses trechos.
+O tempo de aproximação é 0,22 s e o retorno leva 0,28 s, para os movimentos
+dos dedos ficarem visíveis. A duração da cena Blender é normalizada para
+esses trechos, mantendo suas curvas de animação e a mesma fase em reverso.
 Preparação pela embreagem, hold, eventos de replay e deduplicação continuam
 usando a mesma máquina de estados. Uma nova troca durante o retorno parte
 da fase atual, sem reiniciar a mão no volante.

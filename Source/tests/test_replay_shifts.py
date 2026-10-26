@@ -27,7 +27,7 @@ raw=code(1,1,1,1);tick(.01)
 assert(shifts.diagnostics().right=='lever','Recorded lever begin missing')
 shifts.event(42,'lever',1,99,'begin');assert(shifts.diagnostics().events==count+1,'Live event leaked into replay')
 raw=code(1,1,1,2)
-for i=1,15 do tick(.02)end
+for i=1,20 do tick(.02)end
 assert(shifts.diagnostics().weight==1 and shifts.diagnostics().stage=='hold','Recorded hold lost')
 local before=shifts.diagnostics().weight
 core_replay.state.paused=true

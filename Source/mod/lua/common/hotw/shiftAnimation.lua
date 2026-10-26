@@ -17,6 +17,8 @@ local previewActive=false
 local animationEnabled=true
 local replay=require('hotw/replayShifts')
 local curlAngles={12,28,18}
+-- Give authored wrist/finger motion time to read at normal playback speed.
+local reachDuration,returnDuration=.22,.28
 local function smooth(x) x=math.max(0,math.min(1,x));return x*x*(3-2*x) end
 function M.reset()
   for _,side in ipairs({'L','R'}) do local c=channels[side];for key in pairs(c)do c[key]=nil end;c.time=0 end
@@ -31,7 +33,7 @@ end
 local function startLever(c,token)
   local from=c.clip=='lever'and(c.weight or 0)or 0
   local transition=c.clip=='lever'and(c.transition or from)or 0
-  c.clip='lever';c.pending=nil;c.time=0;c.duration=.72;c.stage='reach'
+  c.clip='lever';c.pending=nil;c.time=0;c.duration=reachDuration+.18+returnDuration;c.stage='reach'
   c.elapsed=0;c.from=from;c.weight=from;c.posePhase=.5;c.holdLeft=.18;c.age=0;c.token=token
   c.transition=transition;c.transitionFrom=transition
   c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
@@ -197,18 +199,18 @@ function M.step(dt,editing,enabled)
           if c.prepareLease<=0 then c.preparing=nil;c.holdLeft=0 end
         end
         if c.stage=='reach'then
-          c.weight=c.from+(1-c.from)*smooth(c.elapsed/.09)
-          c.transition=c.transitionFrom+(1-c.transitionFrom)*math.min(1,c.elapsed/.09)
-          if c.elapsed>=.09 then c.stage='hold';c.elapsed=0;c.weight=1;c.transition=1 end
+          c.weight=c.from+(1-c.from)*smooth(c.elapsed/reachDuration)
+          c.transition=c.transitionFrom+(1-c.transitionFrom)*math.min(1,c.elapsed/reachDuration)
+          if c.elapsed>=reachDuration then c.stage='hold';c.elapsed=0;c.weight=1;c.transition=1 end
         elseif c.stage=='hold'then
           if not c.preparing then
             c.holdLeft=c.holdLeft-step
             if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1;c.transitionFrom=1 end
           end
         elseif c.stage=='return'then
-          c.weight=c.from*(1-smooth(c.elapsed/.2))
-          c.transition=c.transitionFrom*(1-math.min(1,c.elapsed/.2))
-          if c.elapsed>=.2 then
+          c.weight=c.from*(1-smooth(c.elapsed/returnDuration))
+          c.transition=c.transitionFrom*(1-math.min(1,c.elapsed/returnDuration))
+          if c.elapsed>=returnDuration then
             local pending=c.pending
             c.clip=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
             c.transition=nil;c.transitionFrom=nil

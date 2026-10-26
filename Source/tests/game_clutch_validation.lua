@@ -77,11 +77,11 @@ function M.onUpdate(dtReal)
    assert(telemetry and telemetry.clutch>.9,'Actual clutch input never reached the vehicle')
    check.gearWhileWaiting=telemetry.gear;check.gearbox=telemetry.kind;check.longHold=true
    command("input.event('clutch',0,2)");nextStage(6)
-  elseif stage==6 and elapsed-at>.65 then
+  elseif stage==6 and elapsed-at>1 then
    local d=shifts.diagnostics();assert(not d.left and not d.right,'No-shift clutch release left a hand at the lever')
    assert((hand(d.leverSide)-baseline):length()<.004,'Hand did not return to its wheel pose')
    check.cancelledWithoutShift=true;command("input.event('clutch',1,2)");nextStage(7)
-  elseif stage==7 and elapsed-at>.25 then
+  elseif stage==7 and elapsed-at>.5 then
    local d=shifts.diagnostics();assert(d.preparing and d.weight==1,'Second clutch press did not prepare')
    count=d.events;command('controller.mainController.shiftToGearIndex(2)');nextStage(8)
   elseif stage==8 and elapsed-at>1 then

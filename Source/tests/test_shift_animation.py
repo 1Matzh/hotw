@@ -148,26 +148,38 @@ for _,side in ipairs({'L','R'}) do
 end
 shifts.reset();assert(not shifts.diagnostics().vehicleId)
 shifts.bind(vehicle,{props={{mesh='test_shifter',pid=0,func='hPatternAxisX'}}},v(0,0,0))
+local function advance(seconds)
+ while seconds>1e-9 do local dt=math.min(.01,seconds);shifts.step(dt,false);seconds=seconds-dt end
+end
 shifts.event(42,'lever',1,100,'begin')
-assert(shifts.step(.045,false).R.transition==.5,'Authored reach does not advance linearly through user keyframes')
-shifts.step(.045,false);assert(shifts.diagnostics().weight==1 and shifts.diagnostics().transition==1,'Lever contact was late')
+advance(.11)
+assert(math.abs(shifts.diagnostics().transition-.5)<1e-8,'Authored reach does not advance linearly through user keyframes')
+advance(.12);assert(shifts.diagnostics().weight==1 and shifts.diagnostics().transition==1,'Lever contact was late')
 for i=1,12 do shifts.event(42,'lever',1,100,'hold');shifts.step(.06,false)end
 assert(shifts.diagnostics().stage=='hold','Hand left moving lever')
 local count=shifts.diagnostics().events
 shifts.event(42,'lever',1,100,'begin');assert(shifts.diagnostics().events==count,'Duplicate begin was replayed')
 shifts.event(42,'lever',1,100,'end')
-for i=1,40 do shifts.step(.01,false)end
+advance(.13)
+assert(shifts.diagnostics().stage=='return','Release did not start returning')
+local beforeReturn=shifts.diagnostics().transition
+advance(.14)
+assert(math.abs(shifts.diagnostics().transition-(beforeReturn-.5))<1e-8,'Return rushed or skipped the authored poses')
+advance(.22)
 assert(not shifts.diagnostics().right,'Gesture did not release')
 shifts.event(42,'lever',1,100,'hold');shifts.step(.01,false)
 assert(not shifts.diagnostics().right,'Late heartbeat resurrected gesture')
-shifts.event(42,'lever',1,101,'begin');shifts.step(.09,false)
+shifts.event(42,'lever',1,101,'begin');advance(.23)
 for i=1,30 do shifts.step(.01,false)end
 local weight=shifts.diagnostics().weight
+local transition=shifts.diagnostics().transition
+assert(shifts.diagnostics().stage=='return','Rapid repeat fixture did not reach return')
 shifts.event(42,'lever',1,102,'begin');shifts.step(0,false)
 assert(shifts.diagnostics().weight==weight,'Rapid next shift snapped return to wheel')
+assert(shifts.diagnostics().transition==transition,'Rapid next shift restarted the authored animation')
 shifts.reset()
 shifts.bind(vehicle,{props={{mesh='test_shifter',pid=0,func='hPatternAxisX'},{mesh='steer_paddle_right',pid=1}}},v(0,0,0))
-shifts.event(42,'lever',1,103,'begin');shifts.step(.09,false)
+shifts.event(42,'lever',1,103,'begin');advance(.23)
 shifts.event(42,'paddle',1,104,'begin');local paddles=0;local prior
 for i=1,120 do
  local c=shifts.step(.01,false).R
