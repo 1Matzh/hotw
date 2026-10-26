@@ -5,6 +5,15 @@ local cases={{model='bolide',config='350'},{model='miramar',side='L'},{model='et
 local result={finished=false,success=false,cases={}}
 local baseline,count,check,telemetry
 local motionError
+local idleStart,idlePrevious,idleHead,idleBuilds
+local function head()
+ local raw,expected=require('hotw/fullBodyRenderer').getNativeHead()
+ assert(raw and expected,'Missing native idle head')
+ local values={};for value in raw:gmatch('%S+')do values[#values+1]=tonumber(value)end
+ assert(#values==7,'Incomplete native idle head')
+ assert((vec3(values[1],values[2],values[3])-vec3(expected[4],expected[8],expected[12])):length()<.002,'Native head did not follow idle')
+ return values
+end
 local function verifyReleasePath()
  local shifts=require('hotw/shiftAnimation');local apply=shifts.apply
  local clips=jsonReadFile('/hotw/rigged/shift-transition.json').clips
@@ -87,7 +96,21 @@ function M.onUpdate(dtReal)
   elseif stage==2 and elapsed-at>10 then
    assert(require('hotw/fullBodyRenderer').isDrawing(),'Driver did not load')
    command("controller.mainController.setGearboxMode('realistic');electrics.setIgnitionLevel(0);input.event('parkingbrake',1,2);input.event('clutch',0,2)")
-   nextStage(3)
+   if index==1 then
+    local idle=require('hotw/idleAnimation').diagnostics()
+    idleStart=idle.phase;idlePrevious=idle.phase;idleHead=head();idleBuilds=require('hotw/fullBodyRenderer').diagnostics().builds
+    result.idle={headMotion=0,looped=false};nextStage(20)
+   else nextStage(3)end
+  elseif stage==20 then
+   local idle=require('hotw/idleAnimation').diagnostics();local currentHead=head()
+   if idle.phase<idlePrevious then result.idle.looped=true end;idlePrevious=idle.phase
+   for n=1,7 do result.idle.headMotion=math.max(result.idle.headMotion,math.abs(currentHead[n]-idleHead[n]))end
+   hand('L');hand('R')
+   if elapsed-at>11 then
+    assert(result.idle.looped and result.idle.headMotion>.001,'Native idle did not animate and loop')
+    assert(require('hotw/fullBodyRenderer').diagnostics().builds==idleBuilds,'Idle rebuilt the character actor')
+    result.idle.noRebuild=true;nextStage(3)
+   end
   elseif stage==3 and elapsed-at>1 then
    local d=shifts.diagnostics();count=d.events
    check={model=cases[index].model,config=cases[index].config,hasClutch=d.hasClutch,leverSide=d.leverSide}

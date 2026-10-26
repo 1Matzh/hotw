@@ -312,6 +312,7 @@ hotw/rigged/feet.json
 hotw/rigged/fullbody.dae
 hotw/rigged/fullbody.json
 hotw/rigged/grip.json
+hotw/rigged/idle.json
 hotw/rigged/shifts.json
 hotw/rigged/shift-transition.json
 hotw/rigged/skeleton.json
@@ -352,6 +353,7 @@ lua/common/hotw/fullBodyRenderer.lua
 lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/headLook.lua
+lua/common/hotw/idleAnimation.lua
 lua/common/hotw/leverSettings.lua
 lua/common/hotw/leverTransition.lua
 lua/common/hotw/motionBlurMask.lua

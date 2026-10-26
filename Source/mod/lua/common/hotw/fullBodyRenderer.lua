@@ -5,6 +5,7 @@ local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
 local headLook=require('hotw/headLook')
 local shifts=require('hotw/shiftAnimation')
+local idleAnimation=require('hotw/idleAnimation')
 local officialDriver=require('hotw/officialDriver')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local serial,tick=0,0
@@ -18,8 +19,8 @@ local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -212,7 +213,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation)
+  local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -277,6 +279,7 @@ local function details()
       mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
+  diagnostics.idle=idleAnimation.diagnostics()
   detailsReady=true
 end
 function M.getDebugSkeleton()

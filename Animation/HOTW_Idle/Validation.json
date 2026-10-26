@@ -1,0 +1,24 @@
+{
+  "file": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Animation\\HOTW_Idle\\HOTW_Idle_300_Frames.blend",
+  "frames": [
+    1,
+    300
+  ],
+  "fps": 30,
+  "visibleFingers": {
+    "RIGHT": 15,
+    "LEFT": 15
+  },
+  "headBones": [
+    "DRIVER:RIG_Nek",
+    "DRIVER:RIG_Head"
+  ],
+  "ikConstraints": 4,
+  "curves": 488,
+  "keyframes": [
+    1.0,
+    300.0
+  ],
+  "sourceUnchanged": true,
+  "blender": "5.2.2 LTS"
+}
