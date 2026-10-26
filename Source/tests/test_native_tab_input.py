@@ -37,5 +37,16 @@ for cycle=1,3 do
  mod.setEnabled(true);assert(mod.isEnabled())
  mod.setEnabled(false);assert(not mod.isEnabled())
 end
+local callbacks={};local list={'otherGuard'}
+local manager={addGuard=function(k,fn)callbacks[k]=fn end,removeGuard=function(k)callbacks[k]=nil end}
+package.loaded['ge/extensions/ui/router/managers/guardManager']=manager
+extensions={ui_router={getCurrent=function()return {resolved={exitGuards=list}}end}}
+local warned=0;guihooks={trigger=function(event)assert(event=='HotwEditorExitBlocked');warned=warned+1 end}
+mod.setEnabled(true,true)
+assert(#list==2 and not callbacks.hotwCalibrationEditing()and warned==1,'Editor route exit was not blocked')
+mod.setEnabled(false,true);assert(#list==2,'Text entry released editor protection')
+mod.step(3.01);assert(#list==1 and list[1]=='otherGuard'and not callbacks.hotwCalibrationEditing,'Lost UI leaked an exit guard')
+mod.setEnabled(true,true);mod.setEnabled(false)
+assert(#list==1 and not callbacks.hotwCalibrationEditing,'Close left a global navigation guard')
 ''')
 print('PASS: native Q/E bindings, single owned action map, heartbeat renewal, explicit release and lost-UI timeout.')

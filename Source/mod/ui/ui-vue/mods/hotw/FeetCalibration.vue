@@ -27,10 +27,10 @@
         <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />Edit mode</strong><span>Move or rotate the selected foot.</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Foot edit mode" /></div>
         <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine foot adjustment" /></div>
       </fieldset>
-      <div v-if="session" class="hotw-actions">
+      <Teleport v-if="session" :to="footerTarget" :disabled="!footerTarget"><div v-show="active" class="hotw-actions">
         <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked" @click="reset"><HotwIcon name="reset" /> Reset this foot</BngButton>
         <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :disabled="locked" @click="close(false)"><HotwIcon name="close" /> Cancel</BngButton><BngButton :accent="ACCENTS.main" :disabled="locked" @click="close(true)"><HotwIcon name="check" /> Save</BngButton></footer>
-      </div>
+      </div></Teleport>
     </template>
   </div>
 </template>
@@ -43,8 +43,8 @@ import HotwSelect from './HotwSelect.vue'
 import ScaleControl from './ScaleControl.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
-const emit=defineEmits(['busy','selection'])
-const props=defineProps({active:Boolean})
+const emit=defineEmits(['busy','selection','editing'])
+const props=defineProps({active:Boolean,footerTarget:Object})
 const {api,events}=useBridge()
 const state=ref({available:false}),draft=ref({}),session=ref(null)
 const ready=ref(false)
@@ -82,8 +82,9 @@ function error(e){notify(e.message || String(e),'error')}
 function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'throttle'}
 function setVector(values,selected=pedal.value,field=mode.value,frame=editorBasis.value){draft.value[selected][field]=changeFrame(values,field,transpose(frame)).map(n=>clamp(n,field==='position'?.5:180));schedule()}
 watch(locked,value=>emit('busy',value))
+watch(session,value=>emit('editing',Boolean(value)))
 async function open(){if(disposed || locked.value)return;busy.value=true;try{const data=check(await lua('openFootEditor'));if(disposed){if(data.session)await lua('closeFootEditor',data.session,false);return}if(!data.session)throw Error(data.message || 'Could not start foot editing.');accept(data);session.value=data.session;previewError=null;if(pedal.value!==data.selected)schedule();notify('Foot editing is ready.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
-function setEditing(enabled){if(enabled)open();else close(false)}
+function setEditing(enabled){if(enabled)open();else notify('Save or cancel your changes before leaving editing mode.','warning')}
 function queue(){if(frame===null && !disposed)frame=requestAnimationFrame(()=>{frame=null;pump()})}
 function schedule(){if(!session.value || disposed)return;pending={id:session.value,values:copy(draft.value),pedal:pedal.value,revision:++revision};queue()}
 function pump(){

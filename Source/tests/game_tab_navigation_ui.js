@@ -9,7 +9,7 @@ export function onLoad(){
  events.on('HotwTabNavigationTest',async()=>{
   const result={success:false,nativeTabs:[],domKeydowns:0};let host
   try{
-   for(const name of ['HotwIcon','CharacterColors','CharacterPanel','CalibrationMain']){
+   for(const name of ['HotwIcon','CharacterColors','CharacterPanel','FeetCalibration','LeverCalibration','CalibrationMain']){
     const compiled=await getComponent('/ui/ui-vue/mods/hotw/'+name+'.vue')
     assert(!compiled.error&&compiled.component,name+': '+compiled.error)
    }
@@ -41,6 +41,68 @@ export function onLoad(){
    result.categories=[...host.querySelectorAll('.hotw-section-links button')].map(e=>e.getAttribute('aria-label'))
    assert(result.categories.join(',')==='Characters,Colors','Incorrect character categories')
    await press(1,'debug');await press(1,'arms')
+   assert(!host.querySelector('.hotw-tabs .hotw-icon'),'Main tabs still have icons')
+   result.layouts=[]
+   const scroll=host.querySelector('.hotw-scroll')
+   for(const width of [480,360,320,280]){
+    host.style.width=width+'px';host.style.maxWidth=width+'px';await sleep(180)
+    for(const tab of ['arms','hands','feet','debug']){
+     host.querySelector('[data-hotw-tab="'+tab+'"]').click();await until(ready,'Layout tab busy');await sleep(180)
+     assert(scroll.scrollWidth<=scroll.clientWidth+2,'Horizontal content overflow at '+width+' in '+tab)
+     for(const copy of host.querySelectorAll('.hotw-setting-copy'))if(visible(copy)){
+      assert(copy.scrollWidth<=copy.clientWidth+2,'Setting text overflow at '+width+' in '+tab)
+      const sibling=copy.nextElementSibling
+      if(sibling&&visible(sibling)){
+       const a=copy.getBoundingClientRect(),b=sibling.getBoundingClientRect()
+       assert(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,'Setting controls overlap at '+width+' in '+tab)
+      }
+     }
+    }
+    result.layouts.push(width)
+   }
+   host.style.width='320px';host.style.maxWidth='320px'
+   for(const [tab,label]of [['arms','Enable editing'],['hands','Enable editing'],['feet','Enable foot editing']]){
+    host.querySelector('[data-hotw-tab="'+tab+'"]').click();await until(ready,'Editing tab busy');await sleep(250)
+    const toggle=[...host.querySelectorAll('[aria-label="'+label+'"]')].find(visible)
+    assert(toggle,'Editing toggle missing in '+tab);toggle.click();await sleep(600);await until(ready,'Editor stayed busy')
+    const footer=host.querySelector('.hotw-editor-footer')
+    assert(visible(footer)&&footer.querySelectorAll('button').length===3,'Pinned actions missing in '+tab)
+    for(const top of [0,scroll.scrollHeight]){
+     scroll.scrollTop=top;await sleep(100)
+     const a=footer.getBoundingClientRect(),b=host.getBoundingClientRect()
+     assert(a.top>=b.top&&a.bottom<=b.bottom+1&&a.bottom<=innerHeight+1,'Editing footer escaped panel in '+tab)
+    }
+    await sleep(700);await lua("screenshot.doScreenshot(nil,nil,'/settings/hotw_tab_navigation_"+tab+"_footer','png');return true");await sleep(150)
+    host.querySelector('[data-hotw-tab="character"]').click();assert(selected()===tab,'Tab switch discarded '+tab+' editing')
+    const guard=await lua('local entry=extensions.ui_router.getCurrent();local gm=require("ge/extensions/ui/router/managers/guardManager");return gm.executeGuards(entry.resolved.exitGuards,{},{}).result')
+    assert(guard===false,'Pause exit was not protected in '+tab)
+    await sleep(100);assert(footer.querySelector('[role="alert"]'),'Exit warning missing')
+    if(tab==='hands'){
+     const target=[...host.querySelectorAll('.hotw-placement-target')].find(visible)
+     target.querySelector('[aria-label="Next option"]').click()
+     await until(()=>[...footer.querySelectorAll('button')].some(e=>visible(e)&&e.textContent.includes('Reset gear lever')),'Gear lever actions did not move into pinned footer')
+     await until(ready,'Gear lever switch stayed busy')
+     assert([...footer.querySelectorAll('button')].filter(visible).length===3,'Wheel and lever actions overlapped')
+    }
+    ;[...footer.querySelectorAll('button')].find(e=>e.textContent.includes('Cancel')).click()
+    await until(()=>!visible(footer),'Cancel did not release editor in '+tab)
+    await until(ready,'Cancel stayed busy in '+tab)
+   }
+   host.querySelector('[data-hotw-tab="arms"]').click();await sleep(250)
+   for(const [label,key]of [['Enable mod','enabled'],['Enable motion blur mask','motionBlurMask']]){
+    const toggle=host.querySelector('[aria-label="'+label+'"]');toggle.click();await sleep(400)
+    assert(!(await lua('return require("hotw/uiSettings").get().general.'+key)),'Switch did not persist: '+label)
+    if(key==='enabled')assert(!(await lua('return require("hotw/fullBodyRenderer").isDrawing()')),'Disabled mod kept rendering')
+    assert(!(await lua('return require("hotw/motionBlurMask").diagnostics().active')),'Disabled switch kept mask active')
+    toggle.click();await sleep(500)
+   }
+   host.style.width='';host.style.maxWidth=''
+   result.editorsProtected=true;result.generalSwitches=true
+   const debugBefore=await lua('local s=require("hotw/uiSettings").state();local old=deepcopy(s.debug);s.debug.enabled=true;s.debug.mask=true;assert(require("hotw/uiSettings").apply(s).success);return old')
+   await sleep(500)
+   result.mask=await lua('local m=require("hotw/motionBlurMask").diagnostics();local f=scenetree.findObject("HOTWMotionBlurCapture");m.captureFormat=f and f:getField("targetFormat",0);return m')
+   assert(result.mask.active&&!result.mask.error&&result.mask.captureFormat==='GFXFormatR16G16B16A16F','HDR capture/shader setup failed: '+JSON.stringify(result.mask))
+   await lua('local s=require("hotw/uiSettings").state();s.debug=jsonDecode([=['+JSON.stringify(debugBefore)+']=]);return require("hotw/uiSettings").apply(s)')
    // Also exercise a distant pedal contact through the actual renderer, without
    // changing any saved vehicle/body/pedal calibration or rebuilding the actor.
    result.legCases=[]

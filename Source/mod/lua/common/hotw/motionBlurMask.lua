@@ -61,12 +61,16 @@ local function configure(native,name)
     shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
     -- Includes/compositor changed without changing their resource names.
     -- Separate this shader variant from previously cached mod builds.
-    shader.defines='HOTW_MASK_REVISION=4'
+    shader.defines='HOTW_MASK_REVISION=5'
     shader:registerObject(prefix..spec[1]..'Shader')
     local fx=create('PostEffect',prefix..spec[1])
     effects[i]=fx
     fx:setField('shader',0,prefix..spec[1]..'Shader');fx:setField('stateBlock',0,prefix..'State')
     fx:setField('texture',0,'$backBuffer');fx:setField('target',0,spec[3]);fx:setField('allowReflectPass',0,'0')
+    -- A normalized 8-bit capture clips HDR scene values before restoration,
+    -- exposing the protected region as a differently toned patch. Preserve
+    -- scene-linear values; the native output/tonemap still runs only once.
+    if i==1 then fx:setField('targetFormat',0,'GFXFormatR16G16B16A16F')end
     fx:setField('renderTime',0,time);if isBin then fx:setField('renderBin',0,bin)end
     -- Higher priorities execute first; native effect remains untouched.
     fx:setField('renderPriority',0,string.format('%.4f',priority+spec[4]))
@@ -158,6 +162,10 @@ local debugMask=false
 local function render(dt)
   local ui=package.loaded['hotw/uiSettings']
   local preferences=ui and ui.get()
+  local general=preferences and preferences.general
+  if general and (general.enabled==false or general.motionBlurMask==false)then
+    enable(false);previous=nil;swept={};count=0;return
+  end
   debugMask=preferences and preferences.debug.enabled and preferences.debug.mask==true or false
   local native,name=nativeBlur(debugMask)
   if not native or not core_camera or not getCameraProjMatrix then enable(false);previous=nil;return end

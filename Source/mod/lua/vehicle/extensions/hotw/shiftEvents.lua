@@ -52,13 +52,14 @@ function M.updateGFX(dt)
   local manual=kind=='manualGearbox' or kind=='sequentialGearbox'
   local selector=not manual and oldMode and mode and oldMode~=mode
   local target=tonumber(gearbox.targetGearIndex)
-  local predicted=kind=='sequentialGearbox'and target and target~=gear and target~=0 and target~=previousTarget
+  local predicted=kind=='sequentialGearbox'and target and target~=gear and target~=previousTarget
   previousTarget=target
   if kind=='manualGearbox'and busy and not wasBusy and not operation then begin('lever',1)end
   if predicted then begin('sequential',target>gear and 1 or -1,target)end
   -- D/S changes happen without a driver's paddle gesture. Only manual mode
   -- on automatic/DCT gearboxes animates paddles; initial state never shifts.
-  if selector or(gear~=old and gear~=0 and(manual or mode=='M'))then
+  local sequentialNeutral=kind=='sequentialGearbox'and gear==0 and(not busy or not target or target==0)
+  if selector or(gear~=old and(gear~=0 or sequentialNeutral)and(manual or mode=='M'))then
     local animation=(selector or kind=='manualGearbox')and'lever'or kind=='sequentialGearbox'and'sequential'or'paddle'
     local absorbed=operation and not selector and(animation=='lever'or operation.target==gear)
     if not absorbed then begin(animation,gear>old and 1 or -1,gear)end

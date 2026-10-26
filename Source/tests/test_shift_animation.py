@@ -102,6 +102,21 @@ assert(#events==count+1 and events[#events]:find("'begin'",1,true),'Sequential t
 electrics.values.gearIndex=3;bridge.updateGFX(.01)
 assert(#events==count+1,'Sequential completion generated duplicate reach')
 print('Early manual clutch/sequence target, prop-motion hold, neutral/completion deduplication and one release: passed')
+-- Neutral is a real sequential selection; transient neutral between forward
+-- gears must not restart the hand motion or reverse its direction.
+for _,predicted in ipairs({true,false})do
+ device.type='sequentialGearbox';device.targetGearIndex=1
+ bridge.onReset();bridge.renew();electrics.values.gearIndex=1;electrics.values.isShifting=false;bridge.updateGFX(.01)
+ local count=#events
+ if predicted then device.targetGearIndex=0;electrics.values.isShifting=true;bridge.updateGFX(.01)else device.targetGearIndex=nil end
+ electrics.values.gearIndex=0;bridge.updateGFX(.01)
+ assert(#events==count+1 and events[#events]:find("'sequential',-1",1,true),'Sequential neutral missing or duplicated')
+end
+device.targetGearIndex=1;bridge.onReset();bridge.renew();electrics.values.gearIndex=1;electrics.values.isShifting=false;bridge.updateGFX(.01)
+local count=#events;device.targetGearIndex=2;electrics.values.isShifting=true;bridge.updateGFX(.01)
+electrics.values.gearIndex=0;bridge.updateGFX(.01)
+electrics.values.gearIndex=2;bridge.updateGFX(.01)
+assert(#events==count+1,'Transient sequential neutral generated a second gesture')
 ''')
 
 lua.execute('''

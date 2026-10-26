@@ -10,7 +10,7 @@
     <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><HotwIcon name="key-q" /></span>
     <nav ref="tabList" class="hotw-tabs" role="tablist" aria-label="Hands on the Wheel settings. Q: previous tab. E: next tab." aria-keyshortcuts="Q E" @keydown="tabKeys">
       <button v-for="item in tabs" :key="item.value" type="button" role="tab" :data-hotw-tab="item.value" :disabled="tabDisabled(item.value)" :class="{active:tab===item.value}" :aria-selected="tab===item.value" :tabindex="tab===item.value?0:-1" @click="selectTab(item.value)">
-        <HotwIcon :name="item.icon" /><span>{{item.label}}</span>
+        <span>{{item.label}}</span>
       </button>
     </nav>
     <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><HotwIcon name="key-e" /></span>
@@ -24,7 +24,7 @@
 
     <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character' && !(tab==='hands' && handTarget==='lever')" class="hotw-empty">{{ message || 'Enter a vehicle to adjust the driver.' }}</p>
 
-    <LeverCalibration ref="leverEditor" v-show="tab==='hands' && handTarget==='lever'" :active="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy" :keep-session="tab==='hands'" :before-save="saveWheelPending" @busy="leverBusy=$event" @status="leverStatus=$event" @editing="leverEditingChanged">
+    <LeverCalibration ref="leverEditor" :footer-target="editorActions" v-show="tab==='hands' && handTarget==='lever'" :active="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy" :keep-session="tab==='hands'" :before-save="saveWheelPending" @busy="leverBusy=$event" @status="leverStatus=$event" @editing="leverEditingChanged">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='lever'" :disabled="locked || leverBusy" @busy="sizeBusy=$event" /></template>
     </LeverCalibration>
     <div v-show="tab==='hands' && handTarget==='wheel'" class="hotw-body">
@@ -50,6 +50,11 @@
     </div>
 
     <div v-if="state.available && tab==='arms'" class="hotw-body">
+      <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>General</span></h3>
+      <fieldset class="hotw-options">
+        <SettingRow icon="body" title="Enable mod" description="Show and animate the HOTW character." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
+        <SettingRow icon="layers" title="Motion blur mask" description="Protect the character from motion blur." switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" aria-label="Enable motion blur mask" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
+      </fieldset>
       <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
@@ -120,7 +125,7 @@
 
     </div>
 
-    <FeetCalibration v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" />
+    <FeetCalibration :footer-target="editorActions" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
     <CharacterPanel v-if="tab==='character'" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" />
 
     <div v-if="tab==='debug'" class="hotw-body">
@@ -144,13 +149,6 @@
       <DebugValues v-if="state.available" />
     </div>
 
-    <div v-if="state.available && session && !(tab==='hands' && handTarget==='lever')" class="hotw-actions">
-      <BngButton v-if="tab!=='debug'" class="hotw-reset" :accent="ACCENTS.outlined" @click="reset" :disabled="locked"><HotwIcon name="reset" /> Reset {{tab==='arms'?'body':'hands'}}</BngButton>
-      <footer class="hotw-footer">
-        <BngButton :accent="ACCENTS.secondary" @click="cancel" :disabled="locked"><HotwIcon name="close" /> Cancel</BngButton>
-        <BngButton :accent="ACCENTS.main" @click="save" :disabled="locked || bendPending || widthPending"><HotwIcon name="check" /> Save</BngButton>
-      </footer>
-    </div>
     <div class="hotw-support">
       <div class="hotw-support-row">
         <img class="hotw-coffee-logo" src="/ui/ui-vue/mods/hotw/assets/bmc-logo.png" alt="Buy Me a Coffee" width="512" height="512">
@@ -165,6 +163,18 @@
       </div>
     </div>
     </div>
+    <aside v-show="editing" class="hotw-editor-footer" aria-label="Editing actions">
+      <p v-if="editWarning" class="hotw-edit-warning" role="alert">Save or cancel your changes before leaving editing mode.</p>
+      <div ref="editorActions">
+        <div v-if="state.available && session && !(tab==='hands' && handTarget==='lever')" class="hotw-actions">
+          <BngButton class="hotw-reset" :accent="ACCENTS.outlined" @click="reset" :disabled="locked"><HotwIcon name="reset" /> Reset {{tab==='arms'?'body':'hands'}}</BngButton>
+          <footer class="hotw-footer">
+            <BngButton :accent="ACCENTS.secondary" @click="cancel" :disabled="locked"><HotwIcon name="close" /> Cancel</BngButton>
+            <BngButton :accent="ACCENTS.main" @click="save" :disabled="locked || bendPending || widthPending"><HotwIcon name="check" /> Save</BngButton>
+          </footer>
+        </div>
+      </div>
+    </aside>
   </section>
 </template>
 
@@ -189,20 +199,24 @@ const handTarget=ref('wheel'),leverBusy=ref(false),leverEditor=ref(null),handEdi
 const handTargetOptions=[{label:'Steering wheel',value:'wheel'},{label:'Gear lever',value:'lever'}]
 const PlacementRow=defineComponent({setup(){return()=>h(SettingRow,{class:['hotw-placement-target',!handEditing.value&&'hotw-disabled'],icon:handTarget.value==='lever'?'shifter':'wheel',title:'Editing target',description:'Choose the wheel or gear lever.'},{default:()=>h(HotwSelect,{modelValue:handTarget.value,options:handTargetOptions,config:selectConfig,disabled:locked.value||!handEditing.value||leverBusy.value,'aria-label':'Hand placement target','onUpdate:modelValue':changeHandTarget})})}})
 const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Debug',value:'debug',icon:'debug'}]
-const characterBusy=ref(false)
+const characterBusy=ref(false),footEditing=ref(false),editorActions=ref(null),editWarning=ref(false)
+const editing=computed(()=>Boolean(session.value)||handEditing.value||footEditing.value)
+function warnEditing(){editWarning.value=true;notify('Save or cancel your changes before leaving editing mode.','warning')}
+function guardOutside(event){if(editing.value&&tabInputVisible()&&!panel.value.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();warnEditing()}}
 const feetBusy=ref(false)
 const pedalStatus=ref(null)
 const leverStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
+watch(editing,value=>{if(!value)editWarning.value=false;updateTabInput()})
 const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),wheelGrid=ref(null),bodyGrid=ref(null),panel=ref(null),content=ref(null),tabList=ref(null)
 const grid=computed(()=>tab.value==='arms'?bodyGrid.value:wheelGrid.value)
-const activeSection=ref('position')
+const activeSection=ref('general')
 let sectionJump=null
 function cancelSectionJump(){sectionJump=null}
 const sections=ref([])
@@ -219,8 +233,8 @@ const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=compu
 // Only an active panel's operation may hold navigation. Hidden editors can
 // finish background reads without trapping the player on the Body tab.
 const navigationBusy=computed(()=>locked.value || (tab.value==='feet'&&feetBusy.value) || (tab.value==='character'&&characterBusy.value) || (tab.value==='hands'&&handTarget.value==='lever'&&leverBusy.value))
-function tabDisabled(value){return navigationBusy.value || (value==='character'&&Boolean(session.value))}
-function selectTab(value,focus=false){if(disposed||tabDisabled(value)||!tabs.some(item=>item.value===value))return;tab.value=value;if(focus)nextTick(()=>tabList.value?.querySelector('[data-hotw-tab="'+value+'"]')?.focus())}
+function tabDisabled(){return navigationBusy.value}
+function selectTab(value,focus=false){if(disposed||tabDisabled(value)||!tabs.some(item=>item.value===value))return;if(value!==tab.value&&editing.value){warnEditing();return}tab.value=value;if(focus)nextTick(()=>tabList.value?.querySelector('[data-hotw-tab="'+value+'"]')?.focus())}
 function moveTab(direction){const options=tabs.filter(item=>!tabDisabled(item.value));if(!options.length)return;const index=options.findIndex(item=>item.value===tab.value);selectTab(options[(index+direction+options.length)%options.length].value,true)}
 let tabInputTimer=null,lastTabInput=null
 function textEntry(target){return Boolean(target?.closest?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])'))}
@@ -233,7 +247,7 @@ function shortcutTab(direction,source){
   lastTabInput={direction,source,at:now};moveTab(direction)
 }
 function nativeTabInput(direction){if(direction===-1||direction===1)shortcutTab(direction,'native')}
-function updateTabInput(){lua('setTabInput',tabInputVisible()&&!textEntry(document.activeElement)).catch(error)}
+function updateTabInput(){const visible=tabInputVisible();lua('setTabInput',visible&&!textEntry(document.activeElement),visible&&editing.value).catch(error)}
 function tabShortcut(e){
   if(disposed||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   const key=e.key?.toLowerCase(),host=panel.value
@@ -258,7 +272,7 @@ function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(p
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values){draft.value=normalize(data.values);if(!bendPending.value)bendDraft.value=draft.value.arms.bend;if(!widthPending.value)widthDraft.value=draft.value.arms.elbowWidth;}message.value=data.message||''}function notify(text,type='info',persistent=false){if(disposed)return;events.emit('toastrMsg',{label:'hotw-editor-status',type,title:type==='error'?'Hands on the Wheel: Warnings':'Hands on the Wheel: Status',msg:text,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}function error(e){if(!disposed){errorSerial++;message.value=e.message||String(e);notify(message.value,'error')}}
 async function paintBusy(text='Loading, please wait...'){actionBusy.value=true;notify(text,'info',true);await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
 async function open(){if(disposed||actionBusy.value)return;try{await paintBusy();if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.','success');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
-function setEditing(enabled){if(enabled)open();else if(session.value)cancel()}
+function setEditing(enabled){if(enabled)open();else if(session.value)warnEditing()}
 async function leverEditingChanged(enabled){if(tab.value==='hands'&&handTarget.value==='lever'&&!switchingHandTarget.value){handEditing.value=enabled;if(!enabled&&session.value)await close(false)}}
 watch(session,value=>{if(tab.value==='hands'&&handTarget.value==='wheel'&&!switchingHandTarget.value)handEditing.value=Boolean(value)})
 async function changeHandTarget(value){
@@ -281,7 +295,8 @@ async function changeHandTarget(value){
   }
 }
 async function refresh(){try{accept(await lua('getWheelSettings'))}catch(e){error(e)}}
-async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed)interfaceSettings.value={visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}catch(e){error(e)}}
+async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed)interfaceSettings.value={general:{...defaultInterface().general,...data.general},visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}catch(e){error(e)}}
+function generalChanged(key,value){if(editing.value){warnEditing();return}interfaceSettings.value.general[key]=value;interfaceChanged()}
 function interfaceChanged(){clearTimeout(interfaceTimer);interfaceTimer=setTimeout(async()=>{try{check(await lua('applyInterfaceSettings',copy(interfaceSettings.value)))}catch(e){error(e)}},0)}
 async function applyPosture(field,value){
   if(disposed||locked.value)return
@@ -310,12 +325,12 @@ async function save(){if(tab.value==='hands'&&leverEditor.value?.session)await l
 async function cancel(){if(tab.value==='hands'&&leverEditor.value?.session)await leverEditor.value.close(false);if(session.value)await close(false)}
 async function reset(){if(actionBusy.value||!session.value)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{await paintBusy('Resetting, please wait...');if(inflight)await inflight;if(disposed)return;const data=check(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value));bendPending.value=false;widthPending.value=false;accept(data);notify('Default settings restored. Save to keep this change.','success')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
-watch(tab,async value=>{cancelSectionJump();if(value!=='hands')handEditing.value=false;if(session.value && ['arms','hands','feet','character'].includes(value))await close(false);if(value==='debug')refreshPedalStatus();await nextTick();collectSections();content.value?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
+watch(tab,async value=>{cancelSectionJump();if(value!=='hands')handEditing.value=false;if(value==='debug')refreshPedalStatus();await nextTick();collectSections();content.value?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
-onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('focusin',updateTabInput);events.on('HotwTabInput',nativeTabInput);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
-onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('focusin',updateTabInput);events.off('HotwTabInput',nativeTabInput);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
+onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
+onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
 onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
 </script>
@@ -336,8 +351,9 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   height: calc(100vh - 6rem);
   max-height: 100%;
   min-height: 0;
-  min-width: 290px;
+  min-width: 0;
   max-width: 480px;
+  container-type: inline-size;
   color: var(--bng-off-white, #f2f2f2);
   font: 14px/1.45 var(--fnt-defs, 'Noto Sans');
   overflow: hidden;
@@ -359,12 +375,12 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-tab-hint { flex: 0 0 24px; display: grid; place-items: center; pointer-events: none; user-select: none; }
 .hotw-tab-hint.is-disabled { opacity: .45; }
 .hotw-tab-hint .hotw-icon { width: 20px; height: 20px; }
-.hotw-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; padding: 0; }
+.hotw-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; padding: 0; overflow-x: auto; scrollbar-width: thin; }
 .hotw-tabs button {
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
-  background: transparent; color: var(--muted); min-width: 0; flex: 1 1 auto;
+  background: transparent; color: var(--muted); min-width: max-content; flex: 1 0 auto;
   padding: 12px 5px; display: flex; align-items: center; justify-content: center;
-  gap: 5px; font: 600 13px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
+  gap: 5px; font: 600 12px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
 }
 .hotw-tabs button:hover { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
@@ -379,11 +395,11 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-body > .hotw-section-title:first-child { margin-top: 0; }
 .hotw-options { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
 .hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
-.hotw-options .hotw-setting { display: grid; grid-template-columns: minmax(0,1fr) 145px; gap: 16px; align-items: center; }
+.hotw-options .hotw-setting { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 16px; align-items: center; }
 .hotw-options .hotw-setting-switch { grid-template-columns: minmax(0,1fr) 44px; }
 .hotw-options .hotw-placement-target { grid-template-columns: minmax(0,1fr); gap: 10px; }
 .hotw-setting-copy { min-width: 0; }
-.hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; }
+.hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
 .hotw-setting-copy strong .hotw-icon { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .hotw-setting-copy span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .hotw-setting .bng-select { width: 100%; --font-size: .85rem; }
@@ -415,12 +431,12 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-bend-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .hotw-bend-notice { font-size: 11px; color: var(--muted); line-height: 1.45; }
 .hotw-range { display: grid; grid-template-columns: minmax(0,1fr) 42px; gap: 10px; align-items: center; }
-.hotw-range input { width: 100%; margin: 0; accent-color: var(--accent); }
+.hotw-range input { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); }
 .hotw-range output { font: 12px var(--fnt-mono, monospace); text-align: right; font-variant-numeric: tabular-nums; }
 .hotw-saved-wheel { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px 7px 7px 4px; background: var(--card); color: #f2f2f2; font-size: 12px; line-height: 1.55; }
 .hotw-configurations { display: grid; gap: 8px; margin-bottom: 20px; }
 .hotw-config-card { margin: 0; border-left: 1px solid var(--border); border-radius: 7px; }
-.hotw-config-card strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.hotw-config-card strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
 .hotw-config-card strong .hotw-icon { width: 17px; height: 17px; color: var(--muted); }
 .hotw-config-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .hotw-config-badge { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
@@ -435,6 +451,30 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-reset { width: 100%; }
 .hotw-footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
 .hotw-panel .hotw-footer > .bng-button { flex: 1; min-width: 0; }
+.hotw-editor-footer { flex: none; max-height: 45%; overflow: auto; padding: 12px 18px; background: #1b2028; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px #0003; }
+.hotw-editor-footer .hotw-actions { margin: 0; padding: 0; border: 0; }
+.hotw-edit-warning { margin: 0 0 10px; color: #ffbb80; font-size: 12px; line-height: 1.4; }
+.hotw-panel .bng-button { min-width: 0; max-width: 100%; white-space: normal; }
+.hotw-grid-wrap { min-width: 0; }
+.hotw-panel .bng-select { min-width: 0; max-width: 100%; }
+@container (max-width: 400px) {
+  .hotw-navigation { padding: 12px 10px 0; }
+  .hotw-scroll { padding: 0 10px 12px; }
+  .hotw-header { padding-bottom: 12px; }
+  .hotw-header h2 { font-size: 20px; }
+  .hotw-tabs button { font-size: 11px; padding: 10px 3px; }
+  .hotw-tab-hint { flex-basis: 18px; }
+  .hotw-tab-hint .hotw-icon { width: 16px; height: 16px; }
+  .hotw-editor { grid-template-columns: minmax(0,1fr) 40px; gap: 10px; }
+  .hotw-placement-card,.hotw-setting { padding: 12px; }
+  .hotw-editor-footer { padding: 10px; }
+}
+@media (max-height: 650px) {
+  .hotw-panel { height: calc(100vh - 4rem); }
+  .hotw-navigation { padding-top: 10px; }
+  .hotw-header { padding-bottom: 10px; }
+  .hotw-section-links { padding-bottom: 10px; }
+}
 .hotw-support { margin: 24px 0 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .hotw-support-row { display: flex; align-items: center; gap: 14px; }
 .hotw-coffee-logo { display: block; width: 52px; height: 52px; flex: none; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }

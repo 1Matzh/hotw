@@ -53,7 +53,7 @@ function key(value,ctrl=false){return {key:value,ctrlKey:ctrl,altKey:false,metaK
  s.panel.value.hidden=true;const hidden=key('e');s.tabShortcut(hidden);assert.equal(s.tab.value,'arms');assert(!hidden.defaultPrevented);
  s.panel.value={getClientRects:()=>[]};s.tabShortcut(key('e'));assert.equal(s.tab.value,'arms');
  s.panel.value={getClientRects:()=>[{}]};
- s.session.value=7;assert.equal(s.tabDisabled('character'),true);s.selectTab('character');assert.equal(s.tab.value,'arms');s.session.value=null;
+ s.session.value=7;assert.equal(s.tabDisabled('character'),false);s.selectTab('character');assert.equal(s.tab.value,'arms','Editing session was discarded by tab navigation');s.tabShortcut(key('e'));assert.equal(s.tab.value,'arms','Q/E bypassed unsaved-edit protection');s.session.value=null;
  await new Promise(resolve=>setTimeout(resolve,160));
  s.nativeTabInput(1);await settle();assert.equal(s.tab.value,'hands','Native bridge event did not change the tab');
  s.tabShortcut(key('e'));await settle();assert.equal(s.tab.value,'hands','Native plus DOM event moved two tabs');

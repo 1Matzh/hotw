@@ -1,4 +1,16 @@
-# Proteção de motion blur — 0.4.0 beta
+# Proteção de motion blur
+
+## Ajustes da 0.4.1 beta
+
+A captura limpa usa `GFXFormatR16G16B16A16F`, preservando valores de cor HDR
+em vez de limitar o buffer a um formato normalizado de 8 bits. A composição
+restaura somente RGB e mantém o alpha do passe nativo. A variante de shader
+usa `HOTW_MASK_REVISION=5` para não reutilizar a compilação anterior.
+Os controles **Enable mod** e **Motion blur mask**, em Body > General,
+desligam os efeitos privados sem modificar os ajustes gráficos do jogador.
+A validação local cobre criação do buffer, ciclo de ativação/desativação,
+compilação e saída SDR. A aparência final em um monitor com saída HDR ativa
+ainda precisa ser confirmada em hardware compatível.
 
 Integração autorizada do `PMDepthMask_V025_HOTW_GROUND_CUTOFF.zip`, em 21/10/2026.
 O código original foi fornecido na instalação local pelo autor do HOTW após obter

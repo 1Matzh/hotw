@@ -5,7 +5,6 @@ local wheelSettings = require('hotw/wheelSettings')
 local motionBlurMask = require('hotw/motionBlurMask')
 local armsEnabled = true
 local armsFailed = false
-local enabled = true
 local markersEnabled = false
 local failed = false
 local profiles = {}
@@ -31,7 +30,7 @@ local function loadProfiles()
 end
 
 local function drawMarkers(dt,dtReal)
-  if not enabled or failed then return end
+  if not require('hotw/uiSettings').get().general.enabled or failed then return end
   if gameplay_walk and gameplay_walk.isWalking() then
     require('hotw/editorCamera').stop(false)
     status('Driver is outside the vehicle.')
@@ -105,7 +104,7 @@ end
 
 local function diagnostics()
   local vehicle = be:getPlayerVehicle(0)
-  local result = {version = version, enabled = enabled, failed = failed, armsFailed = armsFailed, preview = preview.diagnostics(), status = lastStatus, wheels = {}}
+  local result = {version = version, enabled = require('hotw/uiSettings').get().general.enabled, failed = failed, armsFailed = armsFailed, preview = preview.diagnostics(), status = lastStatus, wheels = {}}
   if vehicle then
     result.vehicleId = vehicle:getID()
     result.camera = core_camera.getActiveCamName(0)
@@ -129,9 +128,9 @@ M.onUpdate = function(dt)
   if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()
 end
-M.setTabInput = function(value)
+M.setTabInput = function(value,editing)
   tabInput=tabInput or require('hotw/tabInput')
-  return tabInput.setEnabled(value)
+  return tabInput.setEnabled(value,editing)
 end
 -- Detailed reports are opt-in; normal gameplay performs no periodic disk writes.
 M.writeRenderDiagnostics = function()
@@ -155,7 +154,10 @@ M.onBeforeWalkingModeToggled = function(walking)
 end
 M.reload = loadProfiles
 M.diagnostics = diagnostics
-M.setEnabled = function(value) enabled = value == true end
+M.setEnabled = function(value)
+  local ui=require('hotw/uiSettings');local settings=ui.state()
+  settings.general.enabled=value==true;return ui.apply(settings)
+end
 M.setMarkersEnabled = function(value) markersEnabled = value == true end
 M.setArmsEnabled = function(value) armsEnabled = value == true end
 M.openHandEditor = wheelSettings.openEditor

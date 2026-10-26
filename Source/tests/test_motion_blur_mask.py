@@ -45,6 +45,7 @@ m.update(.016);assert(made==1 and not m.diagnostics().active,'Mask allocated wit
 registry.unrelatedVehicle=actor;registry.hotwFullBodyDriver=actor
 m.update(.016);assert(m.diagnostics().active and m.diagnostics().actors==1 and made==8)
 local capture,binary,restore=registry.HOTWMotionBlurCapture,registry.HOTWMotionBlurBinary,registry.HOTWMotionBlurRestore
+assert(capture.fields.targetFormat0=='GFXFormatR16G16B16A16F','HDR clean capture loses scene-linear range')
 ui_imgui={GetIO=function()return {DisplaySize={x=3840,y=2160}}end}
 m.update(.016)
 assert(m.diagnostics().expansion==132 and m.diagnostics().feather==48,'4K feather did not scale')
@@ -58,6 +59,11 @@ assert(m.diagnostics().expansion==66 and m.diagnostics().feather==24 and m.diagn
 assert(m.diagnostics().expansion-m.diagnostics().feather==42,'Default opaque road guard shrank')
 local prefs={debug={enabled=false,mask=true}}
 package.loaded['hotw/uiSettings']={get=function()return prefs end}
+for _,key in ipairs({'enabled','motionBlurMask'})do
+ prefs.general={enabled=true,motionBlurMask=true};prefs.general[key]=false
+ m.update(.016);assert(not m.diagnostics().active and native.enabled,'Disable option modified native blur or kept mask active')
+ prefs.general[key]=true;m.update(.016);assert(m.diagnostics().active and made==8,'Re-enable rebuilt/leaked resources')
+end
 local tip=2
 package.loaded['hotw/fullBodyRenderer']={getMotionBounds=function()return {tip,0,.5,tip+.1,1,2}end}
 m.update(.016)

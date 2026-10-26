@@ -16,6 +16,14 @@ O painel renova a ativação a cada segundo, libera o mapa ao fechar ou entrar
 em um campo de texto e tem uma expiração de três segundos no motor para o
 caso de perda da interface. O módulo só é carregado quando o menu é aberto.
 
+Enquanto há um editor aberto, o painel bloqueia troca de abas e cliques que
+fechariam sua interface, exibindo a orientação para salvar ou cancelar. Um
+guard privado na rota atual do pause cobre também Back/Escape no motor. Só
+a chave `hotwCalibrationEditing` é removida ao fechar, terminar a edição ou
+expirar a presença do painel; guards do jogo e de outros mods são preservados.
+Os botões de edição dos pés e da alavanca são movidos por Teleport para o
+mesmo rodapé fixo usado pelo corpo e pelas mãos no volante.
+
 ## Validação em 25/10/2026
 
 - `test_native_tab_input.py`: assinatura dos bindings, push/pop e expiração.

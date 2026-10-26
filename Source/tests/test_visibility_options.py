@@ -8,6 +8,9 @@ lua=LuaRuntime()
 lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 local ui=require('hotw/uiSettings')
+assert(ui.validate({}).general.enabled and ui.validate({}).general.motionBlurMask,'Old preferences disabled the mod')
+local off=ui.validate({general={enabled=false,motionBlurMask=false}})
+assert(not off.general.enabled and not off.general.motionBlurMask,'General switches are not independent/persistent')
 for _,old in ipairs({true,false}) do
  local s=ui.validate({visibility={body=old}})
  assert(s.visibility.upperBody==old and s.visibility.lowerBody==old,'Legacy body choice lost')

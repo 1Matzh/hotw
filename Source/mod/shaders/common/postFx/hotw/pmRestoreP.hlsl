@@ -40,7 +40,8 @@ float4 main(PMMaskPSInput IN):SV_TARGET0 {
   float4 blurred=tex2Dlod(sceneTex,float4(uv,0,0));
   if (coverage<=0.0) return blurred;
   float4 clean=tex2Dlod(cleanTex,float4(uv,0,0));
-  float4 restored=lerp(blurred,clean,coverage);
+  // Restore color only; retain the native pass's alpha/auxiliary channel.
+  float4 restored=float4(lerp(blurred.rgb,clean.rgb,coverage),blurred.a);
   if (hotwMaskDebug>0.5) restored.rgb=lerp(restored.rgb,float3(0.08,0.95,0.65),coverage*0.65);
   return restored;
 }

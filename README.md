@@ -6,13 +6,15 @@ Mod para BeamNG.drive com motorista completo, animações de volante, pedais e t
 
 ## Configuração no jogo
 
-- **Body:** posição, rotação e tamanho do corpo, postura dos braços, visibilidade e animações.
+- **Body:** controles para ativar o mod e a máscara de motion blur, posição, rotação e tamanho do corpo, postura dos braços, visibilidade e animações.
 - **Hands:** posição e rotação de cada mão no volante ou na alavanca, com tamanho independente do corpo.
 - **Feet:** posição, rotação e tamanho dos pés, nos pedais ou em repouso.
 - **Character:** seleção do personagem e cores separadas de roupas/acessórios e pele/cabelo.
 - **Debug:** esqueleto IK, alvos, referências, valores e área da máscara de motion blur.
 
 Ative **Editing mode** para usar a grade e seus controles de posição/rotação. As demais opções podem ser usadas sem iniciar a edição. Os sliders com **Apply** precisam ser aplicados antes de salvar. **Save** grava; **Cancel** descarta o preview. Em Hands, salvar preserva os ajustes pendentes do volante e da alavanca.
+
+Reset, Cancel e Save ficam em um rodapé fixo durante a edição. Salve ou cancele antes de trocar de aba ou fechar o menu; a interface avisa e mantém os ajustes pendentes. As abas principais usam apenas texto e os controles se reorganizam conforme a largura do painel.
 
 Com o menu visível, **Q** volta uma aba e **E** avança. Os indicadores de tecla nas extremidades da barra são apenas visuais. Com o foco nos botões das abas, use também as setas esquerda/direita, **Home** e **End**. Os atalhos não interferem na digitação em campos de texto. Operações de edição em andamento mantêm a navegação bloqueada até terminar.
 
