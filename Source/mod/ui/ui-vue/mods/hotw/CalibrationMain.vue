@@ -50,11 +50,6 @@
     </div>
 
     <div v-if="state.available && tab==='arms'" class="hotw-body">
-      <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="general"><HotwIcon name="general" /><span>General</span></h3>
-      <fieldset class="hotw-options">
-        <SettingRow icon="body" title="Enable mod" description="Show and animate the HOTW character." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
-        <SettingRow icon="layers" title="Motion blur mask" description="Protect the character from motion blur." switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" aria-label="Enable motion blur mask" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
-      </fieldset>
       <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{activeMode==='position'?'Position':'Rotation'}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
@@ -129,6 +124,12 @@
     <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" />
 
     <div v-if="tab==='debug'" class="hotw-body">
+      <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="general"><HotwIcon name="general" /><span>General</span></h3>
+      <fieldset class="hotw-options">
+        <SettingRow icon="body" title="Enable mod" description="Show and animate the HOTW character." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
+        <SettingRow icon="layers" title="Motion blur mask" description="Protect the character from motion blur." switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" aria-label="Enable motion blur mask" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
+        <SettingRow icon="posture" title="Limit limb stretching" description="Keep arms and legs within their natural reach." switch-row><BngSwitch :model-value="interfaceSettings.general.limitLimbStretch" aria-label="Limit limb stretching" @update:model-value="value=>generalChanged('limitLimbStretch',value)" /></SettingRow>
+      </fieldset>
       <h3 class="hotw-section-title" data-hotw-section="configurations" tabindex="-1" data-hotw-icon="configurations"><HotwIcon name="configurations" /><span>Configurations</span></h3>
       <div class="hotw-configurations" aria-label="Configuration status">
         <div v-if="state.available" class="hotw-saved-wheel hotw-config-card" role="status"><strong><HotwIcon name="body" />Body<span class="hotw-config-badge" :class="{'is-configured':state.hasSavedBodyConfiguration || state.hasDefaultBodyConfiguration}">{{state.hasSavedBodyConfiguration?'Saved':state.hasDefaultBodyConfiguration?'Included':'Not configured'}}</span></strong><p>{{state.hasSavedBodyConfiguration?'This vehicle has a saved body configuration.':state.hasDefaultBodyConfiguration?'This vehicle uses a body configuration included with the mod.':'This vehicle uses the default body position.'}}</p></div>
@@ -198,7 +199,7 @@ const selectConfig={label:option=>option.label,value:option=>option.value}
 const handTarget=ref('wheel'),leverBusy=ref(false),leverEditor=ref(null),handEditing=ref(false),switchingHandTarget=ref(false)
 const handTargetOptions=[{label:'Steering wheel',value:'wheel'},{label:'Gear lever',value:'lever'}]
 const PlacementRow=defineComponent({setup(){return()=>h(SettingRow,{class:['hotw-placement-target',!handEditing.value&&'hotw-disabled'],icon:handTarget.value==='lever'?'shifter':'wheel',title:'Editing target',description:'Choose the wheel or gear lever.'},{default:()=>h(HotwSelect,{modelValue:handTarget.value,options:handTargetOptions,config:selectConfig,disabled:locked.value||!handEditing.value||leverBusy.value,'aria-label':'Hand placement target','onUpdate:modelValue':changeHandTarget})})}})
-const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Debug',value:'debug',icon:'debug'}]
+const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Settings',value:'debug',icon:'settings'}]
 const characterBusy=ref(false),footEditing=ref(false),editorActions=ref(null),confirming=ref(false)
 let confirmation=null
 async function confirmReset(target){
@@ -220,7 +221,7 @@ const leverStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,limitLimbStretch:false},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())

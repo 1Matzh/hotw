@@ -214,7 +214,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
   local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle)
+  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -273,6 +273,7 @@ local function details()
     local contact=m.add(m.pos(ankle),m.apply(m.rot(ankle),spec.feet[side].position))
     diagnostics.feet[side]={contact=contact,target=feet[side].position,
       calfLength=feet[side].calfLength,originalCalfLength=feet[side].originalCalfLength,
+      reachLimited=feet[side].reachLimited,reachError=feet[side].reachError,
       hip=m.pos(spec.rest[spec.legs[side].hip]),knee=m.pos(pose[spec.legs[side].knee]),kneeBase=m.pos(spec.rest[spec.legs[side].knee]),
       kneeRiseLimit=feet[side].kneeRiseLimit,kneeDepthLimit=feet[side].kneeDepthLimit,kneeLateralLimit=feet[side].kneeLateralLimit,
       kneeExtension=feet[side].kneeExtension,
@@ -280,6 +281,7 @@ local function details()
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
   diagnostics.idle=idleAnimation.diagnostics()
+  diagnostics.reachLimits=require('hotw/reachLimits').diagnostics(spec)
   detailsReady=true
 end
 function M.getDebugSkeleton()

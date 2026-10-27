@@ -111,7 +111,7 @@ export function onLoad(){
     await until(()=>!visible(footer),'Cancel did not release editor in '+tab)
     await until(ready,'Cancel stayed busy in '+tab)
    }
-   host.querySelector('[data-hotw-tab="arms"]').click();await sleep(250)
+   host.querySelector('[data-hotw-tab="debug"]').click();await sleep(250)
    result.officialDriver=await lua('local v=be:getPlayerVehicle(0);local id=v:getID();local data=core_vehicle_manager.getVehicleData(id).vdata;local path;for _,seat in ipairs(gameplay_seatOccupants.getSeats(id))do if seat.isDriver then path=seat.partPath;break end end;local meshes={};local driver=require("hotw/officialDriver");driver.restore();for _,list in ipairs({data.flexbodies or {},data.props or {}})do for _,entry in pairs(list)do local kind=entry.originalMesh or entry.mesh;if entry.partPath==path and (kind=="character_head" or kind=="character_torso")then meshes[entry.mesh]=kind;v:setMeshAlpha(0,entry.mesh)end end end;driver.update(v,data,true);extensions.hotw.hotwTestOfficialMeshes=meshes;return {meshes=meshes,nativeEnabled=settings.getValue("enableSeatOccupants",true)}')
    assert(Object.keys(result.officialDriver.meshes).length>=2,'Fixture is missing native driver meshes')
    for(const [label,key]of [['Enable mod','enabled'],['Enable motion blur mask','motionBlurMask']]){

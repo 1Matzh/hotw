@@ -25,7 +25,7 @@ function M.reset()
   vehicleId,binding,leaseTime=nil,nil,nil
   observerLoaded=false
   hasClutch=false
-  target.reset();channels.target=nil;channels.contactError=nil
+  target.reset();channels.target=nil;channels.contactError=nil;channels.reachLimited=nil;channels.reachError=nil
   channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil
   leverSettings.detach();previewActive=false
   replay.reset()
@@ -372,7 +372,7 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
   -- HAND pinches/collapses it. Carry axial roll into the forearm while
   -- preserving its elbow-to-wrist direction and the exact palm contact.
   local bind=spec.bind
-  local fore=m.mul(rotation,m.rot(m.relative(bind[h],bind[f])))
+  local fore=authored and authored.forearm or m.mul(rotation,m.rot(m.relative(bind[h],bind[f])))
   local localAxis=m.apply(m.inverse(m.rot(bind[f])),m.sub(m.pos(bind[h]),m.pos(bind[f])))
   fore=m.mul(m.between(m.apply(fore,localAxis),m.sub(wrist,elbow)),fore)
   local oldFore=m.mul(lowerTurn,m.rot(b))
@@ -399,7 +399,10 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
         local localBind=m.relative(bind[f],bind[i])
         local along=m.pos(localBind)
         local factor=m.length(m.sub(wrist,elbow))/math.max(1e-9,m.length(localAxis))
-        local goal=m.matrix(m.mul(fore,m.rot(localBind)),m.add(elbow,m.apply(fore,m.scale(along,factor))))
+        local goal
+        if authored and authored.helper then
+          goal=m.compose(out[f],authored.helper)
+        else goal=m.matrix(m.mul(fore,m.rot(localBind)),m.add(elbow,m.apply(fore,m.scale(along,factor))))end
         out[i]=blend(spec,out[i],goal,rollWeight,spec.shiftResult[i])
       else out[i]=m.matrix(m.mul(handTurn,m.rot(out[i])),m.add(wrist,m.apply(handTurn,m.sub(m.pos(out[i]),w)))) end
     end

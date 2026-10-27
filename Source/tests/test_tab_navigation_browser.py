@@ -41,7 +41,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   for(const name of ['HotwSelect','FeetCalibration','LeverCalibration','DebugValues','ScaleControl','ColorWheel'])window[name]=stub;
   function component(name,props=[],emits=[]){
    const setup=new Function('properties','context','const defineProps=()=>properties,defineEmits=()=>context.emit;'+scripts[name]+';const exposed={};for(const name of '+JSON.stringify(bindings[name])+'){try{exposed[name]=eval(name)}catch{}}return exposed');
-   return {template:templates[name],props,emits,setup,components:{BngBinding,BngButton,BngSwitch,HotwIcon:window.HotwIcon,CharacterColors:window.CharacterColors,CharacterPanel:window.CharacterPanel,HotwSelect,FeetCalibration,LeverCalibration,DebugValues,ScaleControl,ColorWheel}};
+   return {template:templates[name],props,emits,setup(properties,context){const values=setup(properties,context);const local=Vue.getCurrentInstance().type.components;for(const key of ['SettingRow','PlacementRow'])if(values[key])local[key]=values[key];return values},components:{BngBinding,BngButton,BngSwitch,HotwIcon:window.HotwIcon,CharacterColors:window.CharacterColors,CharacterPanel:window.CharacterPanel,HotwSelect,FeetCalibration,LeverCalibration,DebugValues,ScaleControl,ColorWheel}};
   }
   window.HotwIcon=component('HotwIcon',['name']);
   window.CharacterColors=component('CharacterColors',['character','disabled'],['busy']);
@@ -59,10 +59,16 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.evaluate(()=>document.addEventListener('keydown',e=>e.stopPropagation()));
  await page.locator('#outside').focus();await page.keyboard.type('qe');
  assert.equal(await page.locator('#outside').inputValue(),'qe');assert.equal((await selected()).trim(),'Body');
- await page.locator('#outside').evaluate(e=>e.blur());await page.keyboard.press('q');assert.equal((await selected()).trim(),'Debug');
+ await page.locator('#outside').evaluate(e=>e.blur());await page.keyboard.press('q');assert.equal((await selected()).trim(),'Settings');
  const hints=page.locator('.hotw-tab-hint');assert.equal(await hints.count(),2);
  assert(await hints.evaluateAll(xs=>xs.every(x=>x.tagName==='SPAN'&&x.tabIndex===-1&&getComputedStyle(x).pointerEvents==='none')));
- for(const hint of await hints.all()){await hint.dispatchEvent('click');assert.equal((await selected()).trim(),'Debug')}
+ for(const hint of await hints.all()){await hint.dispatchEvent('click');assert.equal((await selected()).trim(),'Settings')}
+ await page.getByRole('button',{name:'General',exact:true}).waitFor();
+ assert.equal(await page.locator('[aria-label="Enable mod"]').count(),1);
+ assert.equal(await page.locator('[aria-label="Enable motion blur mask"]').count(),1);
+ assert.equal(await page.locator('[aria-label="Limit limb stretching"]').count(),1);
+ assert(await page.getByText('Keep arms and legs within their natural reach.',{exact:true}).isVisible());
+ assert(!(await page.locator('[aria-label="Limit limb stretching"]').isChecked()));
  await page.getByRole('tab',{name:'Character',exact:true}).click();
  await page.locator('.hotw-section-links button').nth(1).waitFor();
  assert.deepEqual(await page.locator('.hotw-section-links button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label'))),['Characters','Colors']);
@@ -82,7 +88,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   assert(layout.labels.every(s=>s.scroll<=s.width+1),JSON.stringify({width,layout}));
  }
  await page.screenshot({path:OUTPUT+'/compact.png'});
- await page.getByRole('tab',{name:'Body',exact:true}).click();
+ await page.getByRole('tab',{name:'Settings',exact:true}).click();
  await page.getByRole('button',{name:'General',exact:true}).waitFor();
  assert.equal(await page.locator('[data-hotw-section="general"] svg path').count(),2,'General gear icon missing');
  assert(await page.locator('.hotw-tabs button').evaluateAll(xs=>xs.every(e=>parseFloat(getComputedStyle(e).fontSize)>=13)),'Tab text is still too small');

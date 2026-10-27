@@ -52,8 +52,17 @@ function M.inject(_,objID,vehicle)
   signal.hotwSteeringAxis=nil;signal.hotwReplaySignal=1
   signal.cid=nextId+1;signal.func='hotwShiftReplay';signal.hidden=true
   vehicle.props[nextId+1]=signal
-  vehicle.directoriesLoaded=vehicle.directoriesLoaded or {}
-  table.insert(vehicle.directoriesLoaded,'/hotw/')
+  -- The loader shares this table with ioCtx.preloadedDirs. HOTW is a mesh
+  -- search path, not a preloaded JBeam directory: mutating the shared list
+  -- breaks later getPart calls for empty/missing slots (e.g. the RLS shop).
+  local meshDirectories={}
+  local hasHotw=false
+  for _,directory in ipairs(vehicle.directoriesLoaded or {}) do
+    meshDirectories[#meshDirectories+1]=directory
+    if directory=='/hotw/' then hasHotw=true end
+  end
+  if not hasHotw then meshDirectories[#meshDirectories+1]='/hotw/' end
+  vehicle.directoriesLoaded=meshDirectories
   loadJsonMaterialsFile('/hotw/main.materials.json')
 end
 function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)

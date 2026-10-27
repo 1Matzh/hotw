@@ -17,7 +17,7 @@ report={'source':str(source),'actions':{}}
 for side,label in (('R','RIGHT'),('L','LEFT')):
     action=next(a for a in bpy.data.actions if a.name.startswith('HOTW • Wheel to lever')and a.name.endswith(label))
     rig.animation_data.action=action
-    keys=set();tracks={'hand':[],'elbow':[]};fingers={}
+    keys=set();tracks={'hand':[],'elbow':[],'forearm':[],'forearmEnd':[]};fingers={}
     suffixes=('456'if side=='R'else'123')
     finger_names=[name for name in names if name.startswith('DRIVER:HAND_')and (name.startswith('DRIVER:HAND_'+side+'_Thumb')if '_Thumb'in name else name[-1]in suffixes)]
     assert len(finger_names)==15
@@ -34,10 +34,12 @@ for side,label in (('R','RIGHT'),('L','LEFT')):
         bpy.context.view_layer.update()
         deps=bpy.context.evaluated_depsgraph_get();evaluated=rig.evaluated_get(deps)
         pose={name:evaluated.pose.bones[name].matrix@correction[name]for name in names}
-        for key,name in (('hand','DRIVER:RIG_HAND_'+side),('elbow','DRIVER:RIG_ForeArm_'+side)):
+        for key,name in (('hand','DRIVER:RIG_HAND_'+side),('elbow','DRIVER:RIG_ForeArm_'+side),('forearm','DRIVER:RIG_ForeArm_'+side)):
             value=pose[name]
             assert all(math.isfinite(x)for row in value for x in row)
             tracks[key].extend(round(x,8)for row in value for x in row)
+        helper=pose['DRIVER:RIG_ForeArm_'+side].inverted()@pose['DRIVER:RIG_ForeArm_END_'+side]
+        tracks['forearmEnd'].extend(round(x,8)for row in helper for x in row)
         for name in finger_names:
             value=pose[parents[name]].inverted()@pose[name]
             fingers[name].extend(round(x,8)for row in value for x in row)

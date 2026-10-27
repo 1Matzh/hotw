@@ -11,6 +11,7 @@ local function prepare(spec)
     clips=assert(jsonReadFile('/hotw/rigged/shift-transition.json')).clips
     for _,c in pairs(clips)do
       c.hand={c.hand};c.elbow={c.elbow}
+      if c.forearm then c.forearm={c.forearm};c.forearmEnd={c.forearmEnd}end
       for name,values in pairs(c.fingers)do c.fingers[name]={values}end
     end
   end
@@ -20,6 +21,11 @@ local function prepare(spec)
     s.hand=spec.names['DRIVER:RIG_HAND_'..side];s.elbow=spec.names['DRIVER:RIG_ForeArm_'..side]
     s.firstHand=sample(c,c.hand,0);s.lastHand=sample(c,c.hand,1)
     s.firstElbow=sample(c,c.elbow,0);s.lastElbow=sample(c,c.elbow,1)
+    if c.forearm then
+      s.firstForearm=sample(c,c.forearm,0);s.lastForearm=sample(c,c.forearm,1)
+      s.firstHelper=sample(c,c.forearmEnd,0);s.lastHelper=sample(c,c.forearmEnd,1)
+      s.helper=spec.names['DRIVER:RIG_ForeArm_END_'..side]
+    end
     for i,b in ipairs(spec.nodes)do
       if spec.sides[i]==side then
         s.base[i]={};s.result[i]={}
@@ -67,6 +73,24 @@ function M.apply(spec,out,side,p,state,reach,wheel)
   local goal={rotation=m.mul(m.rot(correction),m.rot(hand)),
     wrist=position(hand,s.firstHand,s.lastHand,firstHand,lastHand,frame,weight),
     elbow=position(elbow,s.firstElbow,s.lastElbow,firstElbow,lastElbow,frame,weight),blend=p*p*(3-2*p)}
+  if c.forearm then
+    local forearm=sample(c,c.forearm,p,s.forearmSample,cache.scratch);s.forearmSample=forearm
+    local begin=m.mul(m.rot(firstElbow),m.inverse(m.rot(s.firstForearm)))
+    local ending=m.mul(m.rot(lastElbow),m.inverse(m.rot(s.lastForearm)))
+    local turn=blend(cache,m.matrix(begin,{0,0,0}),m.matrix(ending,{0,0,0}),weight)
+    goal.forearm=m.mul(m.rot(turn),m.rot(forearm))
+    local helper=sample(c,c.forearmEnd,p,s.helperSample,cache.scratch);s.helperSample=helper
+    local first=m.relative(firstElbow,s.base[s.helper]);local last=m.relative(lastElbow,out[s.helper])
+    begin=m.mul(m.rot(first),m.inverse(m.rot(s.firstHelper)))
+    ending=m.mul(m.rot(last),m.inverse(m.rot(s.lastHelper)))
+    turn=blend(cache,m.matrix(begin,{0,0,0}),m.matrix(ending,{0,0,0}),weight)
+    local body=spec.sizes and spec.sizes.body or 1
+    local point=m.add(m.scale(m.pos(helper),body),m.add(m.scale(m.sub(m.pos(first),m.scale(m.pos(s.firstHelper),body)),1-weight),m.scale(m.sub(m.pos(last),m.scale(m.pos(s.lastHelper),body)),weight)))
+    goal.helper=m.matrix(m.mul(m.rot(turn),m.rot(helper)),point)
+    -- The pole already describes the animated bend. Delaying it throughout
+    -- the full gesture stretches the forearm/palm skin by several centimetres.
+    local entry=math.min(1,p/.12);goal.blend=entry*entry*(3-2*entry)
+  end
   for i,base in pairs(s.base)do out[i]=base end
   -- Keep anatomical arm roll/cuff deformation and the fixed shoulder solve,
   -- using the authored wrist path and elbow direction as the IK guides.

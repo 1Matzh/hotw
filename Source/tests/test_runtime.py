@@ -15,7 +15,9 @@ function deepcopy(t) if type(t)~='table' then return t end local c={} for k,v in
 function loadJsonMaterialsFile() end
 FS={findFiles=function() return {} end,directoryExists=function() return false end}
 wheel={mesh='pickup_steeringwheel',func='steering',idRef=1,idX=2,idY=3,baseRotation={x=-90,y=-90,z=0},rotation={x=0,y=1,z=0},translation={x=0,y=0,z=0},baseTranslation={x=-.05,y=0,z=0}}
-data={props={[0]=wheel},directoriesLoaded={'/vehicles/pickup/'}}
+local directories={'/vehicles/pickup/','/vehicles/common/'}
+ioCtx={preloadedDirs=directories}
+data={props={[0]=wheel},directoriesLoaded=directories}
 visible=false
 prop={setAlpha=function(_,v) alpha=v end,setVisible=function(_,v) visible=v end}
 copiedAnchor=nil
@@ -33,8 +35,10 @@ local arms=data.props[1]
 assert(arms.mesh=='hotw_arms_prop' and arms.idRef==wheel.idRef)
 assert(arms.baseTranslation.x==-.05 and arms.baseRotation.y==-90)
 assert(arms.rotation.y==0 and wheel.rotation.y==1)
-assert(data.directoriesLoaded[2]=='/hotw/')
-mod.inject(nil,42,data); assert(data.props[2]==nil)
+assert(data.directoriesLoaded[3]=='/hotw/')
+assert(#ioCtx.preloadedDirs==2 and ioCtx.preloadedDirs~=data.directoriesLoaded,'Mesh paths must not mutate the JBeam context')
+assert(data.props[2].hotwReplaySignal==1)
+mod.inject(nil,42,data); assert(data.props[3]==nil and #data.directoriesLoaded==3)
 arms.pid=7
 for i=1,200 do mod.draw(vehicle,data,nil,nil,nil,true) end
 assert(reportWrites==0,'Normal rendering must not write obsolete capability reports')

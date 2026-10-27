@@ -6,7 +6,7 @@ A captura limpa usa `GFXFormatR16G16B16A16F`, preservando valores de cor HDR
 em vez de limitar o buffer a um formato normalizado de 8 bits. A composição
 restaura somente RGB e mantém o alpha do passe nativo. A variante de shader
 usa `HOTW_MASK_REVISION=5` para não reutilizar a compilação anterior.
-Os controles **Enable mod** e **Motion blur mask**, em Body > General,
+Os controles **Enable mod** e **Motion blur mask**, em Settings > General,
 desligam os efeitos privados sem modificar os ajustes gráficos do jogador.
 A validação local cobre criação do buffer, ciclo de ativação/desativação,
 compilação e saída SDR. Em 26/10/2026, o autor confirmou no jogo que a saída

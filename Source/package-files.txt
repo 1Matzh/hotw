@@ -363,6 +363,7 @@ lua/common/hotw/pedalSettings.lua
 lua/common/hotw/pedalTargets.lua
 lua/common/hotw/previewRenderer.lua
 lua/common/hotw/replayShifts.lua
+lua/common/hotw/reachLimits.lua
 lua/common/hotw/rigCache.lua
 lua/common/hotw/seatAnchor.lua
 lua/common/hotw/shiftAnimation.lua

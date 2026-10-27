@@ -146,6 +146,7 @@ local function legs(spec,out,targets,extension)
     local target=targets and targets[side]
     if target then
       target.kneeExtension=0
+      target.reachLimited=nil;target.reachError=nil
       local indices=spec.legs[side]
       local b,c=spec.rest[indices.knee],spec.rest[indices.ankle]
       local knee,w=m.pos(b),m.pos(c)
@@ -221,7 +222,7 @@ M.solveArmElbow=armElbow
 function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch)
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -290,6 +291,9 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   legs(spec,out,feet,animation and animation.legExtension or 0)
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
+  spec.limbLimitsEnabled=limitStretch==true
+  if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,animation and animation.legExtension or 0)
+  elseif shift then shift.reachLimited=false;shift.reachError=0 end
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
   return locals,out
 end

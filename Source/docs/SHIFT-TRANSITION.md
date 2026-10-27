@@ -29,9 +29,22 @@ As falanges usam os keyframes autorais; a curvatura procedural anterior não
 é adicionada novamente. Em fase zero a pose é exatamente a do volante atual.
 Paddles continuam usando seus próprios clips.
 
+A transição também exporta a orientação do antebraço e a pose local de
+`ForeArm_END`, que participa da deformação da base da luva/palma. O solve
+usa a direção do cotovelo animado após uma entrada curta (12% da transição),
+sem arrastar esse cotovelo para a pose antiga durante todo o movimento.
+O punho reproduz sua pose autoral com correções nos extremos para preservar
+os ajustes de cada carro; a distribuição de roll e o IK de contato continuam
+ativos. Isso evita esticar a malha da palma enquanto os dedos já estão na
+pose correta. A idle e os tempos de 0,22/0,28 s não são alterados.
+
 Validação: `test_authored_shift_transition.py` verifica as duas Actions,
 36 combinações de escala/volante/alavanca, poses intermediárias dos dedos,
 reversibilidade, continuidade e contato final. `test_shifter_skin.py` aplica
 as poses novas aos vértices reais da luva. A regressão nativa da embreagem
 também cobre a alavanca à esquerda do Miramar e as fases de ida/volta no ator,
 comparando posição e orientação na saída/chegada ao volante com o clip autoral.
+`test_transition_skin.py` compara os vértices reais da luva com a malha
+avaliada pelo Blender em nove poses de cada mão e verifica a deformação em
+rotações de -170° a 170°. A referência é gerada sem modificar o `.blend` por
+`tools/export_shift_skin_reference.py`.

@@ -19,6 +19,7 @@ Media/*.zip
 Source/experiments/**/*.png
 Source/experiments/**/*.jpg
 Source/experiments/**/*.log
+Source/experiments/**/*.zip
 
 Source/experiments/fullbody-test-*/
 Source/experiments/performance-*/
