@@ -25,3 +25,5 @@ Source/experiments/fullbody-test-*/
 Source/experiments/performance-*/
 Source/experiments/hand-anchor-*/
 Dist/*.zip
+# Downloaded character sources stay local.
+/Characters/

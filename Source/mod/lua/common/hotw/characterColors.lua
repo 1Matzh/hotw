@@ -27,7 +27,9 @@ end
 local function clean(keep)
   for _,folder in ipairs({root,'/temp'..root}) do
     for _,file in ipairs(FS:findFiles(folder,'*',0,false,false) or {}) do
-      local name=file:match('([^/]+)$')
+      -- Check the complete private path, not just the basename returned by
+      -- the VFS scan. Never follow nested/traversal paths or foreign results.
+      local name=type(file)=='string' and file:sub(1,#folder)==folder and file:sub(#folder+1)
       if name and name:match('^hotw%-color%-[%w_%-]+%-%d+%-[ch]%-%d+%-%d+%-%d+%.png$') and not (keep and keep[file]) then FS:removeFile(file) end
     end
   end

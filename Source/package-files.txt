@@ -378,6 +378,7 @@ lua/common/hotw/wheelSelector.lua
 lua/common/hotw/wheelSettings.lua
 lua/ge/extensions/hotw.lua
 lua/vehicle/extensions/hotw/shiftEvents.lua
+mod_info/handsonthewheel/icon.jpg
 mod_info/handsonthewheel/info.json
 scripts/hotw/modScript.lua
 shaders/common/postFx/hotw/pmBinaryP.hlsl

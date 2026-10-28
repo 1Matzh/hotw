@@ -1,7 +1,7 @@
 """Validate the exact distribution graph, including editable-color sources."""
 from pathlib import Path
 from zipfile import ZipFile
-import hashlib,json
+import hashlib,json,re
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
@@ -13,7 +13,14 @@ with ZipFile(root.parent/'Dist'/('hotw-'+version+'.zip'))as z:
             entry=layout['overrides'][name]
             assert hashlib.sha256(files[name].read_bytes()).hexdigest()==entry['sourceHash']
             assert json.loads(z.read(name))==entry['content']
-        else:assert z.read(name)==files[name].read_bytes(),name
+        else:
+            packaged,source=z.read(name),files[name].read_bytes()
+            if name.endswith(('.lua','.vue','.js','.hlsl','.cs','.json','.txt','.xml','.dae')):
+                # Published Windows archives can contain repeated CR before
+                # LF. Preserve all text content while accepting line endings.
+                packaged=re.sub(rb'\r+\n',b'\n',packaged)
+                source=re.sub(rb'\r+\n',b'\n',source)
+            assert packaged==source,name
     for name in names:
         if not name.endswith('materials.json'):continue
         for mat in json.loads(z.read(name)).values():

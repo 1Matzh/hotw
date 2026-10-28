@@ -1,5 +1,7 @@
 {
   "name": "Hands on the Wheel",
+  "tagid": "HANDSONTHEWHEEL",
+  "icon": "icon.jpg",
   "author": "1Matzh",
   "version": "0.4.1",
   "description": "0.4.1 beta. Selectable full-body characters with steering, pedals and clutch-anticipated gear shift animation, visibility options and calibration in Pause > Mods > HOTW Settings. Additional character models by taikoro3."
