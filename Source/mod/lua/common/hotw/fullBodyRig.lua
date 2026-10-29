@@ -72,6 +72,17 @@ function M.prepare(calibrated,feetPath,sizes)
   end
   return spec
 end
+function M.resize(spec,sizes)
+  require('hotw/sizeRig').prepare(spec,sizes)
+  for _,leg in pairs(spec.legs)do
+    local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
+    leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
+    leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
+  end
+  spec.sampleCache,spec.editorReference,spec.stillFeet,spec.shiftRest=nil,nil,nil,nil
+  spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil
+  return spec
+end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
 local function unit(v) return m.scale(v,1/math.max(1e-12,m.length(v))) end
 local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1]} end
@@ -227,19 +238,36 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
   local cached=spec.sampleCache
-  local changed=not cached or cached.edit~=edit or cached.key~=key
+  local changed=not cached or cached.edit~=edit or cached.key~=key or cached.revision~=(edit and edit.revision)
   if not changed and edit then
     for slot in ipairs(edit.clips) do
       if cached.positions[slot]~=(positions[slot] or .5) then changed=true; break end
     end
   end
   if changed then
-    local pose=edit and ik.debugEditorSkeleton(edit,positions,angle).globals or globals(spec.poses,phase,workspace)
+    local pose=edit and(edit.live and ik.liveEditorPose(edit,angle)or ik.debugEditorSkeleton(edit,positions,angle).globals)or globals(spec.poses,phase,workspace)
     if edit then for i,a in ipairs(pose) do pose[i]=normalized(a,spec.scale) end end
-    cached={edit=edit,key=key,pose=pose,positions={}}
+    cached={edit=edit,key=key,pose=pose,positions={},revision=edit and edit.revision}
     if edit then for slot in ipairs(edit.clips) do cached.positions[slot]=positions[slot] or .5 end end
     spec.sampleCache=cached
   end
+  local liveReference
+  if edit and edit.live then
+    liveReference=spec.editorReference
+    if not liveReference or liveReference.edit~=edit or liveReference.revision~=edit.revision then
+      -- Natural elbow compensation can change a shoulder in the neutral pose.
+      -- Recompute those two anchors without reparsing/reloading the character,
+      -- so the live preview and the eventually saved clip have the same roots.
+      local neutral=ik.liveEditorPose(edit,0);local shoulders={};local pivot=m.pos(spec.rest[1])
+      for _,side in ipairs({'L','R'})do
+        local p=m.pos(neutral[spec.names['DRIVER:RIG_Arm_'..side]])
+        shoulders[side]=m.add(pivot,m.scale(m.sub(p,pivot),spec.sizes.body))
+      end
+      local lateral=m.sub(shoulders.L,shoulders.R)
+      liveReference={edit=edit,revision=edit.revision,shoulders=shoulders,lateral=unit(lateral)}
+      spec.editorReference=liveReference
+    end
+  else spec.editorReference=nil end
   local authored=idle and require('hotw/idleAnimation').authored(spec,cached.pose,idle,shift)or cached.pose
   local out,locals=workspace and workspace.out or {},workspace and workspace.locals or {}
   local matrices=workspace and workspace.matrices
@@ -248,7 +276,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     local u=spec.names['DRIVER:RIG_Arm_'..side]
     local f=spec.names['DRIVER:RIG_ForeArm_'..side]
     local h=spec.names['DRIVER:RIG_HAND_'..side]
-    local s=m.pos(spec.rest[u]); local a=m.compose(wheel,authored[u])
+    local s=liveReference and liveReference.shoulders[side]or m.pos(spec.rest[u]); local a=m.compose(wheel,authored[u])
     local b=m.compose(wheel,authored[f]); local c=m.compose(wheel,authored[h])
     local upper=m.length(m.sub(m.pos(b),m.pos(a)))*spec.sizes.body
     local lower=m.length(m.sub(m.pos(c),m.pos(b)))*spec.sizes.body
@@ -260,7 +288,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     -- wheel cannot reverse it. Move only the elbow; fixed shoulders and exact
     -- palms take priority, with the continuous sleeve stretching as needed.
     local width=tonumber(elbowWidth) or 0
-    elbow=m.add(elbow,m.scale(spec.lateral,width*(side=='L' and 1 or -1)))
+    elbow=m.add(elbow,m.scale(liveReference and liveReference.lateral or spec.lateral,width*(side=='L' and 1 or -1)))
     elbows[side]={s=s,e=elbow,w=target,sourceWrist=sourceWrist,
       upper=m.mul(m.between(m.sub(m.pos(b),m.pos(a)),m.sub(elbow,s)),m.rot(a)),
       lower=m.mul(m.between(m.sub(target,m.pos(b)),m.sub(target,elbow)),m.rot(b))}
@@ -307,10 +335,16 @@ function M.skeleton(spec,pose)
   end
   return result
 end
+local shapeCache
 function M.shape(modelPath,nativeReady,sizeFactors)
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.
-  local source=assert(readFile(modelPath or '/hotw/rigged/fullbody.dae'))
+  local path=modelPath or '/hotw/rigged/fullbody.dae'
+  if shapeCache and shapeCache.path==path and shapeCache.nativeReady==nativeReady then
+    return require('hotw/sizeRig').shape(shapeCache.source,sizeFactors)
+  end
+  local source=assert(readFile(path))
+  if nativeReady then shapeCache={path=path,nativeReady=nativeReady,source=source}end
   if nativeReady then return require('hotw/sizeRig').shape(source,sizeFactors) end
   local bind,normBind={},{ }
   local scale
@@ -340,6 +374,8 @@ function M.shape(modelPath,nativeReady,sizeFactors)
 <source id="hotw_clock_interp"><Name_array id="hotw_clock_interp_array" count="2">LINEAR LINEAR</Name_array><technique_common><accessor source="#hotw_clock_interp_array" count="2" stride="1"><param name="INTERPOLATION" type="Name"/></accessor></technique_common></source>
 <sampler id="hotw_clock_sampler"><input semantic="INPUT" source="#hotw_clock_time"/><input semantic="OUTPUT" source="#hotw_clock_pose"/><input semantic="INTERPOLATION" source="#hotw_clock_interp"/></sampler><channel source="#hotw_clock_sampler" target="hotw_pose_clock/transform"/>
 </animation></library_animations><library_animation_clips><animation_clip id="hotw_pose" name="hotw_pose" start="0" end="1"><instance_animation url="#hotw_clock_anim"/></animation_clip></library_animation_clips>]]
-  return require('hotw/sizeRig').shape((source:gsub('<scene>',function() return animations..'<scene>' end)),sizeFactors)
+  source=(source:gsub('<scene>',function() return animations..'<scene>' end))
+  shapeCache={path=path,nativeReady=nativeReady,source=source}
+  return require('hotw/sizeRig').shape(source,sizeFactors)
 end
 return M

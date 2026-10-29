@@ -21,8 +21,12 @@ rig=require('hotw/fullBodyRig');m=require('hotw/clipIK').rigMath
 base=rig.prepare(source);identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 function near(a,b)assert(math.abs(a-b)<1e-6,tostring(a)..' != '..tostring(b))end
 function vector(a,b)for i=1,3 do near(a[i],b[i])end end
+local reusable=rig.prepare(source)
 for _,s in ipairs({{body=.5,hands=.5,feet=.5},{body=1.5,hands=1.5,feet=1.5},{body=1.15,hands=.9,feet=1.2},{body=1,hands=1,feet=1}})do
  local spec=rig.prepare(source,nil,s)
+ rig.resize(reusable,s)
+ for i=1,55 do for n=1,16 do near(reusable.rest[i][n],spec.rest[i][n]);near(reusable.bind[i][n],spec.bind[i][n])end end
+ for _,side in ipairs({'L','R'})do vector(reusable.feet[side].position,spec.feet[side].position)end
  vector(m.pos(spec.rest[1]),m.pos(base.rest[1]))
  for _,side in ipairs({'L','R'})do
   local hand=spec.names['DRIVER:RIG_HAND_'..side]

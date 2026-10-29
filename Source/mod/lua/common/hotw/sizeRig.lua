@@ -8,7 +8,9 @@ function M.prepare(spec,sizes)
   local s=spec.sizes;spec.handFactor=s.hands
   spec.wheelGrips=require('hotw/clipIK').neutralGripOffsets()
   for side,p in pairs(spec.wheelGrips)do spec.wheelGrips[side]=m.scale(p,spec.scale)end
-  local pivot=m.pos(spec.rest[1]);local originalRest,originalBind=spec.rest,spec.bind
+  spec.unscaled=spec.unscaled or{rest=spec.rest,bind=spec.bind,feet=spec.feet}
+  local originalRest,originalBind=spec.unscaled.rest,spec.unscaled.bind
+  local pivot=m.pos(originalRest[1])
   spec.rest={};spec.bind={};spec.handBones={};spec.sizeFactors={}
   for i,b in ipairs(spec.nodes)do
     local side=spec.sides[i]
@@ -26,7 +28,7 @@ function M.prepare(spec,sizes)
     end
   end
   local contacts={}
-  for side,c in pairs(spec.feet)do
+  for side,c in pairs(spec.unscaled.feet)do
     contacts[side]={};for k,v in pairs(c)do contacts[side][k]=v end
     contacts[side].position=m.scale(c.position,s.feet)
     if c.heel then contacts[side].heel=m.scale(c.heel,s.feet)end
@@ -35,53 +37,90 @@ function M.prepare(spec,sizes)
   spec.sizeFactors.sizes=s;spec.sizeFactors.nodes=spec.nodes
   spec.sizeFactors.before=originalBind;spec.sizeFactors.after=spec.bind
 end
-function M.shape(source,factors)
-  if not factors or not factors.sizes or(factors.sizes.body==1 and factors.sizes.hands==1 and factors.sizes.feet==1)then return source end
-  local before,after={},{}
-  for i,b in ipairs(factors.nodes)do before[b.id]=m.pos(factors.before[i]);after[b.id]=m.pos(factors.after[i])end
-  local function numbers(raw)local out={}for n in raw:gmatch('%S+')do out[#out+1]=assert(tonumber(n))end;return out end
-  local function encoded(values)for i,n in ipairs(values)do values[i]=string.format('%.9g',n)end;return table.concat(values,' ')end
-  local meshes={}
-  source=source:gsub('(<skin.-</skin>)',function(skin)
-    local names=skin:match('<Name_array[^>]*>(.-)</Name_array>');local order={}
-    if not names then return skin end
-    for name in names:gmatch('%S+')do order[#order+1]=name end
-    local weights=numbers(assert(skin:match('<float_array[^>]*id="[^"]+_weights_array"[^>]*>(.-)</float_array>')))
-    local counts=numbers(assert(skin:match('<vcount>(.-)</vcount>')))
-    local indices=numbers(assert(skin:match('<v>(.-)</v>')))
-    meshes[assert(skin:match('<skin source="#([^"]+)"'))]={order=order,weights=weights,counts=counts,indices=indices}
+-- One active character template: parsing weights/coordinates and splitting XML
+-- happens on character load, not for every Apply. No model collection is kept.
+local prepared
+local function numbers(raw)
+  local out={};for n in raw:gmatch('%S+')do out[#out+1]=assert(tonumber(n))end;return out
+end
+local function encoded(values)
+  local out={};for i,n in ipairs(values)do out[i]=string.format('%.9g',n)end;return table.concat(out,' ')
+end
+local function template(source)
+  if prepared and prepared.source==source then return prepared end
+  local slots,meshes={},{}
+  local function slot(data)
+    slots[#slots+1]=data;return '@@HOTW_SIZE_'..#slots..'@@'
+  end
+  local text=source:gsub('(<skin.-</skin>)',function(skin)
+    local names=skin:match('<Name_array[^>]*>(.-)</Name_array>');if not names then return skin end
+    local order={};for name in names:gmatch('%S+')do order[#order+1]=name end
+    meshes[assert(skin:match('<skin source="#([^"]+)"'))]={order=order,
+      weights=numbers(assert(skin:match('<float_array[^>]*id="[^"]+_weights_array"[^>]*>(.-)</float_array>'))),
+      counts=numbers(assert(skin:match('<vcount>(.-)</vcount>'))),
+      indices=numbers(assert(skin:match('<v>(.-)</v>')))}
     return(skin:gsub('(<float_array[^>]*id="[^"]+_binds_array"[^>]*>)(.-)</float_array>',function(prefix,raw)
-      local values=numbers(raw)
-      for j,name in ipairs(order)do
+      return prefix..slot({kind='bind',order=order,values=numbers(raw)})..'</float_array>'
+    end))
+  end)
+  text=text:gsub('(<geometry.-</geometry>)',function(geometry)
+    local mesh=meshes[geometry:match('<geometry id="([^"]+)"')];if not mesh then return geometry end
+    return(geometry:gsub('(<float_array[^>]*id="[^"]+_pos_array"[^>]*>)(.-)</float_array>',function(prefix,raw)
+      return prefix..slot({kind='vertices',mesh=mesh,values=numbers(raw)})..'</float_array>'
+    end))
+  end)
+  text=text:gsub('(<node[^>]*id="([^"]+)"[^>]*>%s*<matrix[^>]*>)(.-)</matrix>',function(prefix,id,raw)
+    return prefix..slot({kind='node',id=id,raw=raw})..'</matrix>'
+  end)
+  -- Keep immutable XML fragments. Rendering never scans/copies the complete
+  -- geometry once per bone and does not parse a single numeric string.
+  local parts,cursor={},1
+  for start,id,finish in text:gmatch('()@@HOTW_SIZE_(%d+)@@()')do
+    parts[#parts+1]=text:sub(cursor,start-1);parts[#parts+1]=slots[tonumber(id)];cursor=finish
+  end
+  parts[#parts+1]=text:sub(cursor)
+  prepared={source=source,parts=parts};return prepared
+end
+function M.shape(source,factors)
+  local model=template(source)
+  if not factors or not factors.sizes or(factors.sizes.body==1 and factors.sizes.hands==1 and factors.sizes.feet==1)then return source end
+  local before,after,locals={},{},{}
+  for i,b in ipairs(factors.nodes)do
+    before[b.id]=m.pos(factors.before[i]);after[b.id]=m.pos(factors.after[i])
+    local a=b.parent>0 and m.relative(factors.after[b.parent],factors.after[i])or factors.after[i]
+    locals[b.id]=encoded(a)
+  end
+  local result={}
+  for index,part in ipairs(model.parts)do
+    if type(part)=='string'then result[index]=part
+    elseif part.kind=='node'then result[index]=locals[part.id]or part.raw
+    elseif part.kind=='bind'then
+      local values={};for n,v in ipairs(part.values)do values[n]=v end
+      for j,name in ipairs(part.order)do
         local delta=m.sub(before[name],after[name]);local offset=(j-1)*16
         for row=0,2 do local n=offset+row*4;values[n+4]=values[n+4]+values[n+1]*delta[1]+values[n+2]*delta[2]+values[n+3]*delta[3]end
       end
-      return prefix..encoded(values)..'</float_array>'
-    end))
-  end)
-  source=source:gsub('(<geometry.-</geometry>)',function(geometry)
-    local mesh=meshes[geometry:match('<geometry id="([^"]+)"')];if not mesh then return geometry end
-    return(geometry:gsub('(<float_array[^>]*id="[^"]+_pos_array"[^>]*>)(.-)</float_array>',function(prefix,raw)
-      local values=numbers(raw);local index=1
-      for v,count in ipairs(mesh.counts)do
-        local offset=(v-1)*3;local x,y,z=values[offset+1],values[offset+2],values[offset+3];local p={0,0,0}
-        for _=1,count do
-          local name=mesh.order[mesh.indices[index]+1];local weight=mesh.weights[mesh.indices[index+1]+1];index=index+2
-          local a,b,s=before[name],after[name],factors[name]
-          p[1]=p[1]+weight*(b[1]+s*(x-a[1]));p[2]=p[2]+weight*(b[2]+s*(y-a[2]));p[3]=p[3]+weight*(b[3]+s*(z-a[3]))
-        end
-        values[offset+1],values[offset+2],values[offset+3]=p[1],p[2],p[3]
+      result[index]=encoded(values)
+    else
+      local mesh=part.mesh;local offsets,scales={},{}
+      for j,name in ipairs(mesh.order)do
+        local a,b,s=before[name],after[name],factors[name]
+        offsets[j]={b[1]-s*a[1],b[2]-s*a[2],b[3]-s*a[3]};scales[j]=s
       end
-      return prefix..encoded(values)..'</float_array>'
-    end))
-  end)
-  local locals={}
-  for i,b in ipairs(factors.nodes)do
-    local a=b.parent>0 and m.relative(factors.after[b.parent],factors.after[i])or factors.after[i]
-    local values={};for n=1,16 do values[n]=a[n]end
-    locals[b.id]=encoded(values)
+      local values={};local pair=1
+      for v,count in ipairs(mesh.counts)do
+        local offset=(v-1)*3;local x,y,z=part.values[offset+1],part.values[offset+2],part.values[offset+3]
+        local px,py,pz=0,0,0
+        for _=1,count do
+          local joint=mesh.indices[pair]+1;local w=mesh.weights[mesh.indices[pair+1]+1];pair=pair+2
+          local t,s=offsets[joint],scales[joint]
+          px=px+w*(t[1]+s*x);py=py+w*(t[2]+s*y);pz=pz+w*(t[3]+s*z)
+        end
+        values[v]=string.format('%.9g %.9g %.9g',px,py,pz)
+      end
+      result[index]=table.concat(values,' ')
+    end
   end
-  source=source:gsub('(<node[^>]*id="([^"]+)"[^>]*>%s*<matrix[^>]*>)(.-)</matrix>',function(prefix,id,raw)return prefix..(locals[id]or raw)..'</matrix>'end)
-  return source
+  return table.concat(result)
 end
 return M

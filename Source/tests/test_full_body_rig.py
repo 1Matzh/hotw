@@ -132,6 +132,8 @@ local files,objects={},{}
 local character={id='default',model='/model.dae',nativeReady=true,materials='/materials.json',meshes='/meshes.json'}
 local shapeLoaded,constructorReady=false,false
 local creates,cleans,deleted=0,0,{}
+local poseReads,resizes,colorDetaches=0,0,0
+local sizes={body=1,hands=1,feet=1,key='1:1:1'}
 local function object(name)
  local value={delete=function() deleted[#deleted+1]=name;objects[name]=nil end}
  objects[name]=value
@@ -140,13 +142,13 @@ end
 local actor
 FS={directoryCreate=function() end}
 function writeFile(path,data) files[path]=data;return true end
-function readFile(path) return files[path] or 'source pose' end
+function readFile(path)if path=='/source.dae'then poseReads=poseReads+1 end;return files[path] or 'source pose' end
 function loadJsonMaterialsFile(path) assert(path==character.materials) end
 function jsonReadFile(path) assert(path==character.meshes);return {meshes={}} end
 function hptimer() return {stopAndReset=function() end} end
 function quat() return {} end
 scenetree={findObject=function(name) return objects[name] end}
-package.loaded['hotw/fullBodyRig']={prepare=function() return {} end,shape=function(model,nativeReady)
+package.loaded['hotw/fullBodyRig']={prepare=function() return {} end,resize=function()resizes=resizes+1 end,shape=function(model,nativeReady)
  assert(model==character.model and nativeReady==true);return 'compiled rig source'
 end}
 package.loaded['hotw/clipIK']={rigMath={}}
@@ -155,9 +157,9 @@ package.loaded['hotw/pedalTargets']={reset=function() end,clear=function() end}
 package.loaded['hotw/headLook']={reset=function() end}
 package.loaded['hotw/shiftAnimation']={reset=function() end}
 package.loaded['hotw/officialDriver']={restore=function() end}
-package.loaded['hotw/characterColors']={attach=function() end,detach=function() end}
+package.loaded['hotw/characterColors']={attach=function() end,detach=function()colorDetaches=colorDetaches+1 end}
 package.loaded['hotw/characters']={current=function() return character end}
-package.loaded['hotw/sizeSettings']={current=function()return {body=1,hands=1,feet=1,key='1:1:1'}end}
+package.loaded['hotw/sizeSettings']={current=function()return sizes end}
 package.loaded['hotw/wheelSettings']={currentKey=function()return 'test_wheel'end}
 package.loaded['hotw/animatedActor']={getFrame=function() return {} end}
 package.loaded['hotw/wheelFrame']={rotation=function() return {} end}
@@ -207,6 +209,14 @@ draw();assert(creates==1 and actor==firstActor,'Repeated draw must reuse the nat
 mod.clear();assert(#deleted==3 and deleted[1]=='hotwFullBodyDriver' and deleted[2]=='hotwFullBodyDefinition')
 assert(next(files)==nil and next(objects)==nil,'Clear must release the actor, constructor and temporary generation')
 draw();assert(creates==2 and actor~=firstActor and constructorReady and cleans==3)
+mod.clear()
+draw();local reads,detaches=poseReads,colorDetaches
+for _,group in ipairs({'body','hands','feet'})do
+ sizes[group]=1.2;sizes.key=group;draw()
+ assert(poseReads==reads,'Size Apply reparsed the steering asset')
+ assert(colorDetaches==detaches,'Size Apply regenerated character colors')
+end
+assert(resizes==3,'Every size group must reuse the already prepared rig')
 mod.clear()
 ''')
 print('PASS: full-body sidecar-free constructor binding before playback, retained pose helpers, actor reuse and recreation/cleanup.')

@@ -130,7 +130,6 @@ function M.create()
 end
 function M.setAsset(path,edit)
   if M.fullBodyActive and not edit and actor then M.clear() end
-  if path==asset and edit==nil then return end
   if path==asset and editorConfig==edit then return end
   local previous=asset
   M.clear(); asset=path; editorConfig=edit
@@ -145,6 +144,10 @@ function M.setAsset(path,edit)
 end
 function M.setEditorValues(values)
   assert(editorConfig and values,'Editor actor is not active')
+  if editorConfig.live then
+    editorConfig.values=values;editorConfig.revision=editorConfig.revision+1
+    return
+  end
   local obj=not M.fullBodyActive and M.create() or nil
   local positions=require('hotw/clipIK').editorPositions(editorConfig,values,frame and frame.steeringAngle or 0)
   for slot,clip in ipairs(editorConfig.clips) do

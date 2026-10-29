@@ -58,7 +58,8 @@ function M.clear()
   spec,sourceAsset,poseScript,inspectScript,activeCharacter,meshList=nil,nil,nil,nil,nil,nil; previous={}; visibilityKey=nil;poseWorkspace=nil;activeSizeKey,activeSizes=nil,nil
 end
 local function resizeActor()
-  require('hotw/characterColors').detach()
+  -- The character/materials are unchanged. attach() rebinds existing color
+  -- textures after import; detaching here would regenerate them on every size.
   if obj then obj:delete();obj=nil end
   if definition then definition:delete();definition=nil end
   if constructor then constructor:delete();constructor=nil end
@@ -156,7 +157,9 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local sizes=require('hotw/sizeSettings').current(vehicle,data,require('hotw/wheelSettings').currentKey())
   if sourceAsset~=asset or activeSizeKey~=sizes.key then
     if obj and activeSizeKey~=sizes.key then resizeActor()end
-    spec=rig.prepare(assert(readFile(asset)),character.feet,sizes);sourceAsset=asset;poseWorkspace=nil
+    if spec and sourceAsset==asset then rig.resize(spec,sizes)
+    else spec=rig.prepare(assert(readFile(asset)),character.feet,sizes)end
+    sourceAsset=asset;poseWorkspace=nil
     activeSizeKey,activeSizes=sizes.key,sizes
     diagnostics.sizes={body=sizes.body,hands=sizes.hands,feet=sizes.feet}
   end
@@ -214,7 +217,9 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
   local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
-  local locals,pose=rig.pose(spec,phase,wheelM,edit,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch)
+  local wheelSettings=require('hotw/wheelSettings')
+  local calibration=edit or(wheelSettings.currentPoseConfig and wheelSettings.currentPoseConfig())
+  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do

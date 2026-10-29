@@ -1,4 +1,4 @@
--- Correct skeletal animation samples on Apply, never vertices in the render loop.
+-- Calibrated skeletal poses: baked for driving, sampled directly while editing.
 local M={}
 local source,meta,poses,grips
 local function add(a,b) return {a[1]+b[1],a[2]+b[2],a[3]+b[3]} end
@@ -341,6 +341,43 @@ function M.buildEditor(settings,side,field)
   return xml,report,{steering={name='hotw_steer',start=0,finish=meta.frames-1,neutral=meta.neutral-1,frames=meta.frames},clips=clips,side=side,field=field,poses=out}
 end
 
+-- The full-body renderer already writes native bone transforms. Its editor
+-- needs only a small pose descriptor, not another COLLADA/three blend clips.
+function M.liveEditor(settings,side,field)
+  assert(side=='L' or side=='R','Invalid editor hand')
+  assert(field=='position' or field=='rotation','Invalid editor mode')
+  return {live=true,values=settings,side=side,field=field,clips={},revision=0}
+end
+
+function M.liveEditorPose(edit,angle)
+  load()
+  local byName={};for i,b in ipairs(meta.bones)do byName[b.name]=i end
+  local neutral=globals(meta.neutral)
+  angle=tonumber(angle)or 0;angle=(math.abs(angle)%360)*(angle<0 and -1 or 1)
+  local center=(meta.neutral-1)/(meta.frames-1)
+  local fraction=angle/360
+  local phase=math.max(.00001,math.min(.99999,center+fraction*(angle>=0 and(1-center)or center)))
+  local frame=phase*(meta.frames-1);local first=math.floor(frame);local t=frame-first
+  local function sample(index)
+    local g=globals(index+1)
+    local degrees=(index+1-meta.neutral)/(index+1>=meta.neutral and(meta.frames-meta.neutral)or(meta.neutral-1))*360
+    for _,side in ipairs({'L','R'})do solvePose(edit.values,edit.values[side],g,neutral,side,degrees,byName)end
+    return g
+  end
+  local a=sample(first)
+  if t<1e-8 then return a end
+  local b=sample(math.min(meta.frames-1,first+1));local out={}
+  -- Match the baked steering clip's interpolation of LOCAL transforms. Merely
+  -- interpolating world wrists would change the pose when entering the editor.
+  for i,bone in ipairs(meta.bones)do
+    local x=bone.parent>0 and relative(a[bone.parent],a[i])or a[i]
+    local y=bone.parent>0 and relative(b[bone.parent],b[i])or b[i]
+    local value=matrix(blendRotation(rot(x),rot(y),t),add(scale(pos(x),1-t),scale(pos(y),t)))
+    out[i]=bone.parent>0 and compose(out[bone.parent],value)or value
+  end
+  return out
+end
+
 local function sampledMatrix(data,bone,count,position,out,scratch)
   local frame=math.max(0,math.min(count-1,(tonumber(position) or 0)*(count-1)))
   local first=math.floor(frame); local second=math.min(count-1,first+1); local t=frame-first
@@ -404,6 +441,10 @@ end
 -- mesh actually receives while the editor is active.
 function M.debugEditorSkeleton(edit,positions,steeringAngle)
   load()
+  if edit and edit.live then
+    local g=M.liveEditorPose(edit,steeringAngle);local result=skeletonFromGlobals(g)
+    result.angle=steeringAngle or 0;result.globals=g;return result
+  end
   if not edit or not edit.poses then return nil end
   local locals={}; local g={}
   local basePosition=steeringPosition(edit,steeringAngle)
@@ -441,6 +482,7 @@ end
 -- multiplied additive pose lands on that target. Direct per-axis mapping is
 -- not sufficient because two-bone IK rotations are non-commutative.
 function M.editorPositions(edit,values,steeringAngle)
+  if edit.live then return {} end
   local positions={}
   local base=edit.values[edit.side][edit.field]; local current=values[edit.side][edit.field]
   for slot,clip in ipairs(edit.clips) do

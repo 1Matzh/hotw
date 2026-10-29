@@ -2,7 +2,7 @@ local M={}
 local files=require('hotw/calibrationFiles')
 local saved,defaults,applied,activeKey,activeAsset
 local bodyDefaults,activeVehicleKey,activeVehicleId
-local report
+local report,poseConfig
 local drag
 local editor,editorSerial,previewOnly=nil,0,false
 function M.keyFor(p) return tostring(p.originalMesh or p.mesh) end
@@ -99,6 +99,9 @@ local function prepare(c,preview)
   return asset,r
 end
 local function prepareEditor(c,side,field)
+  if require('hotw/animatedActor').fullBodyActive then
+    return activeAsset,report,require('hotw/clipIK').liveEditor(c,side,field)
+  end
   local xml,r,edit=require('hotw/clipIK').buildEditor(c,side,field)
   edit.values=deepcopy(c)
   local asset=require('hotw/rigCache').write(xml,activeAsset)
@@ -116,7 +119,7 @@ function M.activate(key,car,owner)
   -- Different vehicles can share the same calibrated pose. Keep the prepared
   -- clip and the existing driver instead of baking it again just for a new ID.
   local asset,r=activeAsset,report
-  if not reuse then asset,r=prepare(c) end
+  if not reuse then asset,r=prepare(c);poseConfig=nil end
   applied=c; activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
   return asset
 end
@@ -155,10 +158,20 @@ function M.apply(key,value,save,scope)
       local stored=validate(choose(key,c.vehicleKey))
       if scope=='arms' then clean.L,clean.R=stored.L,stored.R else clean.arms=stored.arms end
     end
-    if previewOnly or drag or not owns(c) or not applied or not same(clean,applied) then
+    if editor and editor.edit.live and owns(c) and same(clean,editor.initial) then
+      -- Closing an unchanged editor (or cancelling) keeps the loaded driver.
+      require('hotw/animatedActor').setAsset(editor.asset)
+      applied=clean;activeAsset=editor.asset;report=editor.report;previewOnly=false
+    elseif require('hotw/animatedActor').fullBodyActive and owns(c) and not drag then
+      -- Persist the values, not a newly baked animation. The existing native
+      -- full-body actor can evaluate this calibration directly while driving.
+      poseConfig=require('hotw/clipIK').liveEditor(clean,'L','position')
+      require('hotw/animatedActor').setAsset(activeAsset)
+      applied=clean;previewOnly=false
+    elseif previewOnly or drag or not owns(c) or not applied or not same(clean,applied) then
       local asset,r=prepare(clean)
       require('hotw/animatedActor').setAsset(asset)
-      applied=clean; activeKey=key;activeVehicleKey=c.vehicleKey;activeVehicleId=c.vehicleId; activeAsset=asset; report=r; previewOnly=false
+      applied=clean; activeKey=key;activeVehicleKey=c.vehicleKey;activeVehicleId=c.vehicleId; activeAsset=asset; report=r; previewOnly=false;poseConfig=nil
     end
     require('hotw/animatedActor').setPreview(nil); drag=nil
     if save then
@@ -246,7 +259,7 @@ function M.openEditor(scope)
   require('hotw/animatedActor').setAsset(asset,edit)
   activeAsset=asset; applied=values; report=r; previewOnly=true
   editorSerial=editorSerial+1
-  editor={id=editorSerial,key=state.key,vehicleKey=state.vehicleKey,vehicleId=state.vehicleId,scope=scope=='arms' and 'arms' or 'hands',side='L',field='position',base=deepcopy(values),edit=edit}
+  editor={id=editorSerial,key=state.key,vehicleKey=state.vehicleKey,vehicleId=state.vehicleId,scope=scope=='arms' and 'arms' or 'hands',side='L',field='position',base=deepcopy(values),initial=deepcopy(values),asset=asset,report=r,edit=edit}
   require('hotw/handGizmo').hide()
   local result=M.edit(state.key); result.session=editor.id
   return result
@@ -258,6 +271,7 @@ function M.currentKey()return activeKey end
 function M.currentEditorConfig()
   return editor and editor.edit or nil
 end
+function M.currentPoseConfig()return poseConfig end
 local function validEditor(id)
   local current=M.resolve()
   return editor and editor.id==id and current and current.key==editor.key and current.vehicleKey==editor.vehicleKey and current.vehicleId==editor.vehicleId
@@ -284,7 +298,8 @@ function M.previewEditor(id,value,side,field)
     side=side or editor.side; field=field or editor.field
     assert(side=='L' or side=='R','Invalid editor hand.')
     assert(field=='position' or field=='rotation','Invalid editor mode.')
-    local rebuilt=side~=editor.side or field~=editor.field or not sameOutside(clean,editor.base,side,field)
+    local live=editor.edit.live
+    local rebuilt=not live and(side~=editor.side or field~=editor.field or not sameOutside(clean,editor.base,side,field))
     if rebuilt then
       local asset,r,edit=prepareEditor(clean,side,field)
       require('hotw/animatedActor').setAsset(asset,edit)
@@ -296,6 +311,7 @@ function M.previewEditor(id,value,side,field)
       -- open. Reattach the already-built editor asset; never rebake the DAE.
       if not actor.hasEditor() then actor.setAsset(activeAsset,editor.edit) end
       actor.setEditorValues(clean)
+      if live then editor.side=side;editor.field=field;editor.edit.side=side;editor.edit.field=field end
     end
     applied=clean; previewOnly=true
     require('hotw/animatedActor').setPreview(nil)
@@ -308,12 +324,14 @@ function M.previewArmEditor(id,value)
   local ok,result=pcall(function()
     local clean=validate(value)
     clean.L,clean.R=deepcopy(applied.L),deepcopy(applied.R)
-    local rebuild=not applied or clean.arms.natural~=applied.arms.natural or math.abs(clean.arms.bend-applied.arms.bend)>1e-7
+    local live=editor.edit.live
+    local rebuild=not live and(not applied or clean.arms.natural~=applied.arms.natural or math.abs(clean.arms.bend-applied.arms.bend)>1e-7)
     if rebuild then
       local asset,r,edit=prepareEditor(clean,editor.side,editor.field)
       require('hotw/animatedActor').setAsset(asset,edit)
       activeAsset=asset; report=r; editor.base=deepcopy(clean); editor.edit=edit
     end
+    if live then require('hotw/animatedActor').setEditorValues(clean)end
     applied=clean; previewOnly=true
     require('hotw/animatedActor').setPreview(nil)
     local state=M.state(); state.rebuilt=rebuild; return state
@@ -358,8 +376,11 @@ function M.closeEditor(id,save)
     if result.success then editor=nil end
     return result
   end
-  editor=nil -- invalidate before restoring; no late update may resurrect this lease
-  return M.finishEditing(key)
+  -- Restoration is synchronous; keep the lease just long enough to reuse its
+  -- original asset, then invalidate it before any later UI callback can run.
+  local result=M.finishEditing(key)
+  editor=nil
+  return result
 end
 function M.register()
   extensions.load('ui_pause_actions')
@@ -376,7 +397,7 @@ function M.unregister()
 end
 function M.clearSession()
   require('hotw/editorCamera').stop(true)
-  activeKey,activeAsset,applied,drag,report=nil,nil,nil,nil,nil
+  activeKey,activeAsset,applied,drag,report,poseConfig=nil,nil,nil,nil,nil,nil
   activeVehicleKey,activeVehicleId=nil,nil
   editor=nil; previewOnly=false
   require('hotw/animatedActor').setPreview(nil)
