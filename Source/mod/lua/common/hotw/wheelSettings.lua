@@ -116,10 +116,14 @@ function M.activate(key,car,owner)
   require('hotw/editorCamera').stop(false)
   require('hotw/animatedActor').setPreview(nil); drag=nil
   editor=nil; previewOnly=false
-  -- Different vehicles can share the same calibrated pose. Keep the prepared
-  -- clip and the existing driver instead of baking it again just for a new ID.
+  -- Full-body rendering evaluates calibration directly. Every vehicle uses
+  -- the same immutable source clip, so Tab never bakes/writes another DAE or
+  -- makes the renderer reparse it just because the wheel/body settings differ.
   local asset,r=activeAsset,report
-  if not reuse then asset,r=prepare(c);poseConfig=nil end
+  if require('hotw/animatedActor').fullBodyActive then
+    asset='/hotw/rigged/driver.dae';r={maxReachError=0}
+    poseConfig=require('hotw/clipIK').liveEditor(c,'L','position')
+  elseif not reuse then asset,r=prepare(c);poseConfig=nil end
   applied=c; activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
   return asset
 end

@@ -79,7 +79,7 @@ function M.resize(spec,sizes)
     leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
     leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
   end
-  spec.sampleCache,spec.editorReference,spec.stillFeet,spec.shiftRest=nil,nil,nil,nil
+  spec.sampleCache,spec.editorReference,spec.stillFeet,spec.shiftRest,spec.liveRestOriginal=nil,nil,nil,nil,nil
   spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil
   return spec
 end
@@ -256,9 +256,22 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     liveReference=spec.editorReference
     if not liveReference or liveReference.edit~=edit or liveReference.revision~=edit.revision then
       -- Natural elbow compensation can change a shoulder in the neutral pose.
-      -- Recompute those two anchors without reparsing/reloading the character,
-      -- so the live preview and the eventually saved clip have the same roots.
+      -- Refresh neutral references without reparsing/reloading the character,
+      -- so live placement and separately baked clips have the same roots.
       local neutral=ik.liveEditorPose(edit,0);local shoulders={};local pivot=m.pos(spec.rest[1])
+      spec.liveRestOriginal=spec.liveRestOriginal or{rest=spec.rest,lateral=spec.lateral}
+      local rest={};for i,a in ipairs(spec.liveRestOriginal.rest)do rest[i]=a end
+      -- Shift grips/paddles use the calibrated neutral locals too. Refresh
+      -- their small reference tables, not the character mesh/source clip.
+      for i,side in pairs(spec.sides)do
+        local p=m.pos(neutral[i]);local hand=spec.names['DRIVER:RIG_HAND_'..side]
+        if spec.handBones[i]then
+          local wrist=m.pos(neutral[hand])
+          p=m.add(m.add(pivot,m.scale(m.sub(wrist,pivot),spec.sizes.body)),m.scale(m.sub(p,wrist),spec.sizes.hands))
+        else p=m.add(pivot,m.scale(m.sub(p,pivot),spec.sizes.body))end
+        rest[i]=m.matrix(m.rot(normalized(neutral[i],spec.scale)),p)
+      end
+      spec.rest=rest
       for _,side in ipairs({'L','R'})do
         local p=m.pos(neutral[spec.names['DRIVER:RIG_Arm_'..side]])
         shoulders[side]=m.add(pivot,m.scale(m.sub(p,pivot),spec.sizes.body))
@@ -266,8 +279,17 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       local lateral=m.sub(shoulders.L,shoulders.R)
       liveReference={edit=edit,revision=edit.revision,shoulders=shoulders,lateral=unit(lateral)}
       spec.editorReference=liveReference
+      spec.lateral=liveReference.lateral
+      spec.shiftRest,spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil,nil
     end
-  else spec.editorReference=nil end
+  else
+    spec.editorReference=nil
+    if spec.liveRestOriginal then
+      spec.rest,spec.lateral=spec.liveRestOriginal.rest,spec.liveRestOriginal.lateral
+      spec.liveRestOriginal=nil
+      spec.shiftRest,spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil,nil
+    end
+  end
   local authored=idle and require('hotw/idleAnimation').authored(spec,cached.pose,idle,shift)or cached.pose
   local out,locals=workspace and workspace.out or {},workspace and workspace.locals or {}
   local matrices=workspace and workspace.matrices

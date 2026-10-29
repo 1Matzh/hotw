@@ -109,7 +109,9 @@ local configs={
  {L={position={.05,.025,-.02},rotation={-5,18,12}},R={position={-.03,-.01,.02},rotation={21,-9,14}},arms={natural=false,bend=.08}}
 }
 local maxError=0;local samples=0;local legacyMs
-local existing=rig.prepare((build(configs[1])))
+-- Switching vehicles now keeps the uncalibrated source model, including when
+-- wheel/body profiles differ. It must match a separately baked saved pose.
+local existing=rig.prepare(readAsset('/hotw/rigged/driver.dae'))
 for _,settings in ipairs(configs)do
  local xml=build(settings);local reference=rig.prepare(xml)
  local live=ik.liveEditor(settings,'L','position')
@@ -126,6 +128,24 @@ for _,settings in ipairs(configs)do
   end end
   samples=samples+1
  end
+ for _,side in ipairs({'L','R'})do for _,clip in ipairs({'up','down','lever'})do
+  local shift={L={},R={},target={.12,.15,-.22},up={0,0,1}}
+  shift[side]={clip=clip,time=.5,duration=1,weight=1}
+  if clip=='lever'then shift[side].transition=.65 end
+  local idle={enabled=true,phase=.43}
+  local _,a=rig.pose(reference,phase(48),identity,nil,nil,48,0,nil,nil,nil,deepcopy(shift),nil,idle)
+  local _,b=rig.pose(existing,phase(48),identity,live,{},48,0,nil,nil,nil,deepcopy(shift),nil,idle)
+  for i=1,55 do for n=1,16 do
+   assert(math.abs(a[i][n]-b[i][n])<.00005,'Shift/idle differs after rebind: '..side..' '..clip..' bone '..i..' error '..math.abs(a[i][n]-b[i][n]))
+  end end
+ end end
+ for _,sizes in ipairs({{body=.85,hands=1.1,feet=.9},{body=1.2,hands=.85,feet=1.1},{body=1,hands=1,feet=1}})do
+  local resized=rig.prepare(xml,nil,sizes);rig.resize(existing,sizes)
+  local shift={L={},R={clip='lever',time=.5,duration=1,weight=1,transition=.65},target={.12,.15,-.22},up={0,0,1}}
+  local _,a=rig.pose(resized,phase(48),identity,nil,nil,48,.05,nil,nil,nil,deepcopy(shift))
+  local _,b=rig.pose(existing,phase(48),identity,live,{},48,.05,nil,nil,nil,deepcopy(shift))
+  for i=1,55 do for n=1,16 do assert(math.abs(a[i][n]-b[i][n])<.00005,'Resized neutral reference differs after switch')end end
+ end
  if not legacyMs then local start=os.clock();buildEditor(settings,'L','position');legacyMs=(os.clock()-start)*1000 end
 end
 editorSamples=samples;editorMaxError=maxError;legacyBuildMs=legacyMs
@@ -133,3 +153,4 @@ editorSamples=samples;editorMaxError=maxError;legacyBuildMs=legacyMs
 print(f"PASS: live editor open {lua.globals().editorOpenMs:.2f} ms; former editor bake {lua.globals().legacyBuildMs:.2f} ms (Lua CPU, warmed assets).")
 print(f"PASS: posture Apply {lua.globals().postureApplyMs:.2f} ms average; placement/posture persist without baking or retaining an editor lease.")
 print(f"PASS: no asset reads/writes/bakes on open or target changes; cancel reuses asset, save persists, stale leases rejected; {lua.globals().editorSamples} pose comparisons, max error {lua.globals().editorMaxError:.3g}.")
+print('PASS: saved vs shared-source poses also match for left/right paddles, lever transitions, idle, and repeated body/hand/foot size changes.')
