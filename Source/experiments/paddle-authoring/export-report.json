@@ -1,0 +1,66 @@
+{
+  "source": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Paddle_Shift\\HOTW_Paddle_Shift_Both_Hands.blend",
+  "sourceHash": "58900cd11ba65a7a6f3b28f42d29aaff43f3df9b2c908015ea7c2c08a2ef1a63",
+  "clips": {
+    "R": {
+      "action": "HOTW - Paddle - RIGHT - UPSHIFT",
+      "frames": 61,
+      "duration": 0.24,
+      "keyframes": [
+        1.0,
+        16.0,
+        31.0
+      ],
+      "maxTranslationNoise": 2.520523041070931e-07,
+      "maxWristError": 6.556510925292969e-07,
+      "endpoints": {
+        "1.0": 3.925526357306808e-07,
+        "31.0": 3.925526357306808e-07
+      },
+      "movingBones": {
+        "DRIVER:HAND_Index4": 0.0751066580414772,
+        "DRIVER:HAND_Index5": 0.1645040661096573,
+        "DRIVER:HAND_Index6": 0.2044270783662796,
+        "DRIVER:HAND_Ring4": 0.031045766547322273,
+        "DRIVER:HAND_Ring5": 0.17278406023979187,
+        "DRIVER:HAND_Ring6": 0.07567436993122101,
+        "DRIVER:HAND_Middle4": 0.06931863725185394,
+        "DRIVER:HAND_Middle5": 0.1629478931427002,
+        "DRIVER:HAND_Middle6": 0.04010104387998581,
+        "DRIVER:HAND_Pinkie4": 0.07310626655817032,
+        "DRIVER:HAND_Pinkie5": 0.17423389852046967,
+        "DRIVER:HAND_Pinkie6": 0.10263066738843918
+      }
+    },
+    "L": {
+      "action": "HOTW - Paddle - LEFT - DOWNSHIFT",
+      "frames": 61,
+      "duration": 0.24,
+      "keyframes": [
+        1.0,
+        16.0,
+        31.0
+      ],
+      "maxTranslationNoise": 1.2548688827699508e-07,
+      "maxWristError": 1.7881393432617188e-07,
+      "endpoints": {
+        "1.0": 2.1699810304198763e-07,
+        "31.0": 2.2072339334044955e-07
+      },
+      "movingBones": {
+        "DRIVER:HAND_Pinkie1": 0.09190109372138977,
+        "DRIVER:HAND_Pinkie2": 0.13055332005023956,
+        "DRIVER:HAND_Pinkie3": 0.02168097160756588,
+        "DRIVER:HAND_Ring1": 0.09005972743034363,
+        "DRIVER:HAND_Ring2": 0.13305515050888062,
+        "DRIVER:HAND_Ring3": 0.0010206452570855618,
+        "DRIVER:HAND_Index1": 0.0817694142460823,
+        "DRIVER:HAND_Index2": 0.2396230697631836,
+        "DRIVER:HAND_Index3": 0.17100195586681366,
+        "DRIVER:HAND_Middle1": 0.09163480997085571,
+        "DRIVER:HAND_Middle2": 0.186202272772789,
+        "DRIVER:HAND_Middle3": 0.005405832082033157
+      }
+    }
+  }
+}

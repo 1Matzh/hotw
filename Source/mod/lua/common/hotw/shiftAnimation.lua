@@ -422,7 +422,9 @@ function M.apply(spec,out,state,workspace,wheel)
         end
       else
       local clip=clips[c.clip];local phase=c.posePhase or math.min(1,c.time/c.duration)
-      local weight=c.weight or smooth(phase/.2)*smooth((1-phase)/.25)
+      -- Blender paddle Actions already contain their full press/release curve.
+      -- Applying the old AC fade again would weaken and shorten those edits.
+      local weight=c.weight or (clip.envelope=='baked' and 1 or smooth(phase/.2)*smooth((1-phase)/.25))
       local sourceSide=c.clip=='lever' and 'R' or side
       local buffers=spec.shiftBuffers
       for i,b in ipairs(spec.nodes) do

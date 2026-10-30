@@ -71,5 +71,67 @@ props[1]=nil;targets.reset();targets.update(vehicle,data,vec3(),rotation,.2)
 for i=1,100 do targets.update(vehicle,data,vec3(),rotation,.02) end
 props[1]=native(-.1,0)
 assert(targets.update(vehicle,data,vec3(),rotation,.25).R.mesh=='custom_gas','Late native prop did not become usable')
+-- Heel-and-toe uses both native inputs, holding the brake toe and clutch.
+data.props[3]={mesh='custom_clutch',func='clutch',pid=3,hotwPedalContact=contact}
+props[3]=native(.2,1);targets.reset()
+props[2]=native(.05,1)
+targets.update(vehicle,data,vec3(),rotation,.25)
+props[1]=native(-.1,1)
+local previous=0
+for i=1,9 do
+  local feet=targets.update(vehicle,data,vec3(),rotation,.02)
+  local h=assert(feet.R.heelToe)
+  assert(h.weight>previous and h.weight<=1);previous=h.weight
+  assert(feet.R.position[1]==.05 and h.position[1]==-.1,'Toe must remain at brake while heel aims at throttle')
+  assert(feet.L.position[1]==.2 and not feet.L.heelToe,'Clutch must remain independent')
+end
+assert(math.abs(previous-1)<1e-9)
+props[1]=native(-.1,.02)
+assert(targets.update(vehicle,data,vec3(),rotation,.02).R.heelToe.weight==1,'Input hysteresis')
+props[1]=native(-.1,0)
+local returning=targets.update(vehicle,data,vec3(),rotation,.08).R.heelToe.weight
+assert(returning>0 and returning<1)
+props[1]=native(-.1,1)
+assert(targets.update(vehicle,data,vec3(),rotation,0).R.heelToe.weight==returning,'Reversal must be continuous')
+targets.update(vehicle,data,vec3(),rotation,.25)
+-- Paused replay must hold the heel rotation, including real time advancing.
+core_replay={state={state='playback',loadedFile='heeltoe',positionSeconds=1}}
+targets.update(vehicle,data,vec3(),rotation,.02)
+core_replay.state.positionSeconds=1.08
+local paused=targets.update(vehicle,data,vec3(),rotation,.02).R.heelToe.weight
+assert(targets.update(vehicle,data,vec3(),rotation,.1,.1).R.heelToe.weight==paused)
+core_replay.state.positionSeconds=.5
+local sought=targets.update(vehicle,data,vec3(),rotation,0).R
+assert(sought.mesh=='custom_brake' and not sought.heelToe,'Seek must clear the previous transition')
+core_replay=nil
+targets.update(vehicle,data,vec3(),rotation,.25)
+local settings=require('hotw/pedalSettings');local selected=settings.selected
+settings.selected=function()return 'brake'end
+assert(not targets.update(vehicle,data,vec3(),rotation,.25).R.heelToe,'Editing must show the independent pedal pose')
+settings.selected=selected
+targets.update(vehicle,data,vec3(),rotation,.25)
+props[2]=nil
+assert(not targets.update(vehicle,data,vec3(),rotation,.02).R.heelToe,'Missing brake must not rotate an accelerator-only foot')
+props[2]=native(.05,1);targets.update(vehicle,data,vec3(),rotation,.25)
+props[1]=native(-.1,0)
+assert(not targets.update(vehicle,data,vec3(),rotation,.25).R.heelToe,'Brake-only pose must be restored')
+props[1]=native(-.1,1);props[2]=native(.05,0)
+local gas=targets.update(vehicle,data,vec3(),rotation,.25).R
+assert(gas.mesh=='custom_gas' and not gas.heelToe,'Throttle-only pose must be restored')
+-- Calibrating a diagonal accelerator stance must not rotate the physical
+-- pedal axis used by heel-and-toe. Cover a saved contact as well as Euler.
+local originalCalibration=settings.calibration
+settings.calibration=function(key)
+  if key=='custom_gas::throttle' then
+    return {position={0,0,0},rotation={0,0,40},contact={position={0,0,-.2},normal={0,1,0},forward={.6,0,.8}}}
+  end
+  return originalCalibration(key)
+end
+targets.reset();props[2]=native(.05,1)
+local combined=targets.update(vehicle,data,vec3(),rotation,.25)
+assert(math.abs(combined.pads.throttle.forward[1])>.1,'Fixture needs a rotated accelerator foot')
+assert(math.abs(combined.R.heelToe.forward[1])<1e-9 and combined.R.heelToe.forward[3]==1,
+  'Heel contact must use the physical pedal axis, independent of saved shoe rotation')
+settings.calibration=originalCalibration
 ''')
-print('PASS: native targets without geometry, aliases, brake/return easing, replay, hidden clutch, reset and late handles.')
+print('PASS: native targets, transfers, heel-and-toe, replay/editor isolation, late handles and physical pedal axes independent of saved shoe calibration.')

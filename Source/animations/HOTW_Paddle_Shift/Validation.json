@@ -1,0 +1,23 @@
+{
+  "file": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Paddle_Shift\\HOTW_Paddle_Shift_Both_Hands.blend",
+  "actions": {
+    "R": "HOTW - Paddle - RIGHT - UPSHIFT",
+    "L": "HOTW - Paddle - LEFT - DOWNSHIFT"
+  },
+  "fingerBones": {
+    "R": 15,
+    "L": 15
+  },
+  "frames": [
+    1,
+    31
+  ],
+  "comparedPoses": 62,
+  "maxRuntimeMatrixError": 1.7948448657989502e-05,
+  "packedImages": 4,
+  "sha256": "feefe0a2f5b78fafa43bee9ee0aabd8d9bf49636ebc4cbcbf38b2eac134fc074",
+  "motion": {
+    "R": 0.3333171680569649,
+    "L": 0.2579863667488098
+  }
+}

@@ -10,7 +10,7 @@ def table(v):
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
 payload=json.loads((root/'mod/hotw/rigged/shift-transition.json').read_text())
-source=root.parent/'Animation/HOTW_Shift_Transition/HOTW_Shift_Transition_Both_Hands.blend'
+source=root/'animations/HOTW_Shift_Transition/HOTW_Shift_Transition_Both_Hands.blend'
 assert payload['sourceHash']==hashlib.sha256(source.read_bytes()).hexdigest()
 for clip in payload['clips'].values():
     assert clip['frames']==61 and len(clip['fingers'])==15

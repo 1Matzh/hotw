@@ -108,6 +108,40 @@ end
 function M.footFrame(spec,side,pad)
   local contact=spec.feet[side]
   local rotation=m.mul(basis(pad.forward,pad.normal),m.inverse(basis(contact.forward,contact.up)))
+  local heelToe=side=='R'and pad.heelToe
+  pad.heelToeWeight=nil
+  if heelToe and contact.heel and heelToe.weight>1e-7 then
+    local heel=m.sub(contact.heel,contact.position);local length=m.length(heel)
+    local delta=m.sub(heelToe.position,pad.position);local axis=heelToe.forward
+    local axisLength=axis and m.length(axis)or 0
+    if length>1e-7 and axisLength>1e-7 and m.length(delta)<length*1.5 then
+      axis=m.scale(axis,1/axisLength)
+      local projection=dot(delta,axis)
+      local perpendicular=math.max(0,dot(delta,delta)-projection*projection)
+      if perpendicular<length*length then
+        -- Intersect the accelerator's length axis with the rigid shoe's
+        -- reach sphere around the brake toe. Use the lower contact on that
+        -- axis, rather than stretching the boot to two arbitrary pad centers.
+        local offset=-projection-math.sqrt(length*length-perpendicular)
+        local goal=m.add(delta,m.scale(axis,offset))
+        local original=m.apply(rotation,heel)
+        local turn=m.between(original,goal)
+        local weight=math.max(0,math.min(1,heelToe.weight))
+        -- Fade at the physical reach boundary, where the intersection's
+        -- derivative becomes steep. Wide pedalboxes keep the brake pose.
+        local t=math.max(0,math.min(1,(math.sqrt(perpendicular)/length-.9)/.1))
+        weight=weight*(1-t*t*(3-2*t))
+        if weight<1 then
+          local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+          local pair={};for n=1,16 do pair[n]=identity[n]end
+          local target=m.matrix(turn,{0,0,0});for n=1,16 do pair[n+16]=target[n]end
+          turn=m.rot(m.sample({pair},1,2,weight))
+        end
+        rotation=m.mul(turn,rotation)
+        pad.heelToeWeight=weight
+      end
+    end
+  end
   return m.matrix(rotation,m.sub(pad.position,m.apply(rotation,contact.position)))
 end
 function M.freezeFeet(spec,feet,floor,enabled,editing)

@@ -241,6 +241,14 @@ local function target(vehicle,p,origin,inverse,dt)
     normal=facing,forward=along,
     value=math.max(0,math.min(1,value)),mesh=p.mesh},calibration)
   pad.calibrated=calibration and calibration.custom==true
+  -- Shoe calibration can turn the accelerator foot diagonally. That is not
+  -- the physical pedal's length axis: using it for the heel contact pulls
+  -- the heel back under the brake instead of swinging it onto the throttle.
+  local surface=valid(p.contact) and p.contact or p.fallback
+  if surface then
+    local f=inverse*(rotation*vec3(surface.forward))
+    pad.surfaceForward=unit({f.x,f.y,f.z})
+  end
   -- Keep the unedited surface separately, so Reset and opening the editor
   -- use the same automatic stance without incorporating saved offsets.
   local automatic
@@ -303,7 +311,7 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
     if finite(time) then
       local elapsed=binding.replayTime and time-binding.replayTime
       if binding.replayFile~=replay.loadedFile or not elapsed or elapsed<0 or elapsed>.25 then
-        binding.mix,binding.transfer=nil,nil
+        binding.mix,binding.transfer,binding.heelToe,binding.heelToeActive=nil,nil,nil,nil
         for _,p in pairs(binding.props) do p.smooth=nil end
       else dt=elapsed end
       binding.replayTime,binding.replayFile=time,replay.loadedFile
@@ -348,6 +356,21 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   local right
   if throttle and brake then right=blend(throttle,brake,binding.mix)
   else right=throttle or brake end
+  -- Both native pedal values are available in driving and replay. Keep the
+  -- brake-toe transfer above, and smoothly turn its heel toward the throttle.
+  -- Editors must still show the selected pedal's independent calibration.
+  local both=not editing and throttle and brake and desired and
+    throttle.value>(binding.heelToeActive and .01 or .03)
+  binding.heelToeActive=not not both
+  local heelGoal=both and 1 or 0
+  local heelToe=binding.heelToe
+  if not heelToe then heelToe={weight=0,from=0,goal=heelGoal,elapsed=0};binding.heelToe=heelToe end
+  if heelToe.goal~=heelGoal then heelToe.from=heelToe.weight;heelToe.goal=heelGoal;heelToe.elapsed=0 end
+  heelToe.elapsed=math.min(.18,heelToe.elapsed+(editing and dtReal or dt))
+  heelToe.weight=heelToe.from+(heelGoal-heelToe.from)*ease(heelToe.elapsed/.18)
+  if right and throttle and brake and heelToe.weight>1e-7 and not editing then
+    right.heelToe={position=throttle.position,forward=throttle.surfaceForward or throttle.forward,weight=heelToe.weight*binding.mix}
+  end
   return {L=pads.clutch,R=right,pads=pads,braking=desired,hasClutch=binding.hasClutch}
 end
 M.candidate=candidate
