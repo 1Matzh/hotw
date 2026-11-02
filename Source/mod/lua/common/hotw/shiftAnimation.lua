@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Imported joint deltas layered over steering, with live lever contact IK.
 local M={}
 local m=require('hotw/clipIK').rigMath
@@ -21,6 +25,7 @@ local curlAngles={12,28,18}
 local reachDuration,returnDuration=.22,.28
 local function smooth(x) x=math.max(0,math.min(1,x));return x*x*(3-2*x) end
 function M.reset()
+  require('hotw/paddleProps').reset()
   for _,side in ipairs({'L','R'}) do local c=channels[side];for key in pairs(c)do c[key]=nil end;c.time=0 end
   vehicleId,binding,leaseTime=nil,nil,nil
   observerLoaded=false
@@ -152,8 +157,7 @@ function M.updateTarget(vehicle,origin,inverse,cabin)
     local settings=leverSettings.current()
     channels.target=m.add(channels.rawTarget,m.apply(basis,settings.position))
     local r=settings.rotation;local g=settings.gripRotation
-    -- Early editors stored Twist in cabin Y, which bends an angled wrist.
-    -- Retain pitch/yaw bases, but interpret that component as anatomical roll.
+    -- Interpret the stored Y angle as anatomical roll, retaining pitch/yaw bases.
     channels.handRotation=m.mul(m.mul(basis,euler({r[1],0,r[3]})),m.inverse(basis))
     channels.gripRotation=(g or r[2]~=0)and{g and g[1]or 0,(g and g[2]or 0)+r[2],g and g[3]or 0}or nil
     local up=axes[3]
@@ -354,8 +358,7 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
   local forward=m.sub(point,hint)
   if m.length(cross(forward,up))<1e-5 then forward={0,-1,0} end
   local basis=gripBasis(forward,up)
-  -- Preserve early 0.4 cabin-space calibrations as a base, adding edits in
-  -- the grip's anatomical frame rather than mislabelled cabin Euler axes.
+  -- Apply grip rotation in the anatomical frame after the cabin adjustment.
   if adjustment then basis=m.mul(adjustment,basis) end
   if gripAdjustment then basis=m.mul(basis,M.gripRotation(gripAdjustment)) end
   rotation=m.mul(basis,gripFrame(spec,side))
@@ -422,8 +425,7 @@ function M.apply(spec,out,state,workspace,wheel)
         end
       else
       local clip=clips[c.clip];local phase=c.posePhase or math.min(1,c.time/c.duration)
-      -- Blender paddle Actions already contain their full press/release curve.
-      -- Applying the old AC fade again would weaken and shorten those edits.
+      -- Authored paddle tracks already include their press/release envelope.
       local weight=c.weight or (clip.envelope=='baked' and 1 or smooth(phase/.2)*smooth((1-phase)/.25))
       local sourceSide=c.clip=='lever' and 'R' or side
       local buffers=spec.shiftBuffers

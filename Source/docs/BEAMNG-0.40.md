@@ -20,8 +20,8 @@ O importador emite `Imposter script is complex and not supported` ao reconhecer 
 
 ## Motion blur: investigação original da 0.3.0
 
-Atualização da 0.4.0: a restauração por máscara autorizada do PMDepthMask V025
-foi integrada. Veja [MOTION-BLUR-MASK.md](MOTION-BLUR-MASK.md) para o mecanismo,
+Atualização da 0.4.0: a máscara de restauração do HOTW foi integrada.
+Veja [MOTION-BLUR-MASK.md](MOTION-BLUR-MASK.md) para o mecanismo,
 escopo e limites. A investigação abaixo descreve o estado da 0.3.0.
 
 O problema foi reproduzido no Scintilla a aproximadamente 118 km/h, com `PostFXMotionBlurEnabled=true`, intensidade 1,5 e blur do veículo do jogador ativado. O volante permaneceu nítido, enquanto as mãos do HOTW borraram. A captura com o efeito desativado confirmou que o defeito não era da textura ou da pose.

@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Shifter hand contacts share hands.json, keyed by mesh and anatomical hand.
 local M={}
 local files=require('hotw/calibrationFiles')
@@ -25,8 +29,7 @@ local function saved()
   local doc=files.get('hands')
   local entry=type(doc.shifters)=='table' and doc.shifters[key]
   local value=type(entry)=='table' and entry[side]
-  -- Early 0.4 builds stored one unlabelled pose. Retain it on the original
-  -- right hand; never silently apply that offset to a left-hand grip.
+  -- Unlabelled legacy poses belong to the right hand unless a side is specified.
   if not value and type(entry)=='table' and (entry.side or 'R')==side then value=entry end
   if value then local ok,clean=pcall(validate,value);if ok then return clean,true,false end end
   if not defaults then defaults=(jsonReadFile('/hotw/handsDefaults.json')or{}).shifters or{} end

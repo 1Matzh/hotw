@@ -1,3 +1,7 @@
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),clone=x=>JSON.parse(JSON.stringify(x));
 const zero=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}});
 let saved=zero(),values=zero(),configured=false,bundled=false,wheelKey='pickup_steeringwheel',lease=0,active=null,calls=[],app,failBend=false;

@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Development-only suspended-cab regression; personal files are restored by
 -- Run-HandAnchorValidation.ps1. No vehicle definitions are modified.
 local M={}

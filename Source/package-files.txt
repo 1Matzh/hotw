@@ -408,3 +408,7 @@ ui/ui-vue/mods/hotw/assets/characters/rinoa.png
 ui/ui-vue/mods/hotw/assets/characters/robocop.png
 ui/ui-vue/mods/hotw/assets/characters/senna.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
+hotw/paddleCatalog.json
+lua/common/hotw/paddleMeshes.lua
+lua/common/hotw/paddleProps.lua
+hotw/code-license.txt

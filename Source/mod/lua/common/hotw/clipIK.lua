@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Calibrated skeletal poses: baked for driving, sampled directly while editing.
 local M={}
 local source,meta,poses,grips
@@ -179,8 +183,7 @@ local function solvePose(settings,cfg,g,neutral,side,angle,byName)
     for i=1,#meta.bones do if descendant(i,u) then g[i]=matrix(rot(g[i]),add(pos(g[i]),correction)) end end
     s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
   end
-  -- The authored bend plane is the pole. No forced lateral/downward elbow or
-  -- extra forearm roll: those made the AC pose less natural after calibration.
+  -- Transport the authored elbow bend plane to the calibrated contact.
   local elbow,wrist=M.solve(s,e,w,target)
   local ru,rf=between(sub(e,s),sub(elbow,s)),between(sub(w,e),sub(wrist,elbow))
   local handInverse,neutralInverse=inverse(rot(g[h])),inverse(rot(neutral[h]))

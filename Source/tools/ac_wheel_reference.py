@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Read the actual source wheel pivot, orientation and rim extent; no hand-path fit."""
 from pathlib import Path
 import numpy as np

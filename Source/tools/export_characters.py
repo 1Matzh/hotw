@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Prepare taikoro3's authorized local KN5 drivers for the shared HOTW rig.
 
 No character geometry is generated in the game. Each character has its own materials,

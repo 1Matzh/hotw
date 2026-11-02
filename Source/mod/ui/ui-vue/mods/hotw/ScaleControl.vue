@@ -1,3 +1,9 @@
+<!--
+Hands on the Wheel (HOTW)
+Copyright (c) 2026 1Matzh. All rights reserved.
+Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-->
 <template>
   <div v-if="state.available" class="hotw-options hotw-size">
     <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">

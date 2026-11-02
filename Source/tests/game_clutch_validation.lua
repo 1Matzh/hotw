@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Temporary native regression: actual vehicle input, gearbox and driver actor.
 local M={dependencies={'hotw'}}
 local elapsed,stage,at,index=0,0,0,1

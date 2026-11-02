@@ -1,6 +1,8 @@
--- HOTW-only adaptation of PMDepthMask V025 + V028 frustum gating, used with
--- its author's permission. Capture -> native motion blur -> mask -> restore.
--- No other vehicles, scene scans, GUI, graphics overrides or settings writes.
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- Capture the clean driver image, cache depth coverage and restore after native blur.
 local M={}
 local names={'hotwRigActor','hotwFullBodyDriver'}
 local effects,owned={},{}
@@ -21,7 +23,7 @@ local function enable(value)
   active=value
 end
 local function create(class,name)
-  -- Never take ownership of another extension's objects.
+  -- Require an unused private resource name.
   assert(not lookup(name),'Duplicate HOTW motion mask object: '..name)
   local obj=assert(createObject(class))
   owned[#owned+1]=obj;return obj
@@ -59,8 +61,7 @@ local function configure(native,name)
     {'Restore','pmRestoreP.hlsl','$backBuffer',-.125}})do
     local shader=create('ShaderData',prefix..spec[1]..'Shader')
     shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
-    -- Includes/compositor changed without changing their resource names.
-    -- Separate this shader variant from previously cached mod builds.
+    -- Versioned definitions invalidate the native shader cache after changes.
     shader.defines='HOTW_MASK_REVISION=5'
     shader:registerObject(prefix..spec[1]..'Shader')
     local fx=create('PostEffect',prefix..spec[1])
@@ -137,7 +138,7 @@ local function surface(box,cam,dt)
   upload('UseHotwGround',p and 1 or 0)
   if p then upload('HotwGroundOrigin',four(p[1]-cam.x,p[2]-cam.y,p[3]-cam.z));upload('HotwGroundSlope',four(p[4],p[5],0))end
 end
--- V028: reject only boxes entirely outside one view plane. Padding keeps
+-- Reject only boxes entirely outside one view plane. Padding keeps
 -- feathered edges/motion tails and near-plane intersections protected.
 local function inView(b,cam,right,forward,up,px,py,sx,sy,w,h)
   local cx,cy,cz=(b[1]+b[4])*.5-cam.x,(b[2]+b[5])*.5-cam.y,(b[3]+b[6])*.5-cam.z
@@ -204,7 +205,7 @@ local function render(dt)
   local w,h=1920,1080
   if ui_imgui and ui_imgui.GetIO then local size=ui_imgui.GetIO().DisplaySize;if size and size.x>=320 and size.y>=200 then w,h=size.x,size.y end end
   -- The native blur footprint grows at higher render resolutions too.
-  -- Preserve the former 42 px opaque guard, then fade into native blur.
+  -- Keep a 42 px opaque guard, then fade into native blur.
   -- The fade stays outside the guard so fingers/road outlines remain clean.
   feather=clamp(24*h/1080,16,48);expansion=clamp(66*h/1080,44,132)
   local visible=0

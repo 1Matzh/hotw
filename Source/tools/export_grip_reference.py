@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Locate the neutral grip inside the actual AC rim, including its axial depth.
 
 Offline asset conversion only; the runtime needs neither KN5 nor Assetto Corsa.

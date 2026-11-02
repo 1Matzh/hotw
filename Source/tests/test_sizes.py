@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Real rig sizes: anchor invariance, scaled joints/binds and file ownership."""
 from pathlib import Path
 import json,sys,xml.etree.ElementTree as E

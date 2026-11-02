@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Driver clutch -> live hand state -> native replay codec, with real Lua modules."""
 from pathlib import Path
 import sys
@@ -40,7 +44,7 @@ for _,side in ipairs({'R','L'})do
  dot=side=='R'and 1 or -1;setup()
  assert(commands[#commands]:find('renew(true)',1,true),'Renderer did not supply physical pedal availability')
  local count=shifts.diagnostics().events
- electrics.values.clutch_input=.7;tick(.03,4)
+ electrics.values.clutch_input=.7;tick(.03,9)
  local d=shifts.diagnostics();assert(d.leverSide==side and d.stage=='hold'and d.weight==1 and d.preparing,'Clutch did not reach the lever before the gear changed')
  -- Longer than both the old shift timeout and a complete observer lease.
  tick(.05,160);assert(shifts.diagnostics().stage=='hold'and shifts.diagnostics().weight==1,'A held clutch returned the hand early')

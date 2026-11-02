@@ -1,4 +1,8 @@
--- One pose for one skinned character. Sample the beta's calibrated steering
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- One pose for one skinned character. Sample calibrated steering
 -- locals continuously, solve arms from fixed shoulders, retain exact palms.
 local M={}
 local ik=require('hotw/clipIK')

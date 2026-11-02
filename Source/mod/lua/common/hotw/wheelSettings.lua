@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
 local files=require('hotw/calibrationFiles')
 local saved,defaults,applied,activeKey,activeAsset
@@ -5,7 +9,7 @@ local bodyDefaults,activeVehicleKey,activeVehicleId
 local report,poseConfig
 local drag
 local editor,editorSerial,previewOnly=nil,0,false
-function M.keyFor(p) return tostring(p.originalMesh or p.mesh) end
+function M.keyFor(p) return tostring(p.hotwPaddleSource or p.originalMesh or p.mesh) end
 local function zero()
   return {
     L={position={0,0,0},rotation={0,0,0}},
@@ -17,8 +21,8 @@ local function load()
   if saved then return end
   local file=files.get('hands')
   saved=type(file.wheels)=='table' and file.wheels or {}
-  -- Migrate 0.4 profiles without losing their original entries. A shared wheel
-  -- must keep its settings even when another vehicle uses a different slot ID.
+  -- Resolve vehicle-qualified keys to shared mesh identities while retaining
+  -- their original entries for compatibility with existing configurations.
   local keys={}; for k in pairs(saved) do keys[#keys+1]=k end; table.sort(keys)
   for _,key in ipairs(keys) do
     local mesh=key:match('::(.+)$')
@@ -36,7 +40,7 @@ function M.resolve()
   local data=bundle and bundle.vdata
   local found=require('hotw/wheelSelector').select(data and data.props,true)
   if not found then return nil,'No steering wheel found.' end
-  local mesh=found.originalMesh or found.mesh
+  local mesh=found.hotwPaddleSource or found.originalMesh or found.mesh
   if type(mesh)~='string' then return nil,'This steering wheel is not supported.' end
   return {key=M.keyFor(found),mesh=mesh,part=found.partOrigin,vehicleId=v:getID(),vehicleKey=tostring(data.vehicleDirectory or '')},found,data,v
 end

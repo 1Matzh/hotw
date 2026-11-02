@@ -1,6 +1,8 @@
-// Adapted with permission from PMDepthMask V025 (HOTW ground cutoff).
-// V022 final composite. V020 cached binary mask reused for feather and
-// optional bounded, screen-space expansion. No extra geometry/blur passes.
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Composite clean driver RGB over native blur using cached, feathered coverage.
 #include "shaders/common/postFx/postFx.h.hlsl"
 #include "shaders/common/hlsl.h"
 struct PMMaskPSInput { float4 hpos:SV_POSITION; float2 uv0:TEXCOORD0; };

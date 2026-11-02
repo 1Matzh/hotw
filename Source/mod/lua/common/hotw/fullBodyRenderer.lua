@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
 local rig=require('hotw/fullBodyRig')
 local m=require('hotw/clipIK').rigMath
@@ -18,7 +22,7 @@ local detailContext,detailsReady
 local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
-function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); diagnostics.drawing=false end
+function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
 function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
@@ -215,6 +219,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
+  require('hotw/paddleProps').update(vehicle,data,shift,prop,axis)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
   local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
   local wheelSettings=require('hotw/wheelSettings')

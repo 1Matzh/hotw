@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Independent LBS oracle: neutral suit preserved, moving cuffs follow boots."""
 from pathlib import Path
 import sys,json,xml.etree.ElementTree as E,tempfile,shutil

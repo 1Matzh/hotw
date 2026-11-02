@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Driver axes: X left, Y toward the driver, Z up in the wheel plane.
 -- Remove authored mesh roll once; then carry that frame with the physical
 -- column. Reprojecting against chassis up every frame shakes grips in a cab

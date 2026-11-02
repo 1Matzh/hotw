@@ -1,4 +1,8 @@
-// Adapted with permission from PMDepthMask V025 (HOTW ground cutoff).
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Depth reconstruction and swept coverage of the HOTW driver.
 #ifndef PMDEPTHMASK_V016_COMMON
 #define PMDEPTHMASK_V016_COMMON
 #include "shaders/common/postFx/postFx.h.hlsl"

@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
 -- Enhanced Interior Camera's installed cameraModes/enhanceddriver.lua uses
 -- this internal name even though its UI events report "driver".

@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Camera look in the seated rig's axes: X left, Y back, Z up.
 -- Conservative animation limits, in radians; camera roll never twists the neck.
 local M={}

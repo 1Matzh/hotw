@@ -1,3 +1,9 @@
+<!--
+Hands on the Wheel (HOTW)
+Copyright (c) 2026 1Matzh. All rights reserved.
+Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-->
 <template>
   <div class="hotw-body hotw-feet" :aria-busy="busy || updating">
     <p v-if="ready && !state.available" class="hotw-empty">{{state.message || 'Enter a vehicle to adjust your feet.'}}</p>

@@ -1,0 +1,19 @@
+{
+  "file": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Hand_Poses\\HOTW_Hand_Poses_Wheel_and_Lever.blend",
+  "actions": {
+    "wheel": "HOTW - Hand pose - WHEEL - BOTH HANDS",
+    "lever_R": "HOTW - Hand pose - LEVER - RIGHT",
+    "lever_L": "HOTW - Hand pose - LEVER - LEFT"
+  },
+  "frames": [
+    1,
+    1
+  ],
+  "fingerBones": {
+    "R": 15,
+    "L": 15
+  },
+  "maxRuntimeMatrixError": 1.7948448657989502e-05,
+  "packedImages": 4,
+  "sha256": "d36a10ad07d8c184fd48afa2114f8da088d2ac6507bc0d3e82fa5daf8d7f624a"
+}

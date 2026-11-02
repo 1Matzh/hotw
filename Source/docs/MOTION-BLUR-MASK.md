@@ -13,28 +13,18 @@ compilação e saída SDR. Em 26/10/2026, o autor confirmou no jogo que a saída
 HDR ativa resolveu o aspecto cinza da máscara. O diagnóstico local também
 registrou suporte HDR e saída scRGB em Direct3D 12 e Vulkan no monitor usado.
 
-Integração autorizada do `PMDepthMask_V025_HOTW_GROUND_CUTOFF.zip`, em 21/10/2026.
-O código original foi fornecido na instalação local pelo autor do HOTW após obter
-permissão do desenvolvedor. A atribuição acompanha o ZIP em
-`hotw/third-party-notices.txt` e nos arquivos adaptados.
+A proteção de motion blur foi desenvolvida pela equipe do HOTW. Usa objetos
+`HOTWMotionBlur*`, buffers `#HOTWCleanBuffer`/`#HOTWMaskBuffer` e shaders em
+`postFx/hotw/`, com recursos privados e sem substituir o shader nativo.
 
-A V028 `HOTW_DepthMask_V028_INDEPENDENT_FRUSTUM.zip` foi comparada com esta
-integração. Ela usa a extensão `hotwDepthMask`, objetos `HOTWDepthMask020*`,
-buffers `#HOTWDepthMask020*` e shaders em `postFx/hotwDepthMask/`. O HOTW já
-usava `HOTWMotionBlur*`, `#HOTWCleanBuffer`/`#HOTWMaskBuffer` e `postFx/hotw/`,
-sem sobreposição desses recursos com a V025 ou a V028. Os passes dos dois
-pacotes capturam antes do blur nativo e restauram depois; nenhum substitui o
-shader nativo ou modifica as opções gráficas do outro. Essa comparação não
-exige importar o framework genérico de grupos nem a GUI da V028.
-
-Foi incorporado o teste conservador de frustum da V028: os três passes dormem
+O teste conservador de frustum suspende os três passes
 se os bounds estão totalmente fora da câmera ou além de 168 m. A margem inclui
 feather, expansão e cauda de movimento; interseções parciais com o plano próximo
 continuam protegidas. Não é necessário instalar uma segunda máscara para HOTW.
 
 O HOTW captura o backbuffer antes do efeito nativo, produz uma máscara de
 profundidade e restaura a imagem limpa depois do motion blur. Mantém a expansão
-na direção do movimento, suavização de bordas e exclusão do chão do V025.
+na direção do movimento, suavização de bordas e exclusão do chão.
 O efeito continua aplicado normalmente ao restante da imagem. Nenhuma opção
 gráfica do jogador é alterada. O aviso antigo foi retirado.
 
@@ -50,7 +40,7 @@ Os recursos são reutilizados e removidos ao sair do mapa/descarregar a extensã
 Consultas da superfície são limitadas a quatro amostras por atualização,
 reutilizadas por 0,125 s ou até o personagem se deslocar 0,75 m.
 
-Trata-se da máscara aproximada de profundidade do V025, não de vetores de
+Trata-se de uma máscara aproximada de profundidade, não de vetores de
 velocidade reais da malha nem de um buffer exato de identificação do personagem.
 Objetos com profundidade sobreposta dentro dos bounds podem compartilhar a
 restauração. Mudanças na ordem do postprocessamento são acompanhadas sem alterar

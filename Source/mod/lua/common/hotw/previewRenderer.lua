@@ -1,3 +1,7 @@
+-- Hands on the Wheel (HOTW)
+-- Copyright (c) 2026 1Matzh. All rights reserved.
+-- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+-- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Native animated rig, positioned from a cabin-bound prop reference.
 local M={}
 local actor=require('hotw/animatedActor')
@@ -19,8 +23,7 @@ end
 function M.clear() M.hide(); actor.clear(); fullBody.clear(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
 function M.reset(vehicleId)
   if vehicleId==nil or vehicleId==owner then
-    -- The native scene model survives a vehicle reset. Only prop handles and
-    -- need refreshing; keep the original seat binding and loaded DAE.
+    -- Refresh prop bindings while retaining the seat binding and loaded DAE.
     M.hide(); fullBody.reset(vehicleId); pid,anchorWheelPid=nil,nil; actorFailed=false
   end
 end
@@ -32,6 +35,7 @@ function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
   require('hotw/shifterTarget').prepare(vehicle)
   if not vehicle.props then return end
+  local splitPaddles=require('hotw/paddleMeshes').prepare(vehicle)
   local nextId=0
   for key,p in pairs(vehicle.props) do
     if p.mesh==meshName then return end
@@ -52,9 +56,8 @@ function M.inject(_,objID,vehicle)
   signal.hotwSteeringAxis=nil;signal.hotwReplaySignal=1
   signal.cid=nextId+1;signal.func='hotwShiftReplay';signal.hidden=true
   vehicle.props[nextId+1]=signal
-  -- The loader shares this table with ioCtx.preloadedDirs. HOTW is a mesh
-  -- search path, not a preloaded JBeam directory: mutating the shared list
-  -- breaks later getPart calls for empty/missing slots (e.g. the RLS shop).
+  -- Use a private mesh-directory list; the loader's list also belongs to
+  -- the JBeam cache and must contain only preloaded JBeam directories.
   local meshDirectories={}
   local hasHotw=false
   for _,directory in ipairs(vehicle.directoriesLoaded or {}) do
@@ -62,6 +65,7 @@ function M.inject(_,objID,vehicle)
     if directory=='/hotw/' then hasHotw=true end
   end
   if not hasHotw then meshDirectories[#meshDirectories+1]='/hotw/' end
+  if splitPaddles then meshDirectories[#meshDirectories+1]=require('hotw/paddleMeshes').directory()end
   vehicle.directoriesLoaded=meshDirectories
   loadJsonMaterialsFile('/hotw/main.materials.json')
 end

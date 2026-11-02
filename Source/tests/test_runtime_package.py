@@ -1,12 +1,19 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Validate the exact distribution graph, including editable-color sources."""
 from pathlib import Path
 from zipfile import ZipFile
-import hashlib,json,re
+import argparse,hashlib,json,re
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
 version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['version']
-with ZipFile(root.parent/'Dist'/('hotw-'+version+'.zip'))as z:
+parser=argparse.ArgumentParser()
+parser.add_argument('--archive',type=Path,default=root.parent/'Dist'/('hotw-'+version+'.zip'))
+args=parser.parse_args()
+with ZipFile(args.archive)as z:
     names=set(z.namelist());assert names==set(files)-set(layout['excluded'])
     for name in names:
         if name in layout['overrides']:

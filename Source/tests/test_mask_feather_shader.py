@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Execute the production coverage HLSL on D3D11 WARP, without starting BeamNG.
 
 Only texture sampling is replaced by a deterministic binary mask. This catches

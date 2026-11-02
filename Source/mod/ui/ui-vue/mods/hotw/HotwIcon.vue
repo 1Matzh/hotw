@@ -1,3 +1,9 @@
+<!--
+Hands on the Wheel (HOTW)
+Copyright (c) 2026 1Matzh. All rights reserved.
+Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-->
 <template>
   <svg class="hotw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <template v-if="name==='key-q'||name==='key-e'">

@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Recorded transactions and legacy prop motion, using the actual Lua modules."""
 from pathlib import Path
 import sys
@@ -9,6 +13,7 @@ lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common
 lua.globals().observerSource=(root/'mod/lua/vehicle/extensions/hotw/shiftEvents.lua').read_text()
 lua.execute('''
 package.loaded['hotw/clipIK']={rigMath={}}
+package.loaded['hotw/paddleMeshes']={prepare=function()return false end}
 package.loaded['hotw/leverSettings']={detach=function()end,bind=function()end,editing=function()return false end}
 package.loaded['hotw/shifterTarget']={reset=function()end,bind=function()end,position=function()end,key=function()return 'test' end,isPresent=function()return true end,diagnostics=function()return{}end}
 local vec={cross=function(self)return self end,dot=function()return 1 end}

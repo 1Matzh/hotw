@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Export one shared AC skeleton, original skin weights and steering clip to Collada.
 Offline only. Matrix serialization follows COLLADA row-major text convention.
 """

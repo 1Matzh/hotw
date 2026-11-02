@@ -1,3 +1,7 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Bake original AC animation into a lightweight diagnostic mesh cache for BeamNG.
 Both contacts are corrected with two-segment IK over the original pose during baking.
 """

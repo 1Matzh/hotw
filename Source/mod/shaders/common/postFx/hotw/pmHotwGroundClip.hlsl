@@ -1,5 +1,8 @@
-// Adapted with permission from PMDepthMask V025 (HOTW ground cutoff).
-// V025 shared post-dilation driver/road boundary. Only called for covered HOTW pixels.
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Exclude road pixels outside the driver's protected silhouette after dilation.
 #ifndef PM_HOTW_GROUND_CLIP
 #define PM_HOTW_GROUND_CLIP
 bool PMHotwPixelIsRoad(float2 uv) {

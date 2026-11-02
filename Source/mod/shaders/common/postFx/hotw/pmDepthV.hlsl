@@ -1,4 +1,8 @@
-// Adapted with permission from PMDepthMask V025 (HOTW ground cutoff).
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Fullscreen vertex transform for HOTW depth protection.
 #include "shaders/common/postFx/hotw/pmDepthCommon.hlsl"
 PMMaskPSInput main(PMMaskVSInput IN) {
   PMMaskPSInput OUT;

@@ -1,5 +1,8 @@
-// Adapted with permission from PMDepthMask V025 (HOTW ground cutoff).
-// V022 cached-mask compositor only. No depth reconstruction or PM box walks.
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Screen-space expansion and feathering of cached HOTW coverage.
 // Both restoration and cached visualization use this exact coverage routine.
 #ifndef PM_CACHED_COVERAGE_V022
 #define PM_CACHED_COVERAGE_V022
@@ -37,10 +40,8 @@ float PMCachedCoverage(float2 uv,bool silhouetteOnly) {
     float radius=hotwMaskExpansionPx*((float)i/8.0);
     if (PMCachedRing(uv,hotwMaskInvViewport.xy*radius,silhouetteOnly)>0.5) {
       if (radius<=inner || hotwMaskFeatherPx<0.05) return 1.0;
-      // Ring indices alone quantize the fade: the former 6 px feather was
-      // exactly one ring wide and jumped directly from opaque to transparent.
-      // Refine only the outer transition, on the cached texture. Keep the
-      // protected core solid and avoid extra depth queries/render passes.
+      // Refine the outer coverage boundary between dilation rings while
+      // keeping the protected core solid.
       float low=hotwMaskExpansionPx*((float)(i-1)/8.0);
       float high=radius;
       [unroll]

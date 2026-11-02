@@ -1,3 +1,9 @@
+<!--
+Hands on the Wheel (HOTW)
+Copyright (c) 2026 1Matzh. All rights reserved.
+Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-->
 <template>
   <div class="hotw-color-settings" :aria-busy="working">
     <p class="hotw-color-intro">Choose a color, then Apply. Each choice is saved for this character.</p>

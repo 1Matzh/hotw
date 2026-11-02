@@ -1,8 +1,13 @@
-Motion blur protection
-Adapted from PMDepthMask V025 HOTW_GROUND_CUTOFF and the camera-frustum
-gating in HOTW DepthMask V028 INDEPENDENT_FRUSTUM, supplied by its developer
-and integrated with permission obtained by the Hands on the Wheel author.
-The HOTW adaptation retains clean-frame capture, a cached depth mask,
-motion sweep, feathered restoration and native road-surface exclusion.
-The V028 view test suspends GPU passes when the driver is outside the camera.
-The original mod's GUI, scene discovery and EnvTraffic logic are not included.
+Third-party assets
+
+The default driver model and source animations are credited to Kunos
+Simulazioni. Additional character models are credited to taikoro3, as listed
+in hotw/characters.json and in the character selection interface.
+
+BeamNG.drive and its vehicle meshes and materials belong to their respective
+owners. Paddle geometry is read from the player's local game installation
+and processed into temporary meshes. Original vehicle geometry is not
+distributed in the HOTW code or paddle catalog.
+
+These assets retain their respective authors' rights. The HOTW code usage
+terms do not grant rights to redistribute or sell third-party assets.

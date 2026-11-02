@@ -1,3 +1,7 @@
+// Hands on the Wheel (HOTW)
+// Copyright (c) 2026 1Matzh. All rights reserved.
+// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
+// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 import {useBridge} from '@/bridge'
 import {getComponent} from '@/services/uiMods/compiler'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
