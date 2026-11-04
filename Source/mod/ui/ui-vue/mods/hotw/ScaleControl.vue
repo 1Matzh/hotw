@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
       <div class="hotw-setting-copy"><strong><HotwIcon :name="icon" />{{title}}</strong><span>{{description}}</span></div>
       <div class="hotw-bend-controls">
-        <div class="hotw-range"><input v-model.number="draft" type="range" min="50" max="150" step="1" :disabled="disabled || busy" :aria-label="title"><output>{{draft}}%</output></div>
+        <div class="hotw-range"><HotwSlider v-model.number="draft"  min="50" max="150" step="1" :disabled="disabled || busy" :aria-label="title" /><output>{{draft}}%</output></div>
         <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || !pending" @click="apply">Apply</BngButton>
       </div>
     </div>
@@ -19,6 +19,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
+import HotwSlider from './HotwSlider.vue'
 import HotwIcon from './HotwIcon.vue'
 const props=defineProps({scope:String,active:Boolean,disabled:Boolean}),emit=defineEmits(['busy'])
 const {api,events}=useBridge(),state=ref({available:false}),draft=ref(100),saved=ref(100),busy=ref(false)

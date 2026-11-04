@@ -353,6 +353,7 @@ lua/common/hotw/fullBodyRenderer.lua
 lua/common/hotw/fullBodyRig.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/headLook.lua
+lua/common/hotw/headPhysics.lua
 lua/common/hotw/idleAnimation.lua
 lua/common/hotw/leverSettings.lua
 lua/common/hotw/leverTransition.lua
@@ -412,3 +413,6 @@ hotw/paddleCatalog.json
 lua/common/hotw/paddleMeshes.lua
 lua/common/hotw/paddleProps.lua
 hotw/code-license.txt
+ui/ui-vue/mods/hotw/HotwSlider.vue
+ui/ui-vue/mods/hotw/HotwAxes.vue
+ui/ui-vue/mods/hotw/HotwStickSurface.vue

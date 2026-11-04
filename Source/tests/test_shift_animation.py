@@ -57,7 +57,7 @@ lua.execute('''
 local events={};local device={type='manualGearbox'}
 powertrain={getDevicesByCategory=function()return {device}end}
 electrics={values={gearIndex=1,gear='1'}}
-obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)events[#events+1]=s end}
+obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)if s:find("onShiftEvent",1,true)then events[#events+1]=s end end}
 local bridge=assert(loadstring(bridgeSource))();bridge.renew();bridge.updateGFX(.01)
 assert(#events==0,'Spawn generated a shift')
 electrics.values.gearIndex=2;bridge.updateGFX(.01);assert(#events==1 and events[1]:find("'lever',1",1,true))
@@ -83,7 +83,7 @@ lua.execute('''
 local events={};local device={type='manualGearbox'}
 powertrain={getDevicesByCategory=function()return {device}end}
 electrics={values={gearIndex=1,gear='1',isShifting=false,hPatternAxisX=0,hPatternAxisY=0}}
-obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)events[#events+1]=s end}
+obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)if s:find("onShiftEvent",1,true)then events[#events+1]=s end end}
 local bridge=assert(loadstring(bridgeSource))();bridge.renew();bridge.updateGFX(.01)
 electrics.values.isShifting=true;bridge.updateGFX(.01)
 assert(#events==1 and events[1]:find("'begin'",1,true),'No anticipation during clutch-in')
@@ -215,7 +215,7 @@ shifts.step(.01,false,true);shifts.event(42,'paddle',1,502,'begin')
 assert(shifts.diagnostics().right=='up','Gestures did not resume after enabling')
 shifts.reset()
 local target=require('hotw/shifterTarget')
-local data={nodes={[7]={cid=7,group={'shifter_lever'},pos={z=.5}},[8]={cid=8,group={'shifter_lever'},pos={z=.7}},[9]={cid=9,group={'shifter_body'},pos={z=2}}}}
+local data={nodes={[7]={cid=7,group={'shifter_lever'},pos={x=0,y=0,z=.5}},[8]={cid=8,group={'shifter_lever'},pos={x=0,y=0,z=.7}},[9]={cid=9,group={'shifter_body'},pos={x=0,y=0,z=2}}}}
 vehicle.getNodePosition=function(_,id)return v(id,.2,.7)end
 target.bind(data);assert(target.diagnostics().node==8,'Did not choose top lever node')
 assert(target.position(vehicle).x==8,'Live node not followed')

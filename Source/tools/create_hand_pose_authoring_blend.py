@@ -36,9 +36,15 @@ for side in ('R','L'):
     for name in finger_names[side]:
         bone=rig.data.bones[name];bone.hide=False;bone.hide_select=False
         bone.color.palette='THEME04'if side=='R'else'THEME03'
-        pb=rig.pose.bones[name];pb.custom_shape=None;pb.lock_location=(True,True,True)
+        pb=rig.pose.bones[name];pb.custom_shape=None;pb.lock_location=(False,False,False)
         pb.lock_scale=(True,True,True);pb.lock_rotation=(False,False,False)
 rig.show_in_front=True;rig.data.display_type='STICK'
+wrists=rig.data.collections.new('Hands • Wrists (move / rotate)')
+for side in ('L','R'):
+    name='DRIVER:RIG_HAND_'+side;bone=rig.data.bones[name]
+    wrists.assign(bone);bone.hide=False;bone.hide_select=False
+    pb=rig.pose.bones[name];pb.lock_location=(False,False,False);pb.lock_rotation=(False,False,False)
+    pb.lock_rotation_w=False;pb.lock_rotations_4d=False
 
 # Every Action keys the full reference pose, so switching between the wheel
 # and either lever cannot retain the other Action's elbow/wrist transforms.
@@ -77,7 +83,7 @@ scene.timeline_markers.clear();scene.timeline_markers.new('POSE - frame 1',frame
 meta.update({'purpose':'alternative wheel and lever finger poses','frames':[1,1],'fps':30,'actions':actions,
              'fingerBones':finger_names,'referencePoses':data['poses'],'sourceBlendHash':source_hash,
              'poseIds':{'wheel':'closed','lever_R':'column','lever_L':'column'},
-             'exportNote':'Export finger local rotational deltas only; references preserve runtime wrist contact and rig length.'})
+             'exportNote':'Export hand/finger local position and rotation corrections; preserve the arm/body references.'})
 text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(meta,indent=2))
 guide='''HOTW — POSES ALTERNATIVAS DAS MÃOS
 
@@ -89,13 +95,13 @@ Três Actions, todas no frame 1:
 As Actions começam nas poses atuais do mod. Crie a pegada alternativa nelas:
 dedos mais fechados no volante; pegada para alavanca na coluna nas outras.
 No volante, ajuste as duas mãos na mesma Action. Na alavanca, ajuste a mão
-indicada no nome da Action. Atualize os keyframes de Rotation no frame 1
+indicada no nome da Action. Atualize os keyframes de Location e Rotation no frame 1
 antes de trocar de Action e salve o .blend ao terminar.
 
 Todos os 15 ossos de dedos por mão estão visíveis e selecionáveis.
 Use as coleções Fingers • RIGHT / LEFT; o restante do rig é referência.
 São poses estáticas: não é necessário criar uma animação ou novos frames.
-As referências de braço, pulso e corpo vêm do rig atual do jogo; a pose da
+As referências de braço e corpo vêm do rig atual do jogo; a pose da
 alavanca já inclui o último frame da transição criada anteriormente.
 
 As novas poses serão opções adicionais. A pose atual continuará disponível.

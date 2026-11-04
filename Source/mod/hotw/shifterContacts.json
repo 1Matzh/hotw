@@ -221,6 +221,11 @@
       0.0001442,
       0.0232129,
       0.2675428
+    ],
+    "acma45ken_shifter_A": [
+      0,
+      -0.0040807,
+      0.0293465
     ]
   },
   "sources": {
@@ -267,6 +272,23 @@
     "utv_gear_shifter": "vehicles/utv/utv.dae",
     "van_shifter_A": "vehicles/van/van.cdae",
     "wendover_shifter_auto_column": "vehicles/wendover/wendover.dae",
-    "wendover_shifter_auto_console": "vehicles/wendover/wendover.dae"
+    "wendover_shifter_auto_console": "vehicles/wendover/wendover.dae",
+    "acma45ken_shifter_A": "vehicles/acma45ken/acma45ken.dae (native decoded prop-local grip)"
+  },
+  "embedded": {
+    "jagftype15kene_shifter_A": {
+      "mesh": "jagftype15kene_dash",
+      "nodes": [
+        "f7r",
+        "f7l",
+        "f8r"
+      ],
+      "position": [
+        0,
+        0.047629,
+        0.72
+      ],
+      "source": "Measured upper grip of the 2319-vertex selector component embedded in jagftype15kene_dash; the declared animated prop mesh is absent."
+    }
   }
 }

@@ -16,13 +16,13 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" aria-label="Enable hand editing" @update:model-value="setEditing" />
           </div>
         </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy}"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the side control for {{mode==='position'?'depth':'twist'}}.</span></div>
+        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy}"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the slider for {{mode==='position'?'depth':'twist'}}.</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session || busy}">
           <div class="hotw-grid-wrap">
-            <div ref="grid" class="hotw-grid" :tabindex="!session || busy ? -1 : 0" :aria-disabled="!session || busy" role="group" aria-label="Hand placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></div>
+            <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy ? -1 : 0" :aria-disabled="!session || busy" role="group" aria-label="Hand placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
             <div class="hotw-readout"><span>Horizontal <b>{{format(vector[axes[0]]*directions[0])}}</b></span><span>Vertical <b>{{format(vector[axes[1]]*directions[1])}}</b></span></div>
           </div>
-          <div class="hotw-depth"><label for="hotw-lever-depth">{{mode==='position'?'Depth':'Twist'}}</label><div class="hotw-slider-wrap"><input id="hotw-lever-depth" class="hotw-slider" type="range" :min="-extent" :max="extent" :step="step" :value="vector[axes[2]]*directions[2]" :disabled="!session || locked" aria-label="Hand depth or twist" @input="depthInput" @change="flushSoon"></div><output>{{format(vector[axes[2]]*directions[2])}}</output></div>
+          <HotwAxes :vector="vector" :axes="axes" :directions="directions" :extent="extent" :step="step" :rotation="mode==='rotation'" :disabled="!session||locked" :format="format" label="Hand" @axis="axisInput" @change="flushSoon" />
         </div>
       </div>
     </template>
@@ -45,6 +45,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
+import HotwAxes from './HotwAxes.vue'
+import HotwStickSurface from './HotwStickSurface.vue'
 import HotwSelect from './HotwSelect.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
@@ -101,7 +103,8 @@ watch([()=>props.active,()=>props.keepSession],async ([active])=>{if(!session.va
 function startGrid(e){if(disposed || busy.value || !session.value || e.button!==0)return;e.preventDefault();grid.value.focus();grid.value.setPointerCapture(e.pointerId);gesture={id:e.pointerId,rect:grid.value.getBoundingClientRect(),base:[...vector.value],x:e.clientX,y:e.clientY,axes:[...axes.value],directions:[...directions.value],pedal:pedal.value,mode:mode.value,extent:extent.value,fine:fine.value};dragging.value=true;moveGrid(e)}
 function moveGrid(e){const g=gesture;if(!g || g.id!==e.pointerId)return;const values=[...g.base],sx=g.rect.width*.46,sy=g.rect.height*.46;values[g.axes[0]]=clamp(g.fine?g.base[g.axes[0]]+(e.clientX-g.x)/sx*g.extent*.2*g.directions[0]:(e.clientX-g.rect.left-g.rect.width/2)/sx*g.extent*g.directions[0],g.extent);values[g.axes[1]]=clamp(g.fine?g.base[g.axes[1]]-(e.clientY-g.y)/sy*g.extent*.2*g.directions[1]:-(e.clientY-g.rect.top-g.rect.height/2)/sy*g.extent*g.directions[1],g.extent);setVector(values,g.pedal,g.mode)}
 function endGrid(e){if(!gesture || (e && e.pointerId!==gesture.id))return;gesture=null;dragging.value=false;flushSoon()}
-function depthInput(e){if(disposed || locked.value || !session.value)return;const values=[...vector.value];values[axes.value[2]]=clamp(Number(e.target.value)*directions.value[2],extent.value);setVector(values)}
+function stickMove(x,y){if(disposed||locked.value||!session.value)return;const values=[...vector.value],amount=extent.value*(fine.value?.2:1);for(const [axis,delta]of [[0,x],[1,y]])values[axes.value[axis]]=clamp(values[axes.value[axis]]+delta*amount*directions.value[axis],extent.value);setVector(values)}
+function axisInput(axis,value){if(disposed||locked.value||!session.value)return;const values=[...vector.value];values[axes.value[axis]]=clamp(value*directions.value[axis],extent.value);setVector(values)}
 function keyDown(e){const keys={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,1],ArrowDown:[1,-1]};if(!keys[e.key] || busy.value || !session.value)return;e.preventDefault();e.stopPropagation();const [component,direction]=keys[e.key],values=[...vector.value];values[axes.value[component]]=clamp(values[axes.value[component]]+direction*step.value*directions.value[component],extent.value);setVector(values)}
 async function refresh(){if(disposed || busy.value || updating.value || pending || gesture)return;try{const data=check(await lua('getLeverSettings'));if(disposed)return;if(data.key!==state.value.key || data.vehicleId!==state.value.vehicleId || data.side!==state.value.side || data.available!==state.value.available){const id=session.value;session.value=null;dropPending();accept(data);if(id)await lua('closeLeverEditor',id,false)}else if(!session.value)accept(data);else state.value={...state.value,pedals:data.pedals}}catch(e){error(e)}}
 defineExpose({open,close,session,setActive})

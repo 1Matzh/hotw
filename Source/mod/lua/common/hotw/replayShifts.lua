@@ -36,6 +36,7 @@ local function value(pid)
   return finite(v)and v or nil
 end
 local function decode(v)
+  if v then v=v%4194304 end
   if not v or v<32 or math.abs(v-math.floor(v+.5))>.001 then return end -- interpolated transition
   v=math.floor(v+.5)
   local t=math.floor(v/32);local code=v%32

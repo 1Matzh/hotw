@@ -5,6 +5,7 @@
 -- Calibrated skeletal poses: baked for driving, sampled directly while editing.
 local M={}
 local source,meta,poses,grips
+local liveNeutral,liveNames
 local function add(a,b) return {a[1]+b[1],a[2]+b[2],a[3]+b[3]} end
 local function sub(a,b) return {a[1]-b[1],a[2]-b[2],a[3]-b[3]} end
 local function scale(a,s) return {a[1]*s,a[2]*s,a[3]*s} end
@@ -352,31 +353,44 @@ function M.liveEditor(settings,side,field)
   return {live=true,values=settings,side=side,field=field,clips={},revision=0}
 end
 
-function M.liveEditorPose(edit,angle)
+local function liveFrame(edit,index)
+  local cache=edit.poseCache
+  if not cache or cache.revision~=edit.revision or cache.values~=edit.values then
+    cache={revision=edit.revision,values=edit.values,frames={}};edit.poseCache=cache
+  end
+  if cache.frames[index]then return cache.frames[index]end
+  if not liveNames then
+    liveNames={};for i,b in ipairs(meta.bones)do liveNames[b.name]=i end
+    liveNeutral=globals(meta.neutral)
+  end
+  local g=globals(index+1)
+  local degrees=(index+1-meta.neutral)/(index+1>=meta.neutral and(meta.frames-meta.neutral)or(meta.neutral-1))*360
+  for _,side in ipairs({'L','R'})do solvePose(edit.values,edit.values[side],g,liveNeutral,side,degrees,liveNames)end
+  local locals={}
+  for i,b in ipairs(meta.bones)do locals[i]=b.parent>0 and relative(g[b.parent],g[i])or g[i]end
+  cache.frames[index]=locals
+  return locals
+end
+function M.liveEditorPose(edit,angle,workspace)
   load()
-  local byName={};for i,b in ipairs(meta.bones)do byName[b.name]=i end
-  local neutral=globals(meta.neutral)
   angle=tonumber(angle)or 0;angle=(math.abs(angle)%360)*(angle<0 and -1 or 1)
   local center=(meta.neutral-1)/(meta.frames-1)
   local fraction=angle/360
   local phase=math.max(.00001,math.min(.99999,center+fraction*(angle>=0 and(1-center)or center)))
   local frame=phase*(meta.frames-1);local first=math.floor(frame);local t=frame-first
-  local function sample(index)
-    local g=globals(index+1)
-    local degrees=(index+1-meta.neutral)/(index+1>=meta.neutral and(meta.frames-meta.neutral)or(meta.neutral-1))*360
-    for _,side in ipairs({'L','R'})do solvePose(edit.values,edit.values[side],g,neutral,side,degrees,byName)end
-    return g
-  end
-  local a=sample(first)
-  if t<1e-8 then return a end
-  local b=sample(math.min(meta.frames-1,first+1));local out={}
+  local a=liveFrame(edit,first)
+  local b=t<1e-8 and a or liveFrame(edit,math.min(meta.frames-1,first+1))
+  local out=workspace and workspace.out or{}
+  local position=workspace and workspace.position or{}
   -- Match the baked steering clip's interpolation of LOCAL transforms. Merely
   -- interpolating world wrists would change the pose when entering the editor.
   for i,bone in ipairs(meta.bones)do
-    local x=bone.parent>0 and relative(a[bone.parent],a[i])or a[i]
-    local y=bone.parent>0 and relative(b[bone.parent],b[i])or b[i]
-    local value=matrix(blendRotation(rot(x),rot(y),t),add(scale(pos(x),1-t),scale(pos(y),t)))
-    out[i]=bone.parent>0 and compose(out[bone.parent],value)or value
+    local x,y=a[i],b[i]
+    position[1],position[2],position[3]=x[4]*(1-t)+y[4]*t,x[8]*(1-t)+y[8]*t,x[12]*(1-t)+y[12]*t
+    local value=matrix(blendRotation(rot(x,workspace and workspace.a),rot(y,workspace and workspace.b),t,workspace),position,workspace and workspace.sample)
+    if bone.parent>0 then out[i]=compose(out[bone.parent],value,workspace and out[i])
+    elseif workspace then out[i]=out[i]or{};for n=1,16 do out[i][n]=value[n]end
+    else out[i]=value end
   end
   return out
 end

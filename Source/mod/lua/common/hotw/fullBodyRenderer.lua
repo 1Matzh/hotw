@@ -8,6 +8,7 @@ local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
 local headLook=require('hotw/headLook')
+local headPhysics=require('hotw/headPhysics')
 local shifts=require('hotw/shiftAnimation')
 local idleAnimation=require('hotw/idleAnimation')
 local officialDriver=require('hotw/officialDriver')
@@ -23,8 +24,8 @@ local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -216,6 +217,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local look=headLook.update(direction,dtReal or dt,vehicle:getID(),headUp and 0 or animation.headTilt)
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
+  look.physics=headPhysics.update(vehicle,data,inverse,dt,animation.headPhysics~=false,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
@@ -291,6 +293,7 @@ local function details()
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
   diagnostics.idle=idleAnimation.diagnostics()
+  diagnostics.headPhysics=headPhysics.diagnostics()
   diagnostics.reachLimits=require('hotw/reachLimits').diagnostics(spec)
   detailsReady=true
 end

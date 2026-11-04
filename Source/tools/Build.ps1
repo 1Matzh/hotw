@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([string]$ArchiveName = 'hotw-0.4.1.zip')
+param([string]$ArchiveName = 'hotw-0.5.0.zip')
 $ErrorActionPreference = 'Stop'
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

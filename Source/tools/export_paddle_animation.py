@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Bake edited paddle Actions into additive finger deltas in runtime axes."""
+"""Bake edited paddle Actions as independent finger poses in runtime axes."""
 import bpy, json, hashlib, math
 from pathlib import Path
 from mathutils import Matrix
@@ -53,20 +53,19 @@ for side,kind in (('R','up'),('L','down')):
             delta=baseline[name].inverted()@local
             assert all(math.isfinite(v)for row in delta for v in row), 'Invalid finger transform: '+name
             translation=max(translation,delta.translation.length)
-            # Finger lengths are fixed. Blender float noise must not introduce
-            # additive stretching, scale or shear when different grips are used.
-            rigid=delta.to_quaternion().normalized().to_matrix().to_4x4()
-            deviation=max(abs(rigid[r][c]-identity[r][c])for r in range(4)for c in range(4))
+            deviation=max(abs(delta[r][c]-identity[r][c])for r in range(4)for c in range(4))
             maximum[name]=max(maximum[name],deviation);endpoint_error=max(endpoint_error,deviation)
             if sample in (0,samples-1):
                 assert deviation<.002, ('Paddle endpoints must match the steering grip',side,frame,name,deviation)
-                rigid=identity
+            # Export the Action's own local rotation. Runtime hand size and
+            # current joint translations still determine each finger's length.
+            rigid=local.to_quaternion().normalized().to_matrix().to_4x4()
             track.extend(round(v,9)for row in rigid for v in row)
         if sample in (0,samples-1):endpoints[str(frame)]=endpoint_error
     assert translation<.0001, ('Paddle animation moved finger joints instead of rotating them',side,translation)
     assert wrist_motion<.0001, ('Only fingers can be exported by the paddle workspace',side,wrist_motion)
     assert max(maximum.values())>.01, 'No finger movement in '+action.name
-    clip={'frames':samples,'joints':tracks,'envelope':'baked','duration':meta['runtimeDuration'],
+    clip={'frames':samples,'joints':tracks,'envelope':'baked','poseMode':'absolute','duration':meta['runtimeDuration'],
           'sourceHash':source_hash,'sourceAction':action.name}
     output['clips'][kind]=clip;expected['clips'][side]=poses
     report['clips'][side]={'action':action.name,'frames':samples,'duration':clip['duration'],'keyframes':sorted(keyframes),

@@ -7,12 +7,18 @@ local M={}
 local m=require('hotw/clipIK').rigMath
 local clips
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local function loadPoses()
+  if clips then return end
+  local data=assert(jsonReadFile('/hotw/rigged/shifts.json'))
+  clips=data.clips
+end
 local channels={L={},R={}}
 local vehicleId,binding,leaseTime
 local observerLoaded=false
 local leverSide='R'
 local sequentialLever=false
 local hasPaddles=false
+function M.hasPaddles() return hasPaddles end
 local hasClutch=false
 local eventCount=0
 local target=require('hotw/shifterTarget')
@@ -104,8 +110,8 @@ function M.bind(vehicle,data,wheelOrigin,clutch)
     sequentialLever=false
     hasPaddles=false
     for _,p in pairs(data.props or {}) do
-      local name=(p.originalMesh or p.mesh or ''):lower()
-      if not p.disabled and not p.hidden and name:find('paddle',1,true) then hasPaddles=true end
+      local name=(p.hotwPaddleSource or p.originalMesh or p.mesh or ''):lower()
+      if not p.disabled and not p.hidden and (p.hotwPaddleSide or name:find('paddle',1,true)) then hasPaddles=true end
       if not p.disabled and not p.hidden and p.pid and not name:find('paddle',1,true) then
         if p.func=='sequentialLeverY' then sequentialLever=true end
         local rank=(p.func=='sequentialLeverY' or (p.func or ''):match('^hPatternAxis[XY]$')) and 3
@@ -113,7 +119,10 @@ function M.bind(vehicle,data,wheelOrigin,clutch)
           or ((p.func or ''):match('^gear_[xy]$') and 1 or nil)
         if rank and (not score or rank>score) then
           local prop=vehicle:getProp(p.pid)
-          if prop then best=prop:getLiveTransformWorld():getColumn(3)+vehicle:getPosition();score=rank end
+          if prop then
+            local p=prop:getLiveTransformWorld():getColumn(3)
+            if p and p.x==p.x and p.y==p.y and p.z==p.z and math.abs(p.x)<100 and math.abs(p.y)<100 and math.abs(p.z)<100 then best=p+vehicle:getPosition();score=rank end
+          end
         end
       end
     end
@@ -123,7 +132,7 @@ function M.bind(vehicle,data,wheelOrigin,clutch)
     -- If a mod supplies no lever prop, infer the centre-console side from
     -- the driver's wheel position. It is a fallback, not an IK target.
     local offset=(best or vehicle:getPosition())-wheelOrigin
-    target.bind(data)
+    target.bind(data,vehicle)
     local contact=target.position(vehicle)
     if contact then offset=contact-wheelOrigin end
     leverSide=offset:dot(right)<0 and 'L' or 'R'
@@ -234,7 +243,7 @@ function M.step(dt,editing,enabled)
   return channels
 end
 local function prepare(spec)
-  clips=clips or assert(jsonReadFile('/hotw/rigged/shifts.json')).clips
+  loadPoses()
   if spec.shiftRest and spec.fingerChains then return end
   spec.shiftRest={};spec.shiftBuffers={};spec.shiftResult={}
   spec.shiftGoals={};spec.gripFrames={};spec.fingerResult={};spec.fingerChains={}
@@ -437,12 +446,20 @@ function M.apply(spec,out,state,workspace,wheel)
             local localPose=m.compose(spec.shiftRest[i],delta,spec.shiftLocal)
             buffers[i]=m.compose(spec.sides[b.parent]==sourceSide and buffers[b.parent] or spec.rest[b.parent],localPose,buffers[i])
           else
-            -- Only the finger chains change. Preserve live wrist contact,
-            -- including steering regrips and the player's calibration.
+            -- An authored paddle pose owns its finger rotations. Blend
+            -- to/from the live wheel grip while retaining joint lengths
+            -- and wrist contact.
             local parent=out[b.parent]
             local localPose=m.relative(parent,out[i],spec.shiftLocal)
-            local blended=blend(spec,identity,delta,weight,spec.shiftDelta)
-            localPose=m.compose(localPose,blended,spec.shiftSample)
+            if clip.poseMode=='absolute'and values then
+              for n=1,16 do spec.shiftDelta[n]=delta[n]end
+              spec.shiftDelta[4],spec.shiftDelta[8],spec.shiftDelta[12]=localPose[4],localPose[8],localPose[12]
+              local envelope=smooth(phase/.15)*smooth((1-phase)/.2)
+              localPose=blend(spec,localPose,spec.shiftDelta,envelope,spec.shiftSample)
+            else
+              local blended=blend(spec,identity,delta,weight,spec.shiftDelta)
+              localPose=m.compose(localPose,blended,spec.shiftSample)
+            end
             buffers[i]=m.compose(spec.sides[b.parent]==side and buffers[b.parent] or parent,localPose,buffers[i])
           end
         end

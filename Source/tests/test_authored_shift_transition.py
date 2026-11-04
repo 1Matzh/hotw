@@ -56,8 +56,14 @@ for _,side in ipairs({'L','R'})do
       for name,values in pairs(authored[side].fingers)do
        local i=spec.names[name];local actual=m.relative(pose[spec.nodes[i].parent],pose[i])
        local expected=m.sample({values},1,authored[side].frames,p)
-       -- Blender's Euler endpoint decomposition differs slightly from the
-       -- live steering matrices; the wheel correction fades out on arrival.
+       -- The edited steering grip replaces the departure endpoint. Its
+       -- correction must fade away, preserving the existing lever arrival.
+       local live=m.relative(baseline[spec.nodes[i].parent],baseline[i])
+       local first=m.sample({values},1,authored[side].frames,0)
+       local correction=m.matrix(m.mul(m.rot(live),m.inverse(m.rot(first))),{0,0,0})
+       local pair={unpack(correction)};for n=1,16 do pair[n+16]=identity[n]end
+       local turn=m.rot(m.sample({pair},1,2,p))
+       expected=m.matrix(m.mul(turn,m.rot(expected)),m.add(m.pos(expected),m.scale(m.sub(m.pos(live),m.pos(first)),1-p)))
        for n=1,16 do assert(math.abs(actual[n]-expected[n])<.002,'Authored intermediate finger keyframe was lost: '..name..' side='..side..' p='..p..' n='..n..' actual='..actual[n]..' expected='..expected[n])end
       end
      end

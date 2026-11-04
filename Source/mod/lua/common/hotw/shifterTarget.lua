@@ -4,8 +4,56 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Bind once; follow only a real lever's live nodes/prop during rendering.
 local M={}
-local bound,node,pid,offset,present,key,method
-local contacts
+local bound,node,pid,offset,present,key,method,embedded
+local contacts,embeddedContacts
+local function validPoint(v)
+  return v and type(v.x)=='number'and type(v.y)=='number'and type(v.z)=='number'
+    and v.x==v.x and v.y==v.y and v.z==v.z and math.abs(v.x)<100 and math.abs(v.y)<100 and math.abs(v.z)<100
+end
+local function basis(a,b,c)
+  if not validPoint(a)or not validPoint(b)or not validPoint(c)then return end
+  local x=b-a;local z=x:cross(c-a)
+  if x:squaredLength()<1e-8 or z:squaredLength()<1e-10 then return end
+  x:normalize();z:normalize();return x,z:cross(x),z
+end
+local function bindEmbedded(data)
+  for _,p in pairs(data.props or{})do
+    local mesh=p.originalMesh or p.mesh;local entry=embeddedContacts[mesh]
+    if entry and not p.disabled and not p.hidden then
+      local container=false
+      for _,f in pairs(data.flexbodies or{})do
+        if(f.originalMesh or f.mesh)==entry.mesh and not f.disabled and not f.hidden then container=true;break end
+      end
+      if container then
+        local ids,rest={},{}
+        for _,n in pairs(data.nodes or{})do
+          for i,name in ipairs(entry.nodes)do if n.name==name then ids[i]=n.cid;rest[i]=n.pos end end
+        end
+        if ids[1]and ids[2]and ids[3]then
+          local x,y,z=basis(rest[1],rest[2],rest[3])
+          if x then
+            local delta=vec3(entry.position)-rest[1]
+            embedded={nodes=ids,offset={delta:dot(x),delta:dot(y),delta:dot(z)}}
+            key=mesh;method='embedded grip';return
+          end
+        end
+      end
+    end
+  end
+end
+local function propPoint(vehicle,id,grip)
+  local prop=vehicle:getProp(id)
+  if not prop then return end
+  local matrix=prop:getLiveTransformWorld()
+  local point=matrix and matrix:getColumn(3)
+  if not validPoint(point)then return end
+  if grip then
+    local x,y,z=matrix:getColumn(0),matrix:getColumn(1),matrix:getColumn(2)
+    if not validPoint(x)or not validPoint(y)or not validPoint(z)then return end
+    point=point+x*grip[1]+y*grip[2]+z*grip[3]
+  end
+  return validPoint(point)and point or nil
+end
 local function named(group)
   if type(group)~='string'then return false end
   local s=group:lower()
@@ -48,8 +96,8 @@ function M.prepare(data)
     end
   end
 end
-function M.reset()bound,node,pid,offset,present,key,method=nil,nil,nil,nil,false,nil,nil end
-function M.bind(data)
+function M.reset()bound,node,pid,offset,present,key,method,embedded=nil,nil,nil,nil,false,nil,nil,nil end
+function M.bind(data,vehicle)
   if bound==data then return end
   M.reset();bound=data
   local score,height=-1,-math.huge
@@ -57,7 +105,7 @@ function M.bind(data)
   for name,id in pairs(data.groups or {})do if named(name)then groups[id]=true end end
   local function consider(id,mesh,rank,why)
     local n=(data.nodes or {})[id]
-    if not n or not n.pos or type(n.pos.z)~='number'then return end
+    if not n or not validPoint(n.pos)then return end
     local candidateKey=mesh or tostring(data.vehicleDirectory or '')..'::'..tostring(n.name or id)
     if rank>score or(rank==score and(n.pos.z>height or(n.pos.z==height and candidateKey<(key or candidateKey..'~'))))then
       node=n.cid or id;pid=nil;offset=nil;key=candidateKey;score=rank;height=n.pos.z;method=why
@@ -88,14 +136,17 @@ function M.bind(data)
       if leverGroup(n.group)or groups[n.firstGroup]then consider(id,nil,10,'lever group')end
     end
   end
-  contacts=contacts or(jsonReadFile('/hotw/shifterContacts.json')or{}).props or{}
+  if not contacts then
+    local catalog=jsonReadFile('/hotw/shifterContacts.json')or{}
+    contacts,embeddedContacts=catalog.props or{},catalog.embedded or{}
+  end
   for _,p in pairs(data.props or {})do
     local mesh=p.originalMesh or p.mesh or '';local name=mesh:lower();local func=p.func or ''
     if not p.disabled and not p.hidden and p.pid~=nil and name~=''and name~='dummy'and not auxiliary(name)then
       local animation=func=='sequentialLeverY'or func=='dualAxisY'or func=='gearModeIndex'or func:match('^[hH]PatternAxis[XY]$')or func:match('^[cC]olumnAxis[XY]$')
       local rank=leverName(name)and((name:find('knob',1,true)and 120)or animation and 110 or 80)
         or animation and 60
-      if rank then
+      if rank and(not vehicle or propPoint(vehicle,p.pid,contacts[mesh]))then
         rank=rank-(rangeSelector(name)and 80 or 0)
         if rank>score or(rank==score and mesh<(key or mesh..'~'))then
           node=nil;pid=p.pid;key=mesh;offset=contacts[mesh];score=rank;method=offset and'prop grip'or'prop origin'
@@ -103,18 +154,19 @@ function M.bind(data)
       end
     end
   end
-  present=node~=nil or pid~=nil
+  if not node and not pid then bindEmbedded(data)end
+  present=node~=nil or pid~=nil or embedded~=nil
 end
 function M.isPresent()return present==true end
 function M.key()return key end
 function M.position(vehicle)
-  if node then local p=vehicle:getNodePosition(node);return p and p+vehicle:getPosition()end
-  local prop=pid and vehicle:getProp(pid)
-  if prop then
-    local matrix=prop:getLiveTransformWorld();local point=matrix:getColumn(3)
-    if offset then point=point+matrix:getColumn(0)*offset[1]+matrix:getColumn(1)*offset[2]+matrix:getColumn(2)*offset[3]end
-    return point+vehicle:getPosition()
+  local point=node and vehicle:getNodePosition(node)or pid and propPoint(vehicle,pid,offset)
+  if embedded then
+    local ids=embedded.nodes;local a=vehicle:getNodePosition(ids[1])
+    local x,y,z=basis(a,vehicle:getNodePosition(ids[2]),vehicle:getNodePosition(ids[3]))
+    if x then local d=embedded.offset;point=a+x*d[1]+y*d[2]+z*d[3]end
   end
+  if validPoint(point)then return point+vehicle:getPosition()end
 end
 function M.diagnostics()return {node=node,prop=pid,offset=offset,present=present==true,method=method,key=key}end
 return M

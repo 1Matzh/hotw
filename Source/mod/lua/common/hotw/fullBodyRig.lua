@@ -8,9 +8,11 @@ local M={}
 local ik=require('hotw/clipIK')
 local m=ik.rigMath
 local meta
-local function normalized(a,scale)
-  local r=m.rot(a); for n=1,9 do r[n]=r[n]/scale end
-  return m.matrix(r,m.pos(a))
+local function normalized(a,scale,out)
+  out=out or{}
+  out[1],out[2],out[3],out[4],out[5],out[6],out[7],out[8],out[9],out[10],out[11],out[12],out[13],out[14],out[15],out[16]=
+    a[1]/scale,a[2]/scale,a[3]/scale,a[4],a[5]/scale,a[6]/scale,a[7]/scale,a[8],a[9]/scale,a[10]/scale,a[11]/scale,a[12],0,0,0,1
+  return out
 end
 local function globals(poses,phase,workspace)
   local out=workspace and workspace.globals or {}
@@ -269,7 +271,8 @@ end
 M.solveArmElbow=armElbow
 -- independent pose snapshots (tools, comparisons and editor diagnostics).
 function M.workspace()
-  return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={}}
+  return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={},
+    editor={out={},position={},sample={},a={},b={},inverse={},delta={},axis={},turn={},rotation={}}}
 end
 function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch)
   -- The authored clip depends on steering/editor values, not wheel movement.
@@ -283,8 +286,8 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     end
   end
   if changed then
-    local pose=edit and(edit.live and ik.liveEditorPose(edit,angle)or ik.debugEditorSkeleton(edit,positions,angle).globals)or globals(spec.poses,phase,workspace)
-    if edit then for i,a in ipairs(pose) do pose[i]=normalized(a,spec.scale) end end
+    local pose=edit and(edit.live and ik.liveEditorPose(edit,angle,workspace and workspace.editor)or ik.debugEditorSkeleton(edit,positions,angle).globals)or globals(spec.poses,phase,workspace)
+    if edit then for i,a in ipairs(pose) do pose[i]=normalized(a,spec.scale,workspace and a) end end
     cached={edit=edit,key=key,pose=pose,positions={},revision=edit and edit.revision}
     if edit then for slot in ipairs(edit.clips) do cached.positions[slot]=positions[slot] or .5 end end
     spec.sampleCache=cached
@@ -379,6 +382,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   legs(spec,out,feet,animation and animation.legExtension or 0)
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
+  if look and look.physics then require('hotw/headPhysics').apply(spec,out,look.physics)end
   spec.limbLimitsEnabled=limitStretch==true
   if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,animation and animation.legExtension or 0)
   elseif shift then shift.reachLimited=false;shift.reachError=0 end

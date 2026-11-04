@@ -2,7 +2,7 @@
 
 Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, nove personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
 
-**Versão em preparação: 0.4.1 beta.** Última versão publicada: 0.4.0. O novo pacote para distribuição é `Dist/hotw-0.4.1.zip`.
+**Versão em preparação: 0.5.0.** Última versão publicada: 0.4.1 beta. O novo pacote para distribuição é `Dist/hotw-0.5.0.zip`.
 
 ## Configuração no jogo
 
@@ -52,7 +52,7 @@ Os oito personagens adicionais são modelos de taikoro3, com uso autorizado conf
 # Preparar o pacote após modificar materiais ou texturas
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-0.4.1.zip
+# Gerar Dist/hotw-0.5.0.zip
 & Source/tools/Build.ps1
 
 # Instalar com o jogo fechado; mantém uma única cópia do HOTW

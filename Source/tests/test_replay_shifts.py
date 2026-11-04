@@ -28,6 +28,12 @@ shifts.step(.01,false,true)
 local function tick(dt)core_replay.state.framePositionSeconds=core_replay.state.framePositionSeconds+dt;return shifts.step(.01,false,true)end
 local function code(id,kind,direction,phase)return id*32+kind*8+(direction>0 and 4 or 0)+phase end
 local count=shifts.diagnostics().events
+raw=4194304;tick(.01);assert(shifts.diagnostics().events==count,'Legacy mode flag generated a shift')
+assert(shifts.diagnostics().events==count,'Grip mode flag generated a shift')
+raw=4194304+code(9,2,1,1);tick(.01);assert(shifts.diagnostics().right=='up','Mode flag corrupted recorded transaction')
+for i=1,30 do tick(.02)end
+raw=0;tick(.01);assert(not shifts.diagnostics().right,'Legacy flag release left a gesture active')
+count=shifts.diagnostics().events
 raw=code(1,1,1,1);tick(.01)
 assert(shifts.diagnostics().right=='lever','Recorded lever begin missing')
 shifts.event(42,'lever',1,99,'begin');assert(shifts.diagnostics().events==count+1,'Live event leaked into replay')

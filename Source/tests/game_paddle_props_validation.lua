@@ -10,6 +10,10 @@ local cases={{'scintilla'},{'etkc','kc8_ttsport_DCT'},{'sbr','base_AWD_DCT'},
  {'sbr','TT_AWD_S2_DCT'},{'etkc','race_DCT'}}
 local report={success=false,cases={}}
 local live
+function M.onExtensionLoaded()
+ local request=jsonReadFile('/hotw/testing/paddle-validation.json')or{}
+ if request.quick then cases={cases[1],cases[2],cases[3]}end
+end
 local function finish(err)
  report.error=err;report.success=not err
  jsonWriteFile('/settings/hotw_paddle_props_result.json',report,true);stage=99

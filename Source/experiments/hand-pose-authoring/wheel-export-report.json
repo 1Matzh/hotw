@@ -1,0 +1,11 @@
+{
+  "source": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Hand_Poses\\HOTW_Hand_Poses_Wheel_and_Lever.blend",
+  "sourceHash": "545c4d02888a781f1454534c0b88bc1eb4792ff50514b93b57442cab1de5415b",
+  "action": "HOTW - Hand pose - WHEEL - BOTH HANDS",
+  "hands": 2,
+  "joints": 32,
+  "maxTranslation": 2.281389874862672e-07,
+  "maxReferenceError": 1.7948448657989502e-05,
+  "maxTransformChange": 0.7274050712585449,
+  "importedLeverActions": []
+}

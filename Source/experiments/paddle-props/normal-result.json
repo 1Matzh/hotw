@@ -3,8 +3,8 @@
     {
       "left":"hotw_paddle_scintilla_steering_wheel_L",
       "model":"scintilla",
-      "renderedLeft":0.0059835657165275,
-      "renderedRight":0.0059743385449657,
+      "renderedLeft":0.0059958877412399,
+      "renderedRight":0.0059999813483475,
       "right":"hotw_paddle_scintilla_steering_wheel_R",
       "travel":0.0059999813504939
     },
@@ -12,73 +12,19 @@
       "config":"kc8_ttsport_DCT",
       "left":"hotw_paddle_etkc_paddles_L",
       "model":"etkc",
-      "renderedLeft":0.0059976757987725,
-      "renderedRight":0.005999060730402,
+      "renderedLeft":0.0059835448155452,
+      "renderedRight":0.0059835448155452,
       "right":"hotw_paddle_etkc_paddles_R",
-      "travel":0.0060000509729104
+      "travel":0.0059999179722887
     },
     {
       "config":"base_AWD_DCT",
       "left":"hotw_paddle_sbr_steer_paddles_L",
       "model":"sbr",
-      "renderedLeft":0.0059935639022056,
-      "renderedRight":0.00598740269163,
+      "renderedLeft":0.0059997571962444,
+      "renderedRight":0.0059997571927655,
       "right":"hotw_paddle_sbr_steer_paddles_R",
-      "travel":0.0059999914897397
-    },
-    {
-      "config":"856_ttsport_DCT",
-      "left":"hotw_paddle_etk800_paddles_L",
-      "model":"etk800",
-      "renderedLeft":0.0059874293994368,
-      "renderedRight":0.0059873740221794,
-      "right":"hotw_paddle_etk800_paddles_R",
-      "travel":0.0059999589193623
-    },
-    {
-      "config":"sport_RS_DCT",
-      "left":"hotw_paddle_sunburst2_paddles_L",
-      "model":"sunburst2",
-      "renderedLeft":0.0059999986859151,
-      "renderedRight":0.0059999986845088,
-      "right":"hotw_paddle_sunburst2_paddles_R",
-      "travel":0.0060000194817672
-    },
-    {
-      "config":"vivace_S_310_DCT",
-      "left":"hotw_paddle_vivace_paddles_L",
-      "model":"vivace",
-      "renderedLeft":0.0059792222830792,
-      "renderedRight":0.0059792095441431,
-      "right":"hotw_paddle_vivace_paddles_R",
-      "travel":0.0059999915056529
-    },
-    {
-      "config":"ardente_S_310_DCT",
-      "left":"hotw_paddle_ardente_paddles_L",
-      "model":"vivace",
-      "renderedLeft":0.0059743449389939,
-      "renderedRight":0.0059791952767284,
-      "right":"hotw_paddle_ardente_paddles_R",
-      "travel":0.0059999877459871
-    },
-    {
-      "config":"TT_AWD_S2_DCT",
-      "left":"hotw_paddle_sbr_steer_paddles_L",
-      "model":"sbr",
-      "renderedLeft":0.0059989802557011,
-      "renderedRight":0.0059976730364292,
-      "right":"hotw_paddle_sbr_steer_paddles_R",
-      "travel":0.0060000186314131
-    },
-    {
-      "config":"race_DCT",
-      "left":"hotw_paddle_steeringwheel_modern_race_01_paddles_L",
-      "model":"etkc",
-      "renderedLeft":0.0059835668960023,
-      "renderedRight":0.0059936949181787,
-      "right":"hotw_paddle_steeringwheel_modern_race_01_paddles_R",
-      "travel":0.0059999949801367
+      "travel":0.005999998909218
     }
   ],
   "success":true

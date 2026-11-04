@@ -10,18 +10,25 @@ sys.path.insert(0,str(root/'tools/vendor'))
 from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime()
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
-contacts=json.loads((root/'mod/hotw/shifterContacts.json').read_text())['props']
+catalog=json.loads((root/'mod/hotw/shifterContacts.json').read_text())
+contacts=catalog['props']
 def table(v):
     if isinstance(v,dict):return lua.table_from({k:table(x)for k,x in v.items()})
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
-lua.globals().jsonReadFile=lambda _:table({'props':contacts})
+lua.globals().jsonReadFile=lambda _:table(catalog)
 lua.execute('''
 local t=require('hotw/shifterTarget')
 local V={};V.__index=V
 local function v(x,y,z)return setmetatable({x=x,y=y,z=z},V)end
 function V.__add(a,b)return v(a.x+b.x,a.y+b.y,a.z+b.z)end
 function V.__mul(a,b)return v(a.x*b,a.y*b,a.z*b)end
+function V.__sub(a,b)return v(a.x-b.x,a.y-b.y,a.z-b.z)end
+function V:cross(b)return v(self.y*b.z-self.z*b.y,self.z*b.x-self.x*b.z,self.x*b.y-self.y*b.x)end
+function V:dot(b)return self.x*b.x+self.y*b.y+self.z*b.z end
+function V:squaredLength()return self:dot(self)end
+function V:normalize()local s=math.sqrt(self:squaredLength());self.x=self.x/s;self.y=self.y/s;self.z=self.z/s end
+vec3=function(p)return v(p[1],p[2],p[3])end
 local data={nodes={[0]={cid=0,pos=v(0,0,1.5),group={'car_body'}},
  [1]={cid=1,pos=v(0,-.3,.62),group={[4]='car_shifter_knob_M'}},
  [2]={cid=2,pos=v(0,-.3,.55),group={'car_shifter_knob_M','car_shifter_boot_M'}}},
@@ -77,6 +84,32 @@ assert(t.diagnostics().offset and t.diagnostics().offset[3]>.15,'Aurata uses pro
 t.bind({props={{mesh='mod_lever',func='ColumnAxisY',pid=7}}})
 assert(t.isPresent()and t.key()=='mod_lever','Unknown mod column selector is not adjustable')
 t.reset();assert(not t.position(vehicle)and not t.key())
+-- Missing native meshes can return FLT_MAX, NaN, or infinities instead of nil.
+local live=v(3.4e38,3.4e38,-3.4e38)
+local broken={getPosition=function()return origin end,getNodePosition=vehicle.getNodePosition,
+ getProp=function()return {getLiveTransformWorld=function()return {getColumn=function(_,i)return i==3 and live or v(1,0,0)end}end}end}
+local bad={props={{mesh='missing_shifter_A',func='gearModeIndex',pid=25}}}
+t.bind(bad,broken);assert(not t.isPresent()and not t.key()and not t.position(broken),'Missing Jaguar mesh became an IK target')
+local fallback={nodes={[1]={cid=1,pos=v(0,0,.6),group='real_shifter_knob'}},props=bad.props}
+t.bind(fallback,broken);assert(t.diagnostics().node==1,'Broken prop hid valid physical lever nodes')
+t.reset();live=v(.1,.2,.7);t.bind(bad,broken);assert(t.isPresent()and t.position(broken))
+for _,invalid in ipairs({v(0/0,0,0),v(math.huge,0,0),v(3.4e38,0,0)})do
+ live=invalid;assert(not t.position(broken),'Transient invalid native pose reached the renderer')
+end
+local jag={nodes={[1]={cid=1,name='f7r',pos=v(-.4,-.4,.6)},
+ [2]={cid=2,name='f7l',pos=v(.4,-.4,.6)},[3]={cid=3,name='f8r',pos=v(-.4,.1,.6)}},
+ props={{mesh='jagftype15kene_shifter_A',func='gearModeIndex',pid=25}},
+ flexbodies={{mesh='jagftype15kene_dash'}}}
+local turns=0
+broken.getNodePosition=function(_,id)local p=jag.nodes[id].pos;return v(-p.y,p.x,p.z)+v(2,3,0)end
+t.bind(jag,broken);assert(t.diagnostics().method=='embedded grip','Embedded Jaguar selector not found')
+local contact=t.position(broken)-origin
+assert(math.abs(contact.x-(2-.047629))<1e-6 and math.abs(contact.y-3)<1e-6 and math.abs(contact.z-.72)<1e-6,'Measured grip did not follow physical cabin rotation')
+jag.nodes[3].pos=jag.nodes[2].pos
+assert(not t.position(broken),'Collapsed cabin reference became a target')
+t.reset();jag.flexbodies={};t.bind(jag,broken)
+assert(not t.isPresent(),'Catalog invented a selector when its containing mesh was absent')
+t.reset()
 ''')
 for name in ['etki_shifter_A','roamer_shifter_A','utv_gear_shifter','sbr_shifter_A','rockbouncer_shifter','miramar_shifter_column','miramar_shifter_column_LHD','van_shifter_A']:
     assert name in contacts,name

@@ -15,7 +15,7 @@ local events,calls={},0
 local gearbox={type='cvtGearbox',gearRatio=3.5}
 powertrain={getDevicesByCategory=function()calls=calls+1;return {gearbox}end}
 electrics={values={gearIndex=0,gear='N'}}
-obj={getID=function()return 42 end,queueGameEngineLua=function(_,code)events[#events+1]=code end}
+obj={getID=function()return 42 end,queueGameEngineLua=function(_,code)if code:find("onShiftEvent",1,true)then events[#events+1]=code end end}
 local observer=assert(loadstring(observerSource))()
 local function countStarts()
  local n=0;for _,code in ipairs(events)do if code:find("'begin'",1,true)then n=n+1 end end;return n

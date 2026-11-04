@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
--- Hands on the Wheel 0.4.1 beta: shared characters, calibration and shift animation.
+-- Hands on the Wheel 0.5.0: shared characters, calibration and shift animation.
 local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -13,8 +13,10 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.4.1 beta'
+local version = '0.5.0'
 local tabInput
+local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
+local steeringState={}
 
 local function status(message)
   if message ~= lastStatus then
@@ -53,8 +55,8 @@ local function drawMarkers(dt,dtReal)
   -- Resolve fresh data each frame: never keep native prop handles across resets.
   local candidate = require('hotw/wheelSelector').select(data.props,true)
   if not candidate then status('No steering wheel found.'); return end
-  local name = candidate.originalMesh or candidate.mesh
-  local profile = profiles[name] or {center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
+  local name = wheelSettings.keyFor(candidate)
+  local profile = profiles[name] or defaultProfile
   if candidate.disabled or candidate.hidden then status('Steering prop hidden or disabled.'); return end
   local propObject = vehicle:getProp(candidate.pid)
   if not propObject then status('Steering prop not available.'); return end
@@ -72,7 +74,8 @@ local function drawMarkers(dt,dtReal)
   local right = origin + rotation * (centerLocal + lateral * profile.radius_m)
 
   if not armsFailed then
-    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, armsEnabled, {value=propObject:getDataValue(), lock=(data.input and data.input.steeringWheelLock) or 450,wheelKey=wheelSettings.keyFor(candidate)},dt,dtReal)
+    steeringState.value=propObject:getDataValue();steeringState.lock=(data.input and data.input.steeringWheelLock) or 450;steeringState.wheelKey=name
+    local ok, err = pcall(preview.draw, vehicle, data, rotation, center, profile, armsEnabled, steeringState,dt,dtReal)
     if not ok then
       armsFailed = true
       log('E', 'hotw', 'AC preview stopped; markers remain available: ' .. tostring(err))
