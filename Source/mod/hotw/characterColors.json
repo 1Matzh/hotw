@@ -42,7 +42,7 @@
         "group": "skin",
         "map": "/hotw/textures/DRIVER_Face.color.png",
         "source": "/hotw/textures/DRIVER_Face.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_gloves",
@@ -100,7 +100,7 @@
         "group": "skin",
         "map": "/hotw/characters/ada/textures/8.color.png",
         "source": "/hotw/characters/ada/textures/8.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_ada_6",
@@ -121,7 +121,7 @@
         "group": "skin",
         "map": "/hotw/characters/ada/textures/15.color.png",
         "source": "/hotw/characters/ada/textures/15.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       }
     ],
     "brian": [
@@ -137,28 +137,28 @@
         "group": "skin",
         "map": "/hotw/characters/brian/textures/2.color.png",
         "source": "/hotw/characters/brian/textures/2.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_brian_3",
         "group": "skin",
         "map": "/hotw/characters/brian/textures/2.color.png",
         "source": "/hotw/characters/brian/textures/2.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_brian_4",
         "group": "skin",
         "map": "/hotw/characters/brian/textures/0.color.png",
         "source": "/hotw/characters/brian/textures/0.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_brian_5",
         "group": "skin",
         "map": "/hotw/characters/brian/textures/0.color.png",
         "source": "/hotw/characters/brian/textures/0.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       }
     ],
     "dummy_robot": [
@@ -190,14 +190,14 @@
         "group": "skin",
         "map": "/hotw/characters/james_bond/textures/2.color.png",
         "source": "/hotw/characters/james_bond/textures/2.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_james_bond_3",
         "group": "skin",
         "map": "/hotw/characters/james_bond/textures/6.color.png",
         "source": "/hotw/characters/james_bond/textures/6.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       }
     ],
     "rinoa": [
@@ -206,7 +206,7 @@
         "group": "skin",
         "map": "/hotw/characters/rinoa/textures/0.color.png",
         "source": "/hotw/characters/rinoa/textures/0.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_rinoa_1",
@@ -276,7 +276,7 @@
         "group": "skin",
         "map": "/hotw/characters/rinoa/textures/0.color.png",
         "source": "/hotw/characters/rinoa/textures/0.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_rinoa_19",
@@ -304,7 +304,7 @@
         "group": "skin",
         "map": "/hotw/characters/rinoa/textures/4.color.png",
         "source": "/hotw/characters/rinoa/textures/4.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_rinoa_4",
@@ -420,7 +420,7 @@
         "group": "skin",
         "map": "/hotw/characters/senna/textures/10.color.png",
         "source": "/hotw/characters/senna/textures/10.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_senna_8",
@@ -434,15 +434,15 @@
       {
         "material": "hotw_character_robocop_0",
         "group": "clothing",
-        "map": "/hotw/characters/robocop/textures/0.color.png",
-        "source": "/hotw/characters/robocop/textures/0.color.png",
+        "map": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
+        "source": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
         "field": "baseColorMap"
       },
       {
         "material": "hotw_character_robocop_1",
         "group": "clothing",
-        "map": "/hotw/characters/robocop/textures/0.color.png",
-        "source": "/hotw/characters/robocop/textures/0.color.png",
+        "map": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
+        "source": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
         "field": "baseColorMap"
       },
       {
@@ -478,7 +478,7 @@
         "group": "skin",
         "map": "/hotw/characters/robocop/textures/12.color.png",
         "source": "/hotw/characters/robocop/textures/12.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       },
       {
         "material": "hotw_character_robocop_15",

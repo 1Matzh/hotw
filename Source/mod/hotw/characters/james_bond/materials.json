@@ -7,7 +7,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -19,8 +19,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/james_bond/textures/1.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/james_bond/textures/1.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -29,25 +30,30 @@
     "name": "hotw_character_james_bond_1",
     "mapTo": "hotw_character_james_bond_1",
     "doubleSided": true,
-    "alphaTest": false,
+    "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/james_bond/textures/2.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/james_bond/textures/2.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/james_bond/textures/3.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -81,25 +87,30 @@
     "name": "hotw_character_james_bond_3",
     "mapTo": "hotw_character_james_bond_3",
     "doubleSided": true,
-    "alphaTest": false,
+    "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/james_bond/textures/6.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/james_bond/textures/6.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/james_bond/textures/7.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   }

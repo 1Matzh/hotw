@@ -267,6 +267,9 @@ def export_character(path, character_id, label):
     from native_character_shape import prepare
     prepare(doc,meta,(ROOT/'mod/lua/common/hotw/fullBodyRig.lua').read_text())
     E.ElementTree(doc).write(folder/'fullbody.xml',encoding='utf-8',xml_declaration=True)
+    if character_id=='robocop':
+        from character_surface_normals import polish_robocop_normals
+        polish_robocop_normals(folder/'fullbody.xml')
     report['nativeReady']=True
     (folder/'fullbody.json').write_text(json.dumps(report,indent=2)+'\n')
     from split_body_visibility import split

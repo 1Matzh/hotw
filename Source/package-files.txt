@@ -424,3 +424,5 @@ lua/common/hotw/passengers.lua
 lua/common/hotw/passengerVisibility.lua
 lua/common/hotw/passengerOccupants.lua
 ui/ui-vue/mods/hotw/PassengerToggle.vue
+hotw/characters/robocop/pbr/glove-albedo.color.dds
+hotw/characters/robocop/pbr/glove-albedo.color.png

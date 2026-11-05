@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Generate PBR v1.5 character materials from preserved source definitions."""
+"""Generate classic skin and PBR surface materials from preserved definitions."""
 from pathlib import Path
 from io import BytesIO
 import json
@@ -16,6 +16,7 @@ MOD=ROOT/'mod'
 LEGACY=ROOT/'assets/character_materials_legacy'
 SKIN={'ada':{4,6,8,9},'brian':{1,3,4,5},'james_bond':{1,3},
       'rinoa':{0,3,4,8,9,10,11,12,18},'senna':{7,8},'robocop':{14,20}}
+HAIR={'ada':{8},'rinoa':{4,8,9,10,11,12},'senna':{8}}
 EYES={'ada':{7},'brian':{2},'james_bond':{2},'rinoa':{5},'robocop':{20}}
 DERMIS={'default':{5},'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},
         'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
@@ -32,6 +33,15 @@ def save_texture(path,image):
         if unchanged:return
     path.with_suffix('.dds').unlink(missing_ok=True)
     image.save(path,optimize=True)
+
+def glove_albedo(image):
+    # The glove atlas includes near-black baked colored reflections. Use its
+    # luminance for panel detail, with a neutral steel reflectance range.
+    pixels=np.asarray(image.convert('RGB'),dtype=np.float32)/255
+    luminance=pixels@np.array([.2126,.7152,.0722])
+    value=np.clip(.34+.28*np.sqrt(luminance),0,1)
+    return Image.fromarray(np.round(np.repeat(value[:,:,None],3,axis=2)*255).astype('uint8'))
+
 
 def environment_overlays(model):
     """AC reflection shells may exactly repeat an already rendered surface."""
@@ -57,7 +67,7 @@ def convert_all():
         cid=char['id'];path=MOD/char['materials'].lstrip('/')
         current=json.loads(path.read_text())
         baseline=LEGACY/(cid+'.json')
-        if all(m.get('version')==1.5 for m in current.values()):
+        if baseline.exists():
             legacy=json.loads(baseline.read_text())
         else:
             legacy=current
@@ -100,6 +110,19 @@ def convert_all():
             if stage.get('normalMap'):stage['normalMap']=texture(stage['normalMap'],'normal')
             index=int(name.rsplit('_',1)[-1])
             source=model['materials'][index]
+            if index in DERMIS.get(cid,set()):
+                # The classic shader exposes skin specular independently of its
+                # diffuse response, unlike the fixed dielectric response in PBR.
+                skin_stage={'diffuseMap':stage['diffuseMap'],'diffuseColor':[1,1,1,1],
+                            'specular':[.03,.03,.03,1],'specularPower':16}
+                if stage.get('normalMap'):
+                    skin_stage.update(normalMap=stage['normalMap'],normalMapStrength=.15)
+                mat={k:v for k,v in old.items()if k!='Stages'}
+                mat.update(version=1,dynamicCubemap=False,castShadows=True,materialTag0='hotw',Stages=[skin_stage])
+                output[name]=mat
+                summary.append({'material':name,'version':1,'metallic':0,'roughness':None,
+                                'maps':[k for k in skin_stage if k.endswith('Map')]})
+                continue
             cutout=source['alphaTested']
             group='skin' if index in SKIN.get(cid,set())else'clothing'
             rough=.58 if group=='skin' else .82
@@ -154,11 +177,11 @@ def convert_all():
                     assert 0<red.mean()<.1,'Eye emission mask escaped the red LEDs'
                     pbr.update(emissiveMap=data_map('eyes-emission.color.png',Image.fromarray(emission)),
                                emissiveFactor=[1,1,1,1],emissiveIntensityNits=800)
-            if index in DERMIS.get(cid,set()):
-                # Do not use glossy packed channels on skin. A rough diffuse
-                # surface avoids the wet/plastic sheen under direct sunlight.
-                pbr.pop('roughnessMap',None);pbr.pop('metallicMap',None)
-                pbr.update(roughnessFactor=.86,metallicFactor=0,normalMapStrength=.15,clearCoatFactor=0)
+            if index in HAIR.get(cid,set()):
+                pbr.update(roughnessFactor=.9,normalMapStrength=.12,metallicFactor=0)
+            if cid=='robocop'and index in {0,1}:
+                pbr.update(baseColorMap=data_map('glove-albedo.color.png',glove_albedo(original_image(source['mappings']['txDiffuse']))),
+                           baseColorFactor=[3,3,3,1],metallicFactor=.8,roughnessFactor=.5,normalMapStrength=.15)
             mat={k:v for k,v in old.items()if k!='Stages'}
             # In AC an opaque material's albedo alpha may carry unrelated data.
             # Preserve alpha cuts only where the source material requests them.
@@ -166,8 +189,14 @@ def convert_all():
             # Rinoa supplies separate inward/outward hair cards. Rendering
             # both sides of both cards reintroduces coplanar depth fighting.
             if cid=='rinoa'and index in {8,9,10,11}:mat['doubleSided']=False
-            mat.update(version=1.5,dynamicCubemap=True,materialTag0='hotw',Stages=[pbr])
-            output[name]=mat;summary.append({'material':name,'metallic':pbr['metallicFactor'],'roughness':pbr['roughnessFactor'],'maps':[k for k in pbr if k.endswith('Map')]})
+            # Skin and fabric do not need the vehicle's sharp environment reflection.
+            # Keep reflections for eyes, helmet/visor and the metal accessories.
+            reflective=cid in {'t-800','dummy_robot'}or pbr['metallicFactor']>0 or index in EYES.get(cid,set())or(cid=='default'and index<4)
+            if not reflective and index not in DERMIS.get(cid,set())and index not in HAIR.get(cid,set()):
+                if 'roughnessMap'not in pbr:pbr['roughnessFactor']=max(.88,pbr['roughnessFactor'])
+                pbr['normalMapStrength']=min(.15,pbr.get('normalMapStrength',1))
+            mat.update(version=1.5,dynamicCubemap=reflective,materialTag0='hotw',Stages=[pbr])
+            output[name]=mat;summary.append({'material':name,'version':1.5,'metallic':pbr['metallicFactor'],'roughness':pbr['roughnessFactor'],'maps':[k for k in pbr if k.endswith('Map')]})
         dump(baseline,legacy);dump(path,output);report[cid]=summary
         for name,mat in output.items():
             if name=='hotw_anchor'or 'opacityMap'in mat['Stages'][0]:continue
@@ -195,6 +224,6 @@ def convert_all():
             'metallicFactor':0,'roughnessFactor':.82 if name=='hotw_sleeves'else .65}]}
     dump(baseline,old);dump(path,output)
     dump(ROOT/'assets/character_pbr_report.json',report)
-    print('Prepared PBR v1.5 materials for',len(catalog),'characters; conversion sources preserved.')
+    print('Prepared classic skin / PBR materials for',len(catalog),'characters; conversion sources preserved.')
 
 if __name__=='__main__':convert_all()

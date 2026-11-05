@@ -117,7 +117,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="camera" title="Head follows camera" description="Turn toward the camera. With Look straight ahead on, only turn sideways." passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />Head tilt</strong><span>Look down or up.</span></div>
-          <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" aria-label="Head tilt" @change="interfaceChanged" /><output>{{interfaceSettings.animation.headTilt>0?'+':''}}{{interfaceSettings.animation.headTilt}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" label="Apply Head tilt to passengers" :disabled="passengerLinkBusy" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
+          <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" aria-label="Head tilt" @change="interfaceChanged" /><output>{{interfaceSettings.animation.headTilt>0?'+':''}}{{interfaceSettings.animation.headTilt}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" label="Apply Head tilt to passengers" :busy="passengerLinkPending==='animation.headTilt'" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
         </div>
       </fieldset>
       </section>
@@ -221,21 +221,21 @@ import PassengerToggle from './PassengerToggle.vue'
 import DebugValues from './DebugValues.vue'
 import ScaleControl from './ScaleControl.vue'
 
-const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true,officialDriver:true},animation:{headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false)
+const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true,officialDriver:true},animation:{headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
 function acceptPassengerLinks(data){if(data.links&&!passengerLinkBusy.value)passengerLinks.value=data.links}
 async function changePassengerLink(path,value){
   if(passengerLinkBusy.value)return
   const [group,key]=path.split('.'),previous=passengerLinks.value[group][key]
-  passengerLinks.value[group][key]=value;passengerLinkBusy.value=true
+  passengerLinks.value[group][key]=value;passengerLinkBusy.value=true;passengerLinkPending.value=path
   try{const data=check(await lua('setPassengerOptionLink',group,key,value));if(!disposed)passengerLinks.value=data.links}
   catch(e){if(!disposed)passengerLinks.value[group][key]=previous;error(e)}
-  finally{passengerLinkBusy.value=false}
+  finally{passengerLinkBusy.value=false;passengerLinkPending.value=null}
 }
 const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean,disabled:Boolean,passenger:String},setup(props,{slots}){return()=>{
   const target=props.passenger?.split('.')
   return h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled',target&&'hotw-setting-passenger'],'aria-disabled':props.disabled||undefined},[
     h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),
-    target?h('div',{class:'hotw-option-controls'},[slots.default?.(),h(PassengerToggle,{modelValue:passengerLinks.value[target[0]][target[1]],label:'Apply '+props.title+' to passengers',disabled:passengerLinkBusy.value||props.disabled||!interfaceSettings.value[target[0]][target[1]],'onUpdate:modelValue':value=>changePassengerLink(props.passenger,value)})]):slots.default?.()
+    target?h('div',{class:'hotw-option-controls'},[slots.default?.(),h(PassengerToggle,{modelValue:passengerLinks.value[target[0]][target[1]],label:'Apply '+props.title+' to passengers',disabled:props.disabled||!interfaceSettings.value[target[0]][target[1]],busy:passengerLinkPending.value===props.passenger,'onUpdate:modelValue':value=>changePassengerLink(props.passenger,value)})]):slots.default?.()
   ])
 }}})
 const {api,events}=useBridge()

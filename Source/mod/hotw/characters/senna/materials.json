@@ -7,7 +7,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -19,8 +19,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/1.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/1.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -32,7 +33,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -44,8 +45,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -57,7 +59,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -69,8 +71,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -82,7 +85,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -94,8 +97,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/1.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/1.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -107,7 +111,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -119,8 +123,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/7.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/7.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -132,7 +137,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -144,8 +149,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/1.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/1.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -157,7 +163,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -169,8 +175,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/senna/textures/7.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/senna/textures/7.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -181,23 +188,28 @@
     "doubleSided": true,
     "alphaTest": false,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/senna/textures/10.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/senna/textures/10.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/senna/textures/11.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -209,7 +221,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -220,12 +232,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.58,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/senna/pbr/hotw_character_senna_8-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/senna/textures/13.normal.png",
-        "normalMapStrength": 0.35
+        "normalMapStrength": 0.12
       }
     ]
   }

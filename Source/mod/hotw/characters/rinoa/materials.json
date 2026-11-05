@@ -4,25 +4,30 @@
     "name": "hotw_character_rinoa_0",
     "mapTo": "hotw_character_rinoa_0",
     "doubleSided": true,
-    "alphaTest": false,
+    "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/rinoa/textures/0.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/rinoa/textures/0.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/rinoa/textures/1.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -34,7 +39,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -46,8 +51,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -59,7 +65,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -71,8 +77,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -81,25 +88,30 @@
     "name": "hotw_character_rinoa_3",
     "mapTo": "hotw_character_rinoa_3",
     "doubleSided": true,
-    "alphaTest": false,
+    "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/rinoa/textures/4.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/rinoa/textures/4.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/rinoa/textures/5.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -111,7 +123,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -122,12 +134,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_4-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -164,7 +176,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -176,8 +188,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/11.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/11.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -189,7 +202,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -201,8 +214,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/5.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/5.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -214,7 +228,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -225,12 +239,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_8-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -242,7 +256,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -253,12 +267,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_9-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -270,7 +284,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -281,12 +295,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_10-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -298,7 +312,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -309,12 +323,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_11-opacity.data.png",
         "opacityFactor": 1.0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -326,7 +340,7 @@
     "alphaTest": true,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -337,12 +351,12 @@
           1,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.78,
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
         "opacityMap": "/hotw/characters/rinoa/pbr/hotw_character_rinoa_12-opacity.data.png",
         "opacityFactor": 0,
         "normalMap": "/hotw/characters/rinoa/textures/7.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.12
       }
     ]
   },
@@ -354,7 +368,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -366,8 +380,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -379,7 +394,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -391,8 +406,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/13.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/13.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -404,7 +420,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -416,8 +432,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -429,7 +446,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -441,8 +458,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -454,7 +472,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -466,8 +484,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -476,25 +495,30 @@
     "name": "hotw_character_rinoa_18",
     "mapTo": "hotw_character_rinoa_18",
     "doubleSided": true,
-    "alphaTest": false,
+    "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/rinoa/textures/0.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/rinoa/textures/0.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/rinoa/textures/1.normal.png",
-        "normalMapStrength": 0.15,
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -506,7 +530,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -518,8 +542,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/3.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -531,7 +556,7 @@
     "alphaTest": false,
     "alphaRef": 90,
     "version": 1.5,
-    "dynamicCubemap": true,
+    "dynamicCubemap": false,
     "materialTag0": "hotw",
     "Stages": [
       {
@@ -543,8 +568,9 @@
           1
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
-        "normalMap": "/hotw/characters/rinoa/textures/15.normal.png"
+        "roughnessFactor": 0.88,
+        "normalMap": "/hotw/characters/rinoa/textures/15.normal.png",
+        "normalMapStrength": 0.15
       }
     ]
   }

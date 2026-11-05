@@ -11,17 +11,17 @@
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/robocop/textures/0.color.png",
+        "baseColorMap": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
         "baseColorFactor": [
-          1,
-          1,
-          1,
+          3,
+          3,
+          3,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
+        "metallicFactor": 0.8,
+        "roughnessFactor": 0.5,
         "normalMap": "/hotw/characters/robocop/textures/1.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -37,17 +37,17 @@
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/robocop/textures/0.color.png",
+        "baseColorMap": "/hotw/characters/robocop/pbr/glove-albedo.color.png",
         "baseColorFactor": [
-          1,
-          1,
-          1,
+          3,
+          3,
+          3,
           1
         ],
-        "metallicFactor": 0.0,
-        "roughnessFactor": 0.82,
+        "metallicFactor": 0.8,
+        "roughnessFactor": 0.5,
         "normalMap": "/hotw/characters/robocop/textures/1.normal.png",
-        "normalMapStrength": 0.2
+        "normalMapStrength": 0.15
       }
     ]
   },
@@ -358,24 +358,28 @@
     "doubleSided": true,
     "alphaTest": false,
     "alphaRef": 90,
-    "version": 1.5,
-    "dynamicCubemap": true,
+    "version": 1,
+    "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/robocop/textures/12.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/robocop/textures/12.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.86,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/robocop/textures/13.normal.png",
-        "normalMapStrength": 0.15,
-        "ambientOcclusionMap": "/hotw/characters/robocop/pbr/14-ao.data.png",
-        "clearCoatFactor": 0
+        "normalMapStrength": 0.15
       }
     ]
   },

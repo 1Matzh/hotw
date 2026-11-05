@@ -44,7 +44,7 @@ for yaw,weight in [(90,1),(105,.5),(119,.003259259259259259)]:
     assert abs(d.weight-weight)<1e-10
     look.reset()
     for _ in range(120):v=look.update(d,1/60,1)
-    np.testing.assert_allclose(np.degrees([v.yaw,v.pitch]),[45*weight,0],atol=.002)
+    np.testing.assert_allclose(np.degrees([v.yaw,v.pitch]),[70*weight,0],atol=.002)
 # Crossing directly behind the head cannot alternate between the yaw limits.
 for n in range(300):
     d=look.direction(False,forward,table(dict(x=.1+(.01 if n%2 else -.01),y=3.6,z=1)),head)
@@ -56,7 +56,7 @@ def direction(yaw,pitch):
 def settle(y,p,owner=1,fps=60):
     for _ in range(fps*2): result=look.update(direction(y,p),1/fps,owner)
     return np.degrees([result.yaw,result.pitch])
-for y,p,expected in [(30,20,[30,20]),(-40,-20,[-40,-20]),(150,80,[45,45]),(-150,-80,[-45,-35])]:
+for y,p,expected in [(30,20,[30,20]),(-40,-20,[-40,-20]),(150,80,[70,45]),(-150,-80,[-70,-35])]:
     look.reset(); np.testing.assert_allclose(settle(y,p),expected,atol=.002)
 # Same elapsed time gives the same response at 30, 60 and 144 FPS.
 responses=[]
@@ -79,7 +79,7 @@ settle(75,45)
 v=look.update(direction(0,0),1/60,2);assert v.yaw==0 and v.pitch==0
 for i in range(2000):
     v=look.update(direction(170 if (i//7)%2 else -170,89 if i%3 else -89),.016,2)
-    assert -45<=math.degrees(v.yaw)<=45 and -35<=math.degrees(v.pitch)<=45
+    assert -70<=math.degrees(v.yaw)<=70 and -35<=math.degrees(v.pitch)<=45
 v=look.update(table(dict(x=0,y=0,z=1)),.016,2);assert math.isfinite(v.yaw+v.pitch)
 for _ in range(120): v=look.update(None,1/60,2)
 assert v.yaw==v.pitch==0
@@ -111,7 +111,7 @@ for frame in (0,.5,1):
         facing=h[:3,:3]@np.array([0,-1,0])
         actual_yaw=math.degrees(math.atan2(facing[0],-facing[1]))
         actual_pitch=math.degrees(math.atan2(-facing[2],np.linalg.norm(facing[:2])))
-        np.testing.assert_allclose([actual_yaw,actual_pitch],[np.clip(yaw,-45,45),pitch],atol=.002)
+        np.testing.assert_allclose([actual_yaw,actual_pitch],[np.clip(yaw,-70,70),pitch],atol=.002)
         np.testing.assert_allclose(delta.T@delta,np.eye(3),atol=1e-10)
 print('PASS: head look follows camera signs with bounded, frame-independent smoothing; neck attachment, rest pose, arms and legs remain intact.')
 

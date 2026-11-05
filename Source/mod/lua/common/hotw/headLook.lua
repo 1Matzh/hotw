@@ -5,6 +5,7 @@
 -- Camera look in the seated rig's axes: X left, Y back, Z up.
 -- Conservative animation limits, in radians; camera roll never twists the neck.
 local m=require('hotw/clipIK').rigMath
+local yawLimit=math.rad(70)
 local function new()
 local M={}
 local owner,yaw,pitch,yawSpeed,pitchSpeed=nil,0,0,0,0
@@ -38,7 +39,7 @@ function M.select(direction,forward,up,follow,straight)
     local front=direction.x*forward.x+direction.y*forward.y+direction.z*forward.z
     if side*side+front*front>1e-8 then
       local weight=type(direction)=='table' and direction.weight or 1
-      turn=clamp(math.atan2(side,front),math.rad(-45),math.rad(45))*weight
+      turn=clamp(math.atan2(side,front),-yawLimit,yawLimit)*weight
     end
   end
   local c,s=math.cos(turn),math.sin(turn)
@@ -72,7 +73,7 @@ function M.update(direction,dt,vehicle,tilt)
     if y>0 and math.abs(x)<1e-5 then targetYaw=yaw<0 and -math.pi or math.pi end
     targetPitch=math.atan2(-z,horizontal)
   end
-  targetYaw=clamp(targetYaw,math.rad(-45),math.rad(45))
+  targetYaw=clamp(targetYaw,-yawLimit,yawLimit)
   targetPitch=clamp(targetPitch,math.rad(-35),math.rad(45))
   -- First-person supplies BeamNG's FFI vec3, which rejects unknown fields.
   local weight=type(direction)=='table' and direction.weight or 1
@@ -84,7 +85,7 @@ function M.update(direction,dt,vehicle,tilt)
   pitch,pitchSpeed=damp(pitch,pitchSpeed,targetPitch,step)
   -- A reversal can retain a little angular velocity; enforce the envelope
   -- on the resulting pose too, rather than only on its destination.
-  yaw=clamp(yaw,math.rad(-45),math.rad(45))
+  yaw=clamp(yaw,-yawLimit,yawLimit)
   pitch=clamp(pitch,math.rad(-35),math.rad(45))
   angles.yaw,angles.pitch=yaw,pitch
   angles.up=nil
