@@ -137,3 +137,6 @@ assert 2 < abs(degrees_per_frame) < 15
 (output.parent/'steering.json').write_text(json.dumps({'neutral_frame':50,'frame_count':100,'degrees_per_frame':degrees_per_frame,'clip':'hotw_steer','note':'Central source wrist trajectory calibration; clamp at clip endpoints.'}))
 (root/'experiments/ac_driver/rigged_export.json').write_text(json.dumps(report,indent=2))
 print('RIGGED_EXPORT',json.dumps({k:v for k,v in report.items() if k!='bone_names'}))
+
+from prepare_eye_rig import ensure_shared
+ensure_shared()

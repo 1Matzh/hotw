@@ -14,7 +14,7 @@ def table(v):
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
 payload=json.loads((root/'mod/hotw/rigged/idle.json').read_text())
-assert payload['sourceHash']==hashlib.sha256((root.parent/'Animation/HOTW_Idle/HOTW_Idle_300_Frames.blend').read_bytes()).hexdigest()
+assert payload['sourceHash']==hashlib.sha256((root/'animations/HOTW_Idle/HOTW_Idle_300_Frames.blend').read_bytes()).hexdigest()
 assert payload['frames']==300 and payload['fps']==30
 identity=[0,0,0,0,0,0,1]
 for group in (payload['joints'],payload['arms']):
@@ -44,7 +44,7 @@ for _,sizes in ipairs({{body=1,hands=1,feet=1},{body=.8,hands=1.3,feet=1},{body=
    active.phase=phase
    local _,pose=rig.pose(spec,steer,identity,nil,nil,0,nil,nil,look,workspace,shift,nil,active)
    for i,b in ipairs(spec.nodes)do
-    local allowed=spec.sides[i]or b.name=='DRIVER:RIG_Nek'or b.name=='DRIVER:RIG_Head'
+    local allowed=spec.sides[i]or b.name=='DRIVER:RIG_Nek'or b.name=='DRIVER:RIG_Head'or b.name:find('DRIVER:RIG_Eye_',1,true)==1
     for n=1,16 do
      assert(pose[i][n]==pose[i][n]and math.abs(pose[i][n])<10,'Invalid idle pose')
      local change=math.abs(pose[i][n]-base[i][n]);motion=math.max(motion,change)

@@ -220,24 +220,28 @@
     "doubleSided": true,
     "alphaTest": true,
     "alphaRef": 90,
-    "version": 1.5,
+    "version": 1,
     "dynamicCubemap": false,
+    "castShadows": true,
     "materialTag0": "hotw",
     "Stages": [
       {
-        "baseColorMap": "/hotw/characters/senna/textures/12.color.png",
-        "baseColorFactor": [
+        "diffuseMap": "/hotw/characters/senna/textures/12.color.png",
+        "diffuseColor": [
           1,
           1,
           1,
           1
         ],
-        "metallicFactor": 0,
-        "roughnessFactor": 0.9,
-        "opacityMap": "/hotw/characters/senna/pbr/hotw_character_senna_8-opacity.data.png",
-        "opacityFactor": 1.0,
+        "specular": [
+          0.03,
+          0.03,
+          0.03,
+          1
+        ],
+        "specularPower": 16,
         "normalMap": "/hotw/characters/senna/textures/13.normal.png",
-        "normalMapStrength": 0.12
+        "normalMapStrength": 0.15
       }
     ]
   }

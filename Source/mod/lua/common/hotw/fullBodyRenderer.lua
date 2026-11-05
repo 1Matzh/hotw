@@ -8,6 +8,7 @@ local m=require('hotw/clipIK').rigMath
 local seat=require('hotw/seatAnchor')
 local pedals=require('hotw/pedalTargets')
 local headLook=require('hotw/headLook')
+local eyes=require('hotw/eyeLook').new()
 local headPhysics=require('hotw/headPhysics')
 local shifts=require('hotw/shiftAnimation')
 local idleAnimation=require('hotw/idleAnimation')
@@ -26,8 +27,8 @@ local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -120,7 +121,7 @@ function M.setCharacter(character)
   -- the working driver. A native import failure is rolled back by characters.select.
   local asset=sourceAsset
   local sizes=activeSizes
-  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet,sizes) or nil
+  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id) or nil
   if not obj then spec=nextSpec;return end
   M.clear()
   spec,sourceAsset=nextSpec,asset;activeSizes=sizes;activeSizeKey=sizes and sizes.key
@@ -171,7 +172,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   if sourceAsset~=asset or activeSizeKey~=sizes.key then
     if obj and activeSizeKey~=sizes.key then resizeActor()end
     if spec and sourceAsset==asset then rig.resize(spec,sizes)
-    else spec=rig.prepare(assert(readFile(asset)),character.feet,sizes)end
+    else spec=rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id)end
     sourceAsset=asset;poseWorkspace=nil
     activeSizeKey,activeSizes=sizes.key,sizes
     diagnostics.sizes={body=sizes.body,hands=sizes.hands,feet=sizes.feet}
@@ -226,6 +227,8 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
   look.physics=headPhysics.update(vehicle,data,inverse,dt,animation.headPhysics~=false,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
+  look.eyeState,look.eyeCamera,look.eyeForward=eyes,camera,interior and forward or nil
+  look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt=animation.headMovement==true,dtReal or dt,vehicle:getID(),dt
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
@@ -302,6 +305,7 @@ local function details()
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
   diagnostics.idle=idleAnimation.diagnostics()
   diagnostics.headPhysics=headPhysics.diagnostics()
+  diagnostics.eyes=eyes.diagnostics()
   diagnostics.reachLimits=require('hotw/reachLimits').diagnostics(spec)
   detailsReady=true
 end
@@ -322,6 +326,7 @@ local function nativeBone(name)
   end
 end
 function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
+function M.getNativeEye(side) return nativeBone('DRIVER:RIG_Eye_'..side)end
 function M.getNativeHead() return nativeBone('DRIVER:RIG_Head') end
 function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
 function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end

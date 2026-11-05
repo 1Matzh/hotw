@@ -72,7 +72,19 @@ for fps in (30,60,144):
     responses.append([v.yaw,v.pitch])
 np.testing.assert_allclose(responses,[responses[0]]*3,atol=1e-10)
 look.reset(); v=look.update(direction(75,45),1/60,1)
-assert 0<math.degrees(v.yaw)<5 and 0<math.degrees(v.pitch)<5
+assert 0<math.degrees(v.yaw)<7 and 0<math.degrees(v.pitch)<5
+# A full side glance and return settle naturally without the slow final creep.
+for fps in (30,60,144):
+    glance=look.new()
+    for _ in range(round(fps*.2)):v=glance.update(direction(70,0),1/fps,1)
+    assert 67<=math.degrees(v.yaw)<=70
+    previous=v.yaw
+    for _ in range(round(fps*.25)):
+        v=glance.update(direction(0,0),1/fps,1)
+        assert 0<=v.yaw<=previous;previous=v.yaw
+    assert math.degrees(v.yaw)<.6
+    for _ in range(fps):v=glance.update(direction(0,0),1/fps,1)
+    assert v.yaw==0
 # Vehicle ownership resets momentum. Missing view data returns to neutral;
 # repeated side reversals and camera pole directions stay finite and bounded.
 settle(75,45)
@@ -101,7 +113,8 @@ for frame in (0,.5,1):
             actual=matrix(world[i]);parent=matrix(world[b['parent']]) if b['parent'] else np.eye(4)
             np.testing.assert_allclose(parent@matrix(locals_[i]),actual,atol=2e-7)
             np.testing.assert_allclose(matrix(spec.rest[i]),rest[i-1],atol=0)
-            if i not in (neck,head):np.testing.assert_allclose(actual,matrix(base[i]),atol=0)
+            if i not in (neck,head)and not b['name'].startswith('DRIVER:RIG_Eye_'):np.testing.assert_allclose(actual,matrix(base[i]),atol=0)
+            elif b['name'].startswith('DRIVER:RIG_Eye_'):np.testing.assert_allclose(matrix(locals_[i]),matrix(spec.eyes.rows[b['name'][-1]].localPose),atol=2e-7)
         n,h=matrix(world[neck]),matrix(world[head])
         np.testing.assert_allclose(n[:3,3],rest[neck-1][:3,3],atol=0)
         np.testing.assert_allclose(np.linalg.norm(h[:3,3]-n[:3,3]),np.linalg.norm(rest[head-1][:3,3]-rest[neck-1][:3,3]),atol=1e-10)

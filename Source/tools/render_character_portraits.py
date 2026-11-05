@@ -87,6 +87,13 @@ def from_dae(folder):
         scale=np.linalg.norm(next(iter(neutral.values()))[:3,0])
         for matrix in neutral.values():matrix[:3,:3]/=scale
     poses = {b['id']:neutral[b['name']] for b in meta['bones']}
+    profile_path=ROOT/'mod/hotw/eyeRig.json'
+    if profile_path.exists():
+        cid='default'if Path(folder).name=='rigged'else Path(folder).name
+        profile=json.loads(profile_path.read_text(encoding='utf-8'))['characters'].get(cid)
+        if profile:
+            for side,id in [('L','joint_55'),('R','joint_56')]:
+                local=np.eye(4);local[:3,3]=profile['eyes'][side]['position'];poses[id]=poses['joint_4']@local
     doc = E.parse(Path(folder)/('fullbody.xml' if (Path(folder)/'fullbody.xml').exists() else 'fullbody.dae')).getroot()
     materials_path = Path(folder)/'materials.json'
     if not materials_path.exists():

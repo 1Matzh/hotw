@@ -18,6 +18,7 @@ SKIN={'ada':{4,6,8,9},'brian':{1,3,4,5},'james_bond':{1,3},
       'rinoa':{0,3,4,8,9,10,11,12,18},'senna':{7,8},'robocop':{14,20}}
 HAIR={'ada':{8},'rinoa':{4,8,9,10,11,12},'senna':{8}}
 EYES={'ada':{7},'brian':{2},'james_bond':{2},'rinoa':{5},'robocop':{20}}
+CLASSIC={'senna':{8}}
 DERMIS={'default':{5},'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},
         'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
 
@@ -110,7 +111,7 @@ def convert_all():
             if stage.get('normalMap'):stage['normalMap']=texture(stage['normalMap'],'normal')
             index=int(name.rsplit('_',1)[-1])
             source=model['materials'][index]
-            if index in DERMIS.get(cid,set()):
+            if index in DERMIS.get(cid,set())or index in CLASSIC.get(cid,set()):
                 # The classic shader exposes skin specular independently of its
                 # diffuse response, unlike the fixed dielectric response in PBR.
                 skin_stage={'diffuseMap':stage['diffuseMap'],'diffuseColor':[1,1,1,1],

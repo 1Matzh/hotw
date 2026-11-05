@@ -20,11 +20,14 @@ bpy.context.preferences.filepaths.save_version=0
 rig=next(o for o in scene.objects if o.type=='ARMATURE')
 if rig.mode!='OBJECT':bpy.context.view_layer.objects.active=rig;bpy.ops.object.mode_set(mode='OBJECT')
 meta=json.loads(bpy.data.texts['HOTW • rig metadata (preserve)'].as_string())
-names=meta['runtimeBoneNames'];assert names==[b['name']for b in data['bones']]
+names=meta['runtimeBoneNames']
+reference={bone['name']:i for i,bone in enumerate(data['bones'])}
+assert names==[b['name']for b in data['bones'][:len(names)]]
+assert all(b['name']in {'DRIVER:RIG_Eye_L','DRIVER:RIG_Eye_R'}for b in data['bones'][len(names):])
 matrix=lambda a:Matrix([a[i:i+4]for i in range(0,16,4)])
 index={name:i for i,name in enumerate(names)}
 correction={name:matrix(meta['runtimeBind'][i]).inverted()@matrix(meta['blenderRest'][name])for i,name in enumerate(names)}
-desired={name:matrix(data['pose'][i])@correction[name]for i,name in enumerate(names)}
+desired={name:matrix(data['pose'][reference[name]])@correction[name]for name in names}
 scene.frame_set(1);rig.animation_data_clear()
 for action in list(bpy.data.actions):bpy.data.actions.remove(action)
 for obj in scene.objects:
@@ -42,8 +45,9 @@ for entry in json.loads((root/'mod/hotw/rigged/fullbody.json').read_text())['mes
     nodes=mat.node_tree.nodes;nodes.clear();shader=nodes.new('ShaderNodeBsdfPrincipled');output=nodes.new('ShaderNodeOutputMaterial');mat.node_tree.links.new(shader.outputs['BSDF'],output.inputs['Surface'])
     shader.inputs['Roughness'].default_value=stage.get('roughnessFactor',.65);shader.inputs['Metallic'].default_value=stage.get('metallicFactor',0)
     shader.inputs['Base Color'].default_value=stage.get('baseColorFactor',[1,1,1,1])
-    if stage.get('baseColorMap'):
-        image=bpy.data.images.load(str(root/'mod'/stage['baseColorMap'].lstrip('/')),check_existing=True);image.pack()
+    color_ref=stage.get('baseColorMap')or stage.get('diffuseMap')
+    if color_ref:
+        image=bpy.data.images.load(str(root/'mod'/color_ref.lstrip('/')),check_existing=True);image.pack()
         texture=nodes.new('ShaderNodeTexImage');texture.image=image;mat.node_tree.links.new(texture.outputs['Color'],shader.inputs['Base Color'])
     obj.data.materials.clear();obj.data.materials.append(mat)
 for pb in rig.pose.bones:
@@ -138,7 +142,7 @@ Preserve os nomes dos ossos e o texto HOTW • rig metadata (preserve).
 Salve este .blend quando terminar para importarmos a pose e a idle dos passageiros.
 '''
 text=bpy.data.texts.get('LEIA-ME • como animar')or bpy.data.texts.new('LEIA-ME • como animar');text.clear();text.write(guide)
-meta.update({'purpose':'passenger pose and idle','frames':[1,300],'fps':30,'modelSpace':'driver calibrated reference','sourceBlendHash':source_hash})
+meta.update({'purpose':'passenger pose and idle','frames':[1,300],'fps':30,'modelSpace':'driver calibrated reference','sourceBlendHash':source_hash,'poseReferenceHash':hashlib.sha256((root/'experiments/passengers/authoring-reference.json').read_bytes()).hexdigest()})
 text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(meta,indent=2))
 scene.frame_set(1);bpy.context.view_layer.update()
 head=rig.pose.bones['DRIVER:RIG_Head'].matrix.translation
@@ -171,6 +175,14 @@ assert sum(c.type=='IK'and not c.mute and not c.use_stretch for pb in rig.pose.b
 assert all(i.packed_file for i in bpy.data.images if i.source=='FILE')
 assert hashlib.sha256(source.read_bytes()).hexdigest()==source_hash
 scene.frame_set(1)
-report={'file':str(target),'frames':[1,300],'fps':30,'ikChains':4,'loopError':maximum,'sourceUnchanged':True,'blender':bpy.app.version_string}
+pose_errors={}
+for name in names:
+    actual=rig.pose.bones[name].matrix@correction[name].inverted()
+    expected=matrix(data['pose'][reference[name]])
+    pose_errors[name]={'position':(actual.translation-expected.translation).length,'matrix':max(abs(actual[r][c]-expected[r][c])for r in range(4)for c in range(4))}
+for side in ('L','R'):
+    for part in ('Leg_','Shin_'):assert pose_errors['DRIVER:RIG_'+part+side]['position']<.003,'Leg IK does not match runtime reference'
+    for part in ('Hill_','Foot_'):assert pose_errors['DRIVER:RIG_'+part+side]['position']<.00001,'Foot IK does not match runtime reference'
+report={'poseErrors':pose_errors,'file':str(target),'frames':[1,300],'fps':30,'ikChains':4,'loopError':maximum,'sourceUnchanged':True,'blender':bpy.app.version_string}
 (folder/'Validation.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('HOTW_PASSENGER_AUTHORING_READY',json.dumps(report))

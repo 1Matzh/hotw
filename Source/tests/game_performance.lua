@@ -92,7 +92,7 @@ local function checkPose()
     if not foot.resting then assert((vec3(foot.contact)-vec3(foot.target)):length()<.002,'Toe left its pedal') end
   end
   local skeleton,frame=body.getDebugSkeleton()
-  assert(skeleton and frame and #skeleton.bones==55 and skeleton.feet.R,'On-demand debug is incomplete')
+  assert(skeleton and frame and #skeleton.bones==57 and skeleton.feet.R,'On-demand debug is incomplete')
 end
 function M.onPreRender(dtReal)
   wallTimer=wallTimer or hptimer()

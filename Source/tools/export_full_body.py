@@ -193,3 +193,6 @@ tree.write(root/'mod/hotw/rigged/fullbody.dae',encoding='utf-8',xml_declaration=
 print(json.dumps(report,indent=2))
 from split_body_visibility import split
 split(root/'mod/hotw/rigged/fullbody.dae',root/'mod/hotw/rigged/fullbody.json')
+
+from prepare_eye_rig import prepare_character
+prepare_character('default')

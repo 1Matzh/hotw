@@ -680,12 +680,11 @@
     },
     {
       "material": "hotw_character_senna_8",
-      "version": 1.5,
+      "version": 1,
       "metallic": 0,
-      "roughness": 0.9,
+      "roughness": null,
       "maps": [
-        "baseColorMap",
-        "opacityMap",
+        "diffuseMap",
         "normalMap"
       ]
     }

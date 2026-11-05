@@ -25,7 +25,7 @@ local function globals(poses,phase,workspace)
   end
   return out
 end
-function M.prepare(calibrated,feetPath,sizes)
+function M.prepare(calibrated,feetPath,sizes,character)
   meta=meta or assert(jsonReadFile('/hotw/rigged/skeleton.json'))
   local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
@@ -70,6 +70,7 @@ function M.prepare(calibrated,feetPath,sizes)
     spec.legs[side]={hip=spec.names['DRIVER:RIG_Leg_'..side],knee=spec.names['DRIVER:RIG_Shin_'..side],
       ankle=spec.names['DRIVER:RIG_Hill_'..side],toe=spec.names['DRIVER:RIG_Foot_'..side]}
   end
+  require('hotw/eyeLook').prepare(spec,character)
   require('hotw/sizeRig').prepare(spec,sizes)
   for _,leg in pairs(spec.legs) do
     local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
@@ -383,6 +384,8 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
   if look and look.physics then require('hotw/headPhysics').apply(spec,out,look.physics)end
+  if look and look.eyeState then look.eyeState.apply(spec,out,look.eyeCamera,look.eyeForward,look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt)
+  else require('hotw/eyeLook').attach(spec,out)end
   spec.limbLimitsEnabled=limitStretch==true
   if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,animation and animation.legExtension or 0)
   elseif shift then shift.reachLimited=false;shift.reachError=0 end

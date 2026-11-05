@@ -1,4 +1,226 @@
 {
+  "poseErrors": {
+    "DRIVER:RIG_Center": {
+      "position": 0.0,
+      "matrix": 1.1920928955078125e-07
+    },
+    "DRIVER:RIG_Hips": {
+      "position": 6.664126437094578e-08,
+      "matrix": 5.960464477539063e-08
+    },
+    "DRIVER:RIG_Cest": {
+      "position": 3.8562575355172157e-10,
+      "matrix": 1.1920928955078125e-07
+    },
+    "DRIVER:RIG_Nek": {
+      "position": 5.974048962947312e-08,
+      "matrix": 1.4901161193847656e-07
+    },
+    "DRIVER:RIG_Head": {
+      "position": 7.029270982011073e-08,
+      "matrix": 1.1920928955078125e-07
+    },
+    "DRIVER:RIG_Clave_R": {
+      "position": 1.2296632538362623e-07,
+      "matrix": 1.1920928955078125e-07
+    },
+    "DRIVER:RIG_Shoulder_R": {
+      "position": 6.828569911354542e-08,
+      "matrix": 1.4901161193847656e-07
+    },
+    "DRIVER:RIG_Arm_R": {
+      "position": 7.598131170262075e-08,
+      "matrix": 0.07413701713085175
+    },
+    "DRIVER:RIG_ForeArm_R": {
+      "position": 0.0005734617546793526,
+      "matrix": 0.05766153335571289
+    },
+    "DRIVER:RIG_ForeArm_END_R": {
+      "position": 0.00686380500781999,
+      "matrix": 0.04907152056694031
+    },
+    "DRIVER:RIG_HAND_R": {
+      "position": 7.487740830422111e-08,
+      "matrix": 1.3113021850585938e-06
+    },
+    "DRIVER:HAND_Index4": {
+      "position": 1.4136482746161726e-07,
+      "matrix": 2.086162567138672e-06
+    },
+    "DRIVER:HAND_Index5": {
+      "position": 2.1503671541306096e-07,
+      "matrix": 1.3262033462524414e-06
+    },
+    "DRIVER:HAND_Index6": {
+      "position": 2.8167235025340214e-07,
+      "matrix": 1.952052116394043e-06
+    },
+    "DRIVER:HAND_R_Thumb1": {
+      "position": 8.971687092477304e-08,
+      "matrix": 1.7881393432617188e-06
+    },
+    "DRIVER:HAND_R_Thumb2": {
+      "position": 1.6272313645364013e-07,
+      "matrix": 1.3709068298339844e-06
+    },
+    "DRIVER:HAND_R_Thumb3": {
+      "position": 2.3029578386161366e-07,
+      "matrix": 1.9669532775878906e-06
+    },
+    "DRIVER:HAND_Ring4": {
+      "position": 1.2232630421857735e-07,
+      "matrix": 1.3262033462524414e-06
+    },
+    "DRIVER:HAND_Ring5": {
+      "position": 1.711227618881442e-07,
+      "matrix": 1.2516975402832031e-06
+    },
+    "DRIVER:HAND_Ring6": {
+      "position": 1.9518319368316822e-07,
+      "matrix": 1.2218952178955078e-06
+    },
+    "DRIVER:HAND_Middle4": {
+      "position": 1.3657139822709083e-07,
+      "matrix": 1.7434358596801758e-06
+    },
+    "DRIVER:HAND_Middle5": {
+      "position": 1.82653228523303e-07,
+      "matrix": 1.3783574104309082e-06
+    },
+    "DRIVER:HAND_Middle6": {
+      "position": 2.2903719766347703e-07,
+      "matrix": 1.430511474609375e-06
+    },
+    "DRIVER:HAND_Pinkie4": {
+      "position": 9.44558080659057e-08,
+      "matrix": 1.2218952178955078e-06
+    },
+    "DRIVER:HAND_Pinkie5": {
+      "position": 1.3735745107258744e-07,
+      "matrix": 1.2516975402832031e-06
+    },
+    "DRIVER:HAND_Pinkie6": {
+      "position": 1.543187735766767e-07,
+      "matrix": 1.341104507446289e-06
+    },
+    "DRIVER:RIG_Clave_L": {
+      "position": 1.501712528671799e-08,
+      "matrix": 1.4901161193847656e-07
+    },
+    "DRIVER:RIG_Shoulder_L": {
+      "position": 7.77863451012265e-08,
+      "matrix": 2.384185791015625e-07
+    },
+    "DRIVER:RIG_Arm_L": {
+      "position": 5.960464477539063e-08,
+      "matrix": 0.007831774652004242
+    },
+    "DRIVER:RIG_ForeArm_L": {
+      "position": 0.00014283691323472796,
+      "matrix": 0.016912102699279785
+    },
+    "DRIVER:RIG_ForeArm_END_L": {
+      "position": 0.002465586228674591,
+      "matrix": 0.01727956533432007
+    },
+    "DRIVER:RIG_HAND_L": {
+      "position": 6.322027276634104e-08,
+      "matrix": 4.172325134277344e-07
+    },
+    "DRIVER:HAND_Pinkie1": {
+      "position": 8.712479441888324e-08,
+      "matrix": 1.0356307029724121e-06
+    },
+    "DRIVER:HAND_Pinkie2": {
+      "position": 1.1223137426395625e-07,
+      "matrix": 5.960464477539062e-07
+    },
+    "DRIVER:HAND_Pinkie3": {
+      "position": 1.0905624306428766e-07,
+      "matrix": 7.152557373046875e-07
+    },
+    "DRIVER:HAND_Ring1": {
+      "position": 1.5360894739642132e-07,
+      "matrix": 1.169741153717041e-06
+    },
+    "DRIVER:HAND_Ring2": {
+      "position": 1.2665987014770508e-07,
+      "matrix": 7.450580596923828e-07
+    },
+    "DRIVER:HAND_Ring3": {
+      "position": 1.6918222615125008e-07,
+      "matrix": 7.748603820800781e-07
+    },
+    "DRIVER:HAND_Index1": {
+      "position": 1.6340398937062404e-07,
+      "matrix": 6.258487701416016e-07
+    },
+    "DRIVER:HAND_Index2": {
+      "position": 1.4336318824361158e-07,
+      "matrix": 5.438923835754395e-07
+    },
+    "DRIVER:HAND_Index3": {
+      "position": 1.536428230054772e-07,
+      "matrix": 6.780028343200684e-07
+    },
+    "DRIVER:HAND_L_Thumb1": {
+      "position": 1.316562074949763e-07,
+      "matrix": 6.556510925292969e-07
+    },
+    "DRIVER:HAND_L_Thumb2": {
+      "position": 1.0981710980075356e-07,
+      "matrix": 6.034970283508301e-07
+    },
+    "DRIVER:HAND_L_Thumb3": {
+      "position": 1.241282156225006e-07,
+      "matrix": 8.344650268554688e-07
+    },
+    "DRIVER:HAND_Middle1": {
+      "position": 1.4667665304698073e-07,
+      "matrix": 7.748603820800781e-07
+    },
+    "DRIVER:HAND_Middle2": {
+      "position": 1.3580714265673e-07,
+      "matrix": 9.5367431640625e-07
+    },
+    "DRIVER:HAND_Middle3": {
+      "position": 1.4756100118412345e-07,
+      "matrix": 8.344650268554688e-07
+    },
+    "DRIVER:RIG_Leg_R": {
+      "position": 1.3348812510944096e-07,
+      "matrix": 0.009028136730194092
+    },
+    "DRIVER:RIG_Shin_R": {
+      "position": 0.002740593887677158,
+      "matrix": 0.024034589529037476
+    },
+    "DRIVER:RIG_Hill_R": {
+      "position": 8.72068100476237e-08,
+      "matrix": 1.7642974853515625e-05
+    },
+    "DRIVER:RIG_Foot_R": {
+      "position": 2.7574799094558733e-06,
+      "matrix": 1.9669532775878906e-05
+    },
+    "DRIVER:RIG_Leg_L": {
+      "position": 3.0719530773294423e-08,
+      "matrix": 0.010596483945846558
+    },
+    "DRIVER:RIG_Shin_L": {
+      "position": 0.0020707975835645375,
+      "matrix": 0.021969035267829895
+    },
+    "DRIVER:RIG_Hill_L": {
+      "position": 3.332000937312528e-08,
+      "matrix": 1.8477439880371094e-05
+    },
+    "DRIVER:RIG_Foot_L": {
+      "position": 1.8600244264860396e-06,
+      "matrix": 2.0682811737060547e-05
+    }
+  },
   "file": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Passengers\\HOTW_Passengers_Pose_and_Idle.blend",
   "frames": [
     1,

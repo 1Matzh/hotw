@@ -11,14 +11,15 @@ ns = {'c': 'http://www.collada.org/2005/11/COLLADASchema'}
 tree = E.parse(root / 'mod/hotw/rigged/driver.dae')
 names = json.loads((root / 'experiments/ac_driver/rigged_export.json').read_text())['bone_names']
 reverse = {v: k for k, v in names.items()}
-bones = []
-def visit(node, parent=0):
-    if node.get('type') == 'JOINT':
-        bones.append({'id': node.get('id'), 'name': reverse[node.get('id')], 'parent': parent})
-        parent = len(bones)
-    for child in node.findall('c:node', ns):
-        visit(child, parent)
-visit(tree.find('.//c:visual_scene', ns))
-assert len(bones) == 55
-(root / 'mod/hotw/rigged/skeleton.json').write_text(json.dumps({'bones': bones, 'frames': 100, 'neutral': 50}, separators=(',', ':')))
-print('Exported 55-bone IK metadata.')
+reverse.update({'joint_55':'DRIVER:RIG_Eye_L','joint_56':'DRIVER:RIG_Eye_R'})
+entries={}
+def visit(node,parent=None):
+    if node.get('type')=='JOINT':
+        id=node.get('id');entries[id]=(reverse[id],parent);parent=id
+    for child in node.findall('c:node',ns):visit(child,parent)
+visit(tree.find('.//c:visual_scene',ns))
+order=sorted(entries,key=lambda id:int(id.split('_')[1]));indices={id:i+1 for i,id in enumerate(order)}
+bones=[{'id':id,'name':entries[id][0],'parent':indices.get(entries[id][1],0)}for id in order]
+assert len(bones)in(55,57)
+(root/'mod/hotw/rigged/skeleton.json').write_text(json.dumps({'bones':bones,'frames':100,'neutral':50},separators=(',',':'))+'\n',encoding='utf-8')
+print('Exported',len(bones),'bone IK metadata with stable joint IDs.')

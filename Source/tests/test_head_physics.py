@@ -70,7 +70,9 @@ for _ in range(36):
     np.testing.assert_allclose(h[:3,:3],expected@before[head-1][:3,:3],atol=1e-10)
     np.testing.assert_allclose(np.linalg.norm(h[:3,3]-n[:3,3]),np.linalg.norm(before[head-1][:3,3]-before[neck-1][:3,3]),atol=1e-12)
     for i in range(1,len(posed)+1):
-        if i not in (head,neck):np.testing.assert_allclose(matrix(posed[i]),before[i-1],atol=0)
+        if i in (spec.names['DRIVER:RIG_Eye_L'],spec.names['DRIVER:RIG_Eye_R']):
+            np.testing.assert_allclose(np.linalg.solve(h,matrix(posed[i])),np.linalg.solve(before[head-1],before[i-1]),atol=1e-12)
+        elif i not in (head,neck):np.testing.assert_allclose(matrix(posed[i]),before[i-1],atol=0)
 assert physics.diagnostics().source=='native occupant'
 assert physics.update(lua.globals().vehicle,data,inverse,1/60,False,False)is None
 assert physics.diagnostics().source=='inactive'

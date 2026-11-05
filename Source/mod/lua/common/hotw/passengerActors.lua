@@ -57,13 +57,12 @@ function M.create(character,seat)
   if scenetree.MissionGroup then scenetree.MissionGroup:add(object.obj)end
   local actor={object=object,character=character.id,visible=false,definition=assert(scenetree.findObject(definition)),constructor=assert(scenetree.findObject(constructor)),
     template=value,spec=value.spec,base=value.base,out=deepcopy(value.base),locals={},previous={},matrix=MatrixF(true),tick=false,
-    physics=require('hotw/headPhysics').new(seat.id,seat.partPath,seat.legacy),look=require('hotw/headLook').new(),nodeWrites=0,updates=0,
+    physics=require('hotw/headPhysics').new(seat.id,seat.partPath,seat.legacy),look=require('hotw/headLook').new(),eyes=require('hotw/eyeLook').new(number),nodeWrites=0,updates=0,
     poseScript=path..'_pose.cs',inspectScript=path..'_inspect.cs'}
-  local neck,head=value.spec.names['DRIVER:RIG_Nek'],value.spec.names['DRIVER:RIG_Head']
-  actor.dynamic={}
-  for i,bone in ipairs(value.spec.nodes)do
-    if i==neck or i==head or bone.parent==neck or bone.parent==head then actor.dynamic[#actor.dynamic+1]=i end
-  end
+  actor.animation=require('hotw/passengerAnimation').new(value.spec,value.base,number)
+  actor.aimSpec={names=value.spec.names,rest=value.base}
+  actor.aimPose={};for i,a in ipairs(value.base)do actor.aimPose[i]=a end
+  actor.dynamic=actor.animation.dynamic
   actor.poseCommand='hotwApplyPassengerPose('..constructor..','..name..');'
   actor.poseEval=TorqueScript and TorqueScript.eval
   if not actor.poseEval then assert(writeFile(actor.poseScript,actor.poseCommand)~=false)end
@@ -74,7 +73,6 @@ end
 local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal)
   local inverse=rotation:inversed();local base,out,spec=actor.base,actor.out,actor.spec
   local head,neck=spec.names['DRIVER:RIG_Head'],spec.names['DRIVER:RIG_Nek']
-  for index=1,2 do local i=index==1 and neck or head;out[i]=out[i]or {};for n=1,16 do out[i][n]=base[i][n]end end
   local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
   local camera=inverse*(core_camera.getPosition()-origin)
   local direction=actor.look.direction(false,nil,camera,m.pos(base[head]))
@@ -82,9 +80,11 @@ local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal
   local look=actor.look.update(direction,dtReal or dt,vehicle:getID(),animation.headStraight and 0 or animation.headTilt)
   look.up=animation.headStraight and {up.x,up.y,up.z}or nil
   look.tilt=animation.headStraight and math.rad(animation.headTilt)or nil
-  actor.look.apply(spec,out,look)
+  actor.look.apply(actor.aimSpec,actor.aimPose,look)
+  actor.animation.apply(out,actor.aimPose,dt)
   local physics=actor.physics.update(vehicle,data,inverse,dt,animation.headPhysics,false)
   actor.physics.apply(spec,out,physics)
+  actor.eyes.apply(spec,out,camera,nil,animation.headMovement,dtReal or dt,vehicle:getID(),dt)
   local count=0
   local indices=actor.initialized and actor.dynamic or nil
   for index=1,indices and #indices or #spec.nodes do

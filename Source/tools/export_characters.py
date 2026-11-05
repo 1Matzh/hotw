@@ -274,6 +274,8 @@ def export_character(path, character_id, label):
     (folder/'fullbody.json').write_text(json.dumps(report,indent=2)+'\n')
     from split_body_visibility import split
     split(folder/'fullbody.xml',folder/'fullbody.json')
+    from prepare_eye_rig import prepare_character
+    prepare_character(character_id)
     from render_character_portraits import render
     thumbnail = ROOT/'mod/ui/ui-vue/mods/hotw/assets/characters'/(character_id+'.png')
     render(preview,thumbnail)

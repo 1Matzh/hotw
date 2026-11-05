@@ -1848,7 +1848,7 @@
       }
     },
     "hotw/characters/senna/materials.json": {
-      "sourceHash": "4649921da79af1f0086b2ef988692cb0a601c84a14870234973fc145366c438c",
+      "sourceHash": "2b3fdcf660f1f1c795d582a6f2bb4b21da6c246726f365ebdbb798443ef61ff8",
       "content": {
         "hotw_character_senna_0": {
           "class": "Material",
@@ -2071,24 +2071,28 @@
           "doubleSided": true,
           "alphaTest": true,
           "alphaRef": 90,
-          "version": 1.5,
+          "version": 1,
           "dynamicCubemap": false,
+          "castShadows": true,
           "materialTag0": "hotw",
           "Stages": [
             {
-              "baseColorMap": "/hotw/characters/senna/textures/12.color.dds",
-              "baseColorFactor": [
+              "diffuseMap": "/hotw/characters/senna/textures/12.color.dds",
+              "diffuseColor": [
                 1,
                 1,
                 1,
                 1
               ],
-              "metallicFactor": 0,
-              "roughnessFactor": 0.9,
-              "opacityMap": "/hotw/characters/senna/pbr/hotw_character_senna_8-opacity.data.dds",
-              "opacityFactor": 1.0,
+              "specular": [
+                0.03,
+                0.03,
+                0.03,
+                1
+              ],
+              "specularPower": 16,
               "normalMap": "/hotw/characters/senna/textures/13.normal.dds",
-              "normalMapStrength": 0.12
+              "normalMapStrength": 0.15
             }
           ]
         }
@@ -2489,7 +2493,7 @@
       }
     },
     "hotw/characterColors.json": {
-      "sourceHash": "6d3b218d383bfb33dac7f44d35ac7e69ee5cf3c1d8226ee3d11d025146364cf3",
+      "sourceHash": "7f834d72c45a91216c1a6f98c673d1afd78bf7f27851713cb97dc05b38cb34b9",
       "content": {
         "schema": 1,
         "characters": {
@@ -2919,7 +2923,7 @@
               "group": "skin",
               "map": "/hotw/characters/senna/textures/12.color.dds",
               "source": "/hotw/characters/senna/textures/12.color.png",
-              "field": "baseColorMap"
+              "field": "diffuseMap"
             }
           ],
           "robocop": [
@@ -3159,7 +3163,6 @@
     "hotw/characters/robocop/textures/5.normal.png",
     "hotw/characters/robocop/textures/7.normal.png",
     "hotw/characters/robocop/textures/9.normal.png",
-    "hotw/characters/senna/pbr/hotw_character_senna_8-opacity.data.png",
     "hotw/characters/senna/textures/1.normal.png",
     "hotw/characters/senna/textures/11.normal.png",
     "hotw/characters/senna/textures/13.normal.png",

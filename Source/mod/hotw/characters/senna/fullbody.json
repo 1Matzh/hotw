@@ -160,5 +160,6 @@
   "wristSkin": {
     "vertices": 4540
   },
-  "nativeReady": true
+  "nativeReady": true,
+  "eyeBones": 2
 }

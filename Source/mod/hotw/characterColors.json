@@ -427,7 +427,7 @@
         "group": "skin",
         "map": "/hotw/characters/senna/textures/12.color.png",
         "source": "/hotw/characters/senna/textures/12.color.png",
-        "field": "baseColorMap"
+        "field": "diffuseMap"
       }
     ],
     "robocop": [

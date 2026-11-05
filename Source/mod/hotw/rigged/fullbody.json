@@ -100,5 +100,6 @@
     "footNodeRole": "calf_extension",
     "vertices": 354,
     "newBones": 0
-  }
+  },
+  "eyeBones": 2
 }

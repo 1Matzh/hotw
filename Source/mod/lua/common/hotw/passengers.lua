@@ -239,7 +239,8 @@ function M.diagnostics()
   for id,value in pairs(contexts)do for seat,actor in pairs(value.actors)do
     result.seats[#result.seats+1]={vehicle=id,seat=seat,character=actor.character,visible=actor.visible,
       position=actor.position and {actor.position.x,actor.position.y,actor.position.z},nativeHead=renderer.inspect and renderer.inspect(actor,'joint_4'),
-      physics=actor.physics and deepcopy(actor.physics.diagnostics()),baseLegError=renderer.baseLegError and renderer.baseLegError(actor),updates=actor.updates,nodeWrites=actor.nodeWrites,
+      idle=actor.animation and deepcopy(actor.animation.diagnostics()),physics=actor.physics and deepcopy(actor.physics.diagnostics()),eyes=actor.eyes and deepcopy(actor.eyes.diagnostics()),
+      nativeEyeL=renderer.inspect and renderer.inspect(actor,'joint_55'),nativeEyeR=renderer.inspect and renderer.inspect(actor,'joint_56'),baseLegError=renderer.baseLegError and renderer.baseLegError(actor),updates=actor.updates,nodeWrites=actor.nodeWrites,
       legs=renderer.fixedFootPose and renderer.fixedFootPose(actor),
       forward=actor.rotation and (actor.rotation*vec3(0,-1,0)):toTable(),up=actor.rotation and (actor.rotation*vec3(0,0,1)):toTable()}
   end end

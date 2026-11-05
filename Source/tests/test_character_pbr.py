@@ -19,10 +19,11 @@ for char in catalog:
  assert mats.keys()==legacy.keys()
  for name,mat in mats.items():
   is_skin=int(name.rsplit('_',1)[-1])in skin.get(char['id'],set())
-  assert mat['version']==(1 if is_skin else 1.5)and mat['mapTo']==legacy[name]['mapTo']
-  stage=mat['Stages'][0];color='diffuseMap'if is_skin else'baseColorMap'
+  is_classic=is_skin or(char['id']=='senna'and name.endswith('_8'))
+  assert mat['version']==(1 if is_classic else 1.5)and mat['mapTo']==name
+  stage=mat['Stages'][0];color='diffuseMap'if is_classic else'baseColorMap'
   assert color in stage
-  if is_skin:
+  if is_classic:
    assert 'baseColorMap'not in stage and stage['specular']==[.03,.03,.03,1]
    assert mat['castShadows']is True and mat['dynamicCubemap']is False
    assert stage['diffuseMap']==legacy[name]['Stages'][0]['diffuseMap']
@@ -57,7 +58,7 @@ for char in catalog:
    entries=json.loads((mod/'hotw/characterColors.json').read_text())['characters']['robocop']
    entry=next(e for e in entries if e['material']==name)
    assert entry['map']==entry['source']==stage['baseColorMap'],'Color reset would restore the dark glove atlas'
-  if char['id']=='senna'and not is_skin:assert stage['metallicFactor']==0
+  if char['id']=='senna'and not is_classic:assert stage['metallicFactor']==0
   if char['id']=='senna'and int(name.rsplit('_',1)[-1])<7:
    assert mat['alphaTest']is False and 'opacityMap'not in stage,'Opaque Senna outfit was cut out'
   if char['id']=='rinoa'and name.endswith('_12'):

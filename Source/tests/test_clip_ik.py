@@ -216,11 +216,11 @@ print('PASS: inverse editor controls make the multiplied additive mesh pose land
 # hierarchy, including finger joints, rather than a neutral arm-only sketch.
 debug_neutral=ik.debugSkeleton(table(cfg),0)
 debug_turn=ik.debugSkeleton(table(cfg),90)
-assert len(debug_turn['bones'])==len(meta['bones'])==55
-debug_names={debug_turn['bones'][index]['name'] for index in range(1,56)}
+assert len(debug_turn['bones'])==len(meta['bones'])==57
+debug_names={debug_turn['bones'][index]['name'] for index in range(1,len(meta['bones'])+1)}
 assert any('Finger' in name or 'Thumb' in name for name in debug_names)
 assert np.linalg.norm(np.array(list(debug_turn['L']['target'].values()))-np.array(list(debug_neutral['L']['target'].values())))>.01
-print('PASS: debug skeleton contains all 55 bones and follows the current steering angle.')
+print('PASS: debug skeleton contains all 57 bones and follows the current steering angle.')
 
 for skeleton in (debug_neutral, debug_turn, composite):
     for index, bone in enumerate(meta['bones'], 1):

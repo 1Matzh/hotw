@@ -241,5 +241,6 @@
     "vertices": 8095
   },
   "sourceTriangles": 272680,
-  "nativeReady": true
+  "nativeReady": true,
+  "eyeBones": 2
 }

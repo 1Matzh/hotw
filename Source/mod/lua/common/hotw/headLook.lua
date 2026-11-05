@@ -53,13 +53,14 @@ function M.reset()
 end
 local function damp(value,speed,target,dt)
   -- Exact critically damped response: no overshoot, stable across frame rates.
-  local frequency=18
+  local frequency=28
   local delta=value-target
   local velocity=speed+frequency*delta
   local decay=math.exp(-frequency*dt)
   local nextValue=target+(delta+velocity*dt)*decay
-  if math.abs(nextValue-target)<1e-5 and math.abs(speed)<1e-4 then return target,0 end
-  return nextValue,(speed-frequency*velocity*dt)*decay
+  local nextSpeed=(speed-frequency*velocity*dt)*decay
+  if math.abs(nextValue-target)<math.rad(.03) and math.abs(nextSpeed)<math.rad(.25) then return target,0 end
+  return nextValue,nextSpeed
 end
 function M.update(direction,dt,vehicle,tilt)
   if owner~=vehicle then M.reset();owner=vehicle end

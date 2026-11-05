@@ -64,23 +64,25 @@ local function quaternion(x,y,z,w,a,b,c,d,t)
   local scale=1/math.sqrt(x*x+y*y+z*z+w*w)
   return x*scale,y*scale,z*scale,w*scale
 end
-local function delta(entry,phase,weight)
-  if not entry.track or weight<=0 then return identity end
+function M.sample(track,frames,phase,result,weight)
+  weight=weight or 1
+  if not track or weight<=0 then return identity end
   -- Quaternion interpolation retains sub-degree motion that rounded rotation
   -- matrices can lose near identity, especially at the loop seam.
-  local frame=math.max(0,math.min(clip.frames-1,phase*(clip.frames-1)))
-  local a=math.floor(frame);local t=frame-a;local b=math.min(clip.frames-1,a+1)*7;a=a*7
-  local v=entry.track
+  local frame=math.max(0,math.min(frames-1,phase*(frames-1)))
+  local a=math.floor(frame);local t=frame-a;local b=math.min(frames-1,a+1)*7;a=a*7
+  local v=track
   local x,y,z,w=quaternion(v[a+4],v[a+5],v[a+6],v[a+7],v[b+4],v[b+5],v[b+6],v[b+7],t)
   local px,py,pz=v[a+1]*(1-t)+v[b+1]*t,v[a+2]*(1-t)+v[b+2]*t,v[a+3]*(1-t)+v[b+3]*t
   if weight<1 then x,y,z,w=quaternion(0,0,0,1,x,y,z,w,weight);px,py,pz=px*weight,py*weight,pz*weight end
-  local result=entry.sample
+  result=result or {}
   result[1],result[2],result[3],result[4]=1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),px
   result[5],result[6],result[7],result[8]=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),py
   result[9],result[10],result[11],result[12]=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y),pz
   result[13],result[14],result[15],result[16]=0,0,0,1
   return result
 end
+local function delta(entry,phase,weight)return M.sample(entry.track,clip.frames,phase,entry.sample,weight)end
 function M.authored(spec,base,idle,shift)
   if not idle or not idle.enabled or idle.phase==0 then return base end
   local cache=prepare(spec);local pose=cache.pose
