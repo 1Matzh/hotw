@@ -99,5 +99,29 @@ function M.prepare(data)
   end
   return changed
 end
+function M.clear()
+  catalog=catalog or(jsonReadFile('/hotw/paddleCatalog.json')or{}).meshes or{}
+  local owned={}
+  for name in pairs(catalog)do
+    if name:match('^[%w_%-]+$')then
+      for _,suffix in ipairs({'.dae','.cdae','.dae.asset.json','.cdae.asset.json'})do owned['hotw_paddle_'..name..suffix]=true end
+    end
+  end
+  local removed=0
+  -- Loaded vehicle meshes need these sources until the mission ends. Match
+  -- exact catalog basenames in our two flat folders; never recurse or delete
+  -- generic importer material files, unknown assets or neighboring folders.
+  for _,directory in ipairs({folder,'/temp'..folder})do
+    for _,path in ipairs(FS:findFiles(directory,'*',0,false,false)or{})do
+      local normalized=path:gsub('\\','/')
+      if normalized:sub(1,#directory)==directory and owned[normalized:sub(#directory+1)]then
+        FS:removeFile(path);removed=removed+1
+      end
+    end
+    if type(FS.directoryRemove)=='function'and FS:directoryExists(directory)and #(FS:findFiles(directory,'*',-1,false,true)or{})==0 then FS:directoryRemove(directory)end
+  end
+  cache=nil
+  return removed
+end
 function M.directory()return folder end
 return M

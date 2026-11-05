@@ -133,10 +133,10 @@ local function diagnostics()
   return result
 end
 
-M.onExtensionLoaded = loadProfiles
+M.onExtensionLoaded = function()if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear()end;loadProfiles()end
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
-M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onUpdate = function(dt)
   if tabInput then tabInput.step(dt) end

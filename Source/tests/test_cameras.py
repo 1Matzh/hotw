@@ -32,7 +32,10 @@ package.loaded['hotw/previewRenderer']=preview
 local values={L={position={0,0,0}},R={position={0,0,0}}}
 package.loaded['hotw/wheelSettings']={register=function() end,keyFor=function() return 'wheel' end,
  currentValues=function() return values end,state=function() return {available=true,key='wheel',values=values} end}
-package.loaded['hotw/uiSettings']={get=function() return {debug={enabled=false}} end}
+function deepcopy(v)if type(v)~='table'then return v end;local out={}for k,x in pairs(v)do out[k]=deepcopy(x)end;return out end
+local interface={general={enabled=true},debug={enabled=false}}
+package.loaded['hotw/uiSettings']={get=function() return interface end,state=function()return deepcopy(interface)end,apply=function(value)interface=value;return{success=true}end}
+package.loaded['hotw/passengers']={step=function()end}
 package.loaded['hotw/debugRenderer']={draw=function() debugDraws=debugDraws+1 end}
 package.loaded['hotw/animatedActor']={getFrame=function() return {origin=vec3(0,2,0),rotation=quat()} end}
 package.loaded['hotw/clipIK']={neutralHands=function() return {L={-.1,0,0},R={.1,0,0}} end}
@@ -48,7 +51,7 @@ settings={getValue=function() return wheelHidden end}
 core_camera={getActiveCamName=function() error('Rendering must not depend on camera type') end,
  getPosition=function() return vec3(0,0,0) end,getQuat=function() end,getFovRad=function() return math.pi/2 end}
 function ColorF() end
-debugDrawer={drawSphere=function() spheres=spheres+1 end,drawCylinder=function() end}
+debugDrawer={drawSphere=function() spheres=spheres+1 end,drawCylinder=function() end,drawLine=function()end}
 draws,hides,resets,debugDraws,spheres=0,0,0,0,0
 ''')
 lua.globals().mod = lua.execute((root / 'mod/lua/ge/extensions/hotw.lua').read_text())

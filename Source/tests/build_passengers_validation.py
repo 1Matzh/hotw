@@ -34,6 +34,7 @@ with ZipFile(root/'Dist/hotw-0.5.0.zip')as source,ZipFile(root/'Dist/hotw-tab-na
         test=(root/'Source/tests/game_material_review.lua').read_text(encoding='utf-8')
     if '--appearance-final' in sys.argv:test=test.replace('local uiReview=false','local uiReview=true')
     if '--skin-lighting' in sys.argv:test=(root/'Source/tests/game_skin_lighting_review.lua').read_text(encoding='utf-8')
+    if '--paddle-cleanup' in sys.argv:test=(root/'Source/tests/game_paddle_cleanup.lua').read_text(encoding='utf-8')
     if '--passenger-idle' in sys.argv:test=(root/'Source/tests/game_passenger_idle.lua').read_text(encoding='utf-8-sig')
     if '--head-speed' in sys.argv:test=(root/'Source/tests/game_head_response.lua').read_text(encoding='utf-8-sig')
     if '--eyes' in sys.argv:test=(root/'Source/tests/game_eye_validation.lua').read_text(encoding='utf-8')

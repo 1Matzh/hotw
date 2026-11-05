@@ -1,7 +1,7 @@
 # Passenger pose and additive idle
 
 Source: `Source/animations/HOTW_Passengers/HOTW_Passengers_Pose_and_Idle.blend`.
-SHA-256: `93b307556070c0c8e0a57b56f3d5668a27447ba9b7653a8b97be0ac7ce364a4f`.
+SHA-256: `de3a1c5618bd53534b414f1637a6644f235dcb3007c8528fced90813102df485`.
 
 The first authored frame defines the passenger hand/finger pose. The 300-frame clip loops at 30 FPS (299 intervals). Local additive transforms use the same quaternion sampling as the driver's idle. Camera/straight-head aim is evaluated beneath the idle, then native head physics and eye gaze are applied. Chest animation propagates through the hierarchy; the authored arm compensation keeps the hands on the lap. Unanimated legs retain the exact driver rest matrices and never sample live pedals.
 

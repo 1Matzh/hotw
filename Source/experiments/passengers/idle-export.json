@@ -1,11 +1,11 @@
 {
   "source": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Passengers\\HOTW_Passengers_Pose_and_Idle.blend",
-  "sourceHash": "93b307556070c0c8e0a57b56f3d5668a27447ba9b7653a8b97be0ac7ce364a4f",
+  "sourceHash": "de3a1c5618bd53534b414f1637a6644f235dcb3007c8528fced90813102df485",
   "action": "HOTW - Passenger - Pose and Idle (300 frames)",
   "frames": 300,
   "fps": 30.0,
   "duration": 9.966666666666667,
-  "bytes": 212294,
+  "bytes": 212296,
   "loopError": 1.7881393432617188e-07,
   "movingBones": {
     "DRIVER:RIG_Cest": 0.00941650290042162,
