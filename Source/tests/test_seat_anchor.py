@@ -35,6 +35,7 @@ vehicle={getID=function() return 1 end,getPosition=function() return location en
  getNodePosition=function() error('A deformable node was used') end}
 vehicleData={}
 """)
+lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.globals().seat=lua.execute((root/'mod/lua/common/hotw/seatAnchor.lua').read_text())
 lua.execute("""
 local localPos=vec3(.4,.3,1.1)

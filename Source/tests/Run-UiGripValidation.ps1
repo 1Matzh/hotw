@@ -15,13 +15,15 @@ if(-not(Test-Path -LiteralPath $installed)){throw 'Installed HOTW archive not fo
 $backup=Join-Path $evidence 'installed-before-validation.zip'
 Copy-Item -LiteralPath $installed -Destination $backup -Force
 $snapshot=@{}
-foreach($relative in @('settings/settings.json','settings/game-settings.json','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json')){
+foreach($relative in @('settings/settings.json','settings/game-settings.json','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw/passengers.json')){
  $path=Join-Path $userRoot $relative
  $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }
 $started=Get-Date;$game=$null
 try{
- Copy-Item -LiteralPath (Join-Path $evidence '../../../Dist/hotw-tab-navigation-test.zip') -Destination $installed -Force
+ $testArchive=Join-Path $evidence '../../../Dist/hotw-tab-navigation-test.zip'
+ Copy-Item -LiteralPath $testArchive -Destination $installed -Force
+ if((Get-FileHash -LiteralPath $testArchive).Hash -ne (Get-FileHash -LiteralPath $installed).Hash){throw 'Validation package copy did not match the completed archive.'}
  $game=Start-Process -FilePath 'G:/SteamLibrary/steamapps/common/BeamNG.drive/Bin64/BeamNG.drive.x64.exe' -WorkingDirectory 'G:/SteamLibrary/steamapps/common/BeamNG.drive' -WindowStyle Hidden -PassThru
  $reportPath=Join-Path $userRoot 'settings/hotw_tab_navigation_result.json'
  while(-not $game.HasExited -and ((Get-Date)-$started).TotalSeconds -lt $TimeoutSeconds){

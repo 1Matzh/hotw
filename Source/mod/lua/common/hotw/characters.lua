@@ -3,7 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- A character changes only presentation. Vehicle calibration and visibility remain
--- independent, and only one full-body actor exists at a time.
+-- independent of passenger choices.
 local M={}
 local catalog,byId,selected
 local path='/settings/hotw/character.json'
@@ -25,6 +25,7 @@ local function load()
   selected=type(saved)=='table' and byId[saved.character] and saved.character or 'default'
 end
 function M.current() load();return byId[selected] end
+function M.find(id)load();return byId[id]end
 function M.state() load();return {success=true,selected=selected,characters=deepcopy(catalog)} end
 function M.select(id)
   load()

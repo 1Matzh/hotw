@@ -7,13 +7,15 @@ local M = {}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
 local motionBlurMask = require('hotw/motionBlurMask')
+local passengers=require('hotw/passengers')
+local passengersFailed=false
 local armsEnabled = true
 local armsFailed = false
 local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.5.0'
+local version = '0.5.0 beta'
 local tabInput
 local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
 local steeringState={}
@@ -26,6 +28,7 @@ local function status(message)
 end
 
 local function loadProfiles()
+  passengersFailed=false
   profiles = jsonReadFile('/hotw/profiles.json') or {}
   failed = false
   local ok, err = pcall(preview.load)
@@ -106,6 +109,10 @@ local function onPreRender(dtReal,dtSim)
     failed = true
     log('E', 'hotw', 'Markers stopped after error: ' .. tostring(err) .. '. Use extensions.hotw.reload() after fixing.')
   end
+  if not passengersFailed then
+    local passengerOk,passengerError=pcall(passengers.step,dtSim or dtReal or 0,dtReal)
+    if not passengerOk then passengersFailed=true;passengers.clear();log('E','hotw.passengers',tostring(passengerError))end
+  end
   motionBlurMask.update(dtReal)
 end
 
@@ -128,8 +135,8 @@ end
 
 M.onExtensionLoaded = loadProfiles
 M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
-M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onUpdate = function(dt)
   if tabInput then tabInput.step(dt) end
@@ -148,10 +155,12 @@ M.writeRenderDiagnostics = function()
     },true)
   end
 end
-M.onVehicleResetted = preview.reset
+M.onVehicleResetted = function(id)passengers.reset(id);preview.reset(id)end
+M.onVehicleDestroyed = function(id)passengers.reset(id)end
 M.onShiftEvent = function(id,kind,direction,token,phase) require('hotw/shiftAnimation').event(id,kind,direction,token,phase) end
 M.onVehicleSwitched = preview.vehicleSwitched
 M.onPlayerVehiclePresenceChanged = function(player)
+  passengers.presenceChanged()
   -- 0.40 seat changes can reuse the same vehicle/vdata. Rebind once on the
   -- native event instead of copying presence and scanning seats every frame.
   if player==0 then require('hotw/officialDriver').restore() end
@@ -189,6 +198,11 @@ M.setLeverEditorActive = require('hotw/leverSettings').setActive
 M.applyInterfaceSettings = require('hotw/uiSettings').apply
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
+M.getPassengers=passengers.state
+M.setPassengerSeat=passengers.setSeat
+M.setPassengerCharacterAllowed=passengers.setAllowed
+M.setPassengerOptionLink=passengers.setOptionLink
+M.setRearPassengerHeight=passengers.setRearHeight
 M.getCharacterColors = function() return require('hotw/characterColors').state() end
 M.applyCharacterColor = function(...) return require('hotw/characterColors').apply(...) end
 M.getWheelSettings = wheelSettings.state

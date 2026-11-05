@@ -13,17 +13,19 @@ local shifts=require('hotw/shiftAnimation')
 local idleAnimation=require('hotw/idleAnimation')
 local officialDriver=require('hotw/officialDriver')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
+local hidden=true
 local serial,tick=0,0
 local previous,visibilityKey={},nil
 local meshList,activeCharacter
 local root='/temp/hotw/full-body/'
 local poseScript,inspectScript,currentPose
+local poseCommand,poseEval
 local frameTimer
 local detailContext,detailsReady
 local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
-function M.hide() if obj then obj:setHidden(true) end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
+function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
 function M.reset() M.hide(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
@@ -100,10 +102,12 @@ local function create(character)
   definition=assert(scenetree.findObject('hotwFullBodyDefinition'))
   constructor=assert(scenetree.findObject(name),'Missing native pose controller')
   poseScript=stem..'_pose.cs'
-  assert(writeFile(poseScript,'hotwApplyDriverPose('..name..',hotwFullBodyDriver);')~=false)
+  poseCommand='hotwApplyDriverPose('..name..',hotwFullBodyDriver);'
+  poseEval=TorqueScript and TorqueScript.eval
+  if not poseEval then assert(writeFile(poseScript,poseCommand)~=false)end
   inspectScript=stem..'_inspect.cs'
   assert(writeFile(inspectScript,'hotwInspectDriverPose('..name..',hotwFullBodyDriver);')~=false)
-  obj.canSave=false; obj:setHidden(true)
+  obj.canSave=false; obj:setHidden(true);hidden=true
   if scenetree.MissionGroup then scenetree.MissionGroup:add(obj.obj) end
   assert(obj:playThread(0,'hotw_pose')==true); obj:setThreadTimeScale(0,0)
   diagnostics.builds=diagnostics.builds+1
@@ -139,10 +143,14 @@ local function visibility(preferences,interior)
     obj:setMeshHidden(name,not show)
   end
 end
+local poseMatrix,poseColumn
 local function transform(a)
-  local matrix=MatrixF(true)
-  matrix:setColumn(0,vec3(a[1],a[5],a[9])); matrix:setColumn(1,vec3(a[2],a[6],a[10])); matrix:setColumn(2,vec3(a[3],a[7],a[11]))
-  matrix:setColumn(3,vec3(a[4],a[8],a[12]))
+  poseMatrix=poseMatrix or MatrixF(true);poseColumn=poseColumn or vec3()
+  local matrix=poseMatrix
+  for col=1,3 do
+    poseColumn.x,poseColumn.y,poseColumn.z=a[col],a[col+4],a[col+8]
+    matrix:setColumn(col-1,poseColumn)
+  end
   local r=quat(matrix:toQuatF()):toTorqueQuat()
   return string.format('%.9g %.9g %.9g %.9g %.9g %.9g %.9g',a[4],a[8],a[12],r.x,r.y,r.z,math.rad(r.w))
 end
@@ -235,7 +243,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
     if not different then for n=1,12 do if math.abs(previous[i][n]-value[n])>1e-7 then different=true; break end end end
     if different then
       -- TransformF isn't bound to Lua in 0.39. Pass scalar pose fields to a
-      -- cached native script, which sets this private shape's bone transforms.
+      -- native function, which sets this private shape's bone transforms.
       obj:setField('hotwDirtyBone'..dirty,0,b.id)
       obj:setField('hotwDirtyPose'..dirty,0,transform(value)); dirty=dirty+1
       -- The calculation reuses its arrays; retain the last uploaded values
@@ -246,7 +254,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   end
   if changed then
     obj:setField('hotwDirtyCount',0,tostring(dirty))
-    TorqueScriptLua.exec(poseScript)
+    if poseEval then poseEval(poseCommand)else TorqueScriptLua.exec(poseScript)end
     assert(obj:getField('hotwPoseValid',0)=='1','Native full-body pose rejected')
     tick=1-tick; obj:setThreadPosition(0,tick==0 and .25 or .75); diagnostics.poseUpdates=diagnostics.poseUpdates+1
   end
@@ -256,9 +264,9 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   diagnostics.headYaw=math.deg(look.yaw);diagnostics.headPitch=math.deg(look.pitch)
   visibility(preferences,interior)
   local visible=preferences.upperBody or preferences.lowerBody or preferences.hands or preferences.arms or (preferences.head and not interior)
-  obj:setHidden(not visible)
+  if hidden~=not visible then obj:setHidden(not visible);hidden=not visible end
   officialDriver.update(vehicle,data,visible and not preferences.officialDriver)
-  bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation
+  bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation;bodyFrame.vehicleId=vehicle:getID()
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
   diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id

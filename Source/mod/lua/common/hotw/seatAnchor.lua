@@ -13,7 +13,9 @@ function M.clear(owner)
   if not owner or (binding and binding.owner==owner) then binding,pending=nil,nil end
 end
 function M.detach() binding,pending=nil,nil end
-local function reference(data)
+local function reference(data,vehicle)
+  local physical=require('hotw/seatBindings').driverReference(vehicle,data)
+  if physical then return physical end
   local refs=data.cameraRefNodes or {}
   local selected,name,occupant
   for id,slot in pairs(data.occupantSlotsById or {}) do
@@ -58,7 +60,7 @@ function M.update(vehicle,data,origin,rotation,alignment)
     bindings[vehicle:getID()]=nil; binding,pending=nil,nil
   end
   if not binding or binding.owner~=vehicle:getID() then
-    local ref=reference(data)
+    local ref=reference(data,vehicle)
     local anchor,orientation=frame(vehicle,position,ref,chassis)
     if not anchor then pending=nil;return end
     local localOrigin=orientation:inversed()*(origin-anchor)

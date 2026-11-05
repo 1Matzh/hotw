@@ -2,8 +2,9 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-local M={}
 local m=require('hotw/clipIK').rigMath
+local function new(seatId,seatPath,inertialOnly)
+local M={}
 local binding
 local state={source='inactive',rotation={1,0,0,0,1,0,0,0,1}}
 local live,expected,chassis,temp,inverted={},{},{},{},{}
@@ -29,17 +30,17 @@ local function frame(a,b,c,out)
 end
 function M.reset()binding=nil;state.source='inactive';state.ref,state.head=nil,nil;identity(state.rotation)end
 local function bind(vehicle,data)
-  local path
+  local path=seatPath
   local occupants=gameplay_seatOccupants
-  if occupants and occupants.getSeats then
+  if not path and occupants and occupants.getSeats then
     local presence=occupants.getPlayerPresence and occupants.getPlayerPresence(0)
     for _,seat in ipairs(occupants.getSeats(vehicle:getID()))do
-      if seat.isDriver and(not presence or presence.vehicleId~=vehicle:getID()or seat.seatId==presence.seatId)then path=seat.partPath;break end
+      if (seatId and seat.seatId==seatId)or(not seatId and seat.isDriver and(not presence or presence.vehicleId~=vehicle:getID()or seat.seatId==presence.seatId))then path=seat.partPath;break end
     end
   end
   local selected
   for _,prop in pairs(data.props or {})do
-    if(prop.originalMesh or prop.mesh)=='character_head'and(not path or prop.partPath==path)then
+    if not inertialOnly and(prop.originalMesh or prop.mesh)=='character_head'and(not path or prop.partPath==path)then
       local nodes=data.nodes or {}
       local a,b,c=nodes[prop.idRef],nodes[prop.idX],nodes[prop.idY]
       if a and b and c then
@@ -126,3 +127,7 @@ end
 function M.diagnostics()return state end
 M.frame=frame
 return M
+end
+local default=new()
+default.new=new
+return default

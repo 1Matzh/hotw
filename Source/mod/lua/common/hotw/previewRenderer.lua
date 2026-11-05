@@ -34,6 +34,7 @@ end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
   require('hotw/shifterTarget').prepare(vehicle)
+  require('hotw/legacySeats').prepare(vehicle)
   if not vehicle.props then return end
   local splitPaddles=require('hotw/paddleMeshes').prepare(vehicle)
   local nextId=0

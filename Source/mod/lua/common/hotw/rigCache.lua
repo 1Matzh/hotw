@@ -9,6 +9,7 @@ local root='/temp/hotw/rig-cache/'
 local serial=0
 local groups={
   rig={root=root,prefix='driver',suffixes={'.dae','.cdae','.cs','_actor.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso'}},
+  passengers={root='/temp/hotw/passengers/',prefix='passenger',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
   body={root='/temp/hotw/full-body/',prefix='body',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
   pedals={root='/temp/hotw/pedals/',prefix='probe',suffixes={'.dae','.cdae','.cs','_copy.cs','_source.dae','_source.cdae','_source.cs','.dae.asset.json','.cdae.asset.json','_source.dae.asset.json','_source.cdae.asset.json','.cs.dso','_copy.cs.dso','_source.cs.dso'}}
 }
@@ -53,10 +54,11 @@ end
 function M.clean(keep,extra) clean('rig',keep,extra) end
 function M.cleanFullBody(keep,extra) clean('body',keep,extra) end
 function M.cleanPedals(keep,extra) clean('pedals',keep,extra) end
+function M.cleanPassengers()clean('passengers')end
 function M.nativeShape(asset)
   -- Loading a DAE makes the importer prepend /temp/ to its virtual path.
   -- Compile explicitly, then load the binary so all files share one folder.
-  assert(stem(asset,'rig') or stem(asset,'body') or stem(asset,'pedals'),'Unexpected temporary shape path')
+  assert(stem(asset,'rig') or stem(asset,'body') or stem(asset,'pedals')or stem(asset,'passengers'),'Unexpected temporary shape path')
   assert(asset:sub(-4)=='.dae','Expected a temporary COLLADA source')
   -- A distinct binary basename prevents Resource2 from treating it as a
   -- cached DAE and importing the source again through its legacy cache path.

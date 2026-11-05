@@ -105,6 +105,18 @@ assert(registry.PMDepthMask020RestoreFx==foreign and registry.HOTWDepthMask020Re
 for n in pairs(registry)do assert(not n:match('^HOTWMotionBlur'),'Owned resource leaked')end
 registry.hotwFullBodyDriver=actor;m.update(.016);assert(m.diagnostics().active,'Mission restart did not re-create effects')
 m.clear()
+-- Private dynamic passenger names come from their owner, not a scene scan.
+registry.hotwFullBodyDriver=nil
+local seatA={visible=true,object=actor};local seatB={visible=true,object=actor}
+local passengerSet={[seatA]=true,[seatB]=true}
+package.loaded['hotw/passengerActors']={maskActors=function()return passengerSet end,motionBounds=function()return {-.8,0,.5,.8,1,2}end}
+m.update(.016);assert(m.diagnostics().active and m.diagnostics().actors==2,'Rear passengers missing without driver in view')
+registry.hotwFullBodyDriver=actor;m.update(.016);assert(m.diagnostics().actors==3,'Passenger volumes stop after driver')
+local constants=registry.HOTWMotionBlurBinary.constants
+assert(constants['$hotwMaskMin11']and constants['$hotwMaskMax11'],'Third volume not uploaded')
+seatA.visible=false;m.update(.016);assert(m.diagnostics().actors==2,'Hidden passenger stayed in mask')
+passengerSet[seatB]=nil;registry.hotwFullBodyDriver=nil;m.update(.016);assert(not m.diagnostics().active,'Removed passenger stayed in mask')
+m.clear()
 ''')
 shader=(root/'mod/shaders/common/postFx/hotw/pmDepthCommon.hlsl').read_text()
 assert 'EnvTraffic' not in shader and 'group==' not in shader

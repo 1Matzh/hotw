@@ -6,6 +6,7 @@
 -- Use one selection rule before prop injection and in both menu/render paths.
 local M={}
 local known,auxiliary
+local cached=setmetatable({},{__mode='k'})
 local function load()
   if known then return end
   known={}; auxiliary={}
@@ -30,15 +31,19 @@ function M.score(p)
   return (name:find('steer',1,true) or name:find('wheel',1,true)) and 50 or 1
 end
 function M.select(props,requirePid)
+  local previous=requirePid and props and cached[props]
+  if previous and props[previous.key]==previous.prop and previous.prop.pid~=nil and M.score(previous.prop)then return previous.prop end
   local found,best,identity
-  for _,p in pairs(props or {}) do
+  local selected
+  for key,p in pairs(props or {}) do
     local score=M.score(p)
     if score and (not requirePid or p.pid~=nil) then
       -- Stable across table iteration order; stock split rims take precedence.
       local id=tostring(p.hotwPaddleSource or p.originalMesh or p.mesh)..':'..tostring(p.pid or p.cid or '')
-      if not found or score>best or (score==best and id<identity) then found,best,identity=p,score,id end
+      if not found or score>best or (score==best and id<identity) then found,best,identity,selected=p,score,id,key end
     end
   end
+  if requirePid and props then cached[props]=found and {prop=found,key=selected}or nil end
   return found
 end
 return M

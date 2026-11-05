@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-axis">
       <label>{{rotation?'Twist':'Depth'}}</label>
       <div ref="track" class="hotw-axis-track" :style="{'--hotw-track-length':length+'px'}">
-      <HotwSlider vertical :value="vector[axes[2]]*directions[2]" :min="-extent" :max="extent" :step="step"
+      <HotwSlider :key="rotation?'twist':'depth'" vertical :value="vector[axes[2]]*directions[2]" :min="-extent" :max="extent" :step="step"
         :disabled="disabled" :aria-label="label+' '+(rotation?'twist':'depth')" @input="emit('axis',2,Number($event.target.value))" @change="emit('change')" />
       </div>
       <output>{{format(vector[axes[2]]*directions[2])}}</output>

@@ -1,0 +1,12 @@
+{
+  "file": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\animations\\HOTW_Passengers\\HOTW_Passengers_Pose_and_Idle.blend",
+  "frames": [
+    1,
+    300
+  ],
+  "fps": 30,
+  "ikChains": 4,
+  "loopError": 0,
+  "sourceUnchanged": true,
+  "blender": "5.2.3 LTS"
+}

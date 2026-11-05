@@ -137,5 +137,37 @@ assert(math.abs(combined.pads.throttle.forward[1])>.1,'Fixture needs a rotated a
 assert(math.abs(combined.R.heelToe.forward[1])<1e-9 and combined.R.heelToe.forward[3]==1,
   'Heel contact must use the physical pedal axis, independent of saved shoe rotation')
 settings.calibration=originalCalibration
+-- A binary clutch prop jump is eased, including release and rapid reversal.
+local samples={}
+for _,fps in ipairs({30,60,144})do
+ targets.reset();props[3]=native(.2,0)
+ local first=targets.update(vehicle,data,vec3(),rotation,0).L.position[1]
+ props[3]=native(.35,1)
+ assert(targets.update(vehicle,data,vec3(),rotation,0).L.position[1]==first,'Zero simulation time advanced clutch')
+ local previous=first
+ for i=1,fps/2 do
+  local x=targets.update(vehicle,data,vec3(),rotation,1/fps).L.position[1]
+  assert(x>=previous and x<.350001,'Clutch overshot or moved backwards')
+  if i==1 then assert(x>.2 and x<.27,'Clutch still snaps on the first frame')end
+  previous=x
+ end
+ samples[#samples+1]=previous
+ assert(math.abs(previous-.35)<1e-6,'Clutch did not reach the live pedal')
+ props[3]=native(.2,0)
+ local mid=targets.update(vehicle,data,vec3(),rotation,.04).L.position[1]
+ assert(mid>.2 and mid<.35,'Clutch release snapped')
+ props[3]=native(.35,1)
+ assert(targets.update(vehicle,data,vec3(),rotation,0).L.position[1]==mid,'Clutch reversal snapped')
+end
+assert(math.abs(samples[1]-samples[3])<1e-10,'Clutch response depends on frame rate')
+-- Vehicle translation is not part of the smoothing state.
+local before=targets.update(vehicle,data,vec3(),rotation,0).L.position[1]
+local getPosition=vehicle.getPosition
+vehicle.getPosition=function()return vec3(100,30,4)end
+assert(math.abs(targets.update(vehicle,data,vec3(100,30,4),rotation,0).L.position[1]-before)<1e-10,'Clutch lagged behind vehicle motion')
+vehicle.getPosition=getPosition
+settings.selected=function()return 'clutch'end;props[3]=native(.2,0)
+assert(targets.update(vehicle,data,vec3(),rotation,.02).L.position[1]==.2,'Clutch smoothing interferes with calibration')
+settings.selected=selected
 ''')
 print('PASS: native targets, transfers, heel-and-toe, replay/editor isolation, late handles and physical pedal axes independent of saved shoe calibration.')

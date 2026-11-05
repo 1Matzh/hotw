@@ -11,6 +11,7 @@ local active=false
 local schedule,lastError,ground,previous
 local retry=0
 local count=0
+local capacity=32
 local prefix='HOTWMotionBlur'
 local path='shaders/common/postFx/hotw/'
 local feather,expansion=24,66
@@ -62,7 +63,7 @@ local function configure(native,name)
     local shader=create('ShaderData',prefix..spec[1]..'Shader')
     shader.DXVertexShaderFile=path..'pmDepthV.hlsl';shader.DXPixelShaderFile=path..spec[2];shader.pixVersion=5.0
     -- Versioned definitions invalidate the native shader cache after changes.
-    shader.defines='HOTW_MASK_REVISION=5'
+    shader.defines='HOTW_MASK_REVISION=6'
     shader:registerObject(prefix..spec[1]..'Shader')
     local fx=create('PostEffect',prefix..spec[1])
     effects[i]=fx
@@ -170,26 +171,34 @@ local function render(dt)
   debugMask=preferences and preferences.debug.enabled and preferences.debug.mask==true or false
   local native,name=nativeBlur(debugMask)
   if not native or not core_camera or not getCameraProjMatrix then enable(false);previous=nil;return end
-  local boxes={}
-  for _,n in ipairs(names)do
-    local obj=lookup(n);local b=obj and boxOf(obj)
-    if b then
-      local renderer=n=='hotwFullBodyDriver'and package.loaded['hotw/fullBodyRenderer']
-      local pose=renderer and renderer.getMotionBounds and renderer.getMotionBounds()
-      if pose then for i=1,3 do b[i]=math.min(b[i],pose[i]);b[i+3]=math.max(b[i+3],pose[i+3])end end
-      local old=swept[n];local history=old or {};local same=old and old.object==obj and dt>0 and dt<.1
-      if same then
-        local dx,dy,dz=(b[1]+b[4]-old[1]-old[4])*.5,(b[2]+b[5]-old[2]-old[5])*.5,(b[3]+b[6]-old[3]-old[6])*.5
-        same=dx*dx+dy*dy+dz*dz<9
-      end
-      for i=1,3 do
-        local lo,hi=b[i],b[i+3]
-        if same then b[i]=math.min(lo,old[i]);b[i+3]=math.max(hi,old[i+3])end
-        history[i],history[i+3]=lo,hi
-      end
-      history.object=obj;swept[n]=history;boxes[#boxes+1]=b
-    else swept[n]=nil end
+  local boxes,nextSwept={},{}
+  local function include(obj,pose)
+    local b=obj and boxOf(obj)
+    if not b then return end
+    if pose then for i=1,3 do b[i]=math.min(b[i],pose[i]);b[i+3]=math.max(b[i+3],pose[i+3])end end
+    local old=swept[obj];local history=old or {};local same=old and dt>0 and dt<.1
+    if same then
+      local dx,dy,dz=(b[1]+b[4]-old[1]-old[4])*.5,(b[2]+b[5]-old[2]-old[5])*.5,(b[3]+b[6]-old[3]-old[6])*.5
+      same=dx*dx+dy*dy+dz*dz<9
+    end
+    for i=1,3 do
+      local lo,hi=b[i],b[i+3]
+      if same then b[i]=math.min(lo,old[i]);b[i+3]=math.max(hi,old[i+3])end
+      history[i],history[i+3]=lo,hi
+    end
+    nextSwept[obj]=history;boxes[#boxes+1]=b
   end
+  for _,n in ipairs(names)do
+    local renderer=n=='hotwFullBodyDriver'and package.loaded['hotw/fullBodyRenderer']
+    include(lookup(n),renderer and renderer.getMotionBounds and renderer.getMotionBounds())
+  end
+  local passengers=package.loaded['hotw/passengerActors']
+  if passengers and passengers.maskActors then
+    for actor in pairs(passengers.maskActors())do
+      if actor.visible then include(actor.object,passengers.motionBounds(actor))end
+    end
+  end
+  swept=nextSwept
   count=#boxes
   if count==0 then enable(false);previous=nil;ground=nil;return end
   local cam,q=core_camera.getPosition(),core_camera.getQuat()
@@ -215,6 +224,14 @@ local function render(dt)
   for i=#boxes,visible+1,-1 do boxes[i]=nil end
   count=visible
   if visible==0 then enable(false);previous=nil;ground=nil;return end
+  -- Keep every visible actor protected even on unusually large seat layouts.
+  -- Ordinary vehicles retain a separate depth volume for each character.
+  if visible>capacity then
+    local last=boxes[capacity]
+    for i=capacity+1,visible do for axis=1,3 do last[axis]=math.min(last[axis],boxes[i][axis]);last[axis+3]=math.max(last[axis+3],boxes[i][axis+3])end end
+    for i=visible,capacity+1,-1 do boxes[i]=nil end
+    visible=capacity
+  end
   configure(native,name);count=visible
   effects[3]:setShaderConst('$hotwMaskFeatherPx',feather);effects[3]:setShaderConst('$hotwMaskExpansionPx',expansion)
   effects[3]:setShaderConst('$hotwMaskDebug',debugMask and 1 or 0)

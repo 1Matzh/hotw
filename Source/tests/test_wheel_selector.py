@@ -24,6 +24,15 @@ selector = lua.eval("require('hotw/wheelSelector')")
 lua.execute('''
 local s=require('hotw/wheelSelector')
 local p={func='steering',mesh='mod_custom_wheel',pid=0}
+local other={func='steering',mesh='another_wheel',pid=2}
+local props={p,other}
+local picked=s.select(props,true)
+for i=1,20 do assert(s.select(props,true)==picked)end
+picked.hidden=true
+local replacement=s.select(props,true);assert(replacement~=picked and replacement,'Hidden wheel retained by live cache')
+props[replacement==p and 1 or 2]={func='steering',mesh='replacement_wheel',pid=3}
+assert(s.select(props,true).mesh=='replacement_wheel','Replaced prop retained by live cache')
+p.hidden=nil
 assert(s.select({p,{func='steering',mesh='mod_custom_column',pid=1}},true)==p)
 assert(s.select({{func='steering',mesh='mod_custom_wheel',disabled=true}},false)==nil)
 assert(s.select({{func='steering',mesh='mod_custom_wheel',hidden=true}},false)==nil)

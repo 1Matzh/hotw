@@ -93,4 +93,29 @@ np.testing.assert_allclose(responses,[responses[0]]*3,atol=.001)
 settings=lua.eval("require('hotw/uiSettings')")
 assert settings.validate(table({})).animation.headPhysics is True
 assert settings.validate(table({'animation':{'headPhysics':False}})).animation.headPhysics is False
+# Passenger instances select their own native head; updating one seat must not
+# reset either another passenger or the existing driver's smoothing/binding.
+chassis=np.eye(3);body=np.eye(3)
+lua.globals().forward=vector([0,-1,0]);lua.globals().up=vector([0,0,1])
+motions=[rotation([9,0,0]),rotation([0,-12,0])]
+nodes={};rest_nodes={};props=[]
+for seat,motion in enumerate(motions):
+    for i,p in enumerate(rest):
+        index=seat*3+i+1;rest_nodes[index]={'pos':vector(p)};nodes[index]=vector(motion@(p-rest[0])+rest[0])
+    props.append({'originalMesh':'character_head','partPath':f'seat{seat}','idRef':seat*3+1,'idX':seat*3+2,'idY':seat*3+3})
+native_data=table({'nodes':rest_nodes,'props':props});lua.globals().nodes=table(nodes)
+inverse=lua.globals().inverse(table(np.eye(3).ravel().tolist()))
+instances=[physics.new(f'seat{i}',f'seat{i}')for i in range(2)]
+for tick in range(4):
+    for i,instance in enumerate(instances):
+        actual=instance.update(lua.globals().vehicle,native_data,inverse,1/60,True,False)
+        np.testing.assert_allclose(np.array([actual[n]for n in range(1,10)]).reshape(3,3),motions[i],atol=1e-12)
+instances[0].reset();assert instances[1].diagnostics().source=='native occupant'
 print('PASS: 36 native head rotations in arbitrary body/vehicle frames; rigid neck, untouched limbs, disable/editing; legacy fallback at 30/60/144 FPS, pause, teleport and settings migration.')
+print('PASS: passenger head physics bindings and state remain independent across two different native seat motions.')
+
+# A synthetic legacy seat must not bind an unrelated native driver head.
+legacy=physics.new('legacy:seat_FR',None,True)
+legacy.update(lua.globals().vehicle,native_data,inverse,1/60,True,False)
+assert legacy.diagnostics().source=='inertia'
+print('PASS: synthetic legacy seats never borrow another occupant head binding.')

@@ -36,10 +36,10 @@ export function onLoad(){
    async function ui(name){eventFirer(name)(1);await sleep(70);eventFirer(name)(0);await sleep(150)}
    async function axis(name,value,hold=180){eventFirer(name)(value);await sleep(hold);eventFirer(name)(0);await sleep(160)}
    async function key(direction,expected){await until(ready,'Keyboard stayed busy');const action=direction===1?'hotw_tab_next':'hotw_tab_previous';await lua('ActionMap.triggerBindingByNameDigital("'+action+'",true,os.clockhp());ActionMap.triggerBindingByNameDigital("'+action+'",false,os.clockhp());return true');await until(()=>selected()===expected,'Q/E did not select '+expected);result.nativeTabs.push(expected)}
-   assert(sections().length===5,'Body sections missing')
+   assert(sections().length===3,'Body sections missing')
    assert(host.querySelector('.hotw-section-links'),'Category jump strip missing')
    await key(1,'hands');await key(1,'feet');await key(1,'character')
-   assert(sections().map(e=>e.textContent.trim()).join(',')==='Characters,Colors','Character sections not independently accessible')
+   assert(sections().map(e=>e.querySelector(':scope > span:not(.hotw-icon)')?.textContent.trim()).join(',')==='Characters,Passengers,Visibility,Animation,Colors','Character sections not independently accessible')
    await key(1,'debug');await key(1,'arms')
    for(const width of [480,360,320,280]){
     host.style.width=width+'px';host.style.maxWidth=width+'px'

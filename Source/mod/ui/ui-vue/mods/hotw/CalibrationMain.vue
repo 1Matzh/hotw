@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.5.0</span>
+      <span class="hotw-version" aria-label="Mod version">v0.5.0 beta</span>
     </header>
 
     <div class="hotw-tab-navigation">
@@ -90,26 +90,34 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         </div>
       </fieldset>
 
+
+
+
+    </div>
+
+    <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
+    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
+      <template #settings>
       <h3 class="hotw-section-title" data-hotw-section="visibility" tabindex="-1" data-hotw-icon="eye"><HotwIcon name="eye" /><span>Visibility</span></h3>
       <fieldset class="hotw-options">
-        <SettingRow icon="hand" title="Hands" description="Show or hide the gloves." switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="arm" title="Arms" description="Show or hide the sleeves and arms." switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="body" title="Upper body" description="Show or hide the torso." switch-row><BngSwitch v-model="interfaceSettings.visibility.upperBody" aria-label="Show upper body" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="feet" title="Lower body" description="Show or hide the legs and shoes." switch-row><BngSwitch v-model="interfaceSettings.visibility.lowerBody" aria-label="Show lower body" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="character" title="Official driver" description="Show or hide the official game character." switch-row><BngSwitch v-model="interfaceSettings.visibility.officialDriver" aria-label="Show official driver" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="head" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="hand" title="Hands" description="Show or hide the gloves." passenger="visibility.hands" switch-row><BngSwitch v-model="interfaceSettings.visibility.hands" aria-label="Show hands" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="arm" title="Arms" description="Show or hide the sleeves and arms." passenger="visibility.arms" switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="body" title="Upper body" description="Show or hide the torso." passenger="visibility.upperBody" switch-row><BngSwitch v-model="interfaceSettings.visibility.upperBody" aria-label="Show upper body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="feet" title="Lower body" description="Show or hide the legs and shoes." passenger="visibility.lowerBody" switch-row><BngSwitch v-model="interfaceSettings.visibility.lowerBody" aria-label="Show lower body" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="character" title="Official driver" description="Show or hide the official game character." passenger="visibility.officialDriver" switch-row><BngSwitch v-model="interfaceSettings.visibility.officialDriver" aria-label="Show official driver" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="head" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." passenger="visibility.head" switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
       <h3 class="hotw-section-title" data-hotw-section="animation" tabindex="-1" data-hotw-icon="animation"><HotwIcon name="animation" /><span>Animation</span></h3>
       <section class="hotw-animation-group" aria-label="Head animation">
       <h4 class="hotw-group-title"><HotwIcon name="head" />Head</h4>
       <fieldset class="hotw-options">
-        <SettingRow icon="head" title="Head physics" description="React to vehicle movement." switch-row><BngSwitch v-model="interfaceSettings.animation.headPhysics" aria-label="Enable head physics" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="head-straight" title="Look straight ahead" description="Keep the head upright and level with the vehicle." switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" aria-label="Look straight ahead" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="camera" title="Head follows camera" description="Turn toward the camera. With Look straight ahead on, only turn sideways." switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="head" title="Head physics" description="React to vehicle movement." passenger="animation.headPhysics" switch-row><BngSwitch v-model="interfaceSettings.animation.headPhysics" aria-label="Enable head physics" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="head-straight" title="Look straight ahead" description="Keep the head upright and level with the vehicle." passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" aria-label="Look straight ahead" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" title="Head follows camera" description="Turn toward the camera. With Look straight ahead on, only turn sideways." passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />Head tilt</strong><span>Look down or up.</span></div>
-          <div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" aria-label="Head tilt" @change="interfaceChanged" /><output>{{interfaceSettings.animation.headTilt>0?'+':''}}{{interfaceSettings.animation.headTilt}}&#176;</output></div>
+          <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" aria-label="Head tilt" @change="interfaceChanged" /><output>{{interfaceSettings.animation.headTilt>0?'+':''}}{{interfaceSettings.animation.headTilt}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" label="Apply Head tilt to passengers" :disabled="passengerLinkBusy" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
         </div>
       </fieldset>
       </section>
@@ -130,12 +138,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         </div>
       </fieldset>
       </section>
-
-
-    </div>
-
-    <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
-    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" />
+      </template>
+    </CharacterPanel>
 
     <div v-if="tab==='debug'" class="hotw-body">
       <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="general"><HotwIcon name="general" /><span>General</span></h3>
@@ -213,10 +217,27 @@ import {BngButton,BngSwitch,BngBinding,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
 import LeverCalibration from './LeverCalibration.vue'
 import CharacterPanel from './CharacterPanel.vue'
+import PassengerToggle from './PassengerToggle.vue'
 import DebugValues from './DebugValues.vue'
 import ScaleControl from './ScaleControl.vue'
 
-const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean,disabled:Boolean},setup(props,{slots}){return()=>h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled'],'aria-disabled':props.disabled||undefined},[h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),slots.default?.()])}})
+const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true,officialDriver:true},animation:{headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false)
+function acceptPassengerLinks(data){if(data.links&&!passengerLinkBusy.value)passengerLinks.value=data.links}
+async function changePassengerLink(path,value){
+  if(passengerLinkBusy.value)return
+  const [group,key]=path.split('.'),previous=passengerLinks.value[group][key]
+  passengerLinks.value[group][key]=value;passengerLinkBusy.value=true
+  try{const data=check(await lua('setPassengerOptionLink',group,key,value));if(!disposed)passengerLinks.value=data.links}
+  catch(e){if(!disposed)passengerLinks.value[group][key]=previous;error(e)}
+  finally{passengerLinkBusy.value=false}
+}
+const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean,disabled:Boolean,passenger:String},setup(props,{slots}){return()=>{
+  const target=props.passenger?.split('.')
+  return h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled',target&&'hotw-setting-passenger'],'aria-disabled':props.disabled||undefined},[
+    h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),props.title]),h('span',{},props.description)]),
+    target?h('div',{class:'hotw-option-controls'},[slots.default?.(),h(PassengerToggle,{modelValue:passengerLinks.value[target[0]][target[1]],label:'Apply '+props.title+' to passengers',disabled:passengerLinkBusy.value||props.disabled||!interfaceSettings.value[target[0]][target[1]],'onUpdate:modelValue':value=>changePassengerLink(props.passenger,value)})]):slots.default?.()
+  ])
+}}})
 const {api,events}=useBridge()
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
@@ -288,7 +309,7 @@ let sectionJump=null
 function cancelSectionJump(){sectionJump=null}
 const sections=ref([])
 let sectionObserver=null,sectionRequest=null
-function collectSections(){const next=sectionElements().map(element=>({id:element.dataset.hotwSection,label:element.textContent.trim(),icon:element.dataset.hotwIcon||'move'}));if(JSON.stringify(next)!==JSON.stringify(sections.value))sections.value=next;if(!next.some(section=>section.id===activeSection.value))activeSection.value=next[0]?.id||''}
+function collectSections(){const next=sectionElements().map(element=>({id:element.dataset.hotwSection,label:(element.querySelector(':scope > span:not(.hotw-icon)')||element).textContent.trim(),icon:element.dataset.hotwIcon||'move'}));if(JSON.stringify(next)!==JSON.stringify(sections.value))sections.value=next;if(!next.some(section=>section.id===activeSection.value))activeSection.value=next[0]?.id||''}
 function queueSections(){if(sectionRequest===null)sectionRequest=requestAnimationFrame(()=>{sectionRequest=null;collectSections()})}
 
 function sectionElements(){return [...(content.value?.querySelectorAll('h3[data-hotw-section]')||[])].filter(element=>element.getClientRects().length>0)}
@@ -468,6 +489,9 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
 .hotw-options .hotw-setting { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 16px; align-items: center; }
 .hotw-options .hotw-setting-switch { grid-template-columns: minmax(0,1fr) 44px; }
+.hotw-options .hotw-setting-passenger { grid-template-columns: minmax(0,1fr) auto; }
+.hotw-option-controls { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-width: 0; }
+.hotw-range-target .hotw-range { flex: 1; min-width: 0; }
 .hotw-options .hotw-placement-target { grid-template-columns: minmax(0,1fr); gap: 10px; }
 .hotw-setting-copy { min-width: 0; }
 .hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }

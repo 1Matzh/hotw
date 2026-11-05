@@ -4,8 +4,9 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Camera look in the seated rig's axes: X left, Y back, Z up.
 -- Conservative animation limits, in radians; camera roll never twists the neck.
-local M={}
 local m=require('hotw/clipIK').rigMath
+local function new()
+local M={}
 local owner,yaw,pitch,yawSpeed,pitchSpeed=nil,0,0,0,0
 local angles={yaw=0,pitch=0}
 local function clamp(v,lo,hi) return math.max(lo,math.min(hi,v)) end
@@ -142,3 +143,7 @@ function M.apply(spec,out,look)
   out[head]=m.matrix(m.mul(headRotation,m.rot(spec.rest[head])),headPosition)
 end
 return M
+end
+local default=new()
+default.new=new
+return default

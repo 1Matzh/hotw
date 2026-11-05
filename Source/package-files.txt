@@ -416,3 +416,11 @@ hotw/code-license.txt
 ui/ui-vue/mods/hotw/HotwSlider.vue
 ui/ui-vue/mods/hotw/HotwAxes.vue
 ui/ui-vue/mods/hotw/HotwStickSurface.vue
+lua/common/hotw/legacySeats.lua
+lua/common/hotw/seatBindings.lua
+lua/common/hotw/passengerPose.lua
+lua/common/hotw/passengerActors.lua
+lua/common/hotw/passengers.lua
+lua/common/hotw/passengerVisibility.lua
+lua/common/hotw/passengerOccupants.lua
+ui/ui-vue/mods/hotw/PassengerToggle.vue

@@ -217,7 +217,28 @@ local function calibration(p,dt)
   s.result.custom=goal~=nil
   return s.result
 end
-local function target(vehicle,p,origin,inverse,dt)
+local function clutchMotion(p,position,normal,forward,cabin,dt)
+  local inverse=cabin:inversed()
+  local point=inverse*position;local up=inverse*normal;local along=inverse*forward
+  local goal=p.motionGoal or {};p.motionGoal=goal
+  goal[1],goal[2],goal[3],goal[4],goal[5],goal[6],goal[7],goal[8],goal[9]=point.x,point.y,point.z,up.x,up.y,up.z,along.x,along.y,along.z
+  local state=p.motion
+  if not state or (state[1]-goal[1])^2+(state[2]-goal[2])^2+(state[3]-goal[3])^2>1 then
+    state={unpack(goal)};state.speed={0,0,0,0,0,0,0,0,0};p.motion=state
+  end
+  -- Critically damped contact motion in cabin space: no vehicle-motion lag,
+  -- no first-frame snap when a keyboard/automatic clutch jumps from 0 to 1.
+  local frequency=40;local decay=math.exp(-frequency*dt)
+  for i=1,9 do
+    local delta=state[i]-goal[i];local step=state.speed[i]+frequency*delta
+    state[i]=goal[i]+(delta+step*dt)*decay
+    state.speed[i]=(state.speed[i]-frequency*step*dt)*decay
+  end
+  local n=unit({state[4],state[5],state[6]})or {goal[4],goal[5],goal[6]}
+  local f={state[7],state[8],state[9]};f=unit(m.sub(f,m.scale(n,dot(f,n))))or {goal[7],goal[8],goal[9]}
+  return cabin*vec3(state[1],state[2],state[3]),cabin*vec3(n),cabin*vec3(f)
+end
+local function target(vehicle,p,origin,inverse,dt,motionDt)
   if not p or p.resting then return end
   -- Ease only calibration offsets, in prop-local coordinates. The native
   -- pedal motion and chassis movement remain exact, with no world-space lag.
@@ -231,9 +252,13 @@ local function target(vehicle,p,origin,inverse,dt)
   local pivot=live:getColumn(3)
   if pivot:squaredLength()<.0001 then return end -- replay/spawn placeholder
   local rotation=quat(live:toQuatF())
-  local position=pivot+vehicle:getPosition()+rotation*vec3(contact.position)
-  local normal=inverse*(rotation*vec3(contact.normal))
-  local forward=inverse*(rotation*vec3(contact.forward))
+  local position=pivot+rotation*vec3(contact.position)
+  local normal,forward=rotation*vec3(contact.normal),rotation*vec3(contact.forward)
+  if p.signal=='clutch' then
+    if settings.selected()then p.motion=nil
+    else position,normal,forward=clutchMotion(p,position,normal,forward,quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp()),motionDt)end
+  end
+  position=position+vehicle:getPosition();normal,forward=inverse*normal,inverse*forward
   local localPosition=inverse*(position-origin)
   local point={localPosition.x,localPosition.y,localPosition.z}
   local facing,along=unit({normal.x,normal.y,normal.z}),unit({forward.x,forward.y,forward.z})
@@ -316,7 +341,7 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
       local elapsed=binding.replayTime and time-binding.replayTime
       if binding.replayFile~=replay.loadedFile or not elapsed or elapsed<0 or elapsed>.25 then
         binding.mix,binding.transfer,binding.heelToe,binding.heelToeActive=nil,nil,nil,nil
-        for _,p in pairs(binding.props) do p.smooth=nil end
+        for _,p in pairs(binding.props) do p.smooth=nil;p.motion=nil end
       else dt=elapsed end
       binding.replayTime,binding.replayFile=time,replay.loadedFile
     end
@@ -324,7 +349,7 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   dt=math.max(0,math.min(.25,dt or 0))
   dtReal=math.max(0,math.min(.25,dtReal or dt))
   local pads,automatic={},{}
-  for signal,p in pairs(binding.props) do pads[signal],automatic[signal]=target(vehicle,p,origin,inverse,dtReal) end
+  for signal,p in pairs(binding.props) do pads[signal],automatic[signal]=target(vehicle,p,origin,inverse,dtReal,dt) end
   if automatic.throttle and automatic.brake and not (binding.props.throttle.hasDefault or binding.props.brake.hasDefault) then
     local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
     M.pivot(automatic.throttle,automatic.brake,{up.x,up.y,up.z},{front.x,front.y,front.z},soleLength)

@@ -5,7 +5,8 @@ Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -->
 <template>
-  <svg class="hotw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <BngIcon v-if="nativeIcons[name]" class="hotw-icon" :type="nativeIcons[name]" color="currentColor" aria-hidden="true" />
+  <svg v-else class="hotw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <template v-if="name==='key-q'||name==='key-e'">
       <rect x="2" y="2" width="20" height="20" rx="4" fill="#f2f2f2" stroke="none" />
       <path v-if="name==='key-q'" d="M16 10.5v2a4 4 0 0 1-8 0v-2a4 4 0 0 1 8 0M13 13l4 4" stroke="#20242c" stroke-width="2" />
@@ -15,9 +16,12 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
   </svg>
 </template>
 <script setup>
+import {BngIcon,icons} from '@/common/components/base'
 defineProps({name:{type:String,default:'move'}})
+const nativeIcons={passengers:icons.peopleOutline,'car-top':icons.carTop}
 // Original HOTW line drawings. A shared grid and stroke keep the set consistent.
 const paths={
+  seat:['M9 3h6a1 1 0 0 1 1 1v3H8V4a1 1 0 0 1 1-1z','M8 7l-2 3v6h12v-6l-2-3M6 16l-1 4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1l-1-4','M9 10v3m6-3v3'],
   general:['M10 2h4v3l3 1.7 2.6-1.5 2 3.5-2.6 1.5v3.6l2.6 1.5-2 3.5-2.6-1.5-3 1.7v3h-4v-3l-3-1.7-2.6 1.5-2-3.5L5 13.8v-3.6L2.4 8.7l2-3.5L7 6.7 10 5z','M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0'],
   body:['M9 4a3 3 0 1 0 6 0 3 3 0 0 0-6 0','M7 8l-3 7 2 1 3-4v8h3v-6h0v6h3v-8l3 4 2-1-3-7-3 1h-4z'],
   hand:['M7 13V7a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2 6-6 6h-2c-2 0-3-1-4-3l-3-5a1.5 1.5 0 0 1 2-2z'],

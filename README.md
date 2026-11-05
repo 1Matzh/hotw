@@ -2,15 +2,15 @@
 
 Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, nove personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
 
-**Versão em preparação: 0.5.0.** Última versão publicada: 0.4.1 beta. O novo pacote para distribuição é `Dist/hotw-0.5.0.zip`.
+**Versão em preparação: 0.5.0 beta.** Última versão publicada: 0.4.1 beta. O novo pacote para distribuição é `Dist/hotw-0.5.0.zip`.
 
 ## Configuração no jogo
 
-- **Body:** controles para ativar o mod e a máscara de motion blur, posição, rotação e tamanho do corpo, postura dos braços, visibilidade e animações.
+- **Body:** posição, rotação e tamanho do corpo, além da postura dos braços.
 - **Hands:** posição e rotação de cada mão no volante ou na alavanca, com tamanho independente do corpo.
 - **Feet:** posição, rotação e tamanho dos pés, nos pedais ou em repouso.
-- **Character:** seleção do personagem e cores separadas de roupas/acessórios e pele/cabelo.
-- **Debug:** esqueleto IK, alvos, referências, valores e área da máscara de motion blur.
+- **Character:** seleção dos personagens, passageiros por banco, visibilidade, animações e cores. A seleção dos passageiros é global e acompanha apenas o veículo atual; eles saem do carro anterior ao trocar de veículo. O ícone circular de passageiro ao lado de uma opção define se ela também pode ser ativada nos passageiros; o toggle principal desligado desativa a função para ambos e bloqueia o botão de passageiro, preservando sua seleção. Os passageiros mantêm a pose base das pernas, sem seguir os pedais. Bancos de veículos sem suporte ao Bob também podem ser detectados pelas malhas e pelos nós físicos dos assentos. A altura dos passageiros traseiros possui um ajuste global de −30 a +30 cm. A máscara de motion blur também protege os passageiros visíveis.
+- **Settings:** ativação do mod, máscara de motion blur, limite de alongamento e ferramentas de debug.
 
 Ative **Editing mode** para usar a grade e seus controles de posição/rotação. As demais opções podem ser usadas sem iniciar a edição. Os sliders com **Apply** precisam ser aplicados antes de salvar. **Save** grava; **Cancel** descarta o preview. Em Hands, salvar preserva os ajustes pendentes do volante e da alavanca.
 
