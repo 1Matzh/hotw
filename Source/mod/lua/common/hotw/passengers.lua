@@ -62,6 +62,7 @@ end
 local function key(vehicle,data)return tostring(data.vehicleDirectory or '/vehicles/'..vehicle:getJBeamFilename()..'/')end
 local function discard(context)
   occupants.clear(context.vehicle)
+  require('hotw/cameraPolicy').restoreOccupants(context.vehicle)
   for _,actor in pairs(context.actors)do renderer.remove(actor)end
 end
 local function context(vehicle,data)
@@ -69,7 +70,7 @@ local function context(vehicle,data)
   if value and value.data~=data then discard(value);contexts[id]=nil;value=nil end
   if not value then
     local seats,rows=bindings.discover(vehicle,data)
-    value={vehicle=id,data=data,key=key(vehicle,data),seats=seats,rows=rows,actors={}}
+    value={vehicle=id,data=data,key=key(vehicle,data),seats=seats,rows=rows,actors={},cameraSeats={}}
     contexts[id]=value
     if not settings.seats and #seats>0 then
       local migrated=deepcopy(settings);migrated.seats={}
@@ -122,6 +123,7 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
     local id=not seat.driver and saved[slot(seat)];local actor=value.actors[seat.id]
     local character=type(id)=='string'and require('hotw/characters').find(id)or nil
     local show=visible and value.driverOffset~=nil and not seat.driver and not seat.blocked and seat.available and character~=nil
+    value.cameraSeats[seat.id]=seat.driver or seat.blocked or show
     if actor and (actor.character~=id or not character)then renderer.remove(actor);value.actors[seat.id]=nil;actor=nil end
     if show then
       if not actor then actor=renderer.create(character,seat);value.actors[seat.id]=actor end
@@ -146,6 +148,8 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
       else occupants.release(value.vehicle,seat.id)end
     end
   end
+  if visible then require('hotw/cameraPolicy').updateOccupants(value.vehicle,value.seats,value.cameraSeats)
+  else require('hotw/cameraPolicy').restoreOccupants(value.vehicle)end
 end
 function M.state()
   load();local value=current();local seats={};M.presenceChanged()
@@ -226,7 +230,7 @@ end
 function M.step(dt,dtReal)
   load()
   if not require('hotw/uiSettings').get().general.enabled then
-    if not suspended then renderer.hideAll();occupants.clear();suspended=true end
+    if not suspended then renderer.hideAll();occupants.clear();require('hotw/cameraPolicy').clearOccupants();suspended=true end
     return
   end
   suspended=false
@@ -247,7 +251,7 @@ function M.step(dt,dtReal)
   end
 end
 function M.reset(id)if contexts[id]then discard(contexts[id]);contexts[id]=nil end;if owner==id then owner=nil end end
-function M.clear()occupants.clear();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
+function M.clear()occupants.clear();require('hotw/cameraPolicy').clearOccupants();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
 function M.diagnostics()
   load()
   local result=renderer.diagnostics();result.seats={}

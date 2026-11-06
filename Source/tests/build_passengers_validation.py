@@ -35,6 +35,7 @@ with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip',
         test=(root/'Source/tests/game_material_review.lua').read_text(encoding='utf-8')
     if '--appearance-final' in sys.argv:test=test.replace('local uiReview=false','local uiReview=true')
     if '--skin-lighting' in sys.argv:test=(root/'Source/tests/game_skin_lighting_review.lua').read_text(encoding='utf-8')
+    if '--electric-cameras' in sys.argv:test=(root/'Source/tests/game_electric_cameras.lua').read_text(encoding='utf-8-sig')
     if '--native-seat-profile' in sys.argv:test=(root/'Source/tests/game_native_seat_profile.lua').read_text(encoding='utf-8-sig')
     if '--seat-profile-proof' in sys.argv:test=test.replace('local proof=false','local proof=true')
     if '--empty-native-seats' in sys.argv:test=(root/'Source/tests/game_empty_native_seats.lua').read_text(encoding='utf-8-sig')

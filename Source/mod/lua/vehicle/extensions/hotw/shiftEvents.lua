@@ -35,6 +35,13 @@ function M.updateGFX(dt)
         gearbox=device;kind=device.type;break
       end
     end
+    -- Direct-drive EVs expose their selector through electric motors rather
+    -- than a gearbox. Observe P/R/N/D changes using the same lever channel.
+    if not gearbox then
+      for _,device in pairs(powertrain.getDevicesByCategory('engine')or {})do
+        if device.type=='electricMotor'then gearbox=device;kind=device.type;break end
+      end
+    end
   end
   local values=electrics.values
   local gear=values.gearIndex

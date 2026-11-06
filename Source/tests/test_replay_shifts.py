@@ -74,11 +74,11 @@ shifts.event(42,'paddle',1,11,'begin');assert(shifts.diagnostics().right=='up','
 -- Exercise the complete observer -> native prop -> playback codec for every
 -- gearbox path, including CVT P/N sharing a numeric gear index.
 local messages={};local device={type='manualGearbox'}
-powertrain={getDevicesByCategory=function()return{device}end}
+powertrain={getDevicesByCategory=function(category)if device.type=='electricMotor'and category=='gearbox'then return {}end;return{device}end}
 electrics={values={gearIndex=1,gear='1'}}
 obj={getID=function()return 42 end,queueGameEngineLua=function(_,s)messages[#messages+1]=s end}
 local observer=assert(loadstring(observerSource))()
-for _,kind in ipairs({'manualGearbox','sequentialGearbox','dctGearbox','automaticGearbox','cvtGearbox'})do
+for _,kind in ipairs({'manualGearbox','sequentialGearbox','dctGearbox','automaticGearbox','cvtGearbox','electricMotor'})do
  device.type=kind;observer.onReset();observer.renew()
  electrics.values.gearIndex=1;electrics.values.gear=kind=='manualGearbox'and'1'or kind=='sequentialGearbox'and'1'or'N'
  observer.updateGFX(.01)
@@ -138,4 +138,4 @@ assert(p.hotwReplaySignal==1 and p.func=='hotwShiftReplay'and p.hidden and p.pid
 assert(p.min==0 and p.max==0 and p.multiplier==0 and p.rotation.x==0 and p.rotation.y==0 and p.rotation.z==0,'Signal moves geometry')
 preview.inject(nil,42,vehicleData);assert(vehicleData.props[3]==nil,'Duplicate helper injection')
 ''')
-print('PASS: replay lever/paddles, 5 gearbox paths, transaction codec, hold/release, pause/slow motion, seek/file/reset, live-event isolation, disabled gestures and legacy props')
+print('PASS: replay lever/paddles, 6 powertrain paths, transaction codec, hold/release, pause/slow motion, seek/file/reset, live-event isolation, disabled gestures and legacy props')
