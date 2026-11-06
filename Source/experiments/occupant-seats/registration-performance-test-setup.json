@@ -1,0 +1,8 @@
+{
+  "api":"Direct3D12",
+  "cases":{},
+  "error":"[string \"lua/ge/extensions/hotwTabTest.lua\"]:35: HOTW passenger not registered in native seat menu",
+  "finished":true,
+  "success":false,
+  "switches":{}
+}

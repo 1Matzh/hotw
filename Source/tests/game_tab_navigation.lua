@@ -24,9 +24,10 @@ function M.onUpdate(dt)
       core_vehicles.replaceVehicle('bolide',{config='350'});stage=5;at=elapsed
     elseif stage==5 and elapsed-at>10 then
       local physics=require('hotw/headPhysics').diagnostics()
-      assert(physics.source=='native occupant','Native occupant physics not bound: '..tostring(physics.source))
-      result.headPhysics={source=physics.source,initial={},maxMotion=0,headNode=physics.head}
+      assert(physics.source=='inertia','Damped inertial physics not bound: '..tostring(physics.source))
+      result.headPhysics={source=physics.source,initial={},maxMotion=0}
       for i=1,9 do result.headPhysics.initial[i]=physics.rotation[i]end
+      be:getPlayerVehicle(0):queueLuaCommand("electrics.setIgnitionLevel(2);input.event('parkingbrake',0,1);controller.mainController.setState({grb_bhv='arcade',grb_mde='D'});input.event('throttle',.65,1)")
       stage=11;at=elapsed
     elseif stage==12 then
       guihooks.trigger('HotwTabNavigationTest');stage=2;at=elapsed
@@ -51,11 +52,10 @@ function M.onUpdate(dt)
       result.success=true;result.finished=true;jsonWriteFile('/settings/hotw_tab_navigation_result.json',result,true);stage=3;at=elapsed
     elseif stage==11 then
       local vehicle=be:getPlayerVehicle(0)
-      if elapsed-at<.4 then vehicle:queueLuaCommand('obj:applyForceVector('..result.headPhysics.headNode..',vec3(0,1200,0))')end
       local r=require('hotw/headPhysics').diagnostics().rotation
       for i=1,9 do result.headPhysics.maxMotion=math.max(result.headPhysics.maxMotion,math.abs(r[i]-result.headPhysics.initial[i]))end
       if elapsed-at>2 then
-        assert(result.headPhysics.maxMotion>.005,'Native head impulse did not reach rendered physics')
+        assert(result.headPhysics.maxMotion>.005,'Vehicle acceleration did not reach rendered head physics')
         local native,pose=require('hotw/fullBodyRenderer').getNativeHead()
         assert(type(native)=='string'and #native>0 and pose,'Native head pose unavailable')
         local values={};for value in native:gmatch('%S+')do values[#values+1]=assert(tonumber(value))end
@@ -63,6 +63,7 @@ function M.onUpdate(dt)
         result.headPhysics.nativeError=(vec3(values[1],values[2],values[3])-vec3(pose[4],pose[8],pose[12])):length()
         assert(result.headPhysics.nativeError<.002,'Native head position differs from solved pose')
         result.headPhysics.nativePose=native
+        vehicle:queueLuaCommand([[input.event('throttle',0,1);input.event('brake',1,1)]])
         stage=12;at=elapsed
       end
     elseif stage==3 and elapsed-at>2 then shutdown(0);stage=4 end

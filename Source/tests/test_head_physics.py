@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Native occupant retargeting, rigid neck attachment and legacy inertial fallback."""
+"""Critically damped inertial response, rigid attachment and independent seats."""
 from pathlib import Path
 import json,sys
 import numpy as np
@@ -30,7 +30,7 @@ function vector:cross(b)return V(self.y*b.z-self.z*b.y,self.z*b.x-self.x*b.z,sel
 local transform={__mul=function(r,v)return V(r[1]*v.x+r[2]*v.y+r[3]*v.z,r[4]*v.x+r[5]*v.y+r[6]*v.z,r[7]*v.x+r[8]*v.y+r[9]*v.z)end}
 function inverse(r)return setmetatable(r,transform)end
 owner=1;nodes={};forward=V(0,-1,0);up=V(0,0,1);velocity=V(0,0,0);position=V(0,0,0)
-vehicle={getID=function()return owner end,getNodePosition=function(_,id)return nodes[id]end,
+vehicle={getID=function()return owner end,getNodePosition=function()error('Native Bob nodes must not be sampled')end,
 getDirectionVector=function()return forward end,getDirectionVectorUp=function()return up end,
 getVelocity=function()return velocity end,getPosition=function()return position end}
 ''')
@@ -55,11 +55,18 @@ rng=np.random.default_rng(813)
 for _ in range(36):
     chassis=rotation(rng.uniform(-70,70,3));body=rotation(rng.uniform(-40,40,3));motion=rotation(rng.uniform(-25,25,3))
     lua.globals().forward=vector(chassis@np.array([0,-1,0]));lua.globals().up=vector(chassis@np.array([0,0,1]))
-    lua.globals().nodes=table({i+1:vector(chassis@(motion@(p-rest[0])+rest[0]))for i,p in enumerate(rest)})
+    physics.reset()
+    lua.globals().velocity=vector([0,0,0])
+    lua.globals().position=vector([0,0,0])
     inverse=lua.globals().inverse(table(body.T.ravel().tolist()))
-    result=physics.update(lua.globals().vehicle,data,inverse,1/60,True,False)
+    physics.update(lua.globals().vehicle,data,inverse,1/60,True,False)
+    lua.globals().velocity=vector(chassis@np.array([.3,-.5,0]))
+    result=physics.update(lua.globals().vehicle,data,inverse,.1,True,False)
     actual=np.array([result[i]for i in range(1,10)]).reshape(3,3)
-    expected=body.T@chassis@motion@chassis.T@body
+    response=1-(1+1.4)*np.exp(-1.4)
+    local=rotation(np.degrees([-.07*response,.054*response,0]))
+    # The spring applies roll after pitch (Ry @ Rx).
+    expected=body.T@chassis@local@chassis.T@body
     np.testing.assert_allclose(actual,expected,atol=1e-12)
     look=table({'yaw':.2,'pitch':-.1})
     _,base=rig.pose(spec,.5,ident,None,None,0,None,None,look)
@@ -73,7 +80,7 @@ for _ in range(36):
         if i in (spec.names['DRIVER:RIG_Eye_L'],spec.names['DRIVER:RIG_Eye_R']):
             np.testing.assert_allclose(np.linalg.solve(h,matrix(posed[i])),np.linalg.solve(before[head-1],before[i-1]),atol=1e-12)
         elif i not in (head,neck):np.testing.assert_allclose(matrix(posed[i]),before[i-1],atol=0)
-assert physics.diagnostics().source=='native occupant'
+assert physics.diagnostics().source=='inertia'
 assert physics.update(lua.globals().vehicle,data,inverse,1/60,False,False)is None
 assert physics.diagnostics().source=='inactive'
 assert physics.update(lua.globals().vehicle,data,inverse,1/60,True,True)is None
@@ -95,29 +102,34 @@ np.testing.assert_allclose(responses,[responses[0]]*3,atol=.001)
 settings=lua.eval("require('hotw/uiSettings')")
 assert settings.validate(table({})).animation.headPhysics is True
 assert settings.validate(table({'animation':{'headPhysics':False}})).animation.headPhysics is False
-# Passenger instances select their own native head; updating one seat must not
-# reset either another passenger or the existing driver's smoothing/binding.
-chassis=np.eye(3);body=np.eye(3)
+# Seat instances share chassis acceleration, with independent spring state.
 lua.globals().forward=vector([0,-1,0]);lua.globals().up=vector([0,0,1])
-motions=[rotation([9,0,0]),rotation([0,-12,0])]
-nodes={};rest_nodes={};props=[]
-for seat,motion in enumerate(motions):
-    for i,p in enumerate(rest):
-        index=seat*3+i+1;rest_nodes[index]={'pos':vector(p)};nodes[index]=vector(motion@(p-rest[0])+rest[0])
-    props.append({'originalMesh':'character_head','partPath':f'seat{seat}','idRef':seat*3+1,'idX':seat*3+2,'idY':seat*3+3})
-native_data=table({'nodes':rest_nodes,'props':props});lua.globals().nodes=table(nodes)
-inverse=lua.globals().inverse(table(np.eye(3).ravel().tolist()))
-instances=[physics.new(f'seat{i}',f'seat{i}')for i in range(2)]
-for tick in range(4):
-    for i,instance in enumerate(instances):
-        actual=instance.update(lua.globals().vehicle,native_data,inverse,1/60,True,False)
-        np.testing.assert_allclose(np.array([actual[n]for n in range(1,10)]).reshape(3,3),motions[i],atol=1e-12)
-instances[0].reset();assert instances[1].diagnostics().source=='native occupant'
-print('PASS: 36 native head rotations in arbitrary body/vehicle frames; rigid neck, untouched limbs, disable/editing; legacy fallback at 30/60/144 FPS, pause, teleport and settings migration.')
-print('PASS: passenger head physics bindings and state remain independent across two different native seat motions.')
+lua.globals().velocity=vector([0,0,0]);lua.globals().position=vector([0,0,0])
+instances=[physics.new()for _ in range(2)]
+for instance in instances:instance.update(lua.globals().vehicle,data,inverse,1/60,True,False)
+for tick in range(1,61):
+    lua.globals().velocity=vector([tick/60*2,-tick/60*5,0])
+    results=[instance.update(lua.globals().vehicle,data,inverse,1/60,True,False)for instance in instances]
+    np.testing.assert_allclose([results[0][i]for i in range(1,10)],[results[1][i]for i in range(1,10)],atol=0)
+instances[0].reset();assert instances[1].diagnostics().source=='inertia'
 
-# A synthetic legacy seat must not bind an unrelated native driver head.
-legacy=physics.new('legacy:seat_FR',None,True)
-legacy.update(lua.globals().vehicle,native_data,inverse,1/60,True,False)
-assert legacy.diagnostics().source=='inertia'
-print('PASS: synthetic legacy seats never borrow another occupant head binding.')
+# Release constant acceleration: decay toward neutral without bobble/overshoot.
+instance=instances[1];last_pitch=last_roll=float('inf')
+for tick in range(180):
+    result=instance.update(lua.globals().vehicle,data,inverse,1/60,True,False)
+    pitch=np.arcsin(-result[6]);roll=np.arctan2(-result[7],result[1])
+    if tick>12:
+        assert pitch<=0 and roll>=0
+        assert abs(pitch)<=last_pitch+1e-12 and abs(roll)<=last_roll+1e-12
+    last_pitch,last_roll=abs(pitch),abs(roll)
+assert max(last_pitch,last_roll)<1e-12
+
+# Severe spikes stay within angular limits and a long frame resets the spring.
+for tick in range(60):
+    lua.globals().velocity=vector([tick*1000,-tick*1000,0])
+    result=instance.update(lua.globals().vehicle,data,inverse,1/60,True,False)
+    assert abs(np.arcsin(-result[6]))<=.35+1e-12
+    assert abs(np.arctan2(-result[7],result[1]))<=.3+1e-12
+result=instance.update(lua.globals().vehicle,data,inverse,.3,True,False)
+np.testing.assert_allclose([result[i]for i in range(1,10)],np.eye(3).ravel(),atol=1e-12)
+print('PASS: arbitrary chassis/body frames, rigid neck/eyes and untouched limbs; no Bob sampling; independent seats; 30/60/144 FPS; critically damped settling, limits, pause, teleport and disable/editing.')

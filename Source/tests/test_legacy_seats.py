@@ -58,6 +58,14 @@ for _,seat in ipairs(seats)do if seat.driver then assert(seat.position.x<0,'Stee
 data.props[1].idRef=1
 seats=bindings.discover(vehicle,data)
 for _,seat in ipairs(seats)do if seat.driver then assert(seat.position.x>0,'LHD steering column ignored')end end
+-- The Stagea's steering reference is on the left despite the RHD mesh.
+vehicle.getProp=function()return {getBaseTranslationGlobal=function()return vec3(-.37,-.43,.87)end}end
+seats=bindings.discover(vehicle,data)
+for _,seat in ipairs(seats)do if seat.driver then assert(seat.position.x<0,'RHD mesh origin lost to opposite-side reference node')end end
+vehicle.getProp=function()return {getBaseTranslationGlobal=function()return vec3(.37,-.43,.87)end}end
+seats=bindings.discover(vehicle,data)
+for _,seat in ipairs(seats)do if seat.driver then assert(seat.position.x>0,'LHD mesh origin did not override stale camera/reference')end end
+vehicle.getProp=nil
 data.flexbodies[2].hidden=true
 seats=bindings.discover(vehicle,data);assert(#seats==3,'Hidden/removed seat was offered')
 data.flexbodies={};seats=bindings.discover(vehicle,data);assert(#seats==0,'Invented seats without actual seat meshes')

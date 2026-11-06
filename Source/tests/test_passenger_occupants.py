@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Native physics placeholders have bounded calls and explicit HOTW ownership."""
+"""Native seat registrations have bounded calls and explicit HOTW ownership."""
 from pathlib import Path
 import sys
 root=Path(__file__).resolve().parents[1]
@@ -36,6 +36,16 @@ seats[2].occupantType='player';p.refresh(1,seats);p.clear()
 assert(cleared==1 and seats[2].occupantType=='player','Real player was removed')
 seats[2].occupied=false;p.ensure(vehicle,{id='FR'});p.clear(1)
 assert(cleared==2 and seats[3].color=='existing','Owned dummy cleanup failed')
+-- A player-owned seat is cached without writes; reservations cannot cause a
+-- repeated failed native request or throw out the HOTW passenger.
+seats[2].occupied=true;seats[2].occupantType='player';local before=reads
+for i=1,120 do p.ensure(vehicle,{id='FR'})end
+assert(reads==before+1,'Player seat scanned every frame');p.clear()
+seats[2].occupied=false;local attempts=0
+gameplay_seatOccupants.setDummyOccupant=function()attempts=attempts+1;return false,'reserved'end
+for i=1,120 do p.ensure(vehicle,{id='FR'})end
+assert(attempts==1,'Reserved seat retried every frame');p.clear()
+p.ensure(vehicle,{id='legacy',legacy=true});assert(attempts==1,'Legacy seat attempted native registration')
 gameplay_seatOccupants=nil;p.ensure(vehicle,{id='FR'});p.clear()
 ''')
-print('PASS: one native physics dummy per HOTW seat; cached discovery, existing dummies/players and user changes preserved; removal/disable cleanup and legacy fallback.')
+print('PASS: one owned native registration per HOTW seat; cached discovery, existing dummies/players and user changes preserved; removal/disable cleanup and legacy fallback.')

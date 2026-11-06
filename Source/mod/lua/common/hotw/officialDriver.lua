@@ -2,58 +2,46 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
--- Hide only the native occupant covered by our rendered driver. Keep its
--- seat, physics, camera, controls and all other occupants intact.
 local M={}
-local owner,boundData
-local meshes={}
+local occupants=require('hotw/passengerOccupants')
+local owner,data,driver,original,dirty
+local changing=false
+function M.invalidate()if not changing then dirty=true end end
 function M.restore()
-  if not owner then return end
-  local id=owner
-  local vehicle=owner and be:getObjectByID(owner)
-  if vehicle then
-    local enabled=settings.getValue('enableSeatOccupants',true)~=false
-    for mesh,alpha in pairs(meshes) do
-      -- A native visibility change made after ours takes precedence.
-      if vehicle:getMeshAlpha(mesh)==0 then vehicle:setMeshAlpha(enabled and alpha or 0,mesh) end
-    end
+  local native=gameplay_seatOccupants
+  local id,seat,saved=owner,driver,original
+  owner,data,driver,original,dirty=nil,nil,nil,nil,nil
+  if not id or not native then return end
+  changing=true
+  occupants.clear(id)
+  local presence=native.getPlayerPresence and native.getPlayerPresence(0)
+  if saved and presence and presence.vehicleId==id and not presence.seatId
+    and not(gameplay_walk and gameplay_walk.isWalking())and be:getPlayerVehicleID(0)==id then
+    local free=true
+    for _,entry in ipairs(native.getSeats(id))do if entry.seatId==saved.seatId then free=not entry.occupied;break end end
+    if free then native.requestEnterSeat(id,saved.seatId,0,saved.permissionOverride)end
   end
-  owner,boundData=nil,nil;meshes={}
-  -- Native alpha may still be zero during initial occupant loading. Refresh
-  -- the game's current visibility, overrides and camera mask after releasing
-  -- our suppression instead of leaving that stale zero until a vehicle reset.
-  local occupants=gameplay_seatOccupants
-  local presence=occupants and occupants.getPlayerPresence and occupants.getPlayerPresence(0)
-  if vehicle and presence and presence.vehicleId==id and occupants.onCameraChanged then
-    occupants.onCameraChanged(0,nil,id)
-  end
+  changing=false
 end
-function M.update(vehicle,data,visible)
-  local occupants=gameplay_seatOccupants
-  if not visible or not occupants or not occupants.getSeats then M.restore();return end
+function M.update(vehicle,vdata,active,showOfficial)
+  local native=gameplay_seatOccupants
+  if not active or not(native and native.getSeats and native.requestUnseatedPresence)then M.restore();return end
   local id=vehicle:getID()
-  if owner~=id or boundData~=data then
-    M.restore();owner,boundData=id,data
-    local presence=occupants.getPlayerPresence and occupants.getPlayerPresence(0)
-    local seat=presence and presence.vehicleId==id and presence.seatId or nil
-    local path
-    for _,entry in ipairs(occupants.getSeats(id)) do
-      if entry.isDriver and (not seat or entry.seatId==seat) then path=entry.partPath;break end
-    end
-    if path then
-      for _,list in ipairs({data.flexbodies or {},data.props or {}}) do
-        for _,entry in pairs(list) do
-          local kind=entry.originalMesh or entry.mesh
-          if entry.partPath==path and (kind=='character_head' or kind=='character_torso') and entry.mesh then
-            meshes[entry.mesh]=vehicle:getMeshAlpha(entry.mesh)
-          end
-        end
-      end
+  if owner~=id or data~=vdata then
+    M.restore();owner,data,dirty=id,vdata,true
+    for _,entry in ipairs(native.getSeats(id))do if entry.isDriver then driver={id=entry.seatId,partPath=entry.partPath};break end end
+  end
+  if dirty then
+    dirty=false
+    local presence=native.getPlayerPresence(0)
+    if presence and presence.vehicleId==id and presence.seatId then
+      local saved=presence
+      changing=true
+      local ok=native.requestUnseatedPresence(0,id,presence.permissionOverride or presence.permissionMode)
+      changing=false
+      if ok then original=saved end
     end
   end
-  for mesh in pairs(meshes) do
-    local alpha=vehicle:getMeshAlpha(mesh)
-    if alpha~=0 then meshes[mesh]=alpha;vehicle:setMeshAlpha(0,mesh) end
-  end
+  if driver then occupants.update(vehicle,driver,showOfficial==true,vdata)end
 end
 return M

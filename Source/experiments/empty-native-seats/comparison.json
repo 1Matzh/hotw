@@ -1,0 +1,38 @@
+[
+  {
+    "mode": "disabled",
+    "fpsBefore": 144.13684582958,
+    "fpsAfter": 144.42502975985,
+    "fpsChangePercent": 0.19993772488313688,
+    "luaPreBeforeMs": 0.16498526405441,
+    "luaPreAfterMs": 0.16622961702136,
+    "nativeBefore": 1,
+    "nativeAfter": 1,
+    "frameMedianBeforeMs": 6.9374999999994,
+    "frameMedianAfterMs": 6.926
+  },
+  {
+    "mode": "driver",
+    "fpsBefore": 123.6921663925,
+    "fpsAfter": 123.96686409505,
+    "fpsChangePercent": 0.22208172963704698,
+    "luaPreBeforeMs": 1.1957266936298,
+    "luaPreAfterMs": 1.1752779011101,
+    "nativeBefore": 1,
+    "nativeAfter": 0,
+    "frameMedianBeforeMs": 8.0715999999939,
+    "frameMedianAfterMs": 8.0354999999912
+  },
+  {
+    "mode": "passengers",
+    "fpsBefore": 89.264081249193,
+    "fpsAfter": 89.698710311943,
+    "fpsChangePercent": 0.48690252189642624,
+    "luaPreBeforeMs": 2.1003490883593,
+    "luaPreAfterMs": 2.021401398601,
+    "nativeBefore": 4,
+    "nativeAfter": 0,
+    "frameMedianBeforeMs": 10.995500000007,
+    "frameMedianAfterMs": 10.816599999998
+  }
+]

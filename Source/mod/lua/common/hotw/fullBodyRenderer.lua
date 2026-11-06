@@ -26,6 +26,7 @@ local detailContext,detailsReady
 local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
+local zeroPosition={0,0,0}
 function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; officialDriver.restore(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
 function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
@@ -213,7 +214,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local interface=require('hotw/uiSettings').get()
   local animation=interface.animation or {}
   rig.freezeFeet(spec,feet,floor,animation.pedals,require('hotw/pedalSettings').selected()~=nil)
-  local interior=require('hotw/cameraPolicy').isInterior()
+  local interior=require('hotw/cameraPolicy').isDriverInterior(data)
   -- First-person follows the view. External/free cameras attract the gaze.
   -- Use the authored head anchor to avoid feeding its own motion back into
   -- the target; neck movement is only a small arc around this reference.
@@ -268,8 +269,9 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   visibility(preferences,interior)
   local visible=preferences.upperBody or preferences.lowerBody or preferences.hands or preferences.arms or (preferences.head and not interior)
   if hidden~=not visible then obj:setHidden(not visible);hidden=not visible end
-  officialDriver.update(vehicle,data,visible and not preferences.officialDriver)
+  officialDriver.update(vehicle,data,visible,preferences.officialDriver)
   bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation;bodyFrame.vehicleId=vehicle:getID()
+  bodyFrame.calibrationOffset=quat(cabin:toQuatF())*vec3(alignment and alignment.position or zeroPosition)
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
   diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id

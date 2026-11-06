@@ -3,6 +3,9 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
+function M.blocked(entry)
+  return entry.occupied==true and entry.occupantType~='dummy' and entry.player~=0
+end
 local function frame(a,b,c)
   local left,back=b-a,c-a
   local up=left:cross(back)
@@ -43,7 +46,7 @@ function M.discover(vehicle,data)
       if not position and ref then position=ref.position-vec3(0,-.053,.23)end
       local rotation=slot.nodeRotate1 or {}
       local seat={id=entry.seatId,label=slot.displayName,driver=entry.isDriver==true,
-        partPath=entry.partPath,reference=ref,position=position,blocked=entry.occupied==true and entry.occupantType~='dummy',
+        partPath=entry.partPath,seatPartPath=entry.seatPartPath,reference=ref,position=position,blocked=M.blocked(entry),localPlayer=entry.occupied==true and entry.player==0,
         rotation=quatFromEuler(math.rad(rotation.x or 0),math.rad(rotation.y or 0),math.rad(rotation.z or 0))}
       seat.available=position~=nil and ref~=nil
       result[#result+1]=seat

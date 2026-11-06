@@ -117,6 +117,13 @@ function M.discover(vehicle,data)
   local wheel=require('hotw/wheelSelector').select(data.props,true)
   local column=wheel and data.nodes[wheel.idRef]
   if column and column.pos then point=column.pos end
+  -- A steering prop can reference a left/central chassis node in an RHD car.
+  -- Its neutral mesh translation identifies the actual side of the wheel.
+  local object=wheel and vehicle.getProp and vehicle:getProp(wheel.pid)
+  if object then
+    local ok,neutral=pcall(function()return object:getBaseTranslationGlobal()end)
+    if ok and neutral and neutral:squaredLength()>.0001 and neutral:squaredLength()<100 then point=neutral end
+  end
   local front=math.huge;for _,seat in ipairs(result)do front=math.min(front,seat.position.y)end
   local driver,score
   for _,seat in ipairs(result)do if seat.position.y<front+.4 then

@@ -371,7 +371,6 @@ lua/common/hotw/passengerActors.lua
 lua/common/hotw/passengerAnimation.lua
 lua/common/hotw/passengerOccupants.lua
 lua/common/hotw/passengerPose.lua
-lua/common/hotw/passengerVisibility.lua
 lua/common/hotw/passengers.lua
 lua/common/hotw/pedalGeometry.lua
 lua/common/hotw/pedalSettings.lua

@@ -29,9 +29,11 @@ function M.onUpdate(dt)
    local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=false
    ui.visibility.head=true;ui.visibility.officialDriver=false;ui.animation.headMovement=false;ui.animation.headPhysics=false;ui.animation.headStraight=false
    assert(require('hotw/uiSettings').apply(ui).success)
+   for _,seat in ipairs(p.state().seats)do if not seat.driver then assert(p.setSeat(seat.id,false).success)end end
    for _,c in ipairs(require('hotw/characters').state().characters)do assert(p.setAllowed(c.id,c.id=='default').success)end
    assert(p.setOptionLink('visibility','head',true).success);assert(p.setOptionLink('animation','headMovement',true).success);assert(p.setOptionLink('animation','headPhysics',true).success)
    for _,seat in ipairs(p.state().seats)do if not seat.driver then assert(p.setSeat(seat.id,seat.id=='FR'or seat.id=='RL').success)end end
+   for _,s in ipairs(gameplay_seatOccupants.getSeats(be:getPlayerVehicle(0):getID()))do if not s.isDriver then assert(not s.occupied,'Idle created hidden native occupants')end end
    core_camera.setByName(0,'free',false);advance(3)
   elseif stage==3 and time-at>2 then
    before=snapshot();local count=0
@@ -48,6 +50,8 @@ function M.onUpdate(dt)
    for a,old in pairs(before)do
     local now=current[a];assert(now and now.native~=old.native,'Native chest animation did not update')
     local changed=0;for n=1,12 do changed=math.max(changed,math.abs(now.matrices['DRIVER:RIG_Cest'][n]-old.matrices['DRIVER:RIG_Cest'][n]))end
+    local transform=a.object:getTransform();assert((transform:getColumn(3)-a.position):length()<.001,'Passenger native origin diverged')
+    for i=0,2 do local axis=vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0);assert((transform:getColumn(i)-a.rotation*axis):length()<.0001,'Passenger native rotation diverged')end
     assert(changed>1e-5,'Idle torso remained static');assert(actors.baseLegError(a)==0,'Passenger legs moved')
     phases[#phases+1]=now.phase
    end
@@ -67,7 +71,7 @@ function M.onUpdate(dt)
   elseif stage==7 and time-at>1 then
    local diag=p.diagnostics()
    for _,seat in ipairs(diag.seats)do if seat.visible then
-    assert(seat.physics.source=='native occupant','Native head physics missing')
+    assert(seat.physics.source=='inertia','Damped head physics missing')
     assert(seat.idle and seat.idle.phase>=0 and seat.idle.phase<1,'Idle stopped with head controls')
     assert(seat.baseLegError==0,'Passenger feet lost rest pose')
    end end

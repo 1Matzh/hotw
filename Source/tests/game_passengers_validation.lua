@@ -50,7 +50,7 @@ function M.onUpdate(dt)
    assert(not p.setSeat('FL',true).success,'Driver seat was overwritten')
    p.presenceChanged();p.step(0,0)
    for _,entry in ipairs(gameplay_seatOccupants.getSeats(be:getPlayerVehicle(0):getID()))do
-    if not entry.isDriver then assert(entry.occupied and entry.occupantType=='dummy','HOTW passenger physics placeholder missing')end
+    if not entry.isDriver then assert(not entry.occupied,'Native occupant remains while official display is disabled')end
    end
    local vehicle=be:getPlayerVehicle(0);local data=core_vehicle_manager.getVehicleData(vehicle:getID()).vdata
    local nativePath;for _,entry in ipairs(gameplay_seatOccupants.getSeats(vehicle:getID()))do if entry.seatId=='FR'then nativePath=entry.partPath end end
@@ -81,7 +81,7 @@ function M.onUpdate(dt)
      assert((vec3(a.forward)-frame.rotation*vec3(0,-1,0)):length()<.05,'Passenger faces away from calibrated driver')
      local values={};for n in (a.nativeHead or ''):gmatch('%S+')do values[#values+1]=tonumber(n)end
      assert(#values==7,'Passenger native pose inspection missing')
-     assert(a.physics.source=='native occupant','Passenger head is not using its native physics')
+     assert(a.physics.source=='inertia','Passenger head is not using damped inertia')
      assert(a.baseLegError==0,'Passenger legs differ from driver base')
      for _,old in ipairs(result.before.seats)do if old.seat==a.seat then
       for side,chain in pairs(a.legs)do for i,matrix in ipairs(chain)do for n=1,16 do
@@ -99,7 +99,7 @@ function M.onUpdate(dt)
    local state=p.state();for _,seat in ipairs(state.seats)do if not seat.driver then assert(p.setSeat(seat.id,false).success)end end
    assert(p.diagnostics().actors==0,'Passengers remain after removal')
    for _,entry in ipairs(gameplay_seatOccupants.getSeats(be:getPlayerVehicle(0):getID()))do if not entry.isDriver then
-     assert(entry.occupied==(entry.seatId=='FR'),'Native cleanup removed an existing dummy or left an owned one')
+     assert(not entry.occupied,'Hidden native passenger survived cleanup')
    end end
    core_vehicles.replaceVehicle('covet');stage=7;at=time
   elseif stage==7 and time-at>9 then

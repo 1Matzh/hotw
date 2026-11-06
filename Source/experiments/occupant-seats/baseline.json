@@ -1,0 +1,5905 @@
+{
+  "finished": true,
+  "snapshots": [
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.73048555850983,
+          -0.14266127347946,
+          0.84555000066757
+        ],
+        "rotation": [
+          -0.19591814279556,
+          -0.0003118377935607,
+          -1.2902307389595e-05,
+          0.98062014579773
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "before",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "permissionMode": "driver",
+          "player": 0,
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": -0.39774222653882,
+                "yaw": 0.24570555554064
+              },
+              "R": {
+                "pitch": -0.39774222653882,
+                "yaw": 0.24570555554064
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00054092592855175,
+              -0.92316902651797,
+              -0.38439385846503
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.75144273026992
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0312435254 0.5402987 0.0974307656 0.999309063 0.0103623113 -0.0356924683 0.379424006",
+            "nativeEyeR": "-0.0356849097 0.542662859 0.0975362957 0.999309063 0.0103623113 -0.0356924683 0.379424006",
+            "nativeHead": "-0.000822633738 0.602132618 0.00888545811 0.999606431 0.012604503 -0.0250613336 0.372401655",
+            "nodeWrites": 9256,
+            "physics": {
+              "rotation": [
+                0.99999999999865,
+                6.1035733626015e-07,
+                1.5263095855914e-06,
+                -6.1036210259006e-07,
+                0.99999999999484,
+                3.127511947032e-06,
+                -1.526307654178e-06,
+                -3.1275130391029e-06,
+                0.99999999999403
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.068977425668133,
+              -0.14284015479286,
+              0.84623044626497
+            ],
+            "seat": "FR",
+            "transformWrites": 103,
+            "up": [
+              0.0015303121653804,
+              -0.38439422879034,
+              0.92316776241683
+            ],
+            "updates": 987,
+            "vehicle": 18230,
+            "visible": true
+          }
+        ],
+        "visible": 1
+      },
+      "presence": {
+        "permissionMode": "driver",
+        "seatId": "FL",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.73061442375183,
+          -0.14354014396667,
+          0.65859496593475
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.72953653335571,
+          -0.14472663402557,
+          0.84004735946655
+        ],
+        "rotation": [
+          -0.19611205160618,
+          0.00032631919020787,
+          -0.00011318037286401,
+          0.98058140277863
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "dummy_hidden",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "permissionMode": "driver",
+          "player": 0,
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "color": "#DFE74B",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "dummy",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 73
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": -0.95882998086943,
+                "yaw": -2.7450846190817
+              },
+              "R": {
+                "pitch": -0.95882998086943,
+                "yaw": -2.7450846190817
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00020089216359445,
+              -0.9230751912674,
+              -0.38461947717826
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.95231230336947
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0310099386 0.540736794 0.0969947875 0.992329121 0.0156277791 0.122632526 0.391340554",
+            "nativeEyeR": "-0.0358869545 0.543838382 0.0974445343 0.992329121 0.0156277791 0.122632526 0.391340554",
+            "nativeHead": "-0.000824882183 0.602977753 0.00865152478 0.999977529 -0.00649373187 0.00164973538 0.371635258",
+            "nodeWrites": 11767,
+            "physics": {
+              "rotation": [
+                0.99999999998443,
+                2.0484819964964e-06,
+                5.1898656547942e-06,
+                -2.0483968368968e-06,
+                0.99999999986433,
+                -1.6406697291194e-05,
+                -5.189899224959e-06,
+                1.640668880365e-05,
+                0.99999999985092
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.069808930264409,
+              -0.14477428598436,
+              0.83972304476958
+            ],
+            "seat": "FR",
+            "transformWrites": 195,
+            "up": [
+              0.00050450618838554,
+              -0.38461952954641,
+              0.92307505343871
+            ],
+            "updates": 1255,
+            "vehicle": 18230,
+            "visible": true
+          }
+        ],
+        "visible": 1
+      },
+      "presence": {
+        "permissionMode": "driver",
+        "seatId": "FL",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72982120513916,
+          -0.14380645751953,
+          0.65946400165558
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.72952604293823,
+          -0.14473341405392,
+          0.84005743265152
+        ],
+        "rotation": [
+          -0.1961125433445,
+          0.00033092076773755,
+          -0.00011352390720276,
+          0.98058128356934
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 1,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "dummy_shown",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "permissionMode": "driver",
+          "player": 0,
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "color": "#DFE74B",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "dummy",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 73
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": -0.95885153264336,
+                "yaw": -2.7451994974286
+              },
+              "R": {
+                "pitch": -0.95885153264336,
+                "yaw": -2.7451994974286
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00019809077893952,
+              -0.92307465633478,
+              -0.38462075488781
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.053298929287701
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0304211564 0.541988373 0.0982002318 0.992101133 0.0314986482 0.121421486 0.407068461",
+            "nativeEyeR": "-0.0364764333 0.545107484 0.0981699526 0.992101133 0.0314986482 0.121421486 0.407068461",
+            "nativeHead": "-0.000827371143 0.60284251 0.00868915021 0.999934852 0.0101394914 0.00526383845 0.387318164",
+            "nodeWrites": 12980,
+            "physics": {
+              "rotation": [
+                0.99999999999082,
+                1.596388212863e-06,
+                3.9772409310441e-06,
+                -1.5964398448401e-06,
+                0.99999999991397,
+                1.299476882366e-05,
+                -3.9772200449821e-06,
+                -1.2994775800856e-05,
+                0.99999999990798
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.069819538843966,
+              -0.14478005988186,
+              0.83972611285021
+            ],
+            "seat": "FR",
+            "transformWrites": 199,
+            "up": [
+              0.00049521376847523,
+              -0.38462080582361,
+              0.92307452352933
+            ],
+            "updates": 1391,
+            "vehicle": 18230,
+            "visible": true
+          }
+        ],
+        "visible": 1
+      },
+      "presence": {
+        "permissionMode": "driver",
+        "seatId": "FL",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72981530427933,
+          -0.14380812644958,
+          0.65947031974792
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.7295269370079,
+          -0.14474834501743,
+          0.84006297588348
+        ],
+        "rotation": [
+          -0.19611389935017,
+          0.00033059495035559,
+          -0.00011245251516812,
+          0.98058098554611
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "dummy_hidden_again",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "permissionMode": "driver",
+          "player": 0,
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "color": "#DFE74B",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "dummy",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 73
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": -0.9588515326434,
+                "yaw": -2.7451994974289
+              },
+              "R": {
+                "pitch": -0.9588515326434,
+                "yaw": -2.7451994974289
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00019946003867643,
+              -0.92307371893335,
+              -0.38462299328483
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.15423538806707
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0294305403 0.540999591 0.0997013748 0.989524066 0.0406188443 0.138536617 0.421397567",
+            "nativeEyeR": "-0.0374386795 0.544649005 0.0992484987 0.989524066 0.0406188443 0.138536617 0.421397567",
+            "nativeHead": "-0.000827688491 0.600910246 0.0092189312 0.99942565 0.0199073497 0.0274265055 0.40073958",
+            "nodeWrites": 14188,
+            "physics": {
+              "rotation": [
+                0.99999999999947,
+                3.9744250031419e-07,
+                9.4625766740622e-07,
+                -3.9746154201583e-07,
+                0.99999999979665,
+                2.0017369448511e-05,
+                -9.4624998512964e-07,
+                -2.0017376012538e-05,
+                0.99999999980213
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.069818353718702,
+              -0.14479384253375,
+              0.83973305068841
+            ],
+            "seat": "FR",
+            "transformWrites": 201,
+            "up": [
+              0.00049599239971387,
+              -0.38462304494585,
+              0.92307358570226
+            ],
+            "updates": 1526,
+            "vehicle": 18230,
+            "visible": true
+          }
+        ],
+        "visible": 1
+      },
+      "presence": {
+        "permissionMode": "driver",
+        "seatId": "FL",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72981631755829,
+          -0.14381092786789,
+          0.65946900844574
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.72804707288742,
+          -0.14254599809647,
+          0.84711563587189
+        ],
+        "rotation": [
+          -0.19602429866791,
+          0.0012806607410312,
+          -0.00025793854729272,
+          0.98059815168381
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "player_passenger_hidden",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "permissionMode": "passenger",
+          "player": 0,
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "R": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00054210713087066,
+              -0.92314612148522,
+              -0.38444887584344
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.25472034184915
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0286398809 0.542032838 0.0992947519 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeEyeR": "-0.0382164866 0.545822442 0.098356694 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeHead": "-0.000818553846 0.602356851 0.00882303715 0.998624384 0.0375574268 0.0365872532 0.397132874",
+            "nodeWrites": 15513,
+            "physics": {
+              "rotation": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              "source": "inactive"
+            },
+            "position": [
+              -0.068977440622352,
+              -0.14290297723381,
+              0.84608519023712
+            ],
+            "seat": "FR",
+            "transformWrites": 281,
+            "up": [
+              0.0015311324759604,
+              -0.3844492479358,
+              0.92314485592753
+            ],
+            "updates": 1660,
+            "vehicle": 18230,
+            "visible": false
+          }
+        ],
+        "visible": 0
+      },
+      "presence": {
+        "permissionMode": "passenger",
+        "seatId": "FR",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": true,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72843372821808,
+          -0.14363878965378,
+          0.66101825237274
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.72803777456284,
+          -0.14254857599735,
+          0.84712052345276
+        ],
+        "rotation": [
+          -0.19602482020855,
+          0.0012838507536799,
+          -0.00025831285165623,
+          0.98059797286987
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "player_passenger_shown",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "permissionMode": "passenger",
+          "player": 0,
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "R": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00054210713087066,
+              -0.92314612148522,
+              -0.38444887584344
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.25472034184915
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0286398809 0.542032838 0.0992947519 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeEyeR": "-0.0382164866 0.545822442 0.098356694 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeHead": "-0.000818553846 0.602356851 0.00882303715 0.998624384 0.0375574268 0.0365872532 0.397132874",
+            "nodeWrites": 15513,
+            "physics": {
+              "rotation": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              "source": "inactive"
+            },
+            "position": [
+              -0.068977440622352,
+              -0.14290297723381,
+              0.84608519023712
+            ],
+            "seat": "FR",
+            "transformWrites": 281,
+            "up": [
+              0.0015311324759604,
+              -0.3844492479358,
+              0.92314485592753
+            ],
+            "updates": 1660,
+            "vehicle": 18230,
+            "visible": false
+          }
+        ],
+        "visible": 0
+      },
+      "presence": {
+        "permissionMode": "passenger",
+        "seatId": "FR",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": true,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72842991352081,
+          -0.14363974332809,
+          0.66102242469788
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "FL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "position": [
+            0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 515,
+            "kind": "seat nodes",
+            "left": 514,
+            "position": {
+              "x": 0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 65,
+            "rotation": {
+              "x": -0.02469555529,
+              "y": -0.2325340205,
+              "z": 0.9668375659,
+              "w": 0.1026799885
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "FR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "position": [
+            -0.4,
+            0.11,
+            0.53
+          ],
+          "reference": {
+            "back": 517,
+            "kind": "seat nodes",
+            "left": 516,
+            "position": {
+              "x": -0.4,
+              "y": 0.795,
+              "z": 1.008
+            },
+            "ref": 66,
+            "rotation": {
+              "x": 0.9668375659,
+              "y": -0.1026799885,
+              "z": -0.02469555529,
+              "w": 0.2325340205
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RL",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "position": [
+            0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 48,
+            "kind": "seat reference",
+            "left": 49,
+            "position": {
+              "x": 0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 47,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        },
+        {
+          "driver": false,
+          "id": "RR",
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "position": [
+            -0.4,
+            0.96,
+            0.56
+          ],
+          "reference": {
+            "back": 55,
+            "kind": "seat reference",
+            "left": 56,
+            "position": {
+              "x": -0.4,
+              "y": 0.9683343116,
+              "z": 0.7958803494
+            },
+            "ref": 54,
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "body": {
+        "origin": [
+          0.72804641723633,
+          -0.14254404604435,
+          0.84711557626724
+        ],
+        "rotation": [
+          -0.19602547585964,
+          0.0012825084850192,
+          -0.00025785694015212,
+          0.98059785366058
+        ]
+      },
+      "camera": {
+        "occupant.FL": {
+          "back": 34,
+          "left": 35,
+          "ref": 33
+        },
+        "occupant.FR": {
+          "back": 41,
+          "left": 42,
+          "ref": 40
+        },
+        "occupant.RL": {
+          "back": 48,
+          "left": 49,
+          "ref": 47
+        },
+        "occupant.RR": {
+          "back": 55,
+          "left": 56,
+          "ref": 54
+        }
+      },
+      "meshes": [
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torso",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_torso",
+          "mesh": "character_torsoD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_torso",
+          "mesh": "character_torsoDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_head",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+        },
+        {
+          "alpha": 1,
+          "kind": "character_head",
+          "mesh": "character_headD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+        },
+        {
+          "alpha": 0,
+          "kind": "character_head",
+          "mesh": "character_headDDD",
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+        }
+      ],
+      "model": "etk800",
+      "name": "player_passenger_hidden_again",
+      "native": [
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FL",
+          "defaultPermissionMode": "driver",
+          "isDriver": true,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+          "seatExitNode": "ocpFL5",
+          "seatId": "FL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.FR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupantType": "player",
+          "occupied": true,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+          "permissionMode": "passenger",
+          "player": 0,
+          "seatExitNode": "ocpFR5",
+          "seatId": "FR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR",
+          "weight": 89
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RL",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+          "seatExitNode": "ocpRL5",
+          "seatId": "RL",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        },
+        {
+          "actionMaps": {},
+          "cameraName": "occupant.RR",
+          "defaultPermissionMode": "passenger",
+          "isDriver": false,
+          "occupied": false,
+          "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+          "seatExitNode": "ocpRR5",
+          "seatId": "RR",
+          "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+        }
+      ],
+      "passengers": {
+        "actors": 1,
+        "models": 2,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "R": {
+                "pitch": 0.66952836522991,
+                "yaw": 3.7991691283988
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00054210713087066,
+              -0.92314612148522,
+              -0.38444887584344
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.25472034184915
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0286398809 0.542032838 0.0992947519 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeEyeR": "-0.0382164866 0.545822442 0.098356694 0.991380095 0.0038235439 -0.130960435 0.388590872",
+            "nativeHead": "-0.000818553846 0.602356851 0.00882303715 0.998624384 0.0375574268 0.0365872532 0.397132874",
+            "nodeWrites": 15513,
+            "physics": {
+              "rotation": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              "source": "inactive"
+            },
+            "position": [
+              -0.068977440622352,
+              -0.14290297723381,
+              0.84608519023712
+            ],
+            "seat": "FR",
+            "transformWrites": 281,
+            "up": [
+              0.0015311324759604,
+              -0.3844492479358,
+              0.92314485592753
+            ],
+            "updates": 1660,
+            "vehicle": 18230,
+            "visible": false
+          }
+        ],
+        "visible": 0
+      },
+      "presence": {
+        "permissionMode": "passenger",
+        "seatId": "FR",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            514,
+            515,
+            518,
+            519,
+            522,
+            523
+          ],
+          "fid": 11,
+          "mesh": "etk800_seat_FL",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            516,
+            517,
+            520,
+            521,
+            524,
+            525
+          ],
+          "fid": 13,
+          "mesh": "etk800_seat_FR",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+        },
+        {
+          "bindings": [
+            166,
+            167,
+            168,
+            169,
+            172,
+            174,
+            191,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534
+          ],
+          "fid": 15,
+          "mesh": "etk800_seats_R",
+          "nodes": {},
+          "path": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/etk800/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": true,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "driver": false,
+            "enabled": true,
+            "id": "FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": false,
+            "enabled": false,
+            "id": "RL",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "column": 3,
+            "driver": false,
+            "enabled": false,
+            "id": "RR",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          0.40000000596046,
+          -0.36352762579918,
+          0.89129626750946
+        ],
+        "live": [
+          0.72843140363693,
+          -0.14364057779312,
+          0.66102027893066
+        ],
+        "mesh": "etk800_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    },
+    {
+      "bindings": [
+        {
+          "driver": true,
+          "id": "legacy:stagayar_seat_FL",
+          "position": [
+            0.41,
+            0.03,
+            0.465
+          ],
+          "reference": {
+            "back": 438,
+            "kind": "seat nodes",
+            "left": 435,
+            "position": {
+              "x": 0.14,
+              "y": -0.2,
+              "z": 0.5
+            },
+            "ref": 434,
+            "rotation": {
+              "x": 0.0754185423,
+              "y": -0.00162012575,
+              "z": -0.02141564623,
+              "w": 0.9969206532
+            }
+          },
+          "seatPartPath": "/stagayar_body/stagayar_seat_FL/stagayar_seat_FL"
+        },
+        {
+          "id": "legacy:stagayar_seat_FR",
+          "position": [
+            -0.41,
+            0.03,
+            0.465
+          ],
+          "reference": {
+            "back": 440,
+            "kind": "seat nodes",
+            "left": 437,
+            "position": {
+              "x": -0.14,
+              "y": -0.2,
+              "z": 0.5
+            },
+            "ref": 436,
+            "rotation": {
+              "x": 0.02141564623,
+              "y": 0.9969206532,
+              "z": -0.0754185423,
+              "w": -0.00162012575
+            }
+          },
+          "seatPartPath": "/stagayar_body/stagayar_seat_FR/stagayar_seat_FR"
+        },
+        {
+          "id": "legacy:stagayar_seats_R:2",
+          "position": [
+            0.37,
+            0.85333333333333,
+            0.57666666666667
+          ],
+          "reference": {
+            "back": 448,
+            "kind": "seat nodes",
+            "left": 447,
+            "position": {
+              "x": 0,
+              "y": 0.62,
+              "z": 0.57
+            },
+            "ref": 446,
+            "rotation": {
+              "x": 0.4720456165,
+              "y": 0.8805663533,
+              "z": -0.002036016251,
+              "w": -0.04209142546
+            }
+          },
+          "seatPartPath": "/stagayar_body/stagayar_seats_R/stagayar_seats_R"
+        },
+        {
+          "id": "legacy:stagayar_seats_R:1",
+          "position": [
+            -0.37,
+            0.85333333333333,
+            0.57666666666667
+          ],
+          "reference": {
+            "back": 448,
+            "kind": "seat nodes",
+            "left": 447,
+            "position": {
+              "x": 0,
+              "y": 0.62,
+              "z": 0.57
+            },
+            "ref": 446,
+            "rotation": {
+              "x": 0.4720456165,
+              "y": 0.8805663533,
+              "z": -0.002036016251,
+              "w": -0.04209142546
+            }
+          },
+          "seatPartPath": "/stagayar_body/stagayar_seats_R/stagayar_seats_R"
+        }
+      ],
+      "body": {
+        "origin": [
+          -0.039309799671173,
+          -0.20020772516727,
+          0.85641467571259
+        ],
+        "rotation": [
+          -0.1888981461525,
+          -0.00010190131433774,
+          8.4706385678146e-05,
+          0.98199665546417
+        ]
+      },
+      "camera": {},
+      "meshes": {},
+      "model": "stagayar",
+      "name": "stagea",
+      "native": {},
+      "passengers": {
+        "actors": 3,
+        "models": 3,
+        "options": {
+          "animation": {
+            "headMovement": false,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": 0
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": false,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "seats": [
+          {
+            "baseLegError": 0,
+            "character": "default",
+            "eyes": {
+              "L": {
+                "pitch": 0,
+                "yaw": 0
+              },
+              "R": {
+                "pitch": 0,
+                "yaw": 0
+              },
+              "enabled": false,
+              "following": false
+            },
+            "forward": [
+              -0.00040260174489528,
+              -0.92864624237176,
+              -0.37096629027633
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.66479022654131
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0319466107 0.543179393 0.0980303884 0.99268806 0.0712669566 -0.0974240825 0.378560781",
+            "nativeEyeR": "-0.0319873653 0.540554464 0.0967830122 0.99268806 0.0712669566 -0.0974240825 0.378560781",
+            "nativeHead": "-0.000815667212 0.603482962 0.00851052999 0.992713571 0.0711758658 -0.0972310454 0.37922737",
+            "nodeWrites": 2602,
+            "physics": {
+              "rotation": [
+                0.99999999998866,
+                -1.7605918203847e-06,
+                -4.425256764417e-06,
+                1.7605857233023e-06,
+                0.99999999999749,
+                -1.3256133488126e-06,
+                4.4252585181284e-06,
+                1.3256053771338e-06,
+                0.99999999998941
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.079257631190233,
+              0.62317235411505,
+              0.96940217594064
+            ],
+            "seat": "legacy:stagayar_seats_R:2",
+            "transformWrites": 16,
+            "up": [
+              0.00022088380277609,
+              -0.37096639387416,
+              0.92864626198951
+            ],
+            "updates": 292,
+            "vehicle": 18230,
+            "visible": true
+          },
+          {
+            "baseLegError": 0,
+            "character": "ada",
+            "eyes": {
+              "L": {
+                "pitch": -0.66270700332542,
+                "yaw": -0.62971499813882
+              },
+              "R": {
+                "pitch": -0.66270700332542,
+                "yaw": -0.62971499813882
+              },
+              "enabled": true,
+              "following": false
+            },
+            "forward": [
+              -0.00055925037388837,
+              -0.92870946438508,
+              -0.37080778320658
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.48430989413047
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0311752856 0.539333999 0.0979440212 0.994476199 0.0861411318 -0.0599732958 0.378001571",
+            "nativeEyeR": "-0.0357815027 0.539789557 0.0966804028 0.994476199 0.0861411318 -0.0599732958 0.378001571",
+            "nativeHead": "-0.000827283366 0.600934386 0.00921337306 0.992333055 0.0827893391 -0.0917654783 0.367377669",
+            "nodeWrites": 12063,
+            "physics": {
+              "rotation": [
+                0.99999999998866,
+                -1.760458060318e-06,
+                -4.4253493250419e-06,
+                1.7604519639005e-06,
+                0.99999999999749,
+                -1.3254819907216e-06,
+                4.42535107824e-06,
+                1.3254740191537e-06,
+                0.99999999998941
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.85911806623716,
+              -0.1999251300725,
+              0.85711862333994
+            ],
+            "seat": "legacy:stagayar_seat_FR",
+            "transformWrites": 197,
+            "up": [
+              0.0006895311149099,
+              -0.37080811117235,
+              0.92870924584695
+            ],
+            "updates": 1314,
+            "vehicle": 18230,
+            "visible": true
+          },
+          {
+            "baseLegError": 0,
+            "character": "default",
+            "eyes": {
+              "L": {
+                "pitch": 0,
+                "yaw": 0
+              },
+              "R": {
+                "pitch": 0,
+                "yaw": 0
+              },
+              "enabled": false,
+              "following": false
+            },
+            "forward": [
+              -0.00040260174489528,
+              -0.92864624237176,
+              -0.37096629027633
+            ],
+            "idle": {
+              "duration": 9.9666666666667,
+              "enabled": true,
+              "frames": 300,
+              "phase": 0.7556993174504
+            },
+            "legs": {
+              "L": [
+                [
+                  0.9858081204836,
+                  0.13533815860728,
+                  -0.099327014875196,
+                  0.09412131580247,
+                  0.16640642531667,
+                  -0.70967149050693,
+                  0.68459871003019,
+                  0.28405767331476,
+                  0.022162829752456,
+                  -0.6914118189296,
+                  -0.7221209500535,
+                  -0.5814082030886,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.97527386049657,
+                  0.13111427776531,
+                  0.17790508064326,
+                  0.13360984513716,
+                  -0.1938742005095,
+                  0.12117069285694,
+                  0.97351463759591,
+                  0.011200283545332,
+                  0.10608479474611,
+                  -0.98393449807542,
+                  0.14359435064873,
+                  -0.29783225568528,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99494151257792,
+                  -0.056948822732576,
+                  0.082753106020886,
+                  0.059857944943838,
+                  -0.099903582207754,
+                  -0.64715423904001,
+                  0.75578482078599,
+                  -0.39237682487072,
+                  0.010513008649873,
+                  -0.76022934697503,
+                  -0.64957007454553,
+                  -0.35736019515703,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99740079948522,
+                  -0.065029031790201,
+                  -0.031031121277621,
+                  0.051700458643898,
+                  -0.070664135952896,
+                  -0.96697299142105,
+                  -0.24488703739993,
+                  -0.48145925395499,
+                  -0.014081461547215,
+                  0.24644319694516,
+                  -0.96905513174627,
+                  -0.26438428922558,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "R": [
+                [
+                  0.9770284664256,
+                  -0.16163216309864,
+                  0.13889108376351,
+                  -0.089136747156686,
+                  -0.21085213877507,
+                  -0.63856344463444,
+                  0.74012043776594,
+                  0.28090437405383,
+                  -0.030936538507911,
+                  -0.75240435476776,
+                  -0.65797497401172,
+                  -0.58027302742673,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99491922030271,
+                  -0.013417231243996,
+                  -0.099782063011503,
+                  -0.14522748038548,
+                  0.10049060939332,
+                  0.071565016690671,
+                  0.99236127280303,
+                  -0.014248629666641,
+                  -0.0061738331151016,
+                  -0.9973461730772,
+                  0.072549779912967,
+                  -0.32208617604665,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.99894272628495,
+                  0.043357509655465,
+                  0.015298292276007,
+                  -0.10389105091231,
+                  0.014837961417004,
+                  -0.61894572234319,
+                  0.78529422236852,
+                  -0.42535137265091,
+                  0.043517196651194,
+                  -0.78423694391321,
+                  -0.61893451295201,
+                  -0.35214108700032,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0.9971750642259,
+                  0.032447153174451,
+                  0.067747340125225,
+                  -0.10687446987947,
+                  0.050367154120492,
+                  -0.95792592980378,
+                  -0.28256342215331,
+                  -0.51808195019038,
+                  0.055728537689471,
+                  0.28517723764804,
+                  -0.95685395093331,
+                  -0.26209030180288,
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "nativeEyeL": "0.0315817297 0.540224016 0.0975394249 0.999722779 0.00801947713 -0.0221360475 0.370952606",
+            "nativeEyeR": "-0.032415852 0.539675534 0.0974497497 0.999722779 0.00801947713 -0.0221360475 0.370952606",
+            "nativeHead": "-0.000824843301 0.602024615 0.00891567767 0.999723792 0.0080125751 -0.0220938381 0.371623635",
+            "nodeWrites": 2613,
+            "physics": {
+              "rotation": [
+                0.99999999998866,
+                -1.7605918203847e-06,
+                -4.425256764417e-06,
+                1.7605857233023e-06,
+                0.99999999999749,
+                -1.3256133488126e-06,
+                4.4252585181284e-06,
+                1.3256053771338e-06,
+                0.99999999998941
+              ],
+              "source": "inertia"
+            },
+            "position": [
+              -0.81925761518268,
+              0.62330920144393,
+              0.96933172034156
+            ],
+            "seat": "legacy:stagayar_seats_R:1",
+            "transformWrites": 16,
+            "up": [
+              0.00022088380277609,
+              -0.37096639387416,
+              0.92864626198951
+            ],
+            "updates": 292,
+            "vehicle": 18230,
+            "visible": true
+          }
+        ],
+        "visible": 3
+      },
+      "presence": {
+        "permissionMode": "passenger",
+        "vehicleId": 18230
+      },
+      "seatMeshes": [
+        {
+          "bindings": [
+            125,
+            126,
+            127,
+            128,
+            131,
+            133,
+            140,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            219,
+            220,
+            221,
+            222,
+            434,
+            435,
+            438,
+            439,
+            442,
+            443
+          ],
+          "fid": 13,
+          "mesh": "stagayar_seat_FL",
+          "nodes": {},
+          "path": "/stagayar_body/stagayar_seat_FL/stagayar_seat_FL"
+        },
+        {
+          "bindings": [
+            125,
+            126,
+            127,
+            128,
+            131,
+            133,
+            140,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            219,
+            220,
+            221,
+            222,
+            436,
+            437,
+            440,
+            441,
+            444,
+            445
+          ],
+          "fid": 14,
+          "mesh": "stagayar_seat_FR",
+          "nodes": {},
+          "path": "/stagayar_body/stagayar_seat_FR/stagayar_seat_FR"
+        },
+        {
+          "bindings": [
+            125,
+            126,
+            127,
+            128,
+            131,
+            133,
+            140,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            219,
+            220,
+            221,
+            222,
+            446,
+            447,
+            448,
+            449,
+            450,
+            451,
+            452,
+            453,
+            454
+          ],
+          "fid": 15,
+          "mesh": "stagayar_seats_R",
+          "nodes": {},
+          "path": "/stagayar_body/stagayar_seats_R/stagayar_seats_R"
+        }
+      ],
+      "state": {
+        "allowed": {
+          "default": true
+        },
+        "key": "/vehicles/stagayar/",
+        "links": {
+          "animation": {
+            "headMovement": true,
+            "headPhysics": true,
+            "headStraight": true,
+            "headTilt": true
+          },
+          "visibility": {
+            "arms": true,
+            "hands": true,
+            "head": true,
+            "lowerBody": true,
+            "officialDriver": true,
+            "upperBody": true
+          }
+        },
+        "rearHeight": 0,
+        "rows": 2,
+        "seats": [
+          {
+            "available": true,
+            "blocked": false,
+            "column": 1,
+            "driver": true,
+            "enabled": true,
+            "id": "legacy:stagayar_seat_FL",
+            "label": "Driver",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Resident Evil 5 Movie Ada Wong",
+            "column": 3,
+            "enabled": true,
+            "id": "legacy:stagayar_seat_FR",
+            "label": "Front right",
+            "row": 1
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Original Driver",
+            "column": 1,
+            "enabled": true,
+            "id": "legacy:stagayar_seats_R:2",
+            "label": "Rear left",
+            "row": 2
+          },
+          {
+            "available": true,
+            "blocked": false,
+            "character": "Original Driver",
+            "column": 3,
+            "enabled": true,
+            "id": "legacy:stagayar_seats_R:1",
+            "label": "Rear right",
+            "row": 2
+          }
+        ],
+        "success": true,
+        "vehicleId": 18230
+      },
+      "wheel": {
+        "base": [
+          -0.36777898669243,
+          -0.42863196134567,
+          0.86681598424911
+        ],
+        "live": [
+          -0.037569224834442,
+          -0.19923359155655,
+          0.63651025295258
+        ],
+        "mesh": "stagayar_steer",
+        "reference": [
+          0.4,
+          -0.9,
+          0.62
+        ]
+      }
+    }
+  ],
+  "success": true
+}

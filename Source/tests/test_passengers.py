@@ -54,7 +54,15 @@ for i,id in ipairs({'FL','FR','RL','RC','RR'})do
  data.occupantSlotsById[id]={nodeMove={x=id:find('L')and .4 or id:find('R$')and -.4 or 0,y=i<3 and .1 or 1,z=.5},nodeRotate1={x=-15},defaultPermissionMode=i==1 and 'driver'or 'passenger'}
  nativeSeats[i]={seatId=id,seatPartPath='seatPart',partPath='occupant/'..id,isDriver=i==1,occupied=i==1}
 end
-gameplay_seatOccupants={getSeats=function()return nativeSeats end}
+nativeCreated,nativeCleared=0,0
+local function nativeSeat(name)for _,seat in ipairs(nativeSeats)do if seat.seatId==name then return seat end end end
+gameplay_seatOccupants={getSeats=function()return nativeSeats end,setDummyOccupant=function(id,name)
+ local seat=assert(nativeSeat(name));assert(not seat.occupied,'HOTW replaced an existing native occupant')
+ nativeCreated=nativeCreated+1;seat.occupied=true;seat.occupantType='dummy';seat.weight=89;seat.color='owned';return true
+end,clearDummyOccupant=function(id,name)
+ local seat=assert(nativeSeat(name));assert(seat.occupantType=='dummy','HOTW cleared a player')
+ nativeCleared=nativeCleared+1;seat.occupied=false;seat.occupantType=nil;seat.weight=nil;seat.color=nil;return true
+end}
 local seats,rows=bindings.discover(vehicle,data)
 assert(#seats==5 and rows==2)
 assert(bindings.driverReference(vehicle,data).kind=='seat nodes')
@@ -65,7 +73,7 @@ for i=1,60 do
  assert((position-(location+seatRotation*target.position)):length()<1e-6,'Passenger slid off physical seat')
  assert((rotation*vec3(0,0,1)-seatRotation*(target.rotation*vec3(0,0,1))):length()<1e-6)
 end
--- Selection never changes native occupancy or native meshes.
+-- Selection registers an owned native seat without changing existing occupants.
 be={getPlayerVehicle=function()return vehicle end,getObjectByID=function()return vehicle end}
 core_vehicle_manager={getVehicleData=function()return {vdata=data}end}
 local saved
@@ -89,8 +97,8 @@ local validate=require('hotw/uiSettings').validate
 enabled=true;driverOptions=validate({});package.loaded['hotw/uiSettings']={validate=validate,get=function()driverOptions.general.enabled=enabled;return driverOptions end}
 builds,draws,removed=0,0,0
 local actors={}
-package.loaded['hotw/passengerActors']={create=function(c)builds=builds+1;local a={character=c.id};actors[a]=true;return a end,
- draw=function(a,position)draws=draws+1;a.visible=true;a.position=position end,hide=function(a)if a then a.visible=false end end,
+package.loaded['hotw/passengerActors']={create=function(c)builds=builds+1;local a={character=c.id,spec={names={['DRIVER:RIG_Hips']=1}},base={{1,0,0,.02,0,1,0,.4,0,0,1,-.45,0,0,0,1}}};actors[a]=true;return a end,
+ draw=function(a,position,rotation)draws=draws+1;a.visible=true;a.position=position;a.rotation=rotation end,hide=function(a)if a then a.visible=false end end,
  remove=function(a)if a then removed=removed+1;actors[a]=nil end end,
  hideAll=function()for a in pairs(actors)do a.visible=false end end,clear=function()actors={}end,diagnostics=function()return {}end}
 local p=require('hotw/passengers')
@@ -111,12 +119,19 @@ local added=p.setSeat('FR',true);assert(added.success,added.message)
 assert(saved.seats.front=='a')
 for i=1,120 do pedalHeight=i*.01;p.step()end
 assert(builds==1,'Passenger rebuilt every frame')
+assert(nativeCreated==0 and not nativeSeats[2].occupied,'Hidden official occupants were created')
 assert(footReads==0,'Passenger sampled the driver pedal animation')
 assert(p.setAllowed('a',false).success)
 assert(not p.setSeat('RL',true).success,'Empty eligibility pool accepted')
 assert(saved.seats.front=='a','Eligibility change rerolled an existing passenger')
-nativeSeats[2].occupied=true;p.presenceChanged();p.step()
+nativeSeats[2].occupied=true;nativeSeats[2].occupantType=nil;p.presenceChanged();p.step()
 for a in pairs(actors)do assert(not a.visible,'Passenger overlaps native occupant')end
+nativeSeats[2].occupantType='player';nativeSeats[2].player=0;p.presenceChanged();p.step()
+for a in pairs(actors)do assert(a.visible,'Moving local player to a passenger seat removed HOTW character')end
+assert(not p.state().seats[2].blocked,'Local player seat was blocked')
+nativeSeats[2].player=1;p.presenceChanged();p.step()
+for a in pairs(actors)do assert(not a.visible,'Another local/multiplayer participant lost their native avatar')end
+nativeSeats[2].player=nil
 nativeSeats[2].occupantType='dummy';p.presenceChanged();p.step()
 for a in pairs(actors)do assert(a.visible,'Native dummy prevented HOTW replacement')end
 enabled=false;p.step();enabled=true
@@ -178,5 +193,30 @@ focus=seated;p.step()
 -- One-time migration adopts the current car's old choices, then drops per-car preferences.
 p.clear();saved={schema=1,vehicles={['/vehicles/test/']={FR='a'}},allowed={b=false},rearHeight=-.12}
 assert(p.state().seats[2].enabled and saved.seats.front=='a'and saved.vehicles==nil,'Old current-car selection was not migrated')
+-- Legacy passenger pelvis placement follows physical cushions even when the
+-- driver's neutral wheel frame is central or laterally misconfigured.
+p.clear();saved={schema=1,seats={front='a'},allowed={b=false}}
+local discover=bindings.discover
+bindings.discover=function(v,d)
+ local seats,rows=discover(v,d)
+ for _,s in ipairs(seats)do s.legacy=true;s.partPath=nil end
+ return seats,rows
+end
+package.loaded['hotw/fullBodyRenderer'].getPresentationFrame=function()
+ return {vehicleId=1,origin=location+seatRotation*vec3(0,-.3,1),rotation=seatRotation,
+  calibrationOffset=seatRotation*vec3(.1,.02,-.03)}
+end
+focus=vehicle
+for i=1,40 do
+ seatRotation=quatFromEuler(.1*math.sin(i),.08*math.cos(i),i*.13)
+ p.step(.016,.016)
+ for a in pairs(actors)do if a.visible then
+  local pelvis=a.position+a.rotation*vec3(.02,.4,-.45)
+  local localPelvis=seatRotation:inversed()*(pelvis-location)
+  local seats=bindings.discover(vehicle,data);local seat=seats[2]
+  assert(math.abs(localPelvis.x-seat.position.x-.1)<1e-8,'Legacy passenger ignored cushion center or explicit Body lateral offset')
+ end end
+end
+
 ''')
 print('PASS: rigid limbs, original driver leg pose, seat transforms, layout, stable selection, dummy replacement/player protection, separate head settings, persistence and lifecycle.')

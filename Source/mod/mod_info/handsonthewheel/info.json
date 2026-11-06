@@ -4,5 +4,5 @@
   "icon": "icon.jpg",
   "author": "1Matzh",
   "version": "0.5.0",
-  "description": "0.5.0 beta. Selectable full-body characters with steering, pedals and clutch-anticipated gear shift animation, native head physics, controller navigation, visibility options and calibration in Pause > Mods > HOTW Settings. Additional character models by taikoro3."
+  "description": "0.5.0 beta. Selectable full-body characters with steering, pedals and clutch-anticipated gear shift animation, damped head physics, controller navigation, visibility options and calibration in Pause > Mods > HOTW Settings. Additional character models by taikoro3."
 }

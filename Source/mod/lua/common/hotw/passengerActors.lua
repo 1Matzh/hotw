@@ -7,6 +7,7 @@ local templates,actors={},{}
 local serial=0
 local root='/temp/hotw/passengers/'
 local poseColumn
+local rotationEpsilon,positionEpsilon=1e-5,1e-4
 local m=require('hotw/clipIK').rigMath
 local poseModule=require('hotw/passengerPose')
 local function transform(a,matrix)
@@ -56,8 +57,8 @@ function M.create(character,seat)
   local object=assert(scenetree.findObject(name));object.canSave=false;object:setHidden(true)
   if scenetree.MissionGroup then scenetree.MissionGroup:add(object.obj)end
   local actor={object=object,character=character.id,visible=false,definition=assert(scenetree.findObject(definition)),constructor=assert(scenetree.findObject(constructor)),
-    template=value,spec=value.spec,base=value.base,out=deepcopy(value.base),locals={},previous={},matrix=MatrixF(true),tick=false,
-    physics=require('hotw/headPhysics').new(seat.id,seat.partPath,seat.legacy),look=require('hotw/headLook').new(),eyes=require('hotw/eyeLook').new(number),nodeWrites=0,updates=0,
+    template=value,spec=value.spec,base=value.base,out=deepcopy(value.base),locals={},previous={},matrix=MatrixF(true),worldMatrix=MatrixF(true),worldColumn=vec3(),worldTransform={},transformWrites=0,tick=false,
+    physics=require('hotw/headPhysics').new(),look=require('hotw/headLook').new(),eyes=require('hotw/eyeLook').new(number),nodeWrites=0,updates=0,
     poseScript=path..'_pose.cs',inspectScript=path..'_inspect.cs'}
   actor.animation=require('hotw/passengerAnimation').new(value.spec,value.base,number)
   actor.aimSpec={names=value.spec.names,rest=value.base}
@@ -127,19 +128,37 @@ function M.fixedFootPose(actor)
 end
 function M.draw(actor,position,rotation,vehicle,data,seat,options,dt,dtReal)
   local v=options.visibility
-  local visible=v.head or v.upperBody or v.lowerBody or v.hands or v.arms
+  local head=v.head and not(require('hotw/cameraPolicy').isSeatInterior(seat.id))
+  local visible=head or v.upperBody or v.lowerBody or v.hands or v.arms
   if not visible then M.hide(actor);return end
   updatePose(actor,vehicle,data,position,rotation,options.animation,dt or 0,dtReal)
-  local matrix=actor.matrix
-  for i=0,2 do local axis=vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0);matrix:setColumn(i,rotation*axis)end
-  matrix:setColumn(3,position);actor.object:setTransform(matrix);actor.object:setPosition(position)
-  local key=tostring(v.head)..tostring(v.upperBody)..tostring(v.lowerBody)..tostring(v.hands)..tostring(v.arms)
+  local x,y,z,w=rotation.x,rotation.y,rotation.z,-rotation.w
+  local a,b,c=1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)
+  local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)
+  local g,h,j=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)
+  -- Accumulate sub-millimetre chassis jitter without invalidating scene bounds.
+  -- Skeletal animation and gaze still update every rendered frame.
+  local last=actor.worldTransform
+  if not last[1]or math.abs(last[1]-a)>rotationEpsilon or math.abs(last[2]-b)>rotationEpsilon or math.abs(last[3]-c)>rotationEpsilon
+    or math.abs(last[4]-d)>rotationEpsilon or math.abs(last[5]-e)>rotationEpsilon or math.abs(last[6]-f)>rotationEpsilon
+    or math.abs(last[7]-g)>rotationEpsilon or math.abs(last[8]-h)>rotationEpsilon or math.abs(last[9]-j)>rotationEpsilon
+    or math.abs(last[10]-position.x)>positionEpsilon or math.abs(last[11]-position.y)>positionEpsilon or math.abs(last[12]-position.z)>positionEpsilon then
+    local matrix,column=actor.worldMatrix,actor.worldColumn
+    column.x,column.y,column.z=a,d,g;matrix:setColumn(0,column)
+    column.x,column.y,column.z=b,e,h;matrix:setColumn(1,column)
+    column.x,column.y,column.z=c,f,j;matrix:setColumn(2,column)
+    matrix:setColumn(3,position);actor.object:setTransform(matrix);actor.object:setPosition(position)
+    last[1],last[2],last[3],last[4],last[5],last[6],last[7],last[8],last[9]=a,b,c,d,e,f,g,h,j
+    last[10],last[11],last[12]=position.x,position.y,position.z
+    actor.transformWrites=actor.transformWrites+1
+  end
+  local key=tostring(head)..tostring(v.upperBody)..tostring(v.lowerBody)..tostring(v.hands)..tostring(v.arms)
   if actor.visibilityKey~=key then
     for _,mesh in ipairs(actor.template.meshes)do
       local name=mesh.name;local show=v.upperBody
       if name:find('gloves_',1,true)then show=v.hands
       elseif name:find('sleeves_',1,true)then show=v.arms
-      elseif name:find('head_',1,true)then show=v.head
+      elseif name:find('head_',1,true)then show=head
       elseif name:find('lowerbody',1,true)then show=v.lowerBody
       elseif name:find('neck_cover',1,true)then show=false end
       actor.object:setMeshHidden(name,not show)

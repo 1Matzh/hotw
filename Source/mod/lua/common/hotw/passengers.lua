@@ -5,7 +5,6 @@
 local M={}
 local bindings=require('hotw/seatBindings')
 local renderer=require('hotw/passengerActors')
-local nativeVisibility=require('hotw/passengerVisibility')
 local occupants=require('hotw/passengerOccupants')
 local path='/settings/hotw/passengers.json'
 local settings,contexts=nil,{}
@@ -63,7 +62,6 @@ end
 local function key(vehicle,data)return tostring(data.vehicleDirectory or '/vehicles/'..vehicle:getJBeamFilename()..'/')end
 local function discard(context)
   occupants.clear(context.vehicle)
-  nativeVisibility.clear(context.vehicle)
   for _,actor in pairs(context.actors)do renderer.remove(actor)end
 end
 local function context(vehicle,data)
@@ -105,6 +103,7 @@ local function allowed()
 end
 local function reconcile(value,vehicle,visible,dt,dtReal)
   value.active=visible
+  if visible then occupants.setEnabled(vehicle,require('hotw/uiSettings').get().visibility.officialDriver)end
   local saved=settings.seats or {}
   local driverRenderer=require('hotw/fullBodyRenderer')
   local driverFrame=driverRenderer.getPresentationFrame()
@@ -115,7 +114,7 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
     if position then
       value.driverOffset=rotation:inversed()*(driverFrame.origin-position)
       value.driverRotation=driverFrame.rotation*rotation:inversed()
-
+      value.driverCalibration=driverFrame.calibrationOffset and rotation:inversed()*driverFrame.calibrationOffset or nil
     end
   end
   local shared=options()
@@ -125,15 +124,27 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
     local show=visible and value.driverOffset~=nil and not seat.driver and not seat.blocked and seat.available and character~=nil
     if actor and (actor.character~=id or not character)then renderer.remove(actor);value.actors[seat.id]=nil;actor=nil end
     if show then
-      occupants.ensure(vehicle,seat)
       if not actor then actor=renderer.create(character,seat);value.actors[seat.id]=actor end
       local position,rotation=bindings.world(vehicle,seat)
       if position then
         local origin=position+rotation*value.driverOffset
+        local bodyRotation=value.driverRotation*rotation
+        if seat.legacy then
+          -- Place the pelvis over the actual cushion, even when a mod's wheel
+          -- reference is on the opposite side. Explicit Body offsets still apply.
+          local hips=actor.base[actor.spec.names['DRIVER:RIG_Hips']]
+          local lateral=rotation*vec3(1,0,0)
+          local desired=position+(value.driverCalibration and rotation*value.driverCalibration or vec3())
+          local pelvis=origin+bodyRotation*vec3(hips[4],hips[8],hips[12])
+          origin=origin+lateral*(desired-pelvis):dot(lateral)
+        end
         if seat.row>1 then origin=origin+vehicle:getDirectionVectorUp()*settings.rearHeight end
-        renderer.draw(actor,origin,value.driverRotation*rotation,vehicle,value.data,seat,shared,dt,dtReal)else renderer.hide(actor)end
-    else renderer.hide(actor);occupants.release(value.vehicle,seat.id)end
-    nativeVisibility.update(vehicle,value.data,seat,actor and actor.visible==true and not shared.visibility.officialDriver)
+        renderer.draw(actor,origin,bodyRotation,vehicle,value.data,seat,shared,dt,dtReal)else renderer.hide(actor)end
+    else renderer.hide(actor)end
+    if not seat.driver then
+      if visible then occupants.update(vehicle,seat,actor and actor.visible==true and shared.visibility.officialDriver or false,value.data)
+      else occupants.release(value.vehicle,seat.id)end
+    end
   end
 end
 function M.state()
@@ -170,7 +181,7 @@ function M.setSeat(id,enabled)
   if not ok then
     pcall(save,previous)
     local actor=value.actors[id];renderer.remove(actor);value.actors[id]=nil
-    occupants.release(value.vehicle,id);nativeVisibility.restore(value.vehicle,id)
+    occupants.release(value.vehicle,id)
     return {success=false,message='Could not change passenger: '..tostring(err)}
   end
   return M.state()
@@ -203,15 +214,19 @@ function M.presenceChanged()
     local entries=native.getSeats(value.vehicle)
     occupants.refresh(value.vehicle,entries)
     for _,seat in ipairs(value.seats)do
-      seat.blocked=false
-      for _,entry in ipairs(entries)do if entry.seatId==seat.id then seat.blocked=entry.occupied==true and entry.occupantType~='dummy';break end end
+      seat.blocked,seat.localPlayer=false,false
+      for _,entry in ipairs(entries)do if entry.seatId==seat.id then
+        seat.blocked=bindings.blocked(entry);seat.localPlayer=entry.occupied==true and entry.player==0
+        seat.partPath=entry.partPath
+        break
+      end end
     end
   end
 end
 function M.step(dt,dtReal)
   load()
   if not require('hotw/uiSettings').get().general.enabled then
-    if not suspended then renderer.hideAll();occupants.clear();nativeVisibility.clear();suspended=true end
+    if not suspended then renderer.hideAll();occupants.clear();suspended=true end
     return
   end
   suspended=false
@@ -232,7 +247,7 @@ function M.step(dt,dtReal)
   end
 end
 function M.reset(id)if contexts[id]then discard(contexts[id]);contexts[id]=nil end;if owner==id then owner=nil end end
-function M.clear()occupants.clear();nativeVisibility.clear();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
+function M.clear()occupants.clear();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
 function M.diagnostics()
   load()
   local result=renderer.diagnostics();result.seats={}
@@ -240,7 +255,7 @@ function M.diagnostics()
     result.seats[#result.seats+1]={vehicle=id,seat=seat,character=actor.character,visible=actor.visible,
       position=actor.position and {actor.position.x,actor.position.y,actor.position.z},nativeHead=renderer.inspect and renderer.inspect(actor,'joint_4'),
       idle=actor.animation and deepcopy(actor.animation.diagnostics()),physics=actor.physics and deepcopy(actor.physics.diagnostics()),eyes=actor.eyes and deepcopy(actor.eyes.diagnostics()),
-      nativeEyeL=renderer.inspect and renderer.inspect(actor,'joint_55'),nativeEyeR=renderer.inspect and renderer.inspect(actor,'joint_56'),baseLegError=renderer.baseLegError and renderer.baseLegError(actor),updates=actor.updates,nodeWrites=actor.nodeWrites,
+      nativeEyeL=renderer.inspect and renderer.inspect(actor,'joint_55'),nativeEyeR=renderer.inspect and renderer.inspect(actor,'joint_56'),baseLegError=renderer.baseLegError and renderer.baseLegError(actor),updates=actor.updates,nodeWrites=actor.nodeWrites,transformWrites=actor.transformWrites,
       legs=renderer.fixedFootPose and renderer.fixedFootPose(actor),
       forward=actor.rotation and (actor.rotation*vec3(0,-1,0)):toTable(),up=actor.rotation and (actor.rotation*vec3(0,0,1)):toTable()}
   end end
