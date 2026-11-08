@@ -4,6 +4,56 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
 local occupants={}
+local presenceVehicle,presenceData,savedPresence
+local presenceDirty,changingPresence=false,false
+
+function M.hasVisibleCharacterParts(visibility)
+  return visibility.head or visibility.upperBody or visibility.lowerBody or visibility.hands or visibility.arms
+end
+
+function M.invalidatePresence()
+  if not changingPresence then presenceDirty=true end
+end
+
+function M.restorePresence()
+  local id,saved=presenceVehicle,savedPresence
+  presenceVehicle,presenceData,savedPresence=nil,nil,nil
+  presenceDirty=false
+  local native=gameplay_seatOccupants
+  if not (id and saved and native and be:getPlayerVehicleID(0)==id) then return end
+  if gameplay_walk and gameplay_walk.isWalking() then return end
+  local current=native.getPlayerPresence(0)
+  if not current or current.vehicleId~=id or current.seatId then return end
+  for _,seat in ipairs(native.getSeats(id)) do
+    if seat.seatId==saved.seatId and not seat.occupied then
+      changingPresence=true
+      native.requestEnterSeat(id,saved.seatId,0,saved.permissionOverride)
+      changingPresence=false
+      break
+    end
+  end
+end
+
+function M.updatePresence(vehicle,data)
+  local native=gameplay_seatOccupants
+  if not (native and native.requestUnseatedPresence and native.requestEnterSeat and native.getSeats and native.getPlayerPresence) then return end
+  local id=vehicle:getID()
+  if presenceVehicle~=id or presenceData~=data then
+    M.restorePresence()
+    presenceVehicle,presenceData,presenceDirty=id,data,true
+  end
+  if not presenceDirty then return end
+  presenceDirty=false
+  -- A seated presence makes BeamNG redirect occupant cameras to that seat.
+  local current=native.getPlayerPresence(0)
+  if current and current.vehicleId==id and current.seatId then
+    changingPresence=true
+    local ok=native.requestUnseatedPresence(0,id,current.permissionOverride or current.permissionMode)
+    changingPresence=false
+    if ok then savedPresence=current end
+  end
+end
+
 function M.restoreOccupants(id)
   local entry=occupants[id];if not entry then return end
   occupants[id]=nil

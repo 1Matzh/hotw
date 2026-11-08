@@ -104,7 +104,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="arm" title="Arms" description="Show or hide the sleeves and arms." passenger="visibility.arms" switch-row><BngSwitch v-model="interfaceSettings.visibility.arms" aria-label="Show arms" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="body" title="Upper body" description="Show or hide the torso." passenger="visibility.upperBody" switch-row><BngSwitch v-model="interfaceSettings.visibility.upperBody" aria-label="Show upper body" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="feet" title="Lower body" description="Show or hide the legs and shoes." passenger="visibility.lowerBody" switch-row><BngSwitch v-model="interfaceSettings.visibility.lowerBody" aria-label="Show lower body" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="character" title="Official driver" description="Show or hide the official game character." passenger="visibility.officialDriver" switch-row><BngSwitch v-model="interfaceSettings.visibility.officialDriver" aria-label="Show official driver" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="head" title="Head" description="Show the head and helmet in external cameras. Hidden automatically in the driver camera." passenger="visibility.head" switch-row><BngSwitch v-model="interfaceSettings.visibility.head" aria-label="Show head" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
@@ -115,6 +114,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="head" title="Head physics" description="React to vehicle movement." passenger="animation.headPhysics" switch-row><BngSwitch v-model="interfaceSettings.animation.headPhysics" aria-label="Enable head physics" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="head-straight" title="Look straight ahead" description="Keep the head upright and level with the vehicle." passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" aria-label="Look straight ahead" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" title="Head follows camera" description="Turn the head and eyes toward the camera. With Look straight ahead on, the head only turns sideways." passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="eye" title="Eye animation" description="Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead." passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" aria-label="Enable eye animation" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />Head tilt</strong><span>Look down or up.</span></div>
           <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" aria-label="Head tilt" @change="interfaceChanged" /><output>{{interfaceSettings.animation.headTilt>0?'+':''}}{{interfaceSettings.animation.headTilt}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" label="Apply Head tilt to passengers" :busy="passengerLinkPending==='animation.headTilt'" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
@@ -221,7 +221,7 @@ import PassengerToggle from './PassengerToggle.vue'
 import DebugValues from './DebugValues.vue'
 import ScaleControl from './ScaleControl.vue'
 
-const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true,officialDriver:true},animation:{headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
+const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true},animation:{eyes:true,headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
 function acceptPassengerLinks(data){if(data.links&&!passengerLinkBusy.value)passengerLinks.value=data.links}
 async function changePassengerLink(path,value){
   if(passengerLinkBusy.value)return
@@ -267,7 +267,7 @@ const leverStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,limitLimbStretch:false},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true,officialDriver:false},animation:{headPhysics:true,headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,limitLimbStretch:false},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())

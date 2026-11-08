@@ -7,6 +7,7 @@ local M = {dependencies={'core_camera','gameplay_seatOccupants'}}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
 local motionBlurMask = require('hotw/motionBlurMask')
+local cameraPolicy = require('hotw/cameraPolicy')
 local passengers=require('hotw/passengers')
 local passengersFailed=false
 local armsEnabled = true
@@ -138,20 +139,7 @@ M.onJbeamLoadingPhase2 = preview.inject
 M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
-M.onCameraChanged = function()require('hotw/passengerOccupants').cameraChanged()end
-local replayPosition
-local function replayPresenceChanged()
-  require('hotw/officialDriver').invalidate()
-  require('hotw/passengerOccupants').invalidate()
-end
-M.onReplayCoreEvent = replayPresenceChanged
-M.onReplayStateChanged = function(state)
-  local position=state and state.state=='playback'and(state.framePositionSeconds or state.positionSeconds)
-  if type(position)=='number'then
-    if not replayPosition or position<replayPosition-.0001 or position-replayPosition>.5 or(state.paused and position~=replayPosition)then replayPresenceChanged()end
-    replayPosition=position
-  else replayPosition=nil end
-end
+M.onReplayCoreEvent = cameraPolicy.invalidatePresence
 M.onUpdate = function(dt)
   if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()
@@ -175,9 +163,7 @@ M.onShiftEvent = function(id,kind,direction,token,phase) require('hotw/shiftAnim
 M.onVehicleSwitched = preview.vehicleSwitched
 M.onPlayerVehiclePresenceChanged = function(player)
   passengers.presenceChanged()
-  -- 0.40 seat changes can reuse the same vehicle/vdata. Rebind once on the
-  -- native event instead of copying presence and scanning seats every frame.
-  if player==0 then require('hotw/officialDriver').invalidate() end
+  if player==0 then cameraPolicy.invalidatePresence() end
 end
 M.onBeforeWalkingModeToggled = function(walking)
   if walking then require('hotw/pedalSettings').clearSession(); require('hotw/editorCamera').stop(true); preview.hide() end

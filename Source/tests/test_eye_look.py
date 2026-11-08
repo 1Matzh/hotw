@@ -57,6 +57,21 @@ for char in catalog:
     if active:
         assert np.ptp(np.array(values)[:,0])>1
         assert np.max(abs(np.array(values)[:,0]))<=3.801 and np.max(abs(np.array(values)[:,1]))<=1.101
+    # Disabling after live gaze immediately restores the authored local pose,
+    # including while paused, without touching the head or other bones.
+    before=[matrix(out[i]).copy()for i in range(1,56)]
+    for follow in (True,False):
+        for k in range(3):
+            state.apply(spec,out,table({'x':1.,'y':-1.,'z':1.}),None,follow,0,123,0,False)
+            assert not state.diagnostics().enabled and not state.diagnostics().following
+            for side in ('L','R'):
+                idx=spec.eyes.rows[side].index
+                np.testing.assert_allclose(np.linalg.solve(h,matrix(out[idx])),matrix(spec.eyes.rows[side].localPose),atol=1e-12)
+                assert state.diagnostics()[side].yaw==0 and state.diagnostics()[side].pitch==0
+    for i,a in enumerate(before,1):np.testing.assert_array_equal(a,matrix(out[i]))
+    for k in range(180):state.apply(spec,out,None,None,False,1/60,123,1/60,True)
+    assert state.diagnostics().enabled==active
+    if active:assert abs(state.diagnostics().L.yaw)>.01
     print('PASS:',c,'shared eye nodes, fixed pivots, protected face/limbs,', 'active gaze'if active else'unweighted eye placeholders')
 # The optical axes use their initial forward direction. Aim remains correct
 # after head motion and the eye centers do not converge to the head origin.

@@ -56,9 +56,9 @@ const groups=computed(()=>{
   add('Character',appearance)
   const settings=s.interface||{},visibility=settings.visibility||{},flags=[]
   for(const [key,label]of [['enabled','Mod'],['motionBlurMask','Motion blur mask'],['limitLimbStretch','Limit limb stretching']])flags.push([label,yes(settings.general?.[key])])
-  for(const [key,label]of [['hands','Hands'],['arms','Arms'],['body','Body'],['upperBody','Upper body'],['lowerBody','Lower body'],['head','Head'],['officialDriver','Official driver']])flags.push([label,yes(visibility[key])])
+  for(const [key,label]of [['hands','Hands'],['arms','Arms'],['body','Body'],['upperBody','Upper body'],['lowerBody','Lower body'],['head','Head']])flags.push([label,yes(visibility[key])])
   const animation=settings.animation||{}
-  for(const [key,label]of [['headStraight','Look straight ahead'],['headMovement','Head follows camera'],['steering','Steering animation'],['pedals','Pedal animation'],['shifting','Gear shift animation']])flags.push([label,yes(animation[key])])
+  for(const [key,label]of [['eyes','Eye animation'],['headStraight','Look straight ahead'],['headMovement','Head follows camera'],['steering','Steering animation'],['pedals','Pedal animation'],['shifting','Gear shift animation']])flags.push([label,yes(animation[key])])
   flags.push(['Head tilt',`${animation.headTilt||0}°`],['Leg extension',`${Math.round((animation.legExtension||0)*100)}%`])
   for(const [key,label]of [['enabled','Debug'],['skeleton','IK skeleton'],['targets','Hand targets'],['values','Technical values'],['wheel','Wheel reference'],['mask','Mask overlay']])flags.push([label,yes(settings.debug?.[key])])
   add('Options',flags)

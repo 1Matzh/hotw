@@ -48,7 +48,8 @@ function M.onExtensionLoaded()
  wrap(extensions.hotw,'onPreRender','total');wrap(extensions.hotw,'onUpdate','update')
  wrap(TorqueScriptLua,'exec','nativeScript')
  wrap(TorqueScript,'eval','nativeEval')
- wrap(require('hotw/officialDriver'),'update','officialVisibility')
+ local hasOfficialDriver, officialDriver=pcall(require,'hotw/officialDriver')
+ if hasOfficialDriver then wrap(officialDriver,'update','officialVisibility')end
  wrap(require('hotw/seatAnchor'),'update','seatAnchor')
 end
 function M.onPreRender()

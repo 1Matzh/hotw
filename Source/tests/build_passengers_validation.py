@@ -40,6 +40,8 @@ with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip',
     if '--seat-profile-proof' in sys.argv:test=test.replace('local proof=false','local proof=true')
     if '--empty-native-seats' in sys.argv:test=(root/'Source/tests/game_empty_native_seats.lua').read_text(encoding='utf-8-sig')
     if '--replay-visibility' in sys.argv:test=(root/'Source/tests/game_replay_visibility.lua').read_text(encoding='utf-8-sig')
+    if '--replay-material' in sys.argv:test=(root/'Source/tests/game_replay_material_validation.lua').read_text(encoding='utf-8')
+    if '--hidden-cameras' in sys.argv:test=(root/'Source/tests/game_hidden_cameras.lua').read_text(encoding='utf-8')
     if '--validate-visibility' in sys.argv:test=test.replace('local validate=false','local validate=true')
     if '--occupant-probe' in sys.argv or '--occupant-validation' in sys.argv:test=(root/'Source/tests/game_occupant_seat_probe.lua').read_text(encoding='utf-8')
     if '--occupant-validation' in sys.argv:test=test.replace('local validating=false','local validating=true')
@@ -70,6 +72,7 @@ with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip',
 
     if '--head-speed' in sys.argv:test=(root/'Source/tests/game_head_response.lua').read_text(encoding='utf-8-sig')
     if '--eyes' in sys.argv:test=(root/'Source/tests/game_eye_validation.lua').read_text(encoding='utf-8')
+    if '--eye-toggle' in sys.argv:test=(root/'Source/tests/game_eye_toggle.lua').read_text(encoding='utf-8')
     if '--legacy-only' in sys.argv:
         test=test.replace("core_vehicles.replaceVehicle('etk800');stage=2;at=time", """p.clear()
    local ui=require('hotw/uiSettings');local settings=ui.state()
@@ -83,5 +86,6 @@ with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip',
         out.writestr(ref,(root/'Source/mod'/ref).read_bytes())
     out.writestr('lua/ge/extensions/hotwTabTest.lua',test.encode('utf-8'))
     ui='game_passenger_icon_ui.js' if '--appearance-final' in sys.argv else 'game_grid_audit.js' if '--walking' in sys.argv else 'game_passengers_ui.js'
+    if '--eye-toggle' in sys.argv:ui='game_eye_toggle_ui.js'
     out.writestr('ui/ui-vue/mods/hotw/index.js',(root/'Source/tests'/ui).read_bytes())
 print('Built passenger native integration package.')

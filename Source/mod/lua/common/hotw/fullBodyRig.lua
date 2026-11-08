@@ -384,7 +384,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
   if look and look.physics then require('hotw/headPhysics').apply(spec,out,look.physics)end
-  if look and look.eyeState then look.eyeState.apply(spec,out,look.eyeCamera,look.eyeForward,look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt)
+  if look and look.eyeState then look.eyeState.apply(spec,out,look.eyeCamera,look.eyeForward,look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt,look.eyeEnabled)
   else require('hotw/eyeLook').attach(spec,out)end
   spec.limbLimitsEnabled=limitStretch==true
   if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,animation and animation.legExtension or 0)

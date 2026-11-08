@@ -42,9 +42,23 @@ function M.new(seed)
     previousSpec,owner,time=nil,nil,0
     for _,side in ipairs(sides)do rows[side].yaw,rows[side].pitch=0,0 end
   end
-  function A.apply(spec,out,camera,forward,follow,dt,id,idleDt)
+  function A.apply(spec,out,camera,forward,follow,dt,id,idleDt,enabled)
     local eyes=spec.eyes;if not eyes then return end
     if previousSpec~=spec or owner~=id then A.reset();previousSpec,owner=spec,id end
+    if enabled==false then
+      status.enabled,status.following=false,false
+      local scale=spec.sizes and spec.sizes.body or 1
+      for _,side in ipairs(sides)do
+        local definition,state=eyes.rows[side],rows[side]
+        local pose=state.localPose
+        for n=1,16 do pose[n]=definition.localPose[n]end
+        pose[4],pose[8],pose[12]=pose[4]*scale,pose[8]*scale,pose[12]*scale
+        out[definition.index]=mathRig.compose(out[eyes.head],pose,state.world)
+        state.yaw,state.pitch=0,0
+        status[side].yaw,status[side].pitch=0,0
+      end
+      return
+    end
     dt=clamp(tonumber(dt)or 0,0,.1);time=time+clamp(tonumber(idleDt)or dt,0,.1)
     local phase=math.floor(time/2.7);local offset=(seed or 0)*1.731+(tonumber(id)or 0)%29
     local idleYaw=math.rad(3.8)*math.sin(phase*2.399+offset)

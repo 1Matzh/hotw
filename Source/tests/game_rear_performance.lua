@@ -6,11 +6,15 @@ local M={dependencies={'hotw'}}
 local variant='baseline'
 local models={'legran','autobello'}
 local modes={'driver_orbit','front_orbit','rear_orbit','rear_free','rear_no_mask','rear_static','rear_no_bob','rear_no_collision','rear_default'}
-local p=require('hotw/passengers');local actors=require('hotw/passengerActors');local occupants=require('hotw/passengerOccupants')
+local p=require('hotw/passengers');local actors=require('hotw/passengerActors')
+local hasNativeVisibility, occupants=pcall(require,'hotw/passengerOccupants')
+if not hasNativeVisibility then
+ for i=#modes,1,-1 do if modes[i]=='rear_no_bob'then table.remove(modes,i)end end
+end
 local stage,time,at,car,index=0,0,0,1,0
 local result={success=false,variant=variant,cases={}};local recording=false
 local values,frames,metrics,groups={},{},{},{};local clock=hptimer()
-local originalEnsure=occupants.ensure;local frozen={};local collisions={};local actualCamera
+local originalEnsure=hasNativeVisibility and occupants.ensure;local frozen={};local collisions={};local actualCamera
 local function stats(t)
  table.sort(t);local sum=0;for _,v in ipairs(t)do sum=sum+v end;local n=#t
  return n>0 and{samples=n,mean=sum/n,p95=t[math.ceil(n*.95)],max=t[n]}or{samples=0}
@@ -24,7 +28,7 @@ local function wrap(module,name,key)
  end
 end
 local function restore()
- occupants.ensure=originalEnsure
+ if hasNativeVisibility then occupants.ensure=originalEnsure end
  for actor,f in pairs(frozen)do actor.animation.apply=f end;frozen={}
  for _,obj in ipairs(collisions)do pcall(function()obj:enableCollision()end)end;collisions={}
 end

@@ -55,23 +55,8 @@ function M.onUpdate(dt)
         end
       end
       assert(result.body.drawing and result.body.interior,'0.40 occupant camera visibility failed')
-      local hidden=require('hotw/officialDriver')
-      hidden.restore()
-      result.nativeVisible={}
-      for _,mesh in ipairs(result.meshes) do result.nativeVisible[mesh.mesh]=vehicle:getMeshAlpha(mesh.mesh) end
-      hidden.update(vehicle,data,true)
-      result.nativeHidden={}
-      for _,mesh in ipairs(result.meshes) do
-        result.nativeHidden[mesh.mesh]=vehicle:getMeshAlpha(mesh.mesh)
-      end
-      for _,seat in ipairs(result.seats) do
-        if seat.isDriver then
-          for _,mesh in ipairs(result.meshes) do
-            if mesh.partPath==seat.partPath then assert(vehicle:getMeshAlpha(mesh.mesh)==0,'Official driver still visible') end
-          end
-        end
-      end
-      result.checks[#result.checks+1]='occupant camera and driver-only suppression'
+      assert(#result.meshes==0,'Native Bob geometry remains loaded')
+      result.checks[#result.checks+1]='occupant camera and empty native mesh'
       settings.setValue('PostFXMotionBlurEnabled',true)
       settings.setValue('PostFXMotionBlurStrength',1.5)
       settings.setValue('PostFXMotionBlurPlayerVehicle',true)

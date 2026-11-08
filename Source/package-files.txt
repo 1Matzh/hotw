@@ -364,12 +364,10 @@ lua/common/hotw/legacySeats.lua
 lua/common/hotw/leverSettings.lua
 lua/common/hotw/leverTransition.lua
 lua/common/hotw/motionBlurMask.lua
-lua/common/hotw/officialDriver.lua
 lua/common/hotw/paddleMeshes.lua
 lua/common/hotw/paddleProps.lua
 lua/common/hotw/passengerActors.lua
 lua/common/hotw/passengerAnimation.lua
-lua/common/hotw/passengerOccupants.lua
 lua/common/hotw/passengerPose.lua
 lua/common/hotw/passengers.lua
 lua/common/hotw/pedalGeometry.lua
@@ -427,3 +425,5 @@ ui/ui-vue/mods/hotw/assets/characters/rinoa.png
 ui/ui-vue/mods/hotw/assets/characters/robocop.png
 ui/ui-vue/mods/hotw/assets/characters/senna.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
+vehicles/common/passengers/hotw_native_occupant_empty.dae
+vehicles/common/passengers/occupant_generic.jbeam

@@ -5,11 +5,11 @@
 local M={}
 local bindings=require('hotw/seatBindings')
 local renderer=require('hotw/passengerActors')
-local occupants=require('hotw/passengerOccupants')
+local cameraPolicy=require('hotw/cameraPolicy')
 local path='/settings/hotw/passengers.json'
 local settings,contexts=nil,{}
 local owner,suspended
-local fields={animation={'headPhysics','headStraight','headMovement','headTilt'},visibility={'head','upperBody','lowerBody','hands','arms','officialDriver'}}
+local fields={animation={'eyes','headPhysics','headStraight','headMovement','headTilt'},visibility={'head','upperBody','lowerBody','hands','arms'}}
 local function slot(seat)
   if seat.row==1 then return seat.column==2 and 'front:center'or 'front'end
   return 'row:'..seat.row..':'..seat.column
@@ -61,7 +61,6 @@ local function save(nextSettings)
 end
 local function key(vehicle,data)return tostring(data.vehicleDirectory or '/vehicles/'..vehicle:getJBeamFilename()..'/')end
 local function discard(context)
-  occupants.clear(context.vehicle)
   require('hotw/cameraPolicy').restoreOccupants(context.vehicle)
   for _,actor in pairs(context.actors)do renderer.remove(actor)end
 end
@@ -104,7 +103,6 @@ local function allowed()
 end
 local function reconcile(value,vehicle,visible,dt,dtReal)
   value.active=visible
-  if visible then occupants.setEnabled(vehicle,require('hotw/uiSettings').get().visibility.officialDriver)end
   local saved=settings.seats or {}
   local driverRenderer=require('hotw/fullBodyRenderer')
   local driverFrame=driverRenderer.getPresentationFrame()
@@ -119,10 +117,11 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
     end
   end
   local shared=options()
+  local showPassengers=visible and cameraPolicy.hasVisibleCharacterParts(shared.visibility)
   for _,seat in ipairs(value.seats)do
     local id=not seat.driver and saved[slot(seat)];local actor=value.actors[seat.id]
     local character=type(id)=='string'and require('hotw/characters').find(id)or nil
-    local show=visible and value.driverOffset~=nil and not seat.driver and not seat.blocked and seat.available and character~=nil
+    local show=showPassengers and value.driverOffset~=nil and not seat.driver and not seat.blocked and seat.available and character~=nil
     value.cameraSeats[seat.id]=seat.driver or seat.blocked or show
     if actor and (actor.character~=id or not character)then renderer.remove(actor);value.actors[seat.id]=nil;actor=nil end
     if show then
@@ -143,13 +142,13 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
         if seat.row>1 then origin=origin+vehicle:getDirectionVectorUp()*settings.rearHeight end
         renderer.draw(actor,origin,bodyRotation,vehicle,value.data,seat,shared,dt,dtReal)else renderer.hide(actor)end
     else renderer.hide(actor)end
-    if not seat.driver then
-      if visible then occupants.update(vehicle,seat,actor and actor.visible==true and shared.visibility.officialDriver or false,value.data)
-      else occupants.release(value.vehicle,seat.id)end
-    end
   end
-  if visible then require('hotw/cameraPolicy').updateOccupants(value.vehicle,value.seats,value.cameraSeats)
-  else require('hotw/cameraPolicy').restoreOccupants(value.vehicle)end
+  local driverVisibility=require('hotw/uiSettings').get().visibility
+  if visible and cameraPolicy.hasVisibleCharacterParts(driverVisibility) then
+    cameraPolicy.updateOccupants(value.vehicle,value.seats,value.cameraSeats)
+  else
+    cameraPolicy.restoreOccupants(value.vehicle)
+  end
 end
 function M.state()
   load();local value=current();local seats={};M.presenceChanged()
@@ -185,7 +184,6 @@ function M.setSeat(id,enabled)
   if not ok then
     pcall(save,previous)
     local actor=value.actors[id];renderer.remove(actor);value.actors[id]=nil
-    occupants.release(value.vehicle,id)
     return {success=false,message='Could not change passenger: '..tostring(err)}
   end
   return M.state()
@@ -216,7 +214,6 @@ function M.presenceChanged()
   if not(native and native.getSeats)then return end
   for _,value in pairs(contexts)do
     local entries=native.getSeats(value.vehicle)
-    occupants.refresh(value.vehicle,entries)
     for _,seat in ipairs(value.seats)do
       seat.blocked,seat.localPlayer=false,false
       for _,entry in ipairs(entries)do if entry.seatId==seat.id then
@@ -230,7 +227,7 @@ end
 function M.step(dt,dtReal)
   load()
   if not require('hotw/uiSettings').get().general.enabled then
-    if not suspended then renderer.hideAll();occupants.clear();require('hotw/cameraPolicy').clearOccupants();suspended=true end
+    if not suspended then renderer.hideAll();require('hotw/cameraPolicy').clearOccupants();suspended=true end
     return
   end
   suspended=false
@@ -251,7 +248,7 @@ function M.step(dt,dtReal)
   end
 end
 function M.reset(id)if contexts[id]then discard(contexts[id]);contexts[id]=nil end;if owner==id then owner=nil end end
-function M.clear()occupants.clear();require('hotw/cameraPolicy').clearOccupants();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
+function M.clear()require('hotw/cameraPolicy').clearOccupants();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
 function M.diagnostics()
   load()
   local result=renderer.diagnostics();result.seats={}

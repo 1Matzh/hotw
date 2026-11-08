@@ -85,7 +85,7 @@ local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal
   actor.animation.apply(out,actor.aimPose,dt)
   local physics=actor.physics.update(vehicle,data,inverse,dt,animation.headPhysics,false)
   actor.physics.apply(spec,out,physics)
-  actor.eyes.apply(spec,out,camera,nil,animation.headMovement,dtReal or dt,vehicle:getID(),dt)
+  actor.eyes.apply(spec,out,camera,nil,animation.headMovement,dtReal or dt,vehicle:getID(),dt,animation.eyes)
   local count=0
   local indices=actor.initialized and actor.dynamic or nil
   for index=1,indices and #indices or #spec.nodes do

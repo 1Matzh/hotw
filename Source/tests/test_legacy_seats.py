@@ -42,7 +42,6 @@ local drivers=0
 for _,seat in ipairs(seats)do
  assert(seat.available and seat.legacy and not seat.partPath)
  if seat.driver then drivers=drivers+1;assert(seat.position.x>0,'LHD driver wrong')end
- require('hotw/passengerOccupants').ensure(vehicle,seat)
 end
 assert(drivers==1 and scans==4,'Missing driver or repeated mesh scan')
 data.cameraRefNodes.driver.ref=7
