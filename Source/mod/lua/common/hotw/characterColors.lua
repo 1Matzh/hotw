@@ -21,7 +21,10 @@ local function preferences(id)
 end
 local function catalog(id)
   local data=jsonReadFile('/hotw/characterColors.json')
-  return data and data.schema==1 and data.characters[id] or {}
+  local entries=data and data.schema==1 and data.characters[id]
+  if entries then return entries end
+  local character=require('hotw/characters').find(id)
+  return character and character.colors and jsonReadFile(character.colors) or {}
 end
 local function material(entry,texture)
   assert(entry.material:match('^hotw_'),'Invalid character material')

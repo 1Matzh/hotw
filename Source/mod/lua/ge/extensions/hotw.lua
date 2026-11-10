@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
--- Hands on the Wheel 0.5.0: shared characters, calibration and shift animation.
+-- Hands on the Wheel: shared characters, calibration and shift animation.
 local M = {dependencies={'core_camera','gameplay_seatOccupants'}}
 local preview = require('hotw/previewRenderer')
 local wheelSettings = require('hotw/wheelSettings')
@@ -16,8 +16,12 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.5.0 beta'
+local version = '0.6.0 beta'
 local tabInput
+local uiSettings=require('hotw/uiSettings')
+local characterCatalog=require('hotw/characterCatalog')
+local deactivating=false
+local occupantRefresh=false
 local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
 local steeringState={}
 
@@ -102,6 +106,7 @@ local function drawMarkers(dt,dtReal)
 end
 
 local function onPreRender(dtReal,dtSim)
+  if deactivating then return end
   if failed then motionBlurMask.update(dtReal);return end
   local ok, err = pcall(drawMarkers,dtSim or dtReal or 0,dtReal)
   if ok and err ~= true then preview.hide() end
@@ -135,12 +140,85 @@ local function diagnostics()
 end
 
 M.onExtensionLoaded = function()if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear()end;loadProfiles()end
-M.onJbeamLoadingPhase2 = preview.inject
-M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+local emptyOccupant='hotw_native_occupant_empty'
+local function nativeOccupantPart(entry)
+  return type(entry.partPath)=='string' and entry.partPath:match('/occupant_generic$')~=nil
+end
+
+local function replaceOccupantMeshes(entries,stockMesh)
+  for _,entry in pairs(entries or {}) do
+    if entry.mesh==stockMesh and nativeOccupantPart(entry) then
+      entry.mesh=emptyOccupant
+    end
+  end
+end
+
+function M.onJbeamLoadingPhase2(progress,id,vehicle)
+  if deactivating then return end
+  vehicle.hotwNativeOccupantsHidden=uiSettings.get().general.enabled
+  if vehicle.hotwNativeOccupantsHidden then
+    replaceOccupantMeshes(vehicle.props,'character_head')
+    replaceOccupantMeshes(vehicle.flexbodies,'character_torso')
+  end
+  preview.inject(progress,id,vehicle)
+end
+
+local function ownMod(mod)
+  return type(mod)=='table' and tostring(mod.modID):upper()=='HANDSONTHEWHEEL'
+end
+
+function M.onModDeactivated(mod)
+  if not ownMod(mod) or FS:fileExists('/scripts/hotw/modScript.lua') then return end
+  deactivating=true
+  wheelSettings.unregister()
+end
+
+function M.onModActivated(mod)
+  if not ownMod(mod) then return end
+  if deactivating then
+    deactivating=false
+    wheelSettings.register()
+  end
+  occupantRefresh=true
+end
+
+local function refreshOccupants()
+  local vehicle=be:getPlayerVehicle(0)
+  if not vehicle then return end
+  local bundle=core_vehicle_manager.getVehicleData(vehicle:getID())
+  if not bundle or not bundle.vdata then return end
+  local needsEmpty=not deactivating and uiSettings.get().general.enabled
+  if bundle.vdata.hotwNativeOccupantsHidden==needsEmpty then return end
+  for _,entry in pairs(bundle.vdata.props or {}) do
+    local mesh=entry.originalMesh or entry.mesh
+    if nativeOccupantPart(entry) and (mesh==emptyOccupant and not needsEmpty or mesh=='character_head' and needsEmpty) then
+      vehicle:reload()
+      return
+    end
+  end
+end
+
+local function applyInterfaceSettings(value)
+  local wasEnabled=uiSettings.get().general.enabled
+  local result=uiSettings.apply(value)
+  if result.success and wasEnabled~=result.general.enabled then occupantRefresh=true end
+  return result
+end
+
+M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; characterCatalog.clear(); passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear() end
 M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onReplayCoreEvent = cameraPolicy.invalidatePresence
 M.onUpdate = function(dt)
+  if deactivating then
+    extensions.unload('hotw')
+    if not core_replay or core_replay.getState()~='playback' then refreshOccupants() end
+    return
+  end
+  if occupantRefresh and (not core_replay or core_replay.getState()~='playback') then
+    occupantRefresh=false
+    refreshOccupants()
+  end
   if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()
 end
@@ -160,7 +238,10 @@ end
 M.onVehicleResetted = function(id)passengers.reset(id);preview.reset(id)end
 M.onVehicleDestroyed = function(id)passengers.reset(id)end
 M.onShiftEvent = function(id,kind,direction,token,phase) require('hotw/shiftAnimation').event(id,kind,direction,token,phase) end
-M.onVehicleSwitched = preview.vehicleSwitched
+M.onVehicleSwitched = function(oldId,newId,player)
+  preview.vehicleSwitched(oldId,newId,player)
+  if player==nil or player==0 then occupantRefresh=true end
+end
 M.onPlayerVehiclePresenceChanged = function(player)
   passengers.presenceChanged()
   if player==0 then cameraPolicy.invalidatePresence() end
@@ -172,7 +253,7 @@ M.reload = loadProfiles
 M.diagnostics = diagnostics
 M.setEnabled = function(value)
   local ui=require('hotw/uiSettings');local settings=ui.state()
-  settings.general.enabled=value==true;return ui.apply(settings)
+  settings.general.enabled=value==true;return applyInterfaceSettings(settings)
 end
 M.setMarkersEnabled = function(value) markersEnabled = value == true end
 M.setArmsEnabled = function(value) armsEnabled = value == true end
@@ -195,9 +276,12 @@ M.previewLeverEditor = require('hotw/leverSettings').preview
 M.resetLeverEditor = require('hotw/leverSettings').reset
 M.closeLeverEditor = require('hotw/leverSettings').close
 M.setLeverEditorActive = require('hotw/leverSettings').setActive
-M.applyInterfaceSettings = require('hotw/uiSettings').apply
+M.applyInterfaceSettings = applyInterfaceSettings
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
+M.refreshCharacterDownloads = require('hotw/characters').refreshDownloads
+M.startCharacterCatalogRequest = characterCatalog.start
+M.pollCharacterCatalogRequest = characterCatalog.poll
 M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
 M.setPassengerCharacterAllowed=passengers.setAllowed

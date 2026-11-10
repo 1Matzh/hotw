@@ -7,13 +7,14 @@ from pathlib import Path
 import json,re,subprocess
 root=Path(__file__).resolve().parents[1]
 ui=root/'mod/ui/ui-vue/mods/hotw'
-names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','ScaleControl','ColorWheel','CharacterColors','CharacterPanel','CalibrationMain')
+names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','ScaleControl','ColorWheel','CharacterColors','CharacterCatalog','CharacterPanel','CalibrationMain')
 sources={n:(ui/(n+'.vue')).read_text()for n in names}
 templates={n:s.split('<template>',1)[1].split('<script setup>',1)[0].rsplit('</template>',1)[0]for n,s in sources.items()}
 scripts={n:re.sub(r'^import .*$', '',s.split('<script setup>',1)[1].split('</script>',1)[0],flags=re.M)for n,s in sources.items()}
 bindings={n:sorted(set(re.findall(r'\b[A-Za-z_$][\w$]*\b',s))-{'name'})for n,s in sources.items()}
 css='\n'.join(m[1]for s in sources.values()for m in re.finditer(r'<style(?: scoped)?>(.*?)</style>',s,re.S))
+characters=json.loads((root/'mod/hotw/characters.json').read_text(encoding='utf-8'))['characters']
 code=(root/'tests/ui_categories_browser.js').read_text()
 output=root/'experiments/ui-grip';output.mkdir(exist_ok=True,parents=True)
-for key,value in {'CSS':css,'TEMPLATES':templates,'SCRIPTS':scripts,'BINDINGS':bindings,'OUTPUT':output.as_posix()}.items():code=code.replace('__'+key+'__',json.dumps(value))
+for key,value in {'CSS':css,'TEMPLATES':templates,'SCRIPTS':scripts,'BINDINGS':bindings,'CHARACTERS':characters,'OUTPUT':output.as_posix()}.items():code=code.replace('__'+key+'__',json.dumps(value))
 subprocess.run(['node'],input=code,text=True,check=True)

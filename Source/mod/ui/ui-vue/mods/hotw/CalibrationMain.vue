@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>Hands on the Wheel</h2>
-      <span class="hotw-version" aria-label="Mod version">v0.5.0 beta</span>
+      <span class="hotw-version" aria-label="Mod version">v0.6.0 beta</span>
     </header>
 
     <div class="hotw-tab-navigation">
@@ -21,7 +21,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </nav>
     <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><BngBinding v-if="controller" ui-event="subtab_r" controller /><HotwIcon v-else name="key-e" /></span>
     </div>
-    <nav class="hotw-section-links" aria-label="Sections in this tab">
+    <nav v-if="sections.length" class="hotw-section-links" aria-label="Sections in this tab">
       <button v-for="section in sections" :key="section.id" type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired :aria-current="activeSection===section.id?'location':undefined" :class="{active:activeSection===section.id}" :aria-label="section.label" @click="goToSection(section.id)"><HotwIcon :name="section.icon" /></button>
     </nav>
     </div>
@@ -96,7 +96,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </div>
 
     <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
-    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
+    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks" @catalog-open="onCatalogOpen">
       <template #settings>
       <h3 class="hotw-section-title" data-hotw-section="visibility" tabindex="-1" data-hotw-icon="eye"><HotwIcon name="eye" /><span>Visibility</span></h3>
       <fieldset class="hotw-options">
@@ -144,7 +144,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div v-if="tab==='debug'" class="hotw-body">
       <h3 class="hotw-section-title" data-hotw-section="general" tabindex="-1" data-hotw-icon="general"><HotwIcon name="general" /><span>General</span></h3>
       <fieldset class="hotw-options">
-        <SettingRow icon="body" title="Enable mod" description="Show and animate the HOTW character." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
+        <SettingRow icon="body" title="Enable mod" description="Show HOTW characters. Turning this off restores the game's occupants. The current vehicle may reload." switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" aria-label="Enable mod" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
         <SettingRow icon="layers" title="Motion blur mask" description="Protect the character from motion blur." switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" aria-label="Enable motion blur mask" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
         <SettingRow icon="posture" title="Limit limb stretching" description="Keep arms and legs within their natural reach." switch-row><BngSwitch :model-value="interfaceSettings.general.limitLimbStretch" aria-label="Limit limb stretching" @update:model-value="value=>generalChanged('limitLimbStretch',value)" /></SettingRow>
       </fieldset>
@@ -311,6 +311,12 @@ const sections=ref([])
 let sectionObserver=null,sectionRequest=null
 function collectSections(){const next=sectionElements().map(element=>({id:element.dataset.hotwSection,label:(element.querySelector(':scope > span:not(.hotw-icon)')||element).textContent.trim(),icon:element.dataset.hotwIcon||'move'}));if(JSON.stringify(next)!==JSON.stringify(sections.value))sections.value=next;if(!next.some(section=>section.id===activeSection.value))activeSection.value=next[0]?.id||''}
 function queueSections(){if(sectionRequest===null)sectionRequest=requestAnimationFrame(()=>{sectionRequest=null;collectSections()})}
+async function onCatalogOpen(){
+  cancelSectionJump()
+  await nextTick()
+  collectSections()
+  content.value?.scrollTo({top:0,behavior:'instant'})
+}
 
 function sectionElements(){return [...(content.value?.querySelectorAll('h3[data-hotw-section]')||[])].filter(element=>element.getClientRects().length>0)}
 function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}const area=content.value;if(!area)return;const elements=sectionElements();if(!elements.length)return;const top=area.getBoundingClientRect().top+16;let current=elements[0];for(const element of elements)if(element.getBoundingClientRect().top<=top)current=element;if(area.scrollHeight-area.scrollTop-area.clientHeight<2&&area.scrollTop>0)current=elements[elements.length-1];activeSection.value=current.dataset.hotwSection}

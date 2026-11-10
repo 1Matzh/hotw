@@ -12,12 +12,17 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.setContent('<style>body{background:#131820;color:white;font-family:Arial}#host{width:480px;background:#1e232b}button{font:inherit}</style><input id="outside"><div id="host"></div>');
  await page.addScriptTag({path:'G:/SteamLibrary/steamapps/common/BeamNG.drive/ui/lib/ext/vue3/vue.global.js'});
  await page.addStyleTag({content:__CSS__});
- await page.evaluate(({templates,scripts,bindings})=>{
+ await page.evaluate(({templates,scripts,bindings,characters})=>{
   Object.assign(window,Vue);window.defineExpose=()=>{};window.controller=ref(false);window.useUINavState=()=>({isControllerUsed:controller});
   window.useScopedNav=()=>({activateScope(){},deactivateScope(){},getScopeForElement(){},isActiveScope(){return false}});window.handleUINavEvent=()=>{};window.vBngOnUiNav={};window.vBngScopedNav={};window.vBngUiNavScroll={};window.calls=[];window.toasts=[];
+  let driver='default';
+  window.installedCharacterCount=characters.length;
+  const catalog=characters.filter(c=>c.id!=='default').map(c=>({...c,sizeBytes:20300000}));
+  window.catalogRequest=async (_,operation)=>operation==='catalog'?catalog:null;
   window.useBridge=()=>({api:{engineLua(source,cb){
    const name=source.match(/extensions\.hotw\.(\w+)/)[1];calls.push(name);
-   if(name==='getCharacters')return cb({success:true,characters:[{id:'default',name:'Original Driver'}],selected:'default'});
+   if(name==='selectCharacter')driver=source.match(/\["([a-z0-9_-]+)"\]/)[1];
+   if(name==='getCharacters'||name==='selectCharacter')return cb({success:true,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
    if(name==='getPassengers'||name==='setPassengerCharacterAllowed'||name==='setPassengerOptionLink')return cb({success:true,seats:[{id:'FL',driver:true,enabled:true,available:true,label:'Driver',row:1,column:1},{id:'FR',available:true,label:'Front right',row:1,column:3}],rows:1,allowed:{default:true}});
    if(name==='getCharacterColors')return cb({success:true,character:'default',available:{clothing:true,skin:true},values:{clothing:{hue:0,strength:0,lightness:0},skin:{hue:0,strength:0,lightness:0}}});
    if(name==='getSizeSettings')return cb({success:true,available:true,handsAvailable:true,key:'wheel',values:{body:1,hands:1,feet:1}});
@@ -34,7 +39,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.BngSlider={props:['modelValue','min','max','step','disabled'],emits:['update:modelValue'],template:'<input class="bng-slider-container" type="range" :value="modelValue" :min="min" :max="max" :step="step" :disabled="disabled" @input="$emit(\'update:modelValue\',Number($event.target.value))">'};
   window.HotwSelect={props:['modelValue','options','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\',$event.target.value)"><option v-for="o in options" :value="o.value">{{o.label}}</option></select>'};
   for(const n of ['FeetCalibration','LeverCalibration','DebugValues'])window[n]={template:'<div/>'};
-  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterPanel:['disabled']};
+  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterCatalog:['lua','installed','busy'],CharacterPanel:['disabled']};
   const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,HotwSelect,FeetCalibration,LeverCalibration,DebugValues};
   for(const name of Object.keys(templates)){
    const setup=new Function('properties','context','const defineProps=()=>properties,defineEmits=()=>context.emit,defineExpose=context.expose;'+scripts[name]+';const exposed={};for(const n of '+JSON.stringify(bindings[name])+'){try{exposed[n]=eval(n)}catch{}}return exposed');
@@ -42,7 +47,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    window[name]=built[name];
   }
   window.app=Vue.createApp(built.CalibrationMain);app.mount('#host');
- },{templates:__TEMPLATES__,scripts:__SCRIPTS__,bindings:__BINDINGS__});
+ },{templates:__TEMPLATES__,scripts:__SCRIPTS__,bindings:__BINDINGS__,characters:__CHARACTERS__});
  const selected=()=>page.locator('[role="tab"][aria-selected="true"]').innerText();
  await page.getByRole('tab',{name:'Body',exact:true}).waitFor();
  const headings=page.locator('.hotw-section-links button:visible');
@@ -88,10 +93,47 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.deepEqual(await headings.evaluateAll(xs=>xs.map(e=>e.getAttribute('aria-label'))),['Characters','Passengers','Visibility','Animation','Colors']);
  assert.equal(await page.locator('[aria-label="Enable head physics"]:visible').count(),1,'Head option was duplicated');
  assert.equal(await page.locator('[aria-label="Apply Head physics to passengers"]:visible').count(),1);
- const badge=page.locator('.hotw-passenger-choice');
+ const badge=page.locator('.hotw-passenger-choice').first();
  assert.equal(await badge.evaluate(e=>getComputedStyle(e).borderRadius),'50%');
  assert.equal(await badge.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 102, 0)');
- assert.equal(await page.locator('.hotw-version').innerText(),'v0.5.0 beta');
+ assert.equal(await page.locator('.hotw-version').innerText(),'v0.6.0 beta');
+ const previousPage=page.getByRole('button',{name:'Previous character page'});
+ const nextPage=page.getByRole('button',{name:'Next character page'});
+ const pageNumber=page.locator('.hotw-character-page-number');
+ const cards=page.locator('.hotw-character-card');
+ const grid=page.locator('.hotw-character-grid');
+ const height=()=>grid.evaluate(e=>e.getBoundingClientRect().height);
+ for(const width of [480,320]){
+  await page.setViewportSize({width,height:850});
+  await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
+  assert.equal(await pageNumber.innerText(),'Page 1 of 2');
+  assert.equal(await cards.count(),6);
+  assert(await previousPage.isDisabled());
+  const firstHeight=await height();
+  await nextPage.click();
+  assert.equal(await pageNumber.innerText(),'Page 2 of 2');
+  assert.equal(await cards.count(),4);
+  assert.equal(await height(),firstHeight,'Partial page changed the grid height');
+  assert(await nextPage.isDisabled());
+  assert(await previousPage.evaluate(e=>document.activeElement===e),'Controller focus was lost at the page boundary');
+  assert(await page.evaluate(()=>!calls.includes('selectCharacter')),'Changing pages equipped a different driver');
+  await previousPage.click();
+ }
+ await nextPage.click();
+ await page.getByRole('button',{name:'Ayrton Senna',exact:true}).click();
+ await page.locator('.hotw-character-card[aria-pressed="true"]').waitFor();
+ await page.getByRole('tab',{name:'Body',exact:true}).click();
+ await page.getByRole('tab',{name:'Character',exact:true}).click();
+ assert.equal(await pageNumber.innerText(),'Page 2 of 2');
+ assert.equal(await page.locator('.hotw-character-card[aria-pressed="true"]').getAttribute('aria-label'),'Ayrton Senna');
+ const badges=await page.locator('.hotw-character-entry:has(.hotw-character-card.selected) .hotw-character-badges').evaluate(e=>[...e.children].map(child=>{
+  const {left,top,width,height}=child.getBoundingClientRect(),style=getComputedStyle(child);
+  return {left,top,width,height,padding:style.padding,radius:style.borderRadius};
+ }));
+ assert.equal(badges.length,3);
+ assert(badges.every(b=>b.left===badges[0].left&&b.width===22&&b.height===22&&b.radius==='50%'));
+ assert.equal(badges[0].padding,badges[2].padding);
+ assert.equal(badges[1].top-badges[0].top,badges[2].top-badges[1].top);
  await page.getByRole('button',{name:'Colors',exact:true}).click();
  for(const width of [480,360,320,280]){
   await page.setViewportSize({width:width+30,height:850});await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
@@ -101,6 +143,32 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    const scroll=page.locator('.hotw-scroll');assert(await scroll.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'Overflow at '+width+' in '+tab);
   }
  }
+ for(const [installed,slots] of [[2,3],[3,6]]){
+  await page.getByRole('tab',{name:'Body',exact:true}).click();
+  await page.evaluate(count=>installedCharacterCount=count,installed);
+  await page.getByRole('tab',{name:'Character',exact:true}).click();
+  await page.getByRole('button',{name:'Download more characters'}).waitFor();
+  assert.equal(await grid.locator(':scope > *').count(),slots);
+ }
+ await page.getByRole('button',{name:'Download more characters'}).click();
+ await page.getByRole('heading',{name:'Character Catalog'}).waitFor();
+ await page.locator('.hotw-section-links').waitFor({state:'detached'});
+ const refresh=page.getByRole('button',{name:'Refresh catalog'});
+ const back=page.getByRole('button',{name:'Back',exact:true});
+ assert((await refresh.boundingBox()).x>(await back.boundingBox()).x);
+ for(const width of [480,280]){
+  await page.setViewportSize({width:width+30,height:850});await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
+  const brian=page.locator('.hotw-catalog-card').filter({hasText:"The Fast and The Furious Brian O'Conner"});
+  await brian.getByText(/20[.,]3 MB/).waitFor();
+  assert(await brian.evaluate(card=>{
+   const name=card.querySelector('.hotw-character-name'),author=card.querySelector('.hotw-character-author');
+   return name.scrollHeight===name.clientHeight&&author.scrollHeight===author.clientHeight&&
+    card.querySelector('.hotw-catalog-card-footer').getBoundingClientRect().top>=author.getBoundingClientRect().bottom;
+  }),'Catalog metadata overlapped the download action');
+ }
+ assert.equal(await page.locator('.hotw-catalog-card').count(),6);
+ await back.click();
+ await page.getByRole('button',{name:'Passengers',exact:true}).waitFor();
  await page.screenshot({path:__OUTPUT__+'/compact.png'});
  await page.evaluate(()=>controller.value=false);
  assert.equal(await page.locator('.hotw-tab-hint .binding-wrapper').count(),0);

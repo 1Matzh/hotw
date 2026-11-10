@@ -1,8 +1,8 @@
 # Hands on the Wheel
 
-Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, nove personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
+Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, catálogo de personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
 
-**Versão em preparação: 0.5.0 beta.** Última versão publicada: 0.4.1 beta. O novo pacote para distribuição é `Dist/hotw-0.5.0.zip`.
+**0.6.0 beta em desenvolvimento.** O pacote para teste local fica em `Dist/hotw-0.6.0.zip`.
 
 ## Configuração no jogo
 
@@ -22,7 +22,17 @@ O corpo acompanha a cabine; mãos e pés acompanham as referências animadas do 
 
 Nos carros manuais com pedal de embreagem e alavanca, pressionar a embreagem antecipa a mão até o câmbio. Ela espera enquanto o pedal estiver pressionado e volta ao volante ao soltá-lo, mesmo sem trocar de marcha. A embreagem automática não inicia essa antecipação.
 
-A máscara de motion blur protege o motorista sem alterar as opções gráficas do jogador. O personagem oficial pode ser mostrado pelo menu. A câmera Enhanced Interior Camera usa as mesmas regras de visibilidade da câmera interna normal.
+A máscara de motion blur protege o motorista sem alterar as opções gráficas do jogador. Desative **Enable mod** para restaurar os ocupantes oficiais do jogo. O veículo atual pode recarregar ao mudar essa opção. A câmera Enhanced Interior Camera usa as mesmas regras de visibilidade da câmera interna normal.
+
+## Catálogo de personagens
+
+O ZIP inclui o **Original Driver**. Para baixar ou desinstalar personagens, execute o auxiliar com Python 3.10 ou posterior e informe a pasta de usuário ativa do BeamNG.drive, que contém `settings`.
+
+```powershell
+python Source/tools/hotw_character_catalog.py 'CAMINHO/BeamNG.drive/current'
+```
+
+Com o auxiliar aberto, entre em **Character → Download more characters**. Os personagens instalados ficam em `hotw/characters/` na pasta de usuário e continuam disponíveis quando o auxiliar é fechado. As instruções em inglês para contribuir com personagens ficam no repositório público. [HOTW Character Catalog](https://github.com/1Matzh/hotw-characters)
 
 ## Configurações e compatibilidade
 
@@ -52,8 +62,11 @@ Os oito personagens adicionais são modelos de taikoro3, com uso autorizado conf
 # Preparar o pacote após modificar materiais ou texturas
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-0.5.0.zip
+# Gerar Dist/hotw-0.6.0.zip
 & Source/tools/Build.ps1
+
+# Gerar um pacote com todos os personagens para testes de desenvolvimento
+& Source/tools/Build.ps1 -ArchiveName hotw-0.6.0-bundled-test.zip -BundleCharacters
 
 # Instalar com o jogo fechado; mantém uma única cópia do HOTW
 & Source/tools/Install.ps1 -UserFolder 'CAMINHO/BeamNG.drive/current'

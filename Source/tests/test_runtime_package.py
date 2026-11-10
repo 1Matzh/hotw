@@ -12,14 +12,27 @@ files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
 version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['version']
 parser=argparse.ArgumentParser()
 parser.add_argument('--archive',type=Path,default=root.parent/'Dist'/('hotw-'+version+'.zip'))
+parser.add_argument('--bundle-characters',action='store_true')
 args=parser.parse_args()
 with ZipFile(args.archive)as z:
-    names=set(z.namelist());assert names==set(files)-set(layout['excluded'])
+    names=set(z.namelist())
+    expected=set(files)-set(layout['excluded'])
+    if not args.bundle_characters:
+        expected={name for name in expected if not name.startswith('hotw/characters/') and
+                  (not name.startswith('ui/ui-vue/mods/hotw/assets/characters/') or name.endswith('/default.png'))}
+    assert names==expected
     for name in names:
+        if not args.bundle_characters and name=='hotw/characters.json':
+            expected_default=next(c for c in json.loads(files[name].read_bytes())['characters'] if c['id']=='default')
+            assert json.loads(z.read(name))=={'schema':1,'characters':[expected_default]}
+            continue
         if name in layout['overrides']:
             entry=layout['overrides'][name]
             assert hashlib.sha256(files[name].read_bytes()).hexdigest()==entry['sourceHash']
-            assert json.loads(z.read(name))==entry['content']
+            content=entry['content']
+            if not args.bundle_characters and name=='hotw/characterColors.json':
+                content={**content,'characters':{'default':content['characters']['default']}}
+            assert json.loads(z.read(name))==content
         else:
             packaged,source=z.read(name),files[name].read_bytes()
             if name.endswith(('.lua','.vue','.js','.hlsl','.cs','.json','.txt','.xml','.dae')):

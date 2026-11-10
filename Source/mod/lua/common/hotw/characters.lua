@@ -8,6 +8,33 @@ local M={}
 local catalog,byId,selected
 local path='/settings/hotw/character.json'
 local fallback={id='default',name='Original Driver',author='Kunos Simulazioni',model='/hotw/rigged/fullbody.dae',meshes='/hotw/rigged/fullbody.json',feet='/hotw/rigged/feet.json',materials='/hotw/fullbody.materials.json',thumbnail='/ui/ui-vue/mods/hotw/assets/characters/default.png'}
+local required={'model','meshes','feet','materials','thumbnail'}
+
+local function loadDownloads()
+  local root='/hotw/characters/'
+  local paths=FS:findFiles(root,'hotw-installed.json',1,true,false) or {}
+  table.sort(paths)
+  for _,marker in ipairs(paths) do
+    local id=marker:match('^/hotw/characters/([a-z0-9][a-z0-9_%-]*)/hotw%-installed%.json$')
+    if id and #id<=40 and not byId[id] then
+      local folder=root..id..'/'
+      local manifest=jsonReadFile(marker)
+      local metadata=jsonReadFile(folder..'character.json')
+      if type(manifest)=='table' and manifest.schema==1 and manifest.id==id and type(metadata)=='table'
+        and metadata.id==id and type(metadata.name)=='string' and type(metadata.author)=='string' then
+        local character={id=id,name=metadata.name,author=metadata.author,downloaded=true,nativeReady=true,
+          model=folder..'fullbody.xml',meshes=folder..'fullbody.json',feet=folder..'feet.json',
+          materials=folder..'materials.json',thumbnail=folder..'thumbnail.png',colors=folder..'colors.json'}
+        local complete=true
+        for _,key in ipairs(required) do
+          if not FS:fileExists(character[key]) then complete=false;break end
+        end
+        if complete then catalog[#catalog+1]=character;byId[id]=character end
+      end
+    end
+  end
+end
+
 local function load()
   if catalog then return end
   local file=jsonReadFile('/hotw/characters.json')
@@ -21,6 +48,7 @@ local function load()
     end
     assert(byId.default,'Missing original driver')
   end
+  if FS and FS.findFiles then loadDownloads() end
   local saved=jsonReadFile(path)
   selected=type(saved)=='table' and byId[saved.character] and saved.character or 'default'
 end
@@ -33,7 +61,7 @@ function M.select(id)
   if id==selected then return M.state() end
   if require('hotw/characterColors').busy() then return {success=false,message='Please wait for the character colors to finish.'} end
   local nextCharacter,old=byId[id],byId[selected]
-  for _,field in ipairs({'model','meshes','feet','materials','thumbnail'}) do
+  for _,field in ipairs(required) do
     if not FS:fileExists(nextCharacter[field]) then return {success=false,message='Missing character asset. Please reinstall Hands on the Wheel.'} end
   end
   local renderer=require('hotw/fullBodyRenderer')
@@ -62,6 +90,22 @@ function M.select(id)
   end
   selected=id
   require('hotw/pedalTargets').clear()
+  return M.state()
+end
+function M.refreshDownloads(removed)
+  load()
+  local previous=selected
+  if removed==previous then
+    local result=M.select('default')
+    if not result.success then require('hotw/fullBodyRenderer').clear() end
+  end
+  catalog,byId,selected=nil,nil,nil
+  load()
+  if removed then require('hotw/passengers').clear() end
+  if selected~=previous and selected~='default' then
+    local ok=pcall(require('hotw/fullBodyRenderer').setCharacter,byId[selected])
+    if not ok then selected='default';require('hotw/fullBodyRenderer').clear() end
+  end
   return M.state()
 end
 function M.clearSession() catalog,byId,selected=nil,nil,nil end

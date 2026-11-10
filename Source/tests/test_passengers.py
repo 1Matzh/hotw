@@ -200,6 +200,19 @@ focus=seated;p.step()
 -- One-time migration adopts the current car's old choices, then drops per-car preferences.
 p.clear();saved={schema=1,vehicles={['/vehicles/test/']={FR='a'}},allowed={b=false},rearHeight=-.12}
 assert(p.state().seats[2].enabled and saved.seats.front=='a'and saved.vehicles==nil,'Old current-car selection was not migrated')
+-- An earlier release can leave a saved passenger whose assets are now optional.
+p.clear();saved={schema=1,seats={front='missing',['row:2:1']='b'},allowed={a=false,b=false}}
+assert(not p.state().seats[2].enabled and saved.seats.front=='missing')
+assert(not p.setSeat('FR',true).success and saved.seats.front=='missing','Missing passenger replaced without an eligible character')
+assert(p.setAllowed('a',true).success)
+local replaced=p.setSeat('FR',true)
+assert(replaced.success and replaced.seats[2].enabled and saved.seats.front=='a','Unavailable front passenger was not replaced')
+assert(saved.seats['row:2:1']=='b','Replacing the front passenger changed a different seat')
+p.clear();assert(p.state().seats[2].enabled,'Replacement was not retained after reload')
+p.step()
+local frontVisible=false
+for _,actor in ipairs(p.diagnostics().seats)do if actor.seat=='FR' and actor.character=='a' and actor.visible then frontVisible=true end end
+assert(frontVisible,'Replacement front passenger was not rendered')
 -- Legacy passenger pelvis placement follows physical cushions even when the
 -- driver's neutral wheel frame is central or laterally misconfigured.
 p.clear();saved={schema=1,seats={front='a'},allowed={b=false}}

@@ -56,6 +56,8 @@ const paths={
   reset:['M4 8a9 9 0 1 1-1 8','M4 3v5h5'],
   close:['M6 6l12 12M18 6 6 18'],
   check:['M4 12l5 5L20 6'],
+  download:['M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4'],
+  trash:['M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'],
   'chevron-left':['M15 5l-7 7 7 7'],
   'chevron-right':['M9 5l7 7-7 7']
 }

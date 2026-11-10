@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='hotw-install-name-') as directory:
         installer.write_text(code.replace(guard,'$false',1))
         dist = project / 'Dist'
         dist.mkdir()
-        (dist / 'hotw-0.5.0.zip').write_bytes(b'new-release')
+        (dist / 'hotw-0.6.0.zip').write_bytes(b'new-release')
         user = project / 'user'
         mods = user / 'mods'
         mods.mkdir(parents=True)
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='hotw-install-name-') as directory:
             (mods / 'handsonthewheel.zip').write_bytes(b'current-release')
             previous.append(b'current-release')
         if scenario in ('versioned', 'duplicate'):
-            (mods / 'hotw-0.4.0.zip').write_bytes(b'versioned-release')
+            (mods / 'hotw-0.5.0.zip').write_bytes(b'versioned-release')
             previous.append(b'versioned-release')
         if scenario == 'duplicate':
             (mods / 'hotw-0.3.0.zip').write_bytes(b'old-versioned-release')
@@ -53,8 +53,8 @@ with tempfile.TemporaryDirectory(prefix='hotw-install-name-') as directory:
         command = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(installer), '-UserFolder', str(user)]
         result = subprocess.run(command, capture_output=True, text=True, env=environment)
         assert result.returncode == 0, result.stderr
-        assert (mods / 'hotw-0.5.0.zip').read_bytes() == b'new-release'
-        assert not (mods / 'hotw-0.4.0.zip').exists(), 'Previous release must not remain installed alongside the update'
+        assert (mods / 'hotw-0.6.0.zip').read_bytes() == b'new-release'
+        assert not (mods / 'hotw-0.5.0.zip').exists(), 'Previous release must not remain installed alongside the update'
         assert not (mods / 'handsonthewheel.zip').exists()
         assert not (mods / 'hotw-0.3.0.zip').exists()
         assert (mods / 'unrelated-mod.zip').read_bytes() == b'other-mod-preserved'

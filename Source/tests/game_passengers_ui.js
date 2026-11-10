@@ -65,7 +65,7 @@ export function onLoad(){
    const badge=host.querySelector('.hotw-passenger-choice.is-allowed');assert(getComputedStyle(badge).backgroundColor==='rgb(255, 102, 0)'||getComputedStyle(badge).backgroundColor==='rgb(255, 109, 0)','Allowed passenger badge does not use orange accent')
    const background=badge.querySelector(':scope > .bng-background');assert(background&&getComputedStyle(background).backgroundColor===getComputedStyle(badge).backgroundColor,'Native badge background hides the active color')
    assert(getComputedStyle(background).borderRadius==='50%','Native passenger badge is not circular')
-   assert(host.querySelector('.hotw-version').textContent==='v0.5.0 beta','Wrong beta version label')
+   assert(host.querySelector('.hotw-version').textContent==='v0.6.0 beta','Wrong beta version label')
    host.style.width='480px';host.style.maxWidth='480px';empty.scrollIntoView({block:'center'})
    await lua("screenshot.doScreenshot(nil,nil,'/settings/hotw_ui_grip_passenger_map','png');return true")
    await window.bngVue.gotoGameState('play');await sleep(300)

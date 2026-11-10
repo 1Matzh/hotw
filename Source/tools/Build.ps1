@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([string]$ArchiveName = 'hotw-0.5.0.zip')
+param([string]$ArchiveName = 'hotw-0.6.0.zip',[switch]$BundleCharacters)
 $ErrorActionPreference = 'Stop'
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -40,12 +40,20 @@ foreach ($character in $characterCatalog.characters) {
     if ($entry.Contains('..') -or $entry.Contains('\') -or $entry -notin $manifest) { throw "Missing packaged character asset: $entry" }
   }
 }
+if (-not $BundleCharacters) {
+  $characterCatalog.characters = @($characterCatalog.characters | Where-Object id -EQ 'default')
+  $overrides['hotw/characters.json'] = $characterCatalog
+  $colors = $overrides['hotw/characterColors.json']
+  $colors.characters = [pscustomobject]@{default=$colors.characters.default}
+}
 try {
   $zip = [IO.Compression.ZipFile]::Open($temporaryPath, [IO.Compression.ZipArchiveMode]::Create)
   try {
     foreach ($file in (Get-ChildItem -LiteralPath $modRoot -Recurse -File | Sort-Object FullName)) {
       $entryName = $file.FullName.Substring($modRoot.Length + 1).Replace('\', '/')
       if($entryName -in $layout.excluded){continue}
+      if(-not $BundleCharacters -and ($entryName.StartsWith('hotw/characters/') -or
+          ($entryName.StartsWith('ui/ui-vue/mods/hotw/assets/characters/') -and -not $entryName.EndsWith('/default.png')))){continue}
       if($overrides.ContainsKey($entryName)){
         $entry=$zip.CreateEntry($entryName)
         $stream=$entry.Open()

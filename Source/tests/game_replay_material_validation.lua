@@ -6,14 +6,6 @@ local M={dependencies={'hotw'}}
 local p=require('hotw/passengers');local r=require('hotw/fullBodyRenderer');local ui=require('hotw/uiSettings')
 local stage,time,at,index=0,0,0,1;local result={success=false,cases={}};local window,vehicle,freeView
 local file
-local recordOriginal=true
--- Record the real Bob meshes, then reopen that recording with the replacement.
--- This exercises existing replay topology rather than only clean new recordings.
-function M.onJbeamLoadingPhase2(_,id,data)
- if not recordOriginal then return end
- for _,entry in pairs(data.props or {})do if entry.mesh=='hotw_native_occupant_empty'then entry.mesh='character_head'end end
- for _,entry in pairs(data.flexbodies or {})do if entry.mesh=='hotw_native_occupant_empty'then entry.mesh='character_torso'end end
-end
 local cases={{name='playing'},{name='paused',paused=true},{name='resumed'},{name='seek',seek=.6},
  {name='driver_camera',camera='occupant.FL'},{name='passenger_camera',camera='occupant.FR'},{name='rear_camera',camera='occupant.RL'},
  {name='seat_menu_paused',menu=true,paused=true},{name='seat_menu_resumed',menu=true},{name='after_seat_menu'},
@@ -54,26 +46,32 @@ end
 function M.onUpdate(dt)
  if result.finished then return end;time=time+(dt or 0)
  local ok,err=pcall(function()
-  if stage==0 and time>4 then freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
+  if stage==0 and time>4 then
+   -- Record with the actual stock occupants, then play it with HOTW enabled.
+   local settings=ui.state();settings.general.enabled=false;assert(ui.apply(settings).success)
+   freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>8 and scenetree.MissionGroup then core_vehicles.replaceVehicle('sunburst2',{});advance(2)
   elseif stage==2 and time-at>8 and be:getPlayerVehicle(0)then
-   vehicle=be:getPlayerVehicle(0);local settings=ui.state();settings.general.enabled=true;assert(ui.apply(settings).success)
+   vehicle=be:getPlayerVehicle(0)
    for _,c in ipairs(require('hotw/characters').state().characters)do assert(p.setAllowed(c.id,c.id=='ada').success)end
    for _,seat in ipairs(p.state().seats)do if not seat.driver then assert(p.setSeat(seat.id,true).success)end end
    for _,seat in ipairs(gameplay_seatOccupants.getSeats(vehicle:getID()))do if not seat.isDriver then assert(gameplay_seatOccupants.setDummyOccupant(vehicle:getID(),seat.seatId))end end
    advance(20)
   elseif stage==20 and time-at>2 then
+   local nativeHead=false
+   for i=0,vehicle:getPropCount()-1 do
+    local prop=vehicle:getProp(i)
+    if prop and prop:getMeshName()=='character_head' then nativeHead=true;break end
+   end
+   assert(nativeHead,'The recording must start with the original Bob geometry')
    local recording=core_replay.startRecording();assert(recording.success,recording.message);file=recording.filename;result.recording=file;advance(21)
   elseif stage==21 and time-at>4 then
    assert(core_replay.stopRecording({autoplayAfterStopping=false}).success)
-   recordOriginal=false
-   require('jbeam/io').onFileChanged('/vehicles/common/passengers/occupant_generic.jbeam','modified')
-   require('jbeam/loader').onFileChanged('/vehicles/common/passengers/occupant_generic.jbeam','modified')
    -- Playback can reuse the active vehicle in the same level. Remove the
    -- fixture car so it rebuilds the recorded configuration with the mounted part.
    assert(vehicle:getJBeamFilename()=='sunburst2')
    vehicle:delete();vehicle=nil
-   local settings=ui.state();assert(ui.apply(settings).success)
+   local settings=ui.state();settings.general.enabled=true;assert(ui.apply(settings).success)
    assert(core_replay.loadFile(file,true).success);advance(3)
   elseif stage==3 and time-at>5 and core_replay.getState()=='playback'then configure()
   elseif stage==4 and time-at>.8 then

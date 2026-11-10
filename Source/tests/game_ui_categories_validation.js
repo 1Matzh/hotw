@@ -25,8 +25,8 @@ export function onLoad(){
    const button=text=>[...document.querySelectorAll('button')].find(e=>visible(e)&&e.textContent.includes(text))
    async function open(){await window.bngVue.gotoGameState('pause');await sleep(600);if(!panel())button('Mods')?.click();await until(()=>panel()||button('HOTW Settings'),'Mods category missing');if(!panel())button('HOTW Settings').click();await until(panel,'Panel missing');host=panel();await sleep(600)}
    await open()
-   assert(host.querySelector('.hotw-version').textContent.trim()==='v0.5.0','UI version mismatch')
-   assert(await lua("return jsonReadFile('/mod_info/handsonthewheel/info.json').version")==='0.5.0','Package version mismatch')
+   assert(host.querySelector('.hotw-version').textContent.trim()==='v0.6.0 beta','UI version mismatch')
+   assert(await lua("return jsonReadFile('/mod_info/handsonthewheel/info.json').version")==='0.6.0','Package version mismatch')
    const selected=()=>host.querySelector('[role="tab"][aria-selected="true"]')?.dataset.hotwTab
    const ready=()=>!host.querySelector('[data-hotw-tab="arms"]').disabled
    const sections=()=>[...host.querySelectorAll('h3[data-hotw-section]')].filter(visible)

@@ -2,20 +2,21 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([int]$TimeoutSeconds=180)
+param([int]$TimeoutSeconds=180,[string]$InstalledArchiveName)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 $evidence=Join-Path $root 'Source/experiments/ui-grip'
 if(Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue){throw 'Close BeamNG before validation.'}
 $version=(Get-Content -LiteralPath (Join-Path $root 'Source/mod/mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
-$installed=Join-Path $userRoot "mods/gameplay/hotw-$version.zip"
-if(-not(Test-Path -LiteralPath $installed)){$installed=Join-Path $userRoot 'mods/gameplay/hotw-0.4.1.zip'}
+if($InstalledArchiveName -and $InstalledArchiveName -notmatch '^hotw-\d+\.\d+\.\d+\.zip$'){throw 'Invalid installed HOTW archive name.'}
+$installed=if($InstalledArchiveName){Join-Path $userRoot "mods/gameplay/$InstalledArchiveName"}else{Join-Path $userRoot "mods/gameplay/hotw-$version.zip"}
+if(-not $InstalledArchiveName -and -not(Test-Path -LiteralPath $installed)){$installed=Join-Path $userRoot 'mods/gameplay/hotw-0.4.1.zip'}
 if(-not(Test-Path -LiteralPath $installed)){throw 'Installed HOTW archive not found.'}
 $backup=Join-Path $evidence 'installed-before-validation.zip'
 Copy-Item -LiteralPath $installed -Destination $backup -Force
 $snapshot=@{}
-foreach($relative in @('settings/settings.json','settings/game-settings.json','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw/passengers.json')){
+foreach($relative in @('mods/db.json','settings/settings.json','settings/game-settings.json','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw/passengers.json')){
  $path=Join-Path $userRoot $relative
  $snapshot[$path]=if(Test-Path -LiteralPath $path){[IO.File]::ReadAllBytes($path)}else{$null}
 }

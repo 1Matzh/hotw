@@ -172,10 +172,14 @@ function M.setSeat(id,enabled)
   for _,seat in ipairs(value.seats)do if seat.id==id then target=seat;break end end
   if not target or target.driver or not target.available or (enabled==true and target.blocked)then return {success=false,message='This seat is unavailable.'}end
   local nextSettings=deepcopy(settings);local saved=nextSettings.seats or {};nextSettings.seats=saved;nextSettings.vehicles=nil
-  local pool=allowed()
-  if enabled==true and #pool==0 then return {success=false,message='Allow at least one passenger character.'}end
   local selected=slot(target)
-  saved[selected]=enabled==true and (saved[selected]or pool[math.random(#pool)])or nil
+  if enabled~=true then
+    saved[selected]=nil
+  elseif not require('hotw/characters').find(saved[selected]) then
+    local pool=allowed()
+    if #pool==0 then return {success=false,message='Allow at least one passenger character.'}end
+    saved[selected]=pool[math.random(#pool)]
+  end
   local previous=settings
   local ok,err=pcall(function()
     save(nextSettings)
