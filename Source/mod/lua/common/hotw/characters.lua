@@ -12,17 +12,20 @@ local required={'model','meshes','feet','materials','thumbnail'}
 
 local function loadDownloads()
   local root='/hotw/characters/'
-  local paths=FS:findFiles(root,'hotw-installed.json',1,true,false) or {}
+  local paths=FS:findFiles(root,'character.json',1,true,false) or {}
   table.sort(paths)
-  for _,marker in ipairs(paths) do
-    local id=marker:match('^/hotw/characters/([a-z0-9][a-z0-9_%-]*)/hotw%-installed%.json$')
+  for _,metadataPath in ipairs(paths) do
+    local id=metadataPath:match('^/hotw/characters/([a-z0-9][a-z0-9_%-]*)/character%.json$')
     if id and #id<=40 and not byId[id] then
       local folder=root..id..'/'
-      local manifest=jsonReadFile(marker)
-      local metadata=jsonReadFile(folder..'character.json')
-      if type(manifest)=='table' and manifest.schema==1 and manifest.id==id and type(metadata)=='table'
+      local marker=folder..'hotw-installed.json'
+      local managed=FS:fileExists(marker)
+      local manifest=managed and jsonReadFile(marker) or nil
+      local metadata=jsonReadFile(metadataPath)
+      if (not managed or type(manifest)=='table' and manifest.schema==1 and manifest.id==id) and type(metadata)=='table'
         and metadata.id==id and type(metadata.name)=='string' and type(metadata.author)=='string' then
-        local character={id=id,name=metadata.name,author=metadata.author,downloaded=true,nativeReady=true,revision=manifest.revision,
+        local character={id=id,name=metadata.name,author=metadata.author,downloaded=managed,localCharacter=not managed,
+          nativeReady=true,revision=manifest and manifest.revision or metadata.revision,
           model=folder..'fullbody.xml',meshes=folder..'fullbody.json',feet=folder..'feet.json',
           materials=folder..'materials.json',thumbnail=folder..'thumbnail.png',colors=folder..'colors.json'}
         local complete=true
@@ -102,7 +105,7 @@ function M.refreshDownloads()
   local rebuild=previous~=selected
   for _,old in ipairs(previousCatalog) do
     local current=byId[old.id]
-    if old.downloaded and (not current or old.revision~=current.revision) then
+    if (old.downloaded or old.localCharacter) and (not current or old.revision~=current.revision) then
       require('hotw/fullBodyRig').invalidateShape(old.model)
       changed=true
       rebuild=rebuild or old.id==previous

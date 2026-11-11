@@ -185,7 +185,9 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
      ? {profile:window.hubProfile,catalog:[...catalog,...window.extraCharacters].map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed}
      : {profile:null,catalog:[],installed:[]};
    window.pywebview={api:{
-     initialize:async()=>snapshot(),refresh:async()=>{window.catalogReads=(window.catalogReads||0)+1;return snapshot()},check_update:async()=>'v0.2.0',
+     initialize:async()=>snapshot(),installed_characters:async()=>snapshot(),refresh:async()=>{window.catalogReads=(window.catalogReads||0)+1;return snapshot()},check_update:async()=>'v0.2.0',
+     begin_resize:async()=>({width:innerWidth,height:innerHeight,scaleX:1,scaleY:1,minWidth:570,minHeight:480}),
+     resize_window:async(width,height,edge)=>{window.lastResize={width,height,edge}},
      choose_profile:async()=>{
        if(window.holdPicker)await new Promise(resolve=>window.finishPicker=resolve);
        if(window.rejectFolder)throw Error('Select the active BeamNG user folder containing settings.');
@@ -218,6 +220,21 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert(await page.locator('#main-view').isHidden());
  assert(await page.locator('#navigation').isHidden());
  assert.equal(await page.locator('.brand-version').textContent(),__HUB_VERSION__);
+ assert.equal(await page.locator('.window-resize').count(),8);
+ for(const edge of ['e','w','s','n','se','sw','ne','nw']){
+   const handle=page.locator(`.window-resize[data-edge="${edge}"]`),box=await handle.boundingBox();
+   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   await page.mouse.down();await page.waitForTimeout(40);
+   await page.mouse.move(box.x+box.width/2+(edge.includes('w')?-20:edge.includes('e')?20:0),box.y+box.height/2+(edge.includes('n')?-15:edge.includes('s')?15:0));
+   await page.mouse.up();
+   await page.waitForFunction(edge=>window.lastResize?.edge===edge,edge);
+   const resized=await page.evaluate(()=>lastResize);
+   assert.equal(resized.width,edge.includes('e')||edge.includes('w')?980:960);
+   assert.equal(resized.height,edge.includes('n')||edge.includes('s')?675:660);
+ }
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('hotw-window-state',{detail:true})));
+ assert(await page.locator('.window-resize').first().isHidden());
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('hotw-window-state',{detail:false})));
  assert.equal(await page.locator('#release [data-icon]').getAttribute('data-icon'),'arrow-up-circle');
  const setupLayout=await page.locator('.setup-content').boundingBox(),chooseBox=await page.locator('#choose-setup').boundingBox();
  assert(Math.abs(setupLayout.x+setupLayout.width-chooseBox.x-chooseBox.width)<2);
@@ -307,6 +324,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert((await page.locator('#cards').boundingBox()).width>1700);
  assert.equal((await page.locator('.card').first().boundingBox()).width,standardCard.width);
  assert.equal((await page.locator('.portrait').first().boundingBox()).height,standardPortrait.height);
+ const centered=await page.locator('#cards').evaluate(node=>{
+   const parent=node.getBoundingClientRect(),rows=new Map();
+   for(const card of node.children){const box=card.getBoundingClientRect();const row=rows.get(box.y)||[];row.push(box);rows.set(box.y,row)}
+   return [...rows.values()].every(row=>Math.abs((row[0].x+row.at(-1).right)/2-(parent.x+parent.width/2))<2);
+ });
+ assert(centered,'Character rows must stay centered, including the partial last row');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
  await page.screenshot({path:__OUTPUT__+'/hotw-hub-wide.png'});
  await page.setViewportSize({width:570,height:480});
