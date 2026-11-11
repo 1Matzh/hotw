@@ -182,7 +182,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    let installed=[old];
    window.hubProfile=null;
    const snapshot=()=>window.hubProfile
-     ? {profile:window.hubProfile,catalog:[...catalog,...window.extraCharacters].map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed}
+     ? {profile:window.hubProfile,catalog:[...catalog,...window.extraCharacters].map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed:window.emptyInstalled?[]:installed}
      : {profile:null,catalog:[],installed:[]};
    window.pywebview={api:{
      initialize:async()=>snapshot(),installed_characters:async()=>snapshot(),refresh:async()=>{window.catalogReads=(window.catalogReads||0)+1;return snapshot()},check_update:async()=>'v0.2.0',
@@ -220,6 +220,14 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert(await page.locator('#main-view').isHidden());
  assert(await page.locator('#navigation').isHidden());
  assert.equal(await page.locator('.brand-version').textContent(),__HUB_VERSION__);
+ assert.equal(await page.locator('#title-drag').textContent(),'');
+ assert.equal(await page.locator('.rail').evaluate(node=>getComputedStyle(node).borderRightWidth),'1px');
+ assert.equal(await page.locator('.titlebar').evaluate(node=>getComputedStyle(node).borderBottomWidth),'1px');
+ assert.equal(await page.locator('.window-controls .window-glyph:visible').count(),3);
+ for(const glyph of await page.locator('.window-controls .window-glyph:visible').all()){
+   const box=await glyph.boundingBox();assert.equal(box.width,12);assert.equal(box.height,12);
+   assert.equal(await glyph.evaluate(node=>getComputedStyle(node).strokeWidth),'1px');
+ }
  assert.equal(await page.locator('.window-resize').count(),8);
  for(const edge of ['e','w','s','n','se','sw','ne','nw']){
    const handle=page.locator(`.window-resize[data-edge="${edge}"]`),box=await handle.boundingBox();
@@ -234,6 +242,8 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  }
  await page.evaluate(()=>dispatchEvent(new CustomEvent('hotw-window-state',{detail:true})));
  assert(await page.locator('.window-resize').first().isHidden());
+ assert(await page.locator('.restore-glyph').isVisible());
+ assert(await page.locator('.maximize-glyph').isHidden());
  await page.evaluate(()=>dispatchEvent(new CustomEvent('hotw-window-state',{detail:false})));
  assert.equal(await page.locator('#release [data-icon]').getAttribute('data-icon'),'arrow-up-circle');
  const setupLayout=await page.locator('.setup-content').boundingBox(),chooseBox=await page.locator('#choose-setup').boundingBox();
@@ -283,6 +293,24 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.equal(await page.locator('.card h2').first().textContent(),"The Fast and The Furious Brian O'Conner");
  assert.equal(await page.locator('#sort-updated').getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'New',exact:true}).click();
+ const beforeInstalledReads=await page.evaluate(()=>catalogReads);
+ await page.evaluate(()=>window.emptyInstalled=true);
+ await page.getByRole('button',{name:'Installed',exact:true}).click();
+ await page.getByRole('heading',{name:'No characters installed',exact:true}).waitFor();
+ assert.equal(await page.locator('.card').count(),0);
+ assert.equal(await page.evaluate(()=>catalogReads),beforeInstalledReads);
+ assert(await page.locator('#catalog-filters').isHidden());
+ const emptyBox=await page.locator('#empty-state').boundingBox();
+ assert(emptyBox.width>500&&emptyBox.height>350);
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-installed-empty.png'});
+ await page.setViewportSize({width:570,height:480});
+ const browseBox=await page.getByRole('button',{name:'Browse catalog',exact:true}).boundingBox();
+ assert(browseBox.y>=0&&browseBox.y+browseBox.height<=480);
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-installed-empty-small.png'});
+ await page.setViewportSize({width:960,height:660});
+ await page.evaluate(()=>window.emptyInstalled=false);
+ await page.getByRole('button',{name:'Browse catalog',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.card').length===6&&!document.querySelector('#sort-new').disabled);
  assert(await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(font=>font.family==='Inter'&&font.status==='loaded')}));
  await page.getByRole('button',{name:'Maximize'}).click();
  await page.getByRole('button',{name:'Restore'}).waitFor();
@@ -324,12 +352,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert((await page.locator('#cards').boundingBox()).width>1700);
  assert.equal((await page.locator('.card').first().boundingBox()).width,standardCard.width);
  assert.equal((await page.locator('.portrait').first().boundingBox()).height,standardPortrait.height);
- const centered=await page.locator('#cards').evaluate(node=>{
+ const leftAligned=await page.locator('#cards').evaluate(node=>{
    const parent=node.getBoundingClientRect(),rows=new Map();
    for(const card of node.children){const box=card.getBoundingClientRect();const row=rows.get(box.y)||[];row.push(box);rows.set(box.y,row)}
-   return [...rows.values()].every(row=>Math.abs((row[0].x+row.at(-1).right)/2-(parent.x+parent.width/2))<2);
+   return [...rows.values()].every(row=>Math.abs(row[0].x-parent.x)<2);
  });
- assert(centered,'Character rows must stay centered, including the partial last row');
+ assert(leftAligned,'Character rows must start at the left edge, including the partial last row');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
  await page.screenshot({path:__OUTPUT__+'/hotw-hub-wide.png'});
  await page.setViewportSize({width:570,height:480});
