@@ -175,8 +175,8 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.evaluate(characters=>{
    const sizes={ada:120296931,brian:3614536,dummy_robot:7800000,james_bond:9200000,rinoa:81000000,'t-800':38500000};
    const catalog=characters.filter(c=>c.id!=='default').map((c,index)=>({...c,sizeBytes:sizes[c.id]||20300000,
-     createdAt:`2026-01-${String(20-index).padStart(2,'0')}T00:00:00Z`,
-     updatedAt:index===1?'2026-02-01T00:00:00Z':`2026-01-${String(20-index).padStart(2,'0')}T00:00:00Z`}));
+     createdAt:new Date(Date.now()-(10+index)*86400000).toISOString(),
+     updatedAt:new Date(Date.now()-(index===1?5:10+index)*86400000).toISOString()}));
    window.extraCharacters=[];
    const old={id:'old',name:'Unpublished driver',author:'Tester'};
    let installed=[old];
@@ -185,7 +185,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
      ? {profile:window.hubProfile,catalog:[...catalog,...window.extraCharacters].map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed:window.emptyInstalled?[]:installed}
      : {profile:null,catalog:[],installed:[]};
    window.pywebview={api:{
-     initialize:async()=>snapshot(),installed_characters:async()=>snapshot(),refresh:async()=>{window.catalogReads=(window.catalogReads||0)+1;return snapshot()},check_update:async()=>'v0.2.0',
+     initialize:async()=>snapshot(),installed_characters:async()=>snapshot(),refresh:async()=>{
+       window.catalogReads=(window.catalogReads||0)+1;
+       if(window.holdCatalog)await new Promise(resolve=>window.finishCatalog=resolve);
+       if(window.rejectCatalog)throw Error('Could not load the catalog.');
+       return snapshot();
+     },check_update:async()=>'v0.2.0',
      begin_resize:async()=>({width:innerWidth,height:innerHeight,scaleX:1,scaleY:1,minWidth:570,minHeight:480}),
      resize_window:async(width,height,edge)=>{window.lastResize={width,height,edge}},
      choose_profile:async()=>{
@@ -279,20 +284,52 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.locator('#choose-setup').click();
  await page.locator('#setup-status.error').waitFor({state:'visible'});
  assert(await page.locator('#main-view').isHidden());
- await page.evaluate(()=>{window.rejectFolder=false;window.selectedFolder='BeamNG/current'});
+ await page.evaluate(()=>{window.rejectFolder=false;window.selectedFolder='BeamNG/current';window.holdCatalog=true});
  await page.locator('#choose-setup').click();
  await page.locator('#main-view').waitFor({state:'visible'});
  assert(await page.locator('#setup').isHidden());
  assert.equal(await page.locator('#catalog-tab svg path').count(),1);
+ await page.getByRole('status',{name:'Loading catalog',exact:true}).waitFor({state:'visible'});
+ assert(await page.locator('#shelf').isHidden());
+ assert(await page.locator('#status').isHidden());
+ assert.equal(await page.getByText('Loading the catalog…',{exact:true}).count(),0);
+ assert.equal(await page.locator('#main-view').getAttribute('aria-busy'),'true');
+ const loadingBox=await page.locator('#catalog-loading').boundingBox(),spinnerBox=await page.locator('.spinner').boundingBox();
+ assert(Math.abs(spinnerBox.x+spinnerBox.width/2-loadingBox.x-loadingBox.width/2)<2);
+ assert(Math.abs(spinnerBox.y+spinnerBox.height/2-loadingBox.y-loadingBox.height/2)<2);
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-catalog-loading.png'});
+ await page.evaluate(()=>{window.holdCatalog=false;finishCatalog()});
  await page.getByRole('button',{name:'Download',exact:true}).first().waitFor();
  await page.locator('.card img[src]').first().waitFor();
  assert.equal(await page.locator('.card').count(),6);
+ assert(await page.locator('#catalog-loading').isHidden());
+ assert.equal(await page.locator('#main-view').getAttribute('aria-busy'),'false');
+ assert.equal(await page.locator('.card-updated').count(),6);
+ assert.equal(await page.locator('.card-published').count(),6);
+ assert.equal(await page.locator('.card-size svg').count(),6);
+ assert(await page.locator('.card').evaluateAll(cards=>cards.every(card=>{
+   const outer=card.getBoundingClientRect(),separator=card.querySelector('.card-meta').getBoundingClientRect();
+   return Math.abs(separator.x-outer.x-1)<1&&Math.abs(separator.right-outer.right+1)<1;
+ })),'The author/date separator must span the card between its outer borders');
+ assert(await page.locator('.card h2').evaluateAll(nodes=>nodes.every(node=>node.scrollHeight<=node.clientHeight+1)));
  assert.equal(await page.locator('#refresh,#pagination,#view-caption').count(),0);
  assert.equal(await page.locator('.card h2').first().textContent(),'Resident Evil 5 Movie Ada Wong');
  await page.getByRole('button',{name:'Updated',exact:true}).click();
  assert.equal(await page.locator('.card h2').first().textContent(),"The Fast and The Furious Brian O'Conner");
+ assert.equal((await page.locator('.card-updated').first().textContent()).trim(),'5 days ago');
+ await page.locator('.card').first().screenshot({path:__OUTPUT__+'/hotw-hub-character-card.png'});
  assert.equal(await page.locator('#sort-updated').getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'New',exact:true}).click();
+ await page.evaluate(()=>window.rejectCatalog=true);
+ await page.getByRole('button',{name:'Installed',exact:true}).click();
+ await page.getByRole('button',{name:'Catalog',exact:true}).click();
+ await page.locator('#status.error').waitFor({state:'visible'});
+ assert(await page.locator('#catalog-loading').isHidden());
+ assert.equal(await page.locator('#main-view').getAttribute('aria-busy'),'false');
+ await page.evaluate(()=>window.rejectCatalog=false);
+ await page.getByRole('button',{name:'Installed',exact:true}).click();
+ await page.getByRole('button',{name:'Catalog',exact:true}).click();
+ await page.getByRole('button',{name:'Download',exact:true}).first().waitFor({state:'visible'});
  const beforeInstalledReads=await page.evaluate(()=>catalogReads);
  await page.evaluate(()=>window.emptyInstalled=true);
  await page.getByRole('button',{name:'Installed',exact:true}).click();
