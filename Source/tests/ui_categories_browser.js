@@ -174,15 +174,18 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.setContent(__HUB_HTML__);
  await page.evaluate(characters=>{
    const sizes={ada:120296931,brian:3614536,dummy_robot:7800000,james_bond:9200000,rinoa:81000000,'t-800':38500000};
-   const catalog=characters.filter(c=>c.id!=='default').map(c=>({...c,sizeBytes:sizes[c.id]||20300000}));
+   const catalog=characters.filter(c=>c.id!=='default').map((c,index)=>({...c,sizeBytes:sizes[c.id]||20300000,
+     createdAt:`2026-01-${String(20-index).padStart(2,'0')}T00:00:00Z`,
+     updatedAt:index===1?'2026-02-01T00:00:00Z':`2026-01-${String(20-index).padStart(2,'0')}T00:00:00Z`}));
+   window.extraCharacters=[];
    const old={id:'old',name:'Unpublished driver',author:'Tester'};
    let installed=[old];
    window.hubProfile=null;
    const snapshot=()=>window.hubProfile
-     ? {profile:window.hubProfile,catalog:catalog.map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed}
+     ? {profile:window.hubProfile,catalog:[...catalog,...window.extraCharacters].map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed}
      : {profile:null,catalog:[],installed:[]};
    window.pywebview={api:{
-     initialize:async()=>snapshot(),refresh:async()=>snapshot(),check_update:async()=>'v0.2.0',
+     initialize:async()=>snapshot(),refresh:async()=>{window.catalogReads=(window.catalogReads||0)+1;return snapshot()},check_update:async()=>'v0.2.0',
      choose_profile:async()=>{
        if(window.holdPicker)await new Promise(resolve=>window.finishPicker=resolve);
        if(window.rejectFolder)throw Error('Select the active BeamNG user folder containing settings.');
@@ -257,6 +260,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('button',{name:'Download',exact:true}).first().waitFor();
  await page.locator('.card img[src]').first().waitFor();
  assert.equal(await page.locator('.card').count(),6);
+ assert.equal(await page.locator('#refresh,#pagination,#view-caption').count(),0);
+ assert.equal(await page.locator('.card h2').first().textContent(),'Resident Evil 5 Movie Ada Wong');
+ await page.getByRole('button',{name:'Updated',exact:true}).click();
+ assert.equal(await page.locator('.card h2').first().textContent(),"The Fast and The Furious Brian O'Conner");
+ assert.equal(await page.locator('#sort-updated').getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'New',exact:true}).click();
  assert(await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(font=>font.family==='Inter'&&font.status==='loaded')}));
  await page.getByRole('button',{name:'Maximize'}).click();
  await page.getByRole('button',{name:'Restore'}).waitFor();
@@ -264,9 +273,13 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('button',{name:'Settings',exact:true}).click();
  await page.getByRole('dialog').getByText('BeamNG/current').waitFor();
  await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
- await page.getByRole('button',{name:'Next page'}).click();
- assert.equal(await page.locator('.card').count(),2);
- await page.getByRole('button',{name:'Previous page'}).click();
+ const originalFirst=await page.locator('.card').first().elementHandle();
+ const beforeScrollReads=await page.evaluate(()=>catalogReads);
+ await page.locator('.workspace').evaluate(node=>node.scrollTop=node.scrollHeight);
+ await page.waitForFunction(()=>document.querySelectorAll('.card').length===8);
+ assert(await originalFirst.evaluate(node=>node.isConnected));
+ assert.equal(await page.evaluate(()=>catalogReads),beforeScrollReads);
+ await page.locator('.workspace').evaluate(node=>node.scrollTop=0);
  await page.locator('.card').filter({hasText:'Brian O\'Conner'}).getByRole('button',{name:'Download',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#download-progress').value>0);
  const notification=await page.locator('#transfer').boundingBox();
@@ -288,14 +301,28 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.locator('#release').evaluate(button=>button.hidden=true);
  await page.locator('#view-label').click();
  await page.screenshot({path:__OUTPUT__+'/hotw-hub.png'});
+ const standardCard=await page.locator('.card').first().boundingBox();
+ const standardPortrait=await page.locator('.portrait').first().boundingBox();
  await page.setViewportSize({width:1920,height:1080});
  assert((await page.locator('#cards').boundingBox()).width>1700);
+ assert.equal((await page.locator('.card').first().boundingBox()).width,standardCard.width);
+ assert.equal((await page.locator('.portrait').first().boundingBox()).height,standardPortrait.height);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
  await page.screenshot({path:__OUTPUT__+'/hotw-hub-wide.png'});
  await page.setViewportSize({width:570,height:480});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
  assert(await page.getByRole('button',{name:'Settings',exact:true}).isVisible());
  assert((await page.getByRole('button',{name:'GitHub',exact:true}).boundingBox()).y<480);
- assert.deepEqual(errors,[]);console.log('PASS: game file-event refresh, Hub setup, responsive layout, window controls, cards, pagination, download notification and removal.');
+ await page.evaluate(()=>window.extraCharacters=Array.from({length:30},(_,index)=>({id:'extra-'+index,name:'Extra '+index,author:'Tester',sizeBytes:1000})));
+ await page.getByRole('button',{name:'Installed',exact:true}).click();
+ await page.getByRole('button',{name:'Catalog',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.card').length===6);
+ const firstBatch=await page.locator('.card').count();
+ const infiniteReads=await page.evaluate(()=>catalogReads);
+ await page.locator('.workspace').evaluate(node=>node.scrollTop=node.scrollHeight);
+ await page.waitForFunction(count=>document.querySelectorAll('.card').length>count,firstBatch);
+ assert.equal(await page.evaluate(()=>catalogReads),infiniteReads);
+ assert.equal(await page.locator('.card').count(),await page.locator('.card img').evaluateAll(images=>new Set(images.map(image=>image.dataset.character)).size));
+ assert.deepEqual(errors,[]);console.log('PASS: game file-event refresh, Hub setup, New/Updated sorting, fixed cards, infinite scroll, app updates, download notification and removal.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

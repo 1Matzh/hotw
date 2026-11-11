@@ -4,6 +4,7 @@
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 """Export the unpacked community catalog from the existing authoring assets."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -21,6 +22,9 @@ def export(destination):
     colors = overrides['hotw/characterColors.json']['content']['characters']
     catalog = json.loads((mod / 'hotw/characters.json').read_bytes())
     destination.mkdir(parents=True, exist_ok=True)
+    previous_path = destination / 'catalog.json'
+    previous = {entry['id']: entry for entry in json.loads(previous_path.read_bytes())['characters']} if previous_path.exists() else {}
+    now = datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
     listing = []
     for character in catalog['characters']:
         character_id = character['id']
@@ -54,6 +58,10 @@ def export(destination):
             {'path': name, 'size': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
             for name, path in sorted(files.items())
         ]))
+    for entry in listing:
+        old = previous.get(entry['id'], {})
+        entry['createdAt'] = old.get('createdAt', now)
+        entry['updatedAt'] = old.get('updatedAt', entry['createdAt']) if old.get('files') == entry['files'] else now
     write_json(destination / 'catalog.json', {'schema': 1, 'characters': listing})
 
 
