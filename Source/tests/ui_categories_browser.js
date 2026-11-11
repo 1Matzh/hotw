@@ -177,9 +177,19 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    const catalog=characters.filter(c=>c.id!=='default').map(c=>({...c,sizeBytes:sizes[c.id]||20300000}));
    const old={id:'old',name:'Unpublished driver',author:'Tester'};
    let installed=[old];
-   const snapshot=()=>({profile:'BeamNG/current',catalog:catalog.map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed});
+   window.hubProfile=null;
+   const snapshot=()=>window.hubProfile
+     ? {profile:window.hubProfile,catalog:catalog.map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed}
+     : {profile:null,catalog:[],installed:[]};
    window.pywebview={api:{
-     initialize:async()=>snapshot(),refresh:async()=>snapshot(),check_update:async()=>'v0.2.0',choose_profile:async()=>null,
+     initialize:async()=>snapshot(),refresh:async()=>snapshot(),check_update:async()=>'v0.2.0',
+     choose_profile:async()=>{
+       if(window.holdPicker)await new Promise(resolve=>window.finishPicker=resolve);
+       if(window.rejectFolder)throw Error('Select the active BeamNG user folder containing settings.');
+       if(!window.selectedFolder)return null;
+       window.hubProfile=window.selectedFolder;
+       return snapshot();
+     },
      portrait:async id=>catalog.find(c=>c.id===id)?.portrait||'',
      window_action:async action=>{window.lastWindowAction=action;if(action==='maximize')window.dispatchEvent(new CustomEvent('hotw-window-state',{detail:true}))},
      download_progress:async()=>({received:window.received||1000000,total:3614536}),
@@ -195,6 +205,36 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    window.dispatchEvent(new Event('pywebviewready'));
  },__CHARACTERS__);
  await page.getByRole('button',{name:'Get update v0.2.0'}).waitFor();
+ await page.getByRole('button',{name:'Choose BeamNG folder',exact:true}).waitFor({state:'visible'});
+ await page.waitForFunction(()=>!document.querySelector('#choose-setup').disabled);
+ assert(await page.locator('#main-view').isHidden());
+ assert(await page.locator('#navigation').isHidden());
+ assert.equal(await page.locator('.brand-version').textContent(),__HUB_VERSION__);
+ assert.equal(await page.locator('#release [data-icon]').getAttribute('data-icon'),'arrow-up-circle');
+ const setupLayout=await page.locator('.setup-content').boundingBox(),chooseBox=await page.locator('#choose-setup').boundingBox();
+ assert(Math.abs(setupLayout.x+setupLayout.width-chooseBox.x-chooseBox.width)<2);
+ assert.equal(await page.locator('.setup-icon,.setup-caption,.setup-hint').count(),0);
+ const updateBox=await page.locator('#release').boundingBox(),sourceBox=await page.locator('#source').boundingBox();
+ assert(updateBox.y+updateBox.height<sourceBox.y);
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-setup.png'});
+ await page.setViewportSize({width:960,height:625});
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-setup-reference.png'});
+ await page.setViewportSize({width:960,height:660});
+ await page.evaluate(()=>window.holdPicker=true);
+ await page.locator('#choose-setup').click();
+ await page.waitForFunction(()=>Boolean(window.finishPicker));
+ assert(await page.locator('#setup-status').isHidden());
+ await page.evaluate(()=>{window.holdPicker=false;finishPicker()});
+ await page.waitForFunction(()=>!document.querySelector('#choose-setup').disabled);
+ assert(await page.locator('#setup').isVisible());
+ await page.evaluate(()=>window.rejectFolder=true);
+ await page.locator('#choose-setup').click();
+ await page.locator('#setup-status.error').waitFor({state:'visible'});
+ assert(await page.locator('#main-view').isHidden());
+ await page.evaluate(()=>{window.rejectFolder=false;window.selectedFolder='BeamNG/current'});
+ await page.locator('#choose-setup').click();
+ await page.locator('#main-view').waitFor({state:'visible'});
+ assert(await page.locator('#setup').isHidden());
  assert.equal(await page.locator('#catalog-tab svg path').count(),1);
  await page.getByRole('button',{name:'Download',exact:true}).first().waitFor();
  await page.locator('.card img[src]').first().waitFor();
@@ -211,6 +251,10 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('button',{name:'Previous page'}).click();
  await page.locator('.card').filter({hasText:'Brian O\'Conner'}).getByRole('button',{name:'Download',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#download-progress').value>0);
+ const notification=await page.locator('#transfer').boundingBox();
+ assert(notification.x>500&&notification.y<100&&notification.x+notification.width<=960);
+ assert.equal(await page.locator('#transfer').evaluate(node=>getComputedStyle(node).position),'fixed');
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-download.png'});
  await page.evaluate(()=>window.received=3614536);
  await page.getByText(/Verifying and installing/).waitFor();
  await page.evaluate(()=>finishDownload());
@@ -224,12 +268,16 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('button',{name:'Catalog',exact:true}).click();
  await page.locator('.card img[src]').first().waitFor();
  await page.locator('#release').evaluate(button=>button.hidden=true);
- await page.locator('h1').click();
+ await page.locator('#view-label').click();
  await page.screenshot({path:__OUTPUT__+'/hotw-hub.png'});
+ await page.setViewportSize({width:1920,height:1080});
+ assert((await page.locator('#cards').boundingBox()).width>1700);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub-wide.png'});
  await page.setViewportSize({width:570,height:480});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
  assert(await page.getByRole('button',{name:'Settings',exact:true}).isVisible());
  assert((await page.getByRole('button',{name:'GitHub',exact:true}).boundingBox()).y<480);
- assert.deepEqual(errors,[]);console.log('PASS: game file-event refresh, native-style Hub dialog, window controls, cards, pagination, progress and removal.');
+ assert.deepEqual(errors,[]);console.log('PASS: game file-event refresh, Hub setup, responsive layout, window controls, cards, pagination, download notification and removal.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

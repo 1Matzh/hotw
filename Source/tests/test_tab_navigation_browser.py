@@ -32,5 +32,5 @@ hub_html=hub_html.replace('HOTW_ICON','data:image/png;base64,'+base64.b64encode(
 font=(hub/'InterVariable.woff2').read_bytes()
 hub_html=hub_html.replace('HOTW_FONT','data:font/woff2;base64,'+base64.b64encode(font).decode())
 for key,value in {'CSS':css,'TEMPLATES':templates,'SCRIPTS':scripts,'BINDINGS':bindings,'CHARACTERS':characters,
-                  'OUTPUT':output.as_posix(),'HUB_HTML':hub_html}.items():code=code.replace('__'+key+'__',json.dumps(value))
+                  'OUTPUT':output.as_posix(),'HUB_HTML':hub_html,'HUB_VERSION':version}.items():code=code.replace('__'+key+'__',json.dumps(value))
 subprocess.run(['node'],input=code,text=True,check=True)
