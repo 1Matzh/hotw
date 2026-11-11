@@ -1,17 +1,13 @@
 # Hands on the Wheel (HOTW)
-# Copyright (c) 2026 1Matzh. All rights reserved.
-# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Connect HOTW to its GitHub character catalog through a local service."""
-import argparse
+# Copyright (c) 2026 1Matzh
+# SPDX-License-Identifier: MIT
+"""Validate and manage character files for HOTW Hub."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
-import secrets
 import shutil
 import tempfile
 from threading import Lock
@@ -20,14 +16,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree
 
 
-HOST = '127.0.0.1'
-PORT = 48721
-REMOTE = 'https://raw.githubusercontent.com/1Matzh/hotw-characters/main/'
+REMOTE = 'https://raw.githubusercontent.com/1Matzh/hotw-hub/characters/'
 SLUG = re.compile(r'[a-z0-9][a-z0-9_-]{0,39}')
 TEXTURE = re.compile(r'(?:pbr|textures)/[a-zA-Z0-9_.-]+\.(?:dds|png)')
 REQUIRED = {'character.json', 'fullbody.xml', 'fullbody.json', 'feet.json',
             'materials.json', 'colors.json', 'thumbnail.png'}
 MARKER = 'hotw-installed.json'
+CHANGE_SIGNAL = 'characters-changed.json'
 MAX_ASSET = 80 * 1024 * 1024
 MAX_CHARACTER = 220 * 1024 * 1024
 MATERIAL_FIELDS = {'Stages', 'alphaRef', 'alphaTest', 'castShadows', 'class', 'doubleSided',
@@ -53,11 +48,20 @@ def require(condition, message):
         raise CatalogError(message)
 
 
-def fetch(path, limit):
+def fetch(path, limit, progress=None):
     request = Request(REMOTE + path, headers={'User-Agent': 'HOTW-Character-Catalog'})
     try:
         with build_opener(NoRedirect()).open(request, timeout=20) as response:
-            data = response.read(limit + 1)
+            if progress is None:
+                data = response.read(limit + 1)
+            else:
+                data = bytearray()
+                while len(data) <= limit:
+                    block = response.read(min(256 * 1024, limit + 1 - len(data)))
+                    if not block:
+                        break
+                    data.extend(block)
+                    progress(len(block))
     except (URLError, OSError) as error:
         raise CatalogError('Could not download the catalog asset from GitHub.') from error
     require(len(data) <= limit, 'Catalog asset exceeds its size limit.')
@@ -101,12 +105,18 @@ def parse_catalog(raw):
     return catalog
 
 
-def asset(character, file):
+def asset(character, file, progress=None):
     path, size, sha = file
-    content = fetch(f'characters/{character}/{path}', size)
+    url = f'characters/{character}/{path}'
+    content = fetch(url, size) if progress is None else fetch(url, size, progress)
     require(len(content) == size and hashlib.sha256(content).hexdigest() == sha,
             'An asset changed or failed verification. Refresh the catalog and try again.')
     return content
+
+
+def revision(files):
+    content = json.dumps(sorted(files), separators=(',', ':')).encode()
+    return hashlib.sha256(content).hexdigest()
 
 
 def verify_assets(directory, entry):
@@ -168,21 +178,61 @@ class Library:
         self.hotw = own_path(user_folder / 'hotw')
         self.characters = own_path(self.hotw / 'characters')
         self.characters.mkdir(parents=True, exist_ok=True)
-        self.token_file = own_path(self.hotw / 'character-catalog-session.json')
-        self.token = secrets.token_hex(32)
+        self.recovery = own_path(self.hotw / 'character-updates')
         self.lock = Lock()
         self.catalog = {}
+        if self.recovery.is_dir():
+            for previous in self.recovery.iterdir():
+                if SLUG.fullmatch(previous.name) and previous.name != 'default':
+                    try:
+                        self.recover(own_path(self.characters / previous.name))
+                    except (CatalogError, OSError, ValueError, TypeError):
+                        continue
 
     def entry(self, character):
         entry = self.catalog.get(character)
         require(entry is not None, 'Refresh the character catalog first.')
         return entry
 
-    def install(self, character):
+    def recover(self, target):
+        previous = own_path(self.recovery / target.name)
+        if previous.exists():
+            self.owned_files(previous)
+            if not target.exists():
+                os.rename(previous, target)
+            else:
+                self.owned_files(target)
+                shutil.rmtree(previous)
+        return previous
+
+    def update_available(self, entry):
+        with self.lock:
+            try:
+                target = own_path(self.characters / entry['id'])
+                self.recover(target)
+                if not (target / MARKER).is_file():
+                    return False
+                marker = self.owned_files(target)
+                files = entry['files'].values()
+                if 'revision' in marker:
+                    return marker['revision'] != revision(files)
+                if set(marker['files']) != {file[0] for file in files}:
+                    return True
+                return any(not (target / path).is_file() or (target / path).stat().st_size != size
+                           or hashlib.sha256((target / path).read_bytes()).hexdigest() != sha
+                           for path, size, sha in files)
+            except (CatalogError, OSError, ValueError, TypeError):
+                return False
+
+    def install(self, character, update=False, progress=None):
         entry = self.entry(character)
         with self.lock:
             target = own_path(self.characters / character)
-            require(not target.exists(), 'A character already exists at this location.')
+            previous = self.recover(target)
+            if update:
+                self.owned_files(target)
+            else:
+                require(not target.exists(), 'A character already exists at this location.')
             with tempfile.TemporaryDirectory(prefix='character-', dir=self.hotw) as temporary:
                 staging = Path(temporary) / character
                 staging.mkdir()
@@ -190,102 +240,65 @@ class Library:
                 def copy(file):
                     path = staging / file[0]
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(asset(character, file))
+                    path.write_bytes(asset(character, file, progress))
 
                 with ThreadPoolExecutor(max_workers=4) as workers:
                     list(workers.map(copy, entry['files'].values()))
                 verify_assets(staging, entry)
                 (staging / MARKER).write_text(json.dumps({'schema': 1, 'id': character,
-                    'files': [file[0] for file in entry['files'].values()]}), encoding='utf-8')
-                os.rename(staging, target)
+                    'files': [file[0] for file in entry['files'].values()],
+                    'revision': revision(entry['files'].values())}), encoding='utf-8')
+                if update:
+                    self.owned_files(target)
+                    self.recovery.mkdir(exist_ok=True)
+                    os.rename(target, previous)
+                try:
+                    os.rename(staging, target)
+                except OSError:
+                    if update:
+                        os.rename(previous, target)
+                    raise
+                if update:
+                    shutil.rmtree(previous, ignore_errors=True)
+            return self.signal_change()
+
+    def signal_change(self):
+        destination = self.hotw / CHANGE_SIGNAL
+        try:
+            own_path(destination)
+            with tempfile.TemporaryDirectory(prefix='notify-', dir=self.hotw) as temporary:
+                signal = Path(temporary) / CHANGE_SIGNAL
+                signal.write_text(json.dumps({'revision': os.urandom(16).hex()}), encoding='utf-8')
+                os.replace(signal, destination)
+            return True
+        except (CatalogError, OSError):
+            return False
+
+    def owned_files(self, target):
+        marker = own_path(target / MARKER)
+        require(marker.is_file(), 'Only characters installed through the catalog can be changed.')
+        metadata = json.loads(marker.read_bytes())
+        require(isinstance(metadata, dict), 'Invalid local character manifest.')
+        files = metadata.get('files', [])
+        require(metadata.get('schema') == 1 and metadata.get('id') == target.name
+                and isinstance(files, list) and all(valid_file(path) for path in files)
+                and REQUIRED <= set(files), 'Invalid local character manifest.')
+        owned = set(files) | {MARKER}
+        for path in target.iterdir():
+            own_path(path)
+            if path.is_dir() and path.name in {'textures', 'pbr'}:
+                for texture in path.iterdir():
+                    require(own_path(texture).is_file() and texture.relative_to(target).as_posix() in owned,
+                            'The character folder contains files outside its manifest.')
+            else:
+                require(path.is_file() and path.name in owned, 'The character folder contains files outside its manifest.')
+        return metadata
 
     def uninstall(self, character):
         with self.lock:
             target = own_path(self.characters / character)
-            marker = own_path(target / MARKER)
-            require(marker.is_file(), 'Only characters installed through the catalog can be removed.')
-            metadata = json.loads(marker.read_bytes())
-            require(isinstance(metadata, dict), 'Invalid local character manifest.')
-            files = metadata.get('files', [])
-            require(metadata.get('schema') == 1 and metadata.get('id') == character
-                    and isinstance(files, list) and all(valid_file(path) for path in files)
-                    and REQUIRED <= set(files), 'Invalid local character manifest.')
-            owned = set(files) | {MARKER}
-            for path in target.iterdir():
-                own_path(path)
-                if path.is_dir() and path.name in {'textures', 'pbr'}:
-                    for texture in path.iterdir():
-                        require(own_path(texture).is_file() and texture.relative_to(target).as_posix() in owned,
-                                'The character folder contains files outside its manifest.')
-                else:
-                    require(path.is_file() and path.name in owned, 'The character folder contains files outside its manifest.')
+            self.recover(target)
+            self.owned_files(target)
             with tempfile.TemporaryDirectory(prefix='uninstall-', dir=self.hotw) as temporary:
                 os.rename(target, Path(temporary) / character)
-
-
-class Handler(BaseHTTPRequestHandler):
-    def send(self, status, data=b'', kind='application/json'):
-        self.send_response(status)
-        self.send_header('Content-Type', kind)
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        if data:
-            self.wfile.write(data)
-
-    def dispatch(self):
-        library = self.server.library
-        if (self.headers.get('Host') != f'{HOST}:{PORT}' or self.headers.get('Origin') is not None
-                or not secrets.compare_digest(self.headers.get('X-HOTW-Session', ''), library.token)):
-            self.send(403)
-            return
-        try:
-            if self.command == 'GET' and self.path == '/catalog':
-                library.catalog = parse_catalog(fetch('catalog.json', 4 * 1024 * 1024))
-                payload = [{key: entry[key] for key in ('id', 'name', 'author', 'sizeBytes')} for entry in library.catalog.values()]
-                self.send(200, json.dumps(payload).encode())
-                return
-            match = re.fullmatch(r'/(characters|thumbnail)/(' + SLUG.pattern + r')', self.path)
-            if match:
-                section, character = match.groups()
-                if self.command == 'GET' and section == 'thumbnail':
-                    file = library.entry(character)['files']['thumbnail.png']
-                    require(file[1] <= 1024 * 1024, 'Character portrait exceeds the size limit.')
-                    self.send(200, asset(character, file), 'image/png')
-                    return
-                if section == 'characters' and character != 'default':
-                    if self.command == 'POST':
-                        library.install(character)
-                        self.send(200, b'{}')
-                        return
-                    if self.command == 'DELETE':
-                        library.uninstall(character)
-                        self.send(200, b'{}')
-                        return
-            self.send(404)
-        except (CatalogError, OSError, ValueError, ElementTree.ParseError, TypeError) as error:
-            message = str(error) if isinstance(error, CatalogError) else 'Invalid character data or local file operation failed.'
-            self.send(400, json.dumps({'message': message}).encode())
-
-    do_GET = do_POST = do_DELETE = dispatch
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('user_folder', type=Path, help='Active BeamNG user folder (the folder containing settings)')
-    args = parser.parse_args()
-    library = Library(args.user_folder.resolve())
-    with ThreadingHTTPServer((HOST, PORT), Handler) as server:
-        server.library = library
-        library.token_file.write_text(json.dumps({'token': library.token}), encoding='utf-8')
-        print(f'Character catalog running on {HOST}:{PORT}. Keep this window open while using the catalog.', flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
-        finally:
-            library.token_file.unlink(missing_ok=True)
-
-
-if __name__ == '__main__':
-    main()
+            return self.signal_change()

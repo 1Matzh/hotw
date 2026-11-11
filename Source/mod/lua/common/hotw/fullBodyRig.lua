@@ -403,6 +403,9 @@ function M.skeleton(spec,pose)
   return result
 end
 local shapeCache
+function M.invalidateShape(path)
+  if shapeCache and shapeCache.path==path then shapeCache=nil end
+end
 function M.shape(modelPath,nativeReady,sizeFactors)
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.

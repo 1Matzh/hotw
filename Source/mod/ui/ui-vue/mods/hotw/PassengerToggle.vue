@@ -15,7 +15,7 @@ defineProps({modelValue:Boolean,disabled:Boolean,busy:Boolean,label:String})
 defineEmits(['update:modelValue'])
 </script>
 <style>
-.hotw-panel :is(.hotw-passenger-toggle,.hotw-character-remove).bng-button {
+.hotw-panel .hotw-passenger-toggle.bng-button {
   --passenger-badge-bg: #2b3b48; --passenger-badge-color: #aab7c2;
   --bng-bg-enabled: var(--passenger-badge-bg); --bng-bg-hover: var(--passenger-badge-bg); --bng-bg-focus: var(--passenger-badge-bg); --bng-bg-active: var(--passenger-badge-bg);
   --bng-bg-border-radius: 50%; --bng-bg-border-width: 0px;
@@ -27,7 +27,7 @@ defineEmits(['update:modelValue'])
   padding: 3px; margin: 0; border: 0; border-radius: 50%; color: var(--passenger-badge-color); background: var(--passenger-badge-bg);
 }
 .hotw-panel .hotw-passenger-toggle.is-allowed.bng-button { --passenger-badge-bg: var(--accent); --passenger-badge-color: #111; }
-.hotw-panel :is(.hotw-passenger-toggle,.hotw-character-remove).bng-button:disabled:not(.is-saving) { --passenger-badge-bg: #2b3b48; --passenger-badge-color: #77828b; opacity: .45; }
+.hotw-panel .hotw-passenger-toggle.bng-button:disabled:not(.is-saving) { --passenger-badge-bg: #2b3b48; --passenger-badge-color: #77828b; opacity: .45; }
 .hotw-panel .hotw-passenger-toggle.bng-button.is-saving { opacity: 1; }
-.hotw-panel :is(.hotw-passenger-toggle,.hotw-character-remove).bng-button .hotw-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; --bng-icon-size: 16px; --bng-icon-color: currentColor; }
+.hotw-panel .hotw-passenger-toggle.bng-button .hotw-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; --bng-icon-size: 16px; --bng-icon-color: currentColor; }
 </style>

@@ -6,8 +6,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div class="hotw-body hotw-character" :aria-busy="busy || colorBusy">
-    <CharacterCatalog v-if="catalogOpen" :lua="lua" :installed="installed" :busy="busy" @close="closeCatalog" @install="installCharacter" />
-    <template v-else>
     <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1" data-hotw-icon="character"><HotwIcon name="character" /><span>Characters</span></h3>
     <div class="hotw-character-grid" role="group" aria-label="Driver character">
       <div v-for="character in visibleCharacters" :key="character.id" class="hotw-character-entry">
@@ -24,15 +22,13 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         </span>
       </button>
       <div class="hotw-character-badges">
+        <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
         <PassengerToggle class="hotw-passenger-choice" :model-value="Boolean(passengers.allowed[character.id])"
           :label="'Allow '+character.name+' as passenger'" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
-        <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
-        <BngButton v-if="character.downloaded" class="hotw-character-remove" :accent="ACCENTS.base"
-          :aria-label="'Uninstall '+character.name" :disabled="busy || colorBusy || disabled" @click="uninstallCharacter(character)"><HotwIcon name="trash" /></BngButton>
       </div>
       </div>
       <button v-if="hasDownloadCard" ref="downloadCard" type="button" class="hotw-character-card hotw-character-download" v-bng-on-ui-nav:ok.asMouse.focusRequired
-        :disabled="busy || colorBusy || disabled" @click="openCatalog">
+        :disabled="busy || colorBusy || disabled" @click="openHub()">
         <span class="hotw-character-image"><HotwIcon name="download" /></span>
         <span class="hotw-character-details"><span class="hotw-character-name">Download more characters</span></span>
       </button>
@@ -75,7 +71,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>Colors</span></h3>
       <CharacterColors v-if="characters.length" :character="selected" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
     </section>
-    </template>
   </div>
 </template>
 
@@ -85,8 +80,6 @@ import {vBngOnUiNav} from '@/common/directives'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
 import CharacterColors from './CharacterColors.vue'
-import CharacterCatalog from './CharacterCatalog.vue'
-import {catalogRequest} from './characterCatalog.js'
 import {openConfirmation,confirmCancelButtons} from '@/services/popup'
 import PassengerToggle from './PassengerToggle.vue'
 import HotwSlider from './HotwSlider.vue'
@@ -94,11 +87,10 @@ import {BngButton,ACCENTS} from '@/common/components/base'
 import {useUINavState} from '@/services/uiNavState'
 import {setFocus} from '@/services/uiNavFocus'
 const props=defineProps({disabled:Boolean,confirmReset:Function})
-const emit=defineEmits(['busy','passenger-state','catalog-open'])
+const emit=defineEmits(['busy','passenger-state'])
 const {api,events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
-const catalogOpen=ref(false),downloadCard=ref(null)
-const installed=computed(()=>characters.value.map(character=>character.id))
+const downloadCard=ref(null)
 const pageSize=6
 const page=ref(1),previousPage=ref(null),nextPage=ref(null)
 const pageCount=computed(()=>Math.max(1,Math.ceil((characters.value.length+1)/pageSize)))
@@ -111,7 +103,8 @@ const colorBusy=ref(false)
 const passengers=ref({seats:[],rows:0,allowed:{},rearHeight:0}),rearHeight=ref(0)
 let rearHeightLoaded=false
 let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,passengerRevision=0
-let removalConfirmation=null
+let hubDialog=null
+let charactersPending=false
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){
@@ -135,20 +128,34 @@ async function changePage(direction){
   const button=target===1 ? nextPage.value : previousPage.value
   if(button?.$el)setFocus(button.$el,true,false)
 }
-function openCatalog(){
-  catalogOpen.value=true
-  emit('catalog-open')
+async function openHub(){
+  if(hubDialog)return
+  const title='Download more characters with HOTW Hub'
+  const message='<p>BeamNG restricts direct external connections from mods. HOTW Hub is a separate portable app that downloads and manages character files from GitHub.</p>'
+    +'<p>BeamNG does not let the mod start the app automatically. On Windows, open the folder and double-click <strong>HOTW-Hub.exe</strong>. On Linux or Steam Deck, use Desktop Mode and get the portable Linux build from GitHub Releases.</p>'
+    +'<p>Use the Hub to install, update or remove characters. Changes appear here automatically. You can inspect the source and releases at <strong>https://github.com/1Matzh/hotw-hub</strong>.</p>'
+  const buttons=confirmCancelButtons({confirmLabel:'Open folder',cancelLabel:'Close'})
+  buttons.splice(1,0,{label:'Copy GitHub link',value:'copy',extras:{accent:ACCENTS.secondary}})
+  try{
+    hubDialog=openConfirmation(title,message,buttons,'',false)
+    const choice=await hubDialog
+    if(!choice || disposed)return
+    const result=await lua(choice==='copy'?'copyCharacterHubLink':'openCharacterHubFolder')
+    if(!result?.success)notify(result?.message||'Could not open HOTW Hub.', 'error')
+    else if(choice==='copy')notify(result.message,'success')
+  }catch(e){notify(e.message,'error')}
+  finally{hubDialog=null}
 }
-async function closeCatalog(){
-  catalogOpen.value=false
-  page.value=pageCount.value
-  await nextTick()
-  if(controller.value&&downloadCard.value)setFocus(downloadCard.value,true,false)
+function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value);applyCharacterNotification()}
+function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value);applyCharacterNotification()}
+function onCharactersChanged(){charactersPending=true;applyCharacterNotification()}
+function applyCharacterNotification(){
+  if(!charactersPending||busy.value||colorBusy.value||disposed)return
+  charactersPending=false
+  load(false)
 }
-function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value)}
-function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value)}
 // Reading the catalog does not mutate the driver and must not lock other tabs.
-async function load(){if(busy.value)return;busy.value=true;try{const timeout=new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(Error('Could not load characters. Please try again.')),8000)});accept(await Promise.race([lua('getCharacters'),timeout]));await refreshPassengers()}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{clearTimeout(loadTimer);loadTimer=null;if(!disposed)setBusy(false)}}
+async function load(rescan=true){if(busy.value)return;busy.value=true;try{const timeout=new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(Error('Could not load characters. Please try again.')),8000)});accept(await Promise.race([lua(rescan?'refreshCharacterDownloads':'getCharacters'),timeout]));await refreshPassengers()}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{clearTimeout(loadTimer);loadTimer=null;if(!disposed)setBusy(false)}}
 function acceptPassengers(data){if(!data||data.success===false)throw Error(data?.message||'Could not load passengers.');if(!disposed){const pending=rearHeightLoaded&&Math.abs(rearHeight.value/100-(passengers.value.rearHeight||0))>0.00001;if(!pending){rearHeight.value=Math.round((data.rearHeight||0)*100);rearHeightLoaded=true}passengers.value=data;emit('passenger-state',data)}}
 async function refreshPassengers(){if(disposed||passengerLoading)return;const revision=passengerRevision;passengerLoading=true;try{const data=await lua('getPassengers');if(revision===passengerRevision)acceptPassengers(data)}finally{passengerLoading=false}}
 async function passengerAction(name,args,message){if(disposed||busy.value||colorBusy.value||props.disabled)return;const control=document.activeElement;passengerRevision++;setBusy(true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;acceptPassengers(await lua(name,...args));notify(message,'success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&control?.isConnected)setFocus(control,true,false)}}}
@@ -156,31 +163,8 @@ function applyRearHeight(){return passengerAction('setRearPassengerHeight',[rear
 function toggleSeat(seat){return passengerAction('setPassengerSeat',[seat.id,!seat.enabled],seat.enabled?'Passenger removed.':'Passenger added.')}
 function allowCharacter(character){const enabled=!passengers.value.allowed[character.id];return passengerAction('setPassengerCharacterAllowed',[character.id,enabled],enabled?'Character allowed as passenger.':'Character excluded from passenger selection.')}
 async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===selected.value)return;const card=document.activeElement;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&card?.isConnected)card.focus({preventScroll:true})}}}
-async function updateDownload(character,operation){
-  if(disposed || busy.value || colorBusy.value || props.disabled)return
-  setBusy(true)
-  const removing=operation==='uninstall'
-  notify(removing?'Removing character…':'Downloading '+character.name+'…','info',true)
-  try{
-    await catalogRequest(lua,operation,character.id)
-    accept(await lua('refreshCharacterDownloads',...(removing?[character.id]:[])))
-    if(!removing&&!installed.value.includes(character.id))throw Error('The downloaded files are unavailable in BeamNG.')
-    await refreshPassengers()
-    notify(removing?'Character removed.':'Character installed.','success')
-  }catch(e){notify(e.message,'error')}
-  finally{if(!disposed)setBusy(false)}
-}
-function installCharacter(character){return updateDownload(character,'install')}
-async function uninstallCharacter(character){
-  if(removalConfirmation)return
-  try{
-    removalConfirmation=openConfirmation('Uninstall '+character.name+'?','You can download this character again from the catalog.',
-      confirmCancelButtons({confirmLabel:'Uninstall',cancelLabel:'Cancel',destructive:true,outsideCancel:false}),'',false)
-    if(await removalConfirmation)await updateDownload(character,'uninstall')
-  }finally{removalConfirmation=null}
-}
-onMounted(()=>{load();passengerTimer=setInterval(()=>{if(!busy.value&&!colorBusy.value&&!props.disabled)refreshPassengers().catch(()=>{})},1500)})
-onBeforeUnmount(()=>{disposed=true;removalConfirmation?.close(false);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
+onMounted(()=>{events.on('HotwCharactersChanged',onCharactersChanged);load();passengerTimer=setInterval(()=>{if(!busy.value&&!colorBusy.value&&!props.disabled)refreshPassengers().catch(()=>{})},1500)})
+onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharactersChanged);hubDialog?.close?.(false);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
 </script>
 
 <style>

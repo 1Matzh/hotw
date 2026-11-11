@@ -8,6 +8,10 @@ Without prior written permission from 1Matzh, you may not copy, modify,
 redistribute, publish, sublicense, sell, or incorporate any part of the HOTW
 source code into another project or product, whether commercial or free.
 
+HOTW Hub application code in Source/tools/hub and
+Source/tools/hotw_character_catalog.py is licensed separately under the MIT
+License. See Source/tools/hub/LICENSE for those terms.
+
 Third-party software and assets retain their respective authors' rights and
 licenses. These terms apply only to code owned by the HOTW project and do not
 claim ownership of BeamNG.drive, vehicle assets, character assets, or bundled

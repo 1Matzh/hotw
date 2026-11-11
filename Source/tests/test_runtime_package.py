@@ -5,7 +5,7 @@
 """Validate the exact distribution graph, including editable-color sources."""
 from pathlib import Path
 from zipfile import ZipFile
-import argparse,hashlib,json,re
+import argparse,hashlib,json,re,struct
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
@@ -20,8 +20,17 @@ with ZipFile(args.archive)as z:
     if not args.bundle_characters:
         expected={name for name in expected if not name.startswith('hotw/characters/') and
                   (not name.startswith('ui/ui-vue/mods/hotw/assets/characters/') or name.endswith('/default.png'))}
-    assert names==expected
-    for name in names:
+    helper='hotw/tools/HOTW-Hub.exe'
+    helper_manifest='hotw/tools/hub.json'
+    licenses={'hotw/tools/python-license.txt','hotw/tools/pyinstaller-license.txt'}
+    assert names==expected | {helper,helper_manifest} | licenses
+    assert all(z.getinfo(name).file_size>0 for name in licenses)
+    executable=z.read(helper)
+    assert json.loads(z.read(helper_manifest))=={'size':len(executable),'sha256':hashlib.sha256(executable).hexdigest()}
+    pe_offset=struct.unpack_from('<I',executable,0x3c)[0]
+    assert executable[:2]==b'MZ' and executable[pe_offset:pe_offset+4]==b'PE\0\0'
+    assert struct.unpack_from('<H',executable,pe_offset+24+68)[0]==2  # Windows GUI subsystem
+    for name in expected:
         if not args.bundle_characters and name=='hotw/characters.json':
             expected_default=next(c for c in json.loads(files[name].read_bytes())['characters'] if c['id']=='default')
             assert json.loads(z.read(name))=={'schema':1,'characters':[expected_default]}

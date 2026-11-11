@@ -16,30 +16,30 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   Object.assign(window,Vue);window.defineExpose=()=>{};window.controller=ref(false);window.useUINavState=()=>({isControllerUsed:controller});
   window.useScopedNav=()=>({activateScope(){},deactivateScope(){},getScopeForElement(){},isActiveScope(){return false}});window.handleUINavEvent=()=>{};window.vBngOnUiNav={};window.vBngScopedNav={};window.vBngUiNavScroll={};window.calls=[];window.toasts=[];
   let driver='default';
+  const handlers=new Map();
+  window.triggerGameEvent=name=>handlers.get(name)?.();
   window.installedCharacterCount=characters.length;
-  const catalog=characters.filter(c=>c.id!=='default').map(c=>({...c,sizeBytes:20300000}));
-  window.catalogRequest=async (_,operation)=>operation==='catalog'?catalog:null;
   window.useBridge=()=>({api:{engineLua(source,cb){
    const name=source.match(/extensions\.hotw\.(\w+)/)[1];calls.push(name);
    if(name==='selectCharacter')driver=source.match(/\["([a-z0-9_-]+)"\]/)[1];
-   if(name==='getCharacters'||name==='selectCharacter')return cb({success:true,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
+   if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
    if(name==='getPassengers'||name==='setPassengerCharacterAllowed'||name==='setPassengerOptionLink')return cb({success:true,seats:[{id:'FL',driver:true,enabled:true,available:true,label:'Driver',row:1,column:1},{id:'FR',available:true,label:'Front right',row:1,column:3}],rows:1,allowed:{default:true}});
    if(name==='getCharacterColors')return cb({success:true,character:'default',available:{clothing:true,skin:true},values:{clothing:{hue:0,strength:0,lightness:0},skin:{hue:0,strength:0,lightness:0}}});
    if(name==='getSizeSettings')return cb({success:true,available:true,handsAvailable:true,key:'wheel',values:{body:1,hands:1,feet:1}});
    cb({success:true,available:true,key:'wheel',vehicleKey:'car',session:name==='openHandEditor'?'editing':undefined,values:{}});
-  }},events:{emit:(...a)=>toasts.push(a),on(){},off(){}}});
+  }},events:{emit:(...a)=>toasts.push(a),on(name,callback){handlers.set(name,callback)},off(name){handlers.delete(name)}}});
   window.ACCENTS={secondary:'secondary',base:'base'};
   window.icons={peopleOutline:'peopleOutline',seatVArrowIn:'seatVArrowIn',carTop:'carTop'};
   window.BngIcon={props:['type','color'],template:'<span class="icon-base">{{type}}</span>'};
   window.setFocus=e=>{e.focus();e.classList.add('focus-visible')};
-  window.openConfirmation=()=>Promise.resolve(false);window.confirmCancelButtons=()=>[];
+  window.openConfirmation=(title,message,buttons)=>{window.popup={title,message,buttons};return Promise.resolve(window.popupChoice||false)};window.confirmCancelButtons=()=>[];
   window.BngButton={props:['disabled'],template:'<button class="bng-button" :disabled="disabled"><slot/></button>'};
   window.BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],template:'<input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\',$event.target.checked)">'};
   window.BngBinding={props:['uiEvent'],template:'<span class="binding-wrapper">{{uiEvent}}</span>'};
   window.BngSlider={props:['modelValue','min','max','step','disabled'],emits:['update:modelValue'],template:'<input class="bng-slider-container" type="range" :value="modelValue" :min="min" :max="max" :step="step" :disabled="disabled" @input="$emit(\'update:modelValue\',Number($event.target.value))">'};
   window.HotwSelect={props:['modelValue','options','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\',$event.target.value)"><option v-for="o in options" :value="o.value">{{o.label}}</option></select>'};
   for(const n of ['FeetCalibration','LeverCalibration','DebugValues'])window[n]={template:'<div/>'};
-  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterCatalog:['lua','installed','busy'],CharacterPanel:['disabled']};
+  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterPanel:['disabled']};
   const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,HotwSelect,FeetCalibration,LeverCalibration,DebugValues};
   for(const name of Object.keys(templates)){
    const setup=new Function('properties','context','const defineProps=()=>properties,defineEmits=()=>context.emit,defineExpose=context.expose;'+scripts[name]+';const exposed={};for(const n of '+JSON.stringify(bindings[name])+'){try{exposed[n]=eval(n)}catch{}}return exposed');
@@ -128,12 +128,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.equal(await page.locator('.hotw-character-card[aria-pressed="true"]').getAttribute('aria-label'),'Ayrton Senna');
  const badges=await page.locator('.hotw-character-entry:has(.hotw-character-card.selected) .hotw-character-badges').evaluate(e=>[...e.children].map(child=>{
   const {left,top,width,height}=child.getBoundingClientRect(),style=getComputedStyle(child);
-  return {left,top,width,height,padding:style.padding,radius:style.borderRadius};
+  return {left,top,width,height,padding:style.padding,radius:style.borderRadius,equipped:child.classList.contains('hotw-character-check')};
  }));
- assert.equal(badges.length,3);
+ assert.equal(badges.length,2);
  assert(badges.every(b=>b.left===badges[0].left&&b.width===22&&b.height===22&&b.radius==='50%'));
- assert.equal(badges[0].padding,badges[2].padding);
- assert.equal(badges[1].top-badges[0].top,badges[2].top-badges[1].top);
+ assert(badges[0].equipped,'The equipped badge must be at the top');
+ assert(badges[1].top>badges[0].top);
  await page.getByRole('button',{name:'Colors',exact:true}).click();
  for(const width of [480,360,320,280]){
   await page.setViewportSize({width:width+30,height:850});await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
@@ -150,30 +150,86 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   await page.getByRole('button',{name:'Download more characters'}).waitFor();
   assert.equal(await grid.locator(':scope > *').count(),slots);
  }
+ await page.evaluate(()=>window.popupChoice=true);
  await page.getByRole('button',{name:'Download more characters'}).click();
- await page.getByRole('heading',{name:'Character Catalog'}).waitFor();
- await page.locator('.hotw-section-links').waitFor({state:'detached'});
- const refresh=page.getByRole('button',{name:'Refresh catalog'});
- const back=page.getByRole('button',{name:'Back',exact:true});
- assert((await refresh.boundingBox()).x>(await back.boundingBox()).x);
- for(const width of [480,280]){
-  await page.setViewportSize({width:width+30,height:850});await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
-  const brian=page.locator('.hotw-catalog-card').filter({hasText:"The Fast and The Furious Brian O'Conner"});
-  await brian.getByText(/20[.,]3 MB/).waitFor();
-  assert(await brian.evaluate(card=>{
-   const name=card.querySelector('.hotw-character-name'),author=card.querySelector('.hotw-character-author');
-   return name.scrollHeight===name.clientHeight&&author.scrollHeight===author.clientHeight&&
-    card.querySelector('.hotw-catalog-card-footer').getBoundingClientRect().top>=author.getBoundingClientRect().bottom;
-  }),'Catalog metadata overlapped the download action');
- }
- assert.equal(await page.locator('.hotw-catalog-card').count(),6);
- await back.click();
- await page.getByRole('button',{name:'Passengers',exact:true}).waitFor();
+ await page.waitForFunction(()=>calls.includes('openCharacterHubFolder'));
+ assert(await page.evaluate(()=>popup.message.includes('Steam Deck')&&popup.message.includes('hotw-hub')));
+ await page.evaluate(()=>window.popupChoice='copy');
+ await page.getByRole('button',{name:'Download more characters'}).click();
+ await page.waitForFunction(()=>calls.includes('copyCharacterHubLink'));
+ const reads=await page.evaluate(()=>calls.filter(name=>name==='refreshCharacterDownloads').length);
+ assert.equal(await page.getByRole('button',{name:'Refresh installed characters'}).count(),0);
+ assert.equal(await page.locator('.hotw-character-remove').count(),0);
+ await page.evaluate(()=>{installedCharacterCount=4;triggerGameEvent('HotwCharactersChanged')});
+ await page.getByRole('button',{name:'Dummy Robot',exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>calls.filter(name=>name==='refreshCharacterDownloads').length),reads);
+ const heading=page.locator('.hotw-section-title').first();
+ assert(await heading.evaluate(h=>getComputedStyle(h,'::before').content==='none'&&getComputedStyle(h.querySelector('.hotw-icon')).color===getComputedStyle(h).color));
  await page.screenshot({path:__OUTPUT__+'/compact.png'});
  await page.evaluate(()=>controller.value=false);
  assert.equal(await page.locator('.hotw-tab-hint .binding-wrapper').count(),0);
  await page.evaluate(()=>{app.unmount();window.consumed=false;window.addEventListener('keydown',e=>consumed=e.defaultPrevented)});
  await page.keyboard.press('e');assert.equal(await page.evaluate(()=>consumed),false);
- assert.deepEqual(errors,[]);console.log('PASS: open sections, preserved drafts/footer, Q/E and text focus, native slider contract, device hints, vertical native depth slider and visible controller grids, 280–480 px layouts, cleanup.');
+ await page.setViewportSize({width:960,height:660});
+ await page.setContent(__HUB_HTML__);
+ await page.evaluate(characters=>{
+   const sizes={ada:120296931,brian:3614536,dummy_robot:7800000,james_bond:9200000,rinoa:81000000,'t-800':38500000};
+   const catalog=characters.filter(c=>c.id!=='default').map(c=>({...c,sizeBytes:sizes[c.id]||20300000}));
+   const old={id:'old',name:'Unpublished driver',author:'Tester'};
+   let installed=[old];
+   const snapshot=()=>({profile:'BeamNG/current',catalog:catalog.map(c=>({...c,installed:installed.some(i=>i.id===c.id)})),installed});
+   window.pywebview={api:{
+     initialize:async()=>snapshot(),refresh:async()=>snapshot(),check_update:async()=>'v0.2.0',choose_profile:async()=>null,
+     portrait:async id=>catalog.find(c=>c.id===id)?.portrait||'',
+     window_action:async action=>{window.lastWindowAction=action;if(action==='maximize')window.dispatchEvent(new CustomEvent('hotw-window-state',{detail:true}))},
+     download_progress:async()=>({received:window.received||1000000,total:3614536}),
+     change:async(id,action)=>{
+       if(action==='download'){
+         await new Promise(resolve=>window.finishDownload=resolve);
+         installed.push(catalog.find(c=>c.id===id));
+       }
+       if(action==='remove')installed=installed.filter(c=>c.id!==id);
+       return snapshot();
+     }
+   }};
+   window.dispatchEvent(new Event('pywebviewready'));
+ },__CHARACTERS__);
+ await page.getByRole('button',{name:'Get update v0.2.0'}).waitFor();
+ assert.equal(await page.locator('#catalog-tab svg path').count(),1);
+ await page.getByRole('button',{name:'Download',exact:true}).first().waitFor();
+ await page.locator('.card img[src]').first().waitFor();
+ assert.equal(await page.locator('.card').count(),6);
+ assert(await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(font=>font.family==='Inter'&&font.status==='loaded')}));
+ await page.getByRole('button',{name:'Maximize'}).click();
+ await page.getByRole('button',{name:'Restore'}).waitFor();
+ assert.equal(await page.evaluate(()=>lastWindowAction),'maximize');
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('dialog').getByText('BeamNG/current').waitFor();
+ await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+ await page.getByRole('button',{name:'Next page'}).click();
+ assert.equal(await page.locator('.card').count(),2);
+ await page.getByRole('button',{name:'Previous page'}).click();
+ await page.locator('.card').filter({hasText:'Brian O\'Conner'}).getByRole('button',{name:'Download',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#download-progress').value>0);
+ await page.evaluate(()=>window.received=3614536);
+ await page.getByText(/Verifying and installing/).waitFor();
+ await page.evaluate(()=>finishDownload());
+ await page.locator('#transfer').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.querySelector('#installed-tab').title==='Installed (2)');
+ await page.getByRole('button',{name:'Installed',exact:true}).click();
+ await page.locator('.card').filter({hasText:'Unpublished driver'}).getByRole('button',{name:'Remove',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'Remove',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#installed-tab').title==='Installed (1)');
+ await page.getByRole('button',{name:'Catalog',exact:true}).click();
+ await page.locator('.card img[src]').first().waitFor();
+ await page.locator('#release').evaluate(button=>button.hidden=true);
+ await page.locator('h1').click();
+ await page.screenshot({path:__OUTPUT__+'/hotw-hub.png'});
+ await page.setViewportSize({width:570,height:480});
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth===window.innerWidth));
+ assert(await page.getByRole('button',{name:'Settings',exact:true}).isVisible());
+ assert((await page.getByRole('button',{name:'GitHub',exact:true}).boundingBox()).y<480);
+ assert.deepEqual(errors,[]);console.log('PASS: game file-event refresh, native-style Hub dialog, window controls, cards, pagination, progress and removal.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

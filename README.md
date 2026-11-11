@@ -26,13 +26,7 @@ A máscara de motion blur protege o motorista sem alterar as opções gráficas 
 
 ## Catálogo de personagens
 
-O ZIP inclui o **Original Driver**. Para baixar ou desinstalar personagens, execute o auxiliar com Python 3.10 ou posterior e informe a pasta de usuário ativa do BeamNG.drive, que contém `settings`.
-
-```powershell
-python Source/tools/hotw_character_catalog.py 'CAMINHO/BeamNG.drive/current'
-```
-
-Com o auxiliar aberto, entre em **Character → Download more characters**. Os personagens instalados ficam em `hotw/characters/` na pasta de usuário e continuam disponíveis quando o auxiliar é fechado. As instruções em inglês para contribuir com personagens ficam no repositório público. [HOTW Character Catalog](https://github.com/1Matzh/hotw-characters)
+O ZIP inclui o **Original Driver** e o **HOTW Hub** portátil para Windows. Em **Character → Download more characters**, selecione **Open folder** e abra **HOTW-Hub.exe**. No Linux ou Steam Deck, abra a versão Linux do Hub em modo desktop. O aplicativo gerencia os personagens em `hotw/characters/`, permite remover até os que já saíram do catálogo e avisa o jogo quando a lista muda. [HOTW Hub](https://github.com/1Matzh/hotw-hub)
 
 ## Configurações e compatibilidade
 
@@ -62,7 +56,7 @@ Os oito personagens adicionais são modelos de taikoro3, com uso autorizado conf
 # Preparar o pacote após modificar materiais ou texturas
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-0.6.0.zip
+# Gerar Dist/hotw-0.6.0.zip (instale Source/tools/hub/requirements.txt)
 & Source/tools/Build.ps1
 
 # Gerar um pacote com todos os personagens para testes de desenvolvimento

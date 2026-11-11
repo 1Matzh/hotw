@@ -19,7 +19,7 @@ local lastStatus = ''
 local version = '0.6.0 beta'
 local tabInput
 local uiSettings=require('hotw/uiSettings')
-local characterCatalog=require('hotw/characterCatalog')
+local characterHub=require('hotw/characterHub')
 local deactivating=false
 local occupantRefresh=false
 local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
@@ -139,7 +139,16 @@ local function diagnostics()
   return result
 end
 
-M.onExtensionLoaded = function()if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear()end;loadProfiles()end
+local function prepareCharacterHub()
+  local ok,err=pcall(characterHub.prepare)
+  if not ok then log('W','hotw','Could not copy HOTW Hub: '..tostring(err)) end
+end
+
+M.onExtensionLoaded = function()
+  if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear() end
+  loadProfiles()
+  prepareCharacterHub()
+end
 local emptyOccupant='hotw_native_occupant_empty'
 local function nativeOccupantPart(entry)
   return type(entry.partPath)=='string' and entry.partPath:match('/occupant_generic$')~=nil
@@ -175,6 +184,7 @@ end
 
 function M.onModActivated(mod)
   if not ownMod(mod) then return end
+  prepareCharacterHub()
   if deactivating then
     deactivating=false
     wheelSettings.register()
@@ -205,10 +215,29 @@ local function applyInterfaceSettings(value)
   return result
 end
 
-M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; characterCatalog.clear(); passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear() end
+M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear() end
 M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onReplayCoreEvent = cameraPolicy.invalidatePresence
+local characterDownloadsDirty=false
+local characterDownloadsRevision
+local characterDownloadsSignal='/hotw/characters-changed.json'
+local function syncCharacterDownloads()
+  if deactivating or not characterDownloadsDirty or require('hotw/characterColors').busy() then return end
+  characterDownloadsDirty=false
+  local signal=jsonReadFile(characterDownloadsSignal)
+  local revision=type(signal)=='table' and signal.revision
+  if type(revision)~='string' or revision==characterDownloadsRevision then return end
+  require('hotw/characters').refreshDownloads()
+  characterDownloadsRevision=revision
+  guihooks.trigger('HotwCharactersChanged')
+end
+
+function M.onFileChanged(filename)
+  if filename==characterDownloadsSignal then characterDownloadsDirty=true end
+end
+
+M.onFileChangedEnd=syncCharacterDownloads
 M.onUpdate = function(dt)
   if deactivating then
     extensions.unload('hotw')
@@ -221,6 +250,7 @@ M.onUpdate = function(dt)
   end
   if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()
+  if characterDownloadsDirty then syncCharacterDownloads() end
 end
 M.setTabInput = function(value,editing)
   tabInput=tabInput or require('hotw/tabInput')
@@ -280,8 +310,8 @@ M.applyInterfaceSettings = applyInterfaceSettings
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
 M.refreshCharacterDownloads = require('hotw/characters').refreshDownloads
-M.startCharacterCatalogRequest = characterCatalog.start
-M.pollCharacterCatalogRequest = characterCatalog.poll
+M.openCharacterHubFolder = characterHub.openFolder
+M.copyCharacterHubLink = characterHub.copyLink
 M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
 M.setPassengerCharacterAllowed=passengers.setAllowed

@@ -96,7 +96,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </div>
 
     <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
-    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks" @catalog-open="onCatalogOpen">
+    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
       <template #settings>
       <h3 class="hotw-section-title" data-hotw-section="visibility" tabindex="-1" data-hotw-icon="eye"><HotwIcon name="eye" /><span>Visibility</span></h3>
       <fieldset class="hotw-options">
@@ -311,12 +311,6 @@ const sections=ref([])
 let sectionObserver=null,sectionRequest=null
 function collectSections(){const next=sectionElements().map(element=>({id:element.dataset.hotwSection,label:(element.querySelector(':scope > span:not(.hotw-icon)')||element).textContent.trim(),icon:element.dataset.hotwIcon||'move'}));if(JSON.stringify(next)!==JSON.stringify(sections.value))sections.value=next;if(!next.some(section=>section.id===activeSection.value))activeSection.value=next[0]?.id||''}
 function queueSections(){if(sectionRequest===null)sectionRequest=requestAnimationFrame(()=>{sectionRequest=null;collectSections()})}
-async function onCatalogOpen(){
-  cancelSectionJump()
-  await nextTick()
-  collectSections()
-  content.value?.scrollTo({top:0,behavior:'instant'})
-}
 
 function sectionElements(){return [...(content.value?.querySelectorAll('h3[data-hotw-section]')||[])].filter(element=>element.getClientRects().length>0)}
 function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}const area=content.value;if(!area)return;const elements=sectionElements();if(!elements.length)return;const top=area.getBoundingClientRect().top+16;let current=elements[0];for(const element of elements)if(element.getBoundingClientRect().top<=top)current=element;if(area.scrollHeight-area.scrollTop-area.clientHeight<2&&area.scrollTop>0)current=elements[elements.length-1];activeSection.value=current.dataset.hotwSection}
@@ -486,10 +480,9 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-tabs .hotw-icon { width: 19px; height: 19px; }
 .hotw-body { padding: 0; }
 .hotw-section-title { display: flex; align-items: center; gap: 9px; margin: 24px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 18px; line-height: 1.3; font-weight: 700; }
-.hotw-section-title .hotw-icon { width: 20px; height: 20px; color: var(--accent); }
+.hotw-section-title .hotw-icon { width: 20px; height: 20px; color: inherit; --bng-icon-color: currentColor; }
 .hotw-group-title { display: flex; align-items: center; gap: 8px; margin: 16px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hotw-group-title .hotw-icon { width: 18px; height: 18px; }
-.hotw-section-title::before { content: ''; width: 3px; height: 16px; background: var(--accent); border-radius: 1px; flex: none; }
 .hotw-body > .hotw-section-title:first-child { margin-top: 0; }
 .hotw-options { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
 .hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }

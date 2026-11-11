@@ -22,7 +22,7 @@ local function loadDownloads()
       local metadata=jsonReadFile(folder..'character.json')
       if type(manifest)=='table' and manifest.schema==1 and manifest.id==id and type(metadata)=='table'
         and metadata.id==id and type(metadata.name)=='string' and type(metadata.author)=='string' then
-        local character={id=id,name=metadata.name,author=metadata.author,downloaded=true,nativeReady=true,
+        local character={id=id,name=metadata.name,author=metadata.author,downloaded=true,nativeReady=true,revision=manifest.revision,
           model=folder..'fullbody.xml',meshes=folder..'fullbody.json',feet=folder..'feet.json',
           materials=folder..'materials.json',thumbnail=folder..'thumbnail.png',colors=folder..'colors.json'}
         local complete=true
@@ -92,19 +92,26 @@ function M.select(id)
   require('hotw/pedalTargets').clear()
   return M.state()
 end
-function M.refreshDownloads(removed)
+function M.refreshDownloads()
   load()
-  local previous=selected
-  if removed==previous then
-    local result=M.select('default')
-    if not result.success then require('hotw/fullBodyRenderer').clear() end
-  end
+  if require('hotw/characterColors').busy() then return M.state() end
+  local previous,previousCatalog=selected,catalog
   catalog,byId,selected=nil,nil,nil
   load()
-  if removed then require('hotw/passengers').clear() end
-  if selected~=previous and selected~='default' then
-    local ok=pcall(require('hotw/fullBodyRenderer').setCharacter,byId[selected])
-    if not ok then selected='default';require('hotw/fullBodyRenderer').clear() end
+  local changed=false
+  local rebuild=previous~=selected
+  for _,old in ipairs(previousCatalog) do
+    local current=byId[old.id]
+    if old.downloaded and (not current or old.revision~=current.revision) then
+      require('hotw/fullBodyRig').invalidateShape(old.model)
+      changed=true
+      rebuild=rebuild or old.id==previous
+    end
+  end
+  if changed then require('hotw/passengers').clear() end
+  if rebuild then
+    require('hotw/fullBodyRenderer').clear()
+    require('hotw/pedalTargets').clear()
   end
   return M.state()
 end

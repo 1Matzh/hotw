@@ -19,8 +19,12 @@ for folder in ('mod','tools','tests'):
         if not path.is_file()or'vendor'in path.parts or path.suffix not in extensions:
             continue
         source=path.read_text(encoding='utf-8-sig')
-        assert 'Copyright (c) 2026 1Matzh. All rights reserved.' in source[:600],path
-        assert 'Written permission from 1Matzh is required.' in source[:600],path
+        if path.is_relative_to(root/'tools/hub') or path==root/'tools/hotw_character_catalog.py':
+            assert 'Copyright (c) 2026 1Matzh' in source[:600],path
+            assert 'SPDX-License-Identifier: MIT' in source[:600],path
+        else:
+            assert 'Copyright (c) 2026 1Matzh. All rights reserved.' in source[:600],path
+            assert 'Written permission from 1Matzh is required.' in source[:600],path
         if path.suffix=='.py':ast.parse(source,filename=str(path))
         if path.suffix=='.lua':
             ok,error=compile_lua(source,str(path))

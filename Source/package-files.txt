@@ -348,7 +348,7 @@ lua/common/hotw/animatedActor.lua
 lua/common/hotw/calibrationFiles.lua
 lua/common/hotw/cameraPolicy.lua
 lua/common/hotw/characterColors.lua
-lua/common/hotw/characterCatalog.lua
+lua/common/hotw/characterHub.lua
 lua/common/hotw/characters.lua
 lua/common/hotw/clipIK.lua
 lua/common/hotw/colorMath.lua
@@ -404,9 +404,7 @@ shaders/common/postFx/hotw/pmHotwGroundClip.hlsl
 shaders/common/postFx/hotw/pmRestoreP.hlsl
 ui/ui-vue/mods/hotw/CalibrationMain.vue
 ui/ui-vue/mods/hotw/CharacterColors.vue
-ui/ui-vue/mods/hotw/CharacterCatalog.vue
 ui/ui-vue/mods/hotw/CharacterPanel.vue
-ui/ui-vue/mods/hotw/characterCatalog.js
 ui/ui-vue/mods/hotw/ColorWheel.vue
 ui/ui-vue/mods/hotw/DebugValues.vue
 ui/ui-vue/mods/hotw/FeetCalibration.vue

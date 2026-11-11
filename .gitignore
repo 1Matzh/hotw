@@ -24,6 +24,9 @@ Source/experiments/**/*.zip
 Source/experiments/fullbody-test-*/
 Source/experiments/performance-*/
 Source/experiments/hand-anchor-*/
+Source/experiments/catalog-helper-build/
+Source/experiments/hub-build/
+Source/experiments/hub-publish/
 Dist/*.zip
 # Downloaded character sources stay local.
 /Characters/

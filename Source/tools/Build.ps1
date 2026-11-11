@@ -46,6 +46,28 @@ if (-not $BundleCharacters) {
   $colors = $overrides['hotw/characterColors.json']
   $colors.characters = [pscustomobject]@{default=$colors.characters.default}
 }
+$helperBuild = Join-Path $projectRoot 'Source/experiments/hub-build'
+$helperSource = Join-Path $PSScriptRoot 'hotw_character_catalog.py'
+$hubSource = Join-Path $PSScriptRoot 'hub'
+$helperExe = Join-Path $helperBuild 'HOTW-Hub.exe'
+$helperEntry = 'hotw/tools/HOTW-Hub.exe'
+$helperManifestEntry = 'hotw/tools/hub.json'
+$pythonLicense = python -c "from pathlib import Path; import sys; print(Path(sys.base_prefix) / 'LICENSE.txt')"
+$pyInstallerLicense = python -c "from importlib.metadata import distribution; d = distribution('pyinstaller'); print(next(d.locate_file(p) for p in d.files if p.name == 'COPYING.txt'))"
+if (-not (Test-Path -LiteralPath $pythonLicense) -or -not (Test-Path -LiteralPath $pyInstallerLicense)) {
+  throw 'Missing third-party license text for the catalog helper.'
+}
+$inputs = @(Get-ChildItem -LiteralPath $hubSource -File)
+$inputs += Get-Item -LiteralPath $helperSource
+if (-not (Test-Path -LiteralPath $helperExe) -or
+    ($inputs | Where-Object LastWriteTimeUtc -GT (Get-Item -LiteralPath $helperExe).LastWriteTimeUtc)) {
+  python (Join-Path $hubSource 'build.py') $helperBuild
+  if ($LASTEXITCODE -ne 0) { throw 'The HOTW Hub build failed.' }
+}
+$helperManifest = @{
+  size = (Get-Item -LiteralPath $helperExe).Length
+  sha256 = (Get-FileHash -LiteralPath $helperExe -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 try {
   $zip = [IO.Compression.ZipFile]::Open($temporaryPath, [IO.Compression.ZipArchiveMode]::Create)
   try {
@@ -60,9 +82,17 @@ try {
         try{$bytes=[Text.UTF8Encoding]::new($false).GetBytes(($overrides[$entryName] | ConvertTo-Json -Depth 100));$stream.Write($bytes,0,$bytes.Length)}finally{$stream.Dispose()}
       }else{[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName) | Out-Null}
     }
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $helperExe, $helperEntry) | Out-Null
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $pythonLicense, 'hotw/tools/python-license.txt') | Out-Null
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $pyInstallerLicense, 'hotw/tools/pyinstaller-license.txt') | Out-Null
+    $writer = [IO.StreamWriter]::new($zip.CreateEntry($helperManifestEntry).Open())
+    try { $writer.Write(($helperManifest | ConvertTo-Json -Compress)) } finally { $writer.Dispose() }
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
+    if ($check.GetEntry($helperEntry).Length -ne $helperManifest.size -or $null -eq $check.GetEntry($helperManifestEntry)) {
+      throw 'Missing or incomplete catalog helper in the package.'
+    }
     foreach ($required in @('hotw/characters.json','lua/common/hotw/characters.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing character selection asset: $required" }
     }
