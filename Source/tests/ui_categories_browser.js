@@ -192,7 +192,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
      },
      portrait:async id=>catalog.find(c=>c.id===id)?.portrait||'',
      window_action:async action=>{window.lastWindowAction=action;if(action==='maximize')window.dispatchEvent(new CustomEvent('hotw-window-state',{detail:true}))},
-     download_progress:async()=>({received:window.received||1000000,total:3614536}),
+     download_progress:async()=>({received:window.received||1000000,total:3614536,phase:window.appUpdatePhase}),
+     update_app:async()=>{
+       window.appUpdateCalls=(window.appUpdateCalls||0)+1;
+       await new Promise(resolve=>window.finishAppUpdate=resolve);
+       if(window.failAppUpdate)throw Error('Update verification failed. Please try again.');
+     },
      change:async(id,action)=>{
        if(action==='download'){
          await new Promise(resolve=>window.finishDownload=resolve);
@@ -216,6 +221,19 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.equal(await page.locator('.setup-icon,.setup-caption,.setup-hint').count(),0);
  const updateBox=await page.locator('#release').boundingBox(),sourceBox=await page.locator('#source').boundingBox();
  assert(updateBox.y+updateBox.height<sourceBox.y);
+ await page.evaluate(()=>window.failAppUpdate=true);
+ await page.locator('#release').click();
+ await page.getByText('Downloading HOTW Hub…',{exact:true}).waitFor();
+ assert(await page.locator('#release').isDisabled());
+ await page.evaluate(()=>finishAppUpdate());
+ await page.locator('#setup-status.error').waitFor({state:'visible'});
+ await page.waitForFunction(()=>!document.querySelector('#release').disabled);
+ await page.evaluate(()=>{window.failAppUpdate=false;window.appUpdatePhase='restart'});
+ await page.locator('#release').click();
+ await page.getByText('Restarting HOTW Hub…',{exact:true}).waitFor();
+ await page.evaluate(()=>{window.appUpdatePhase=null;finishAppUpdate()});
+ await page.locator('#transfer').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>appUpdateCalls),2);
  await page.screenshot({path:__OUTPUT__+'/hotw-hub-setup.png'});
  await page.setViewportSize({width:960,height:625});
  await page.screenshot({path:__OUTPUT__+'/hotw-hub-setup-reference.png'});
