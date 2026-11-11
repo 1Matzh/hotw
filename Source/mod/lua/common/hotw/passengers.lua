@@ -43,8 +43,10 @@ local function load()
     if type(settings.vehicles)~='table'or not next(settings.vehicles)then settings.seats={};settings.vehicles=nil end
   else settings.vehicles=nil end
   settings.links=links(settings.links);settings.options=nil
-  local height=tonumber(settings.rearHeight)
-  settings.rearHeight=height and height==height and math.max(-.3,math.min(.3,height))or 0
+  for _,field in ipairs({'frontHeight','rearHeight'})do
+    local height=tonumber(settings[field])
+    settings[field]=height and height==height and math.max(-.3,math.min(.3,height))or 0
+  end
 end
 local function save(nextSettings)
   local previous=readFile(path)
@@ -139,7 +141,8 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
           local pelvis=origin+bodyRotation*vec3(hips[4],hips[8],hips[12])
           origin=origin+lateral*(desired-pelvis):dot(lateral)
         end
-        if seat.row>1 then origin=origin+vehicle:getDirectionVectorUp()*settings.rearHeight end
+        local height=seat.row==1 and settings.frontHeight or settings.rearHeight
+        if height~=0 then origin=origin+vehicle:getDirectionVectorUp()*height end
         renderer.draw(actor,origin,bodyRotation,vehicle,value.data,seat,shared,dt,dtReal)else renderer.hide(actor)end
     else renderer.hide(actor)end
   end
@@ -162,7 +165,7 @@ function M.state()
         character=character and character.name or nil}
     end
   end
-  return {success=true,key=value and value.key,vehicleId=value and value.vehicle,rows=value and value.rows or 0,seats=seats,allowed=eligible,links=deepcopy(settings.links),rearHeight=settings.rearHeight}
+  return {success=true,key=value and value.key,vehicleId=value and value.vehicle,rows=value and value.rows or 0,seats=seats,allowed=eligible,links=deepcopy(settings.links),frontHeight=settings.frontHeight,rearHeight=settings.rearHeight}
 end
 function M.setSeat(id,enabled)
   load();local value,vehicle=current()
@@ -206,13 +209,15 @@ function M.setOptionLink(group,key,enabled)
   local ok,err=pcall(save,nextSettings)
   return ok and M.state()or {success=false,message=tostring(err)}
 end
-function M.setRearHeight(value)
+local function setHeight(field,label,value)
   load()
-  if type(value)~='number'or value~=value or value<-.3 or value>.3 then return {success=false,message='Rear passenger height must be between -30 and 30 cm.'}end
-  local nextSettings=deepcopy(settings);nextSettings.rearHeight=value
+  if type(value)~='number'or value~=value or value<-.3 or value>.3 then return {success=false,message=label..' passenger height must be between -30 and 30 cm.'}end
+  local nextSettings=deepcopy(settings);nextSettings[field]=value
   local ok,err=pcall(save,nextSettings)
   return ok and M.state()or {success=false,message=tostring(err)}
 end
+function M.setFrontHeight(value)return setHeight('frontHeight','Front',value)end
+function M.setRearHeight(value)return setHeight('rearHeight','Rear',value)end
 function M.presenceChanged()
   local native=gameplay_seatOccupants
   if not(native and native.getSeats)then return end
@@ -264,7 +269,7 @@ function M.diagnostics()
       legs=renderer.fixedFootPose and renderer.fixedFootPose(actor),
       forward=actor.rotation and (actor.rotation*vec3(0,-1,0)):toTable(),up=actor.rotation and (actor.rotation*vec3(0,0,1)):toTable()}
   end end
-  result.options=deepcopy(options());result.rearHeight=settings.rearHeight
+  result.options=deepcopy(options());result.frontHeight=settings.frontHeight;result.rearHeight=settings.rearHeight
   return result
 end
 return M

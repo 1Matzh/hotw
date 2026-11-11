@@ -63,6 +63,10 @@ with TemporaryDirectory() as temporary:
         preferences.write_text(json.dumps({'profile': str(root / 'missing')}))
         assert hub.Hub().initialize()['profile'] is None
         with patch.object(sys, 'frozen', True), \
+                patch.object(sys, 'executable', str(profile / 'hotw/HOTW-Hub.exe')):
+            assert hub.Hub().initialize()['profile'] == str(profile)
+            assert hub.Hub().initialize()['installed'] == []
+        with patch.object(sys, 'frozen', True), \
                 patch.object(sys, 'executable', str(profile / 'hotw/characters/HOTW-Hub.exe')):
             assert hub.Hub().initialize()['profile'] == str(profile)
 

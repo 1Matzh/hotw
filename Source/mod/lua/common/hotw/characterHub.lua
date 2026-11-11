@@ -3,7 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
-local folder='/hotw/characters/'
+local folder='/hotw/'
 local name='HOTW-Hub.exe'
 local repository='https://github.com/1Matzh/hotw-hub'
 
@@ -12,10 +12,12 @@ function M.prepare()
   local source='/hotw/tools/'..name
   local destination=folder..name
   if FS:fileExists(destination) then return true end
+  FS:directoryCreate(folder,true)
+  local previous='/hotw/characters/'..name
+  if FS:fileExists(previous) and FS:renameFile(previous,destination)==0 then return true end
   if not FS:fileExists(source) then return false end
   local manifest=jsonReadFile('/hotw/tools/hub.json')
   if type(manifest)~='table' or type(manifest.sha256)~='string' or type(manifest.size)~='number' then return false end
-  FS:directoryCreate(folder,true)
   local temporary=destination..'.installing-'..os.time()
   if FS:fileExists(temporary) then return false end
   local copied=FS:copyFile(source,temporary)==0

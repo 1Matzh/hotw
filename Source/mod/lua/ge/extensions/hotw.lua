@@ -316,6 +316,7 @@ M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
 M.setPassengerCharacterAllowed=passengers.setAllowed
 M.setPassengerOptionLink=passengers.setOptionLink
+M.setFrontPassengerHeight=passengers.setFrontHeight
 M.setRearPassengerHeight=passengers.setRearHeight
 M.getCharacterColors = function() return require('hotw/characterColors').state() end
 M.applyCharacterColor = function(...) return require('hotw/characterColors').apply(...) end

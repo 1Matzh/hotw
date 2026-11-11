@@ -19,11 +19,16 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   const handlers=new Map();
   window.triggerGameEvent=name=>handlers.get(name)?.();
   window.installedCharacterCount=characters.length;
+  window.passengerHeights={frontHeight:0,rearHeight:0};
   window.useBridge=()=>({api:{engineLua(source,cb){
    const name=source.match(/extensions\.hotw\.(\w+)/)[1];calls.push(name);
    if(name==='selectCharacter')driver=source.match(/\["([a-z0-9_-]+)"\]/)[1];
    if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
-   if(name==='getPassengers'||name==='setPassengerCharacterAllowed'||name==='setPassengerOptionLink')return cb({success:true,seats:[{id:'FL',driver:true,enabled:true,available:true,label:'Driver',row:1,column:1},{id:'FR',available:true,label:'Front right',row:1,column:3}],rows:1,allowed:{default:true}});
+   if(name==='setFrontPassengerHeight'||name==='setRearPassengerHeight'){
+    const value=JSON.parse(source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/)[2])[0];
+    passengerHeights[name==='setFrontPassengerHeight'?'frontHeight':'rearHeight']=value;
+   }
+   if(['getPassengers','setPassengerCharacterAllowed','setPassengerOptionLink','setFrontPassengerHeight','setRearPassengerHeight'].includes(name))return cb({success:true,seats:[{id:'FL',driver:true,enabled:true,available:true,label:'Driver',row:1,column:1},{id:'FR',available:true,label:'Front right',row:1,column:3}],rows:1,allowed:{default:true},...passengerHeights});
    if(name==='getCharacterColors')return cb({success:true,character:'default',available:{clothing:true,skin:true},values:{clothing:{hue:0,strength:0,lightness:0},skin:{hue:0,strength:0,lightness:0}}});
    if(name==='getSizeSettings')return cb({success:true,available:true,handsAvailable:true,key:'wheel',values:{body:1,hands:1,feet:1}});
    cb({success:true,available:true,key:'wheel',vehicleKey:'car',session:name==='openHandEditor'?'editing':undefined,values:{}});
@@ -93,6 +98,23 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.deepEqual(await headings.evaluateAll(xs=>xs.map(e=>e.getAttribute('aria-label'))),['Characters','Passengers','Visibility','Animation','Colors']);
  assert.equal(await page.locator('[aria-label="Enable head physics"]:visible').count(),1,'Head option was duplicated');
  assert.equal(await page.locator('[aria-label="Apply Head physics to passengers"]:visible').count(),1);
+ const frontHeight=page.getByRole('slider',{name:'Front passenger height',exact:true});
+ const rearHeight=page.getByRole('slider',{name:'Rear passenger height',exact:true});
+ const frontHeightApply=page.locator('.hotw-setting').filter({has:frontHeight}).getByRole('button',{name:'Apply',exact:true});
+ const rearHeightApply=page.locator('.hotw-setting').filter({has:rearHeight}).getByRole('button',{name:'Apply',exact:true});
+ assert(await frontHeightApply.isDisabled());
+ await rearHeight.evaluate(node=>{node.value=-12;node.dispatchEvent(new Event('input',{bubbles:true}))});
+ await frontHeight.evaluate(node=>{node.value=8;node.dispatchEvent(new Event('input',{bubbles:true}))});
+ await frontHeightApply.click();
+ await page.waitForFunction(()=>passengerHeights.frontHeight===.08);
+ assert.equal(await rearHeight.inputValue(),'-12','Applying front height discarded the rear draft');
+ assert.equal(await page.evaluate(()=>passengerHeights.rearHeight),0);
+ await rearHeightApply.click();
+ await page.waitForFunction(()=>passengerHeights.rearHeight===-.12);
+ assert.equal(await frontHeight.inputValue(),'8');
+ assert(await frontHeightApply.isDisabled());
+ assert(await rearHeightApply.isDisabled());
+ await page.screenshot({path:__OUTPUT__+'/hotw-front-passenger-height.png'});
  const badge=page.locator('.hotw-passenger-choice').first();
  assert.equal(await badge.evaluate(e=>getComputedStyle(e).borderRadius),'50%');
  assert.equal(await badge.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 102, 0)');

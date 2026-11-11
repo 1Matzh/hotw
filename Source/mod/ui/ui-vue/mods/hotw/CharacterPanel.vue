@@ -57,7 +57,15 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
           @click="toggleSeat(seat)"><HotwIcon :name="seat.driver?'wheel':'seat'" /><span>{{seat.label}}</span><small v-if="seat.character">{{seat.character}}</small></button>
       </div>
       <p v-else class="hotw-passenger-description">No passenger seats are available in this vehicle.</p>
-      <div class="hotw-options"><div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
+      <div class="hotw-options">
+      <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
+        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />Front passenger height</strong><span>Raise or lower passengers in the front seats.</span></div>
+        <div class="hotw-bend-controls">
+          <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" aria-label="Front passenger height" /><output>{{frontHeight>0?'+':''}}{{frontHeight}} cm</output></div>
+          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">Apply</BngButton>
+        </div>
+      </div>
+      <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
         <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />Rear passenger height</strong><span>Raise or lower passengers in the rear seats.</span></div>
         <div class="hotw-bend-controls">
           <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" aria-label="Rear passenger height" /><output>{{rearHeight>0?'+':''}}{{rearHeight}} cm</output></div>
@@ -100,8 +108,8 @@ const gridSlots=computed(()=>characters.value.length+1<=3 ? 3 : pageSize)
 const emptySlots=computed(()=>characters.value.length ? gridSlots.value-visibleCharacters.value.length-Number(hasDownloadCard.value) : 0)
 const focused=ref(null),{isControllerUsed:controller}=useUINavState()
 const colorBusy=ref(false)
-const passengers=ref({seats:[],rows:0,allowed:{},rearHeight:0}),rearHeight=ref(0)
-let rearHeightLoaded=false
+const passengers=ref({seats:[],rows:0,allowed:{},frontHeight:0,rearHeight:0}),frontHeight=ref(0),rearHeight=ref(0)
+let frontHeightLoaded=false,rearHeightLoaded=false
 let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,passengerRevision=0
 let hubDialog=null
 let charactersPending=false
@@ -156,9 +164,18 @@ function applyCharacterNotification(){
 }
 // Reading the catalog does not mutate the driver and must not lock other tabs.
 async function load(rescan=true){if(busy.value)return;busy.value=true;try{const timeout=new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(Error('Could not load characters. Please try again.')),8000)});accept(await Promise.race([lua(rescan?'refreshCharacterDownloads':'getCharacters'),timeout]));await refreshPassengers()}catch(e){if(!disposed){failed.value=true;notify(e.message,'error')}}finally{clearTimeout(loadTimer);loadTimer=null;if(!disposed)setBusy(false)}}
-function acceptPassengers(data){if(!data||data.success===false)throw Error(data?.message||'Could not load passengers.');if(!disposed){const pending=rearHeightLoaded&&Math.abs(rearHeight.value/100-(passengers.value.rearHeight||0))>0.00001;if(!pending){rearHeight.value=Math.round((data.rearHeight||0)*100);rearHeightLoaded=true}passengers.value=data;emit('passenger-state',data)}}
+function acceptPassengers(data){
+  if(!data||data.success===false)throw Error(data?.message||'Could not load passengers.')
+  if(disposed)return
+  const frontPending=frontHeightLoaded&&Math.abs(frontHeight.value/100-(passengers.value.frontHeight||0))>0.00001
+  const rearPending=rearHeightLoaded&&Math.abs(rearHeight.value/100-(passengers.value.rearHeight||0))>0.00001
+  if(!frontPending){frontHeight.value=Math.round((data.frontHeight||0)*100);frontHeightLoaded=true}
+  if(!rearPending){rearHeight.value=Math.round((data.rearHeight||0)*100);rearHeightLoaded=true}
+  passengers.value=data;emit('passenger-state',data)
+}
 async function refreshPassengers(){if(disposed||passengerLoading)return;const revision=passengerRevision;passengerLoading=true;try{const data=await lua('getPassengers');if(revision===passengerRevision)acceptPassengers(data)}finally{passengerLoading=false}}
 async function passengerAction(name,args,message){if(disposed||busy.value||colorBusy.value||props.disabled)return;const control=document.activeElement;passengerRevision++;setBusy(true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;acceptPassengers(await lua(name,...args));notify(message,'success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&control?.isConnected)setFocus(control,true,false)}}}
+function applyFrontHeight(){return passengerAction('setFrontPassengerHeight',[frontHeight.value/100],'Front passenger height applied.')}
 function applyRearHeight(){return passengerAction('setRearPassengerHeight',[rearHeight.value/100],'Rear passenger height applied.')}
 function toggleSeat(seat){return passengerAction('setPassengerSeat',[seat.id,!seat.enabled],seat.enabled?'Passenger removed.':'Passenger added.')}
 function allowCharacter(character){const enabled=!passengers.value.allowed[character.id];return passengerAction('setPassengerCharacterAllowed',[character.id,enabled],enabled?'Character allowed as passenger.':'Character excluded from passenger selection.')}

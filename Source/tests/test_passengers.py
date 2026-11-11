@@ -148,7 +148,7 @@ assert(p.setAllowed('a',true).success)
 failSave=true;assert(not p.setSeat('RL',true).success);failSave=false
 assert(saved.seats['row:2:1']==nil,'Failed transaction persisted')
 p.clear();assert(#p.state().seats==5,'Saved preferences did not reload')
-assert(p.state().rearHeight==0,'Old settings height migration failed')
+assert(p.state().frontHeight==0 and p.state().rearHeight==0,'Old settings height migration failed')
 assert(p.setSeat('RL',true).success and p.setSeat('FR',true).success)
 p.step()
 local before={};for _,a in ipairs(p.diagnostics().seats)do before[a.seat]=vec3(a.position)end
@@ -161,7 +161,20 @@ end
 assert(builds==built,'Height rebuilt passengers')
 assert(saved.rearHeight==-.12 and saved.vehicles==nil,'Height must be global')
 assert(not p.setRearHeight(.31).success and not p.setRearHeight(0/0).success and not p.setRearHeight('bad').success)
-p.clear();assert(p.state().rearHeight==-.12,'Global height was not retained')
+local rearPosition={};for _,a in ipairs(p.diagnostics().seats)do rearPosition[a.seat]=vec3(a.position)end
+local driverOrigin=package.loaded['hotw/fullBodyRenderer'].getPresentationFrame().origin
+assert(p.setFrontHeight(.08).success);p.step()
+for _,a in ipairs(p.diagnostics().seats)do
+ local delta=vec3(a.position)-rearPosition[a.seat]
+ assert((delta-(a.seat=='FR'and vehicle:getDirectionVectorUp()*.08 or vec3(0,0,0))):length()<1e-10,'Front height changed a rear passenger or used the wrong axis')
+end
+assert((package.loaded['hotw/fullBodyRenderer'].getPresentationFrame().origin-driverOrigin):length()<1e-10,'Passenger height changed the driver')
+assert(builds==built,'Front height rebuilt passengers')
+assert(saved.frontHeight==.08 and saved.rearHeight==-.12 and saved.vehicles==nil,'Front/rear heights must save independently and globally')
+assert(not p.setFrontHeight(-.31).success and not p.setFrontHeight(0/0).success and not p.setFrontHeight(math.huge).success and not p.setFrontHeight('bad').success)
+failSave=true;assert(not p.setFrontHeight(.11).success);failSave=false
+assert(p.state().frontHeight==.08 and saved.frontHeight==.08,'Failed front-height save changed the working setting')
+p.clear();assert(p.state().frontHeight==.08 and p.state().rearHeight==-.12,'Global heights were not retained')
 local second=setmetatable({getID=function()return 2 end,getJBeamFilename=function()return 'second'end},{__index=vehicle})
 local secondData=deepcopy(data);secondData.vehicleDirectory='/vehicles/second/'
 local cars={[1]=vehicle,[2]=second};local focus=vehicle
@@ -175,6 +188,7 @@ package.loaded['hotw/fullBodyRenderer'].getPresentationFrame=function()
  return {vehicleId=focus:getID(),origin=position+rotation*vec3(.1,.2,.3),rotation=rotation}
 end
 p.step();focus=second;p.step()
+assert(p.state().frontHeight==.08 and p.state().rearHeight==-.12,'Height adjustments did not follow passengers to a new vehicle')
 local state=p.state();local selected=0
 for _,s in ipairs(state.seats)do if not s.driver and s.enabled then selected=selected+1 end end
 assert(selected==2,'Global passenger seats were not inherited by a new model')
