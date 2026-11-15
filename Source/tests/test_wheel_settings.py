@@ -216,5 +216,57 @@ assert(disk['/settings/hotw/body.json'].vehicles[car].elbowWidth==.12,'A posture
 assert(m.closeEditor(edit.session,false).values.arms.elbowWidth==.12)
 assert(m.state().values.arms.position[3]==position[3])
 car='/vehicles/second/';assert(not m.applyPosture(owner,'natural',false).success)
+-- Leg reach belongs to the body/vehicle, never to a shared wheel or global UI.
+car='/vehicles/test/';m.activate(wheel.mesh)
+state=m.state();owner=state.key..'|'..state.vehicleKey..'|'..state.vehicleId
+for _,amount in ipairs({.8,.2,1,0,.65})do
+ assert(m.applyPosture(owner,'legExtension',amount).success)
+ assert(m.currentValues().arms.legExtension==amount)
+end
+assert(require('hotw/calibrationFiles').same(hands,disk['/settings/hotw/hands.json']),'Leg extension changed wheel settings')
+car='/vehicles/second/';m.activate(wheel.mesh)
+assert(m.currentValues().arms.legExtension==0,'Shared wheel carried another vehicle leg extension')
+state=m.state();local secondOwner=state.key..'|'..state.vehicleKey..'|'..state.vehicleId
+assert(m.applyPosture(secondOwner,'legExtension',.15).success)
+car='/vehicles/test/';m.activate(wheel.mesh);assert(m.currentValues().arms.legExtension==.65)
+local legEdit=m.openEditor('arms');assert(m.applyPosture(owner,'legExtension',.9).success~=false)
+assert(disk['/settings/hotw/body.json'].vehicles[car].legExtension==.65,'Preview saved leg extension')
+assert(m.closeEditor(legEdit.session,false).values.arms.legExtension==.65)
+for _,amount in ipairs({-1,.001/0,0/0,1.01,'invalid'})do assert(not m.applyPosture(owner,'legExtension',amount).success)end
+
+-- Unknown wheels retain the unadjusted pose, without cross-wheel references.
+local originalHelper=package.loaded['hotw/handDefaults']
+package.loaded['hotw/handDefaults']={wheel=function()error('Geometry discovery is forbidden')end,clear=function()error('No geometry cache')end}
+local fallback=deepcopy(base);fallback.L.position[1]=.031
+fallback.R.position[3]=-.045
+disk['/hotw/handsDefaults.json']={wheels={etkc_steer=fallback,bundled_auto=deepcopy(base)}}
+require('hotw/calibrationFiles').clear();package.loaded['hotw/wheelSettings']=nil;m=require('hotw/wheelSettings')
+wheel.mesh='unknown_auto'
+local before=deepcopy(disk['/settings/hotw/hands.json'])
+assert(m.state().values.L.position[1]==0 and not m.state().hasDefaultConfiguration)
+m.activate(wheel.mesh)
+local count=builds
+for i=1,120 do m.activate(wheel.mesh)end
+assert(m.currentValues().L.position[1]==0 and builds==count,'Unadjusted pose rebuilt during rendering')
+assert(require('hotw/calibrationFiles').same(before,disk['/settings/hotw/hands.json']),'Fallback wrote player calibration')
+local session=m.openEditor('hands');local manual=deepcopy(m.state().values);manual.L.position[1]=.081;manual.L.closure=.6;manual.R.closure=-.4
+assert(m.previewEditor(session.session,manual).success~=false)
+m.activate(wheel.mesh);assert(m.currentValues().L.position[1]==.081,'Default replaced editor adjustment')
+assert(m.closeEditor(session.session,true).success)
+local saved=deepcopy(disk['/settings/hotw/hands.json'].wheels.unknown_auto)
+assert(saved.L.closure==.6 and saved.R.closure==-.4,'Hand closure not saved per hand')
+vehicle=vehicle+1;m.activate(wheel.mesh)
+assert(m.currentValues().L.closure==.6,'Hand closure lost on vehicle switch')
+assert(m.restore(wheel.mesh).values.L.position[1]==0,'Restore borrowed another wheel calibration')
+assert(m.currentValues().L.closure==0,'Reset did not restore default closure')
+assert(disk['/settings/hotw/hands.json'].wheels.unknown_auto.L.closure==.6,'Reset rewrote the save without Save')
+for _,amount in ipairs({0/0,math.huge,1.01,-1.01,'invalid'})do
+ local bad=deepcopy(manual);bad.L.closure=amount
+ assert(not m.apply(wheel.mesh,bad,false).success,'Invalid closure accepted')
+end
+wheel.mesh='bundled_auto';m.activate(wheel.mesh)
+assert(m.currentValues().L.position[1]==base.L.position[1],'K-Series replaced shipped calibration')
+package.loaded['hotw/handDefaults']=originalHelper
 ''')
 print('PASS: bundled defaults, fresh install, personal overrides, ZIP updates, reset, legacy migration, wheel identity, persistence and editor leases.')
+print('PASS: unconfigured wheel without ETK reference, no geometry calls/rebuilds, per-hand closure persistence, reset, bounds and preset/user precedence.')

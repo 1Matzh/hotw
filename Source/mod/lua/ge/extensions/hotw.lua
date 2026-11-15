@@ -22,6 +22,9 @@ local uiSettings=require('hotw/uiSettings')
 local characterHub=require('hotw/characterHub')
 local deactivating=false
 local occupantRefresh=false
+local occupantCacheDirty=false
+local occupantsReleased=false
+local occupantVisualRefresh={}
 local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
 local steeringState={}
 
@@ -148,6 +151,8 @@ M.onExtensionLoaded = function()
   if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear() end
   loadProfiles()
   prepareCharacterHub()
+  occupantCacheDirty=true
+  occupantRefresh=true
 end
 local emptyOccupant='hotw_native_occupant_empty'
 local function nativeOccupantPart(entry)
@@ -179,6 +184,12 @@ end
 function M.onModDeactivated(mod)
   if not ownMod(mod) or FS:fileExists('/scripts/hotw/modScript.lua') then return end
   deactivating=true
+  occupantCacheDirty=true
+  occupantsReleased=false
+  if tabInput then tabInput.setEnabled(false) end
+  passengers.clear()
+  preview.hide()
+  motionBlurMask.clear()
   wheelSettings.unregister()
 end
 
@@ -190,32 +201,121 @@ function M.onModActivated(mod)
     wheelSettings.register()
   end
   occupantRefresh=true
+  occupantCacheDirty=true
+  occupantsReleased=false
+end
+
+local function occupantMeshesNeedRefresh(entries,stockMesh,needsEmpty)
+  for _,entry in pairs(entries or {}) do
+    local mesh=entry.originalMesh or entry.mesh
+    if nativeOccupantPart(entry) and (needsEmpty and mesh==stockMesh or not needsEmpty and mesh==emptyOccupant) then
+      return true
+    end
+  end
+  return false
 end
 
 local function refreshOccupants()
-  local vehicle=be:getPlayerVehicle(0)
-  if not vehicle then return end
-  local bundle=core_vehicle_manager.getVehicleData(vehicle:getID())
-  if not bundle or not bundle.vdata then return end
+  if occupantCacheDirty then
+    -- Phase 2 runs before the native spawn cache is encoded. A reload alone
+    -- reuses those substituted meshes and never calls our Phase 2 hook again.
+    require('jbeam/loader').onFileChanged()
+    occupantCacheDirty=false
+  end
+  -- Reloading during playback would replace recorded vehicle state. Keep the
+  -- pending restoration (and extension on repository disable) until playback ends.
+  if core_replay and core_replay.getState()=='playback' then return false end
   local needsEmpty=not deactivating and uiSettings.get().general.enabled
-  if bundle.vdata.hotwNativeOccupantsHidden==needsEmpty then return end
-  for _,entry in pairs(bundle.vdata.props or {}) do
-    local mesh=entry.originalMesh or entry.mesh
-    if nativeOccupantPart(entry) and (mesh==emptyOccupant and not needsEmpty or mesh=='character_head' and needsEmpty) then
-      vehicle:reload()
-      return
+  -- Reload restores geometry before the occupant renderer refreshes its alpha.
+  -- Finish once the new vehicle data has settled, using the native reset sync.
+  for id,pending in pairs(occupantVisualRefresh)do
+    local vehicle=be:getObjectByID(id)
+    local bundle=core_vehicle_manager.getVehicleData(id)
+    local current=bundle and bundle.vdata
+    if not vehicle then occupantVisualRefresh[id]=nil
+    elseif current and current~=pending.data then
+      pending.frames=pending.frames+1
+      if pending.frames>=2 then
+        local native=gameplay_seatOccupants
+        if not needsEmpty and native then
+          if native.onVehicleResetted then native.onVehicleResetted(id)end
+          if native.refreshOccupantMeshes then native.refreshOccupantMeshes(id)end
+        end
+        occupantVisualRefresh[id]=nil
+      end
     end
   end
+  -- Phase 2 affects every spawned vehicle, including parked/previous vehicles.
+  -- Snapshot IDs because reloading may change the native object collection.
+  local ids={}
+  for i=0,be:getObjectCount()-1 do
+    local vehicle=be:getObject(i)
+    if vehicle then ids[#ids+1]=vehicle:getID() end
+  end
+  for _,id in ipairs(ids) do
+    local vehicle=be:getObjectByID(id)
+    local bundle=core_vehicle_manager.getVehicleData(id)
+    local data=bundle and bundle.vdata
+    if vehicle and data and not occupantVisualRefresh[id] and (occupantMeshesNeedRefresh(data.props,'character_head',needsEmpty)
+        or occupantMeshesNeedRefresh(data.flexbodies,'character_torso',needsEmpty)) then
+      -- Native respawn auto-enters player 0 unless explicitly told otherwise.
+      -- Parked/AI vehicles must not take control away from the current vehicle.
+      if bundle.activePlayer==nil then
+        vehicle.autoEnterVehicle='false'
+      else
+        vehicle.autoEnterVehiclePlayer=tostring(bundle.activePlayer)
+      end
+      occupantVisualRefresh[id]={data=data,frames=0}
+      vehicle:reload()
+    end
+  end
+  if next(occupantVisualRefresh)then return false end
+  if deactivating then occupantsReleased=true end
+  return true
 end
 
 local function applyInterfaceSettings(value)
   local wasEnabled=uiSettings.get().general.enabled
   local result=uiSettings.apply(value)
-  if result.success and wasEnabled~=result.general.enabled then occupantRefresh=true end
+  if result.success and wasEnabled~=result.general.enabled then
+    occupantRefresh=true
+    occupantCacheDirty=true
+  end
   return result
 end
 
-M.onExtensionUnloaded = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear() end
+local function finishOfficialOccupantsAfterUnload()
+  -- The mod manager can unload Lua while a vehicle is still being rebuilt.
+  -- A native bridge reply survives that unload and arrives after its VM is ready.
+  if not (core_vehicleBridge and core_vehicleBridge.requestValue)then return end
+  for id in pairs(occupantVisualRefresh)do
+    local vehicle=be:getObjectByID(id)
+    if vehicle then
+      core_vehicleBridge.requestValue(vehicle,function()
+        if not deactivating then return end
+        local bundle=core_vehicle_manager.getVehicleData(id)
+        local data=bundle and bundle.vdata
+        local native=gameplay_seatOccupants
+        if not(data and native and be:getObjectByID(id))then return end
+        if occupantMeshesNeedRefresh(data.props,'character_head',false)
+          or occupantMeshesNeedRefresh(data.flexbodies,'character_torso',false)then return end
+        if native.onVehicleResetted then native.onVehicleResetted(id)end
+        if native.refreshOccupantMeshes then native.refreshOccupantMeshes(id)end
+      end,'getCargoContainers')
+    end
+  end
+end
+
+M.onExtensionUnloaded = function()
+  if not occupantsReleased then
+    deactivating=true
+    occupantCacheDirty=true
+    refreshOccupants()
+  end
+  if tabInput then tabInput.setEnabled(false) end
+  passengers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear()
+  finishOfficialOccupantsAfterUnload()
+end
 M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
 M.onPreRender = onPreRender
 M.onReplayCoreEvent = cameraPolicy.invalidatePresence
@@ -240,13 +340,11 @@ end
 M.onFileChangedEnd=syncCharacterDownloads
 M.onUpdate = function(dt)
   if deactivating then
-    extensions.unload('hotw')
-    if not core_replay or core_replay.getState()~='playback' then refreshOccupants() end
+    if refreshOccupants() then extensions.unload('hotw') end
     return
   end
-  if occupantRefresh and (not core_replay or core_replay.getState()~='playback') then
+  if occupantRefresh and refreshOccupants() then
     occupantRefresh=false
-    refreshOccupants()
   end
   if tabInput then tabInput.step(dt) end
   require('hotw/characterColors').step()

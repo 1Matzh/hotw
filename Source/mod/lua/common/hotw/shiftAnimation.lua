@@ -37,7 +37,7 @@ function M.reset()
   observerLoaded=false
   hasClutch=false
   target.reset();channels.target=nil;channels.contactError=nil;channels.reachLimited=nil;channels.reachError=nil
-  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil
+  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil;channels.closure=nil
   leverSettings.detach();previewActive=false
   replay.reset()
 end
@@ -50,7 +50,7 @@ local function startLever(c,token)
   c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
 end
 local function startPaddle(c,side)
-  c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.24
+  c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.42
   c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
   c.transition=nil;c.transitionFrom=nil
   c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
@@ -168,6 +168,7 @@ function M.updateTarget(vehicle,origin,inverse,cabin)
     local r=settings.rotation;local g=settings.gripRotation
     -- Interpret the stored Y angle as anatomical roll, retaining pitch/yaw bases.
     channels.handRotation=m.mul(m.mul(basis,euler({r[1],0,r[3]})),m.inverse(basis))
+    channels.closure=settings.closure or 0
     channels.gripRotation=(g or r[2]~=0)and{g and g[1]or 0,(g and g[2]or 0)+r[2],g and g[3]or 0}or nil
     local up=axes[3]
     channels.up={up.x,up.y,up.z}
@@ -244,9 +245,9 @@ function M.step(dt,editing,enabled)
 end
 local function prepare(spec)
   loadPoses()
-  if spec.shiftRest and spec.fingerChains then return end
+  if spec.shiftRest and spec.fingerChains and spec.fingerLinks then return end
   spec.shiftRest={};spec.shiftBuffers={};spec.shiftResult={}
-  spec.shiftGoals={};spec.gripFrames={};spec.fingerResult={};spec.fingerChains={}
+  spec.shiftGoals={};spec.gripFrames={};spec.fingerResult={};spec.fingerChains={};spec.fingerLinks={L={},R={}}
   spec.shiftScratch={a={},b={},next={},inverse={},delta={},axis={},turn={},rotation={}}
   spec.shiftPair={{}};spec.shiftSample={};spec.shiftLocal={};spec.shiftDelta={}
   for _,clip in pairs(clips) do
@@ -258,6 +259,12 @@ local function prepare(spec)
     spec.shiftResult[i]={}
     spec.shiftGoals[i]={}
     spec.fingerResult[i]={}
+    local parent=spec.nodes[b.parent]
+    if b.name:find('DRIVER:HAND_',1,true)==1 then
+      local side=spec.sides[i]
+      spec.fingerLinks[side][#spec.fingerLinks[side]+1]={index=i,parent=b.parent,child=parent and parent.name:find('DRIVER:HAND_',1,true)==1,
+        reference=m.pos(m.relative(spec.bind[b.parent],spec.bind[i])),localPose={},departure={},result={}}
+    end
   end
   -- Reflection in the driver's sagittal plane, derived from the rig itself.
   local n=spec.lateral;spec.shiftMirror={}
@@ -420,12 +427,31 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
     end
   end
 end
+function M.reach(spec,...) prepare(spec);return reach(spec,...)end
+local function alignFingerLinks(spec,out,side,weight)
+  if weight<=0 then return end
+  local links=spec.fingerLinks[side]
+  for _,entry in ipairs(links)do m.relative(out[entry.parent],out[entry.index],entry.localPose)end
+  for _,entry in ipairs(links)do
+    local pose=entry.localPose
+    if entry.child then
+      local scale=spec.handFactor or 1
+      pose[4]=entry.departure[4]+(entry.reference[1]*scale-entry.departure[4])*weight
+      pose[8]=entry.departure[8]+(entry.reference[2]*scale-entry.departure[8])*weight
+      pose[12]=entry.departure[12]+(entry.reference[3]*scale-entry.departure[12])*weight
+    end
+    out[entry.index]=m.compose(out[entry.parent],pose,entry.result)
+  end
+end
 function M.apply(spec,out,state,workspace,wheel)
   if not state or (not state.L.clip and not state.R.clip) then return end
   prepare(spec)
   for _,side in ipairs({'R','L'}) do
     local c=state[side]
     if c.clip then
+      if c.clip=='lever'then
+        for _,entry in ipairs(spec.fingerLinks[side])do m.relative(out[entry.parent],out[entry.index],entry.departure)end
+      end
       if c.clip=='lever' and state.target and c.transition~=nil then
         require('hotw/leverTransition').apply(spec,out,side,c.transition,state,reach,wheel)
         if c.transition>=1-1e-8 then
@@ -454,7 +480,7 @@ function M.apply(spec,out,state,workspace,wheel)
             if clip.poseMode=='absolute'and values then
               for n=1,16 do spec.shiftDelta[n]=delta[n]end
               spec.shiftDelta[4],spec.shiftDelta[8],spec.shiftDelta[12]=localPose[4],localPose[8],localPose[12]
-              local envelope=smooth(phase/.15)*smooth((1-phase)/.2)
+              local envelope=smooth(c.time/.12)*smooth((c.duration-c.time)/.14)
               localPose=blend(spec,localPose,spec.shiftDelta,envelope,spec.shiftSample)
             else
               local blended=blend(spec,identity,delta,weight,spec.shiftDelta)
@@ -508,6 +534,12 @@ function M.apply(spec,out,state,workspace,wheel)
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))
         end
       end
+      end
+      if c.clip=='lever'then
+        local phase=c.posePhase or math.min(1,c.time/c.duration)
+        local weight=c.transition or c.weight or smooth(phase/.2)*smooth((1-phase)/.25)
+        alignFingerLinks(spec,out,side,weight)
+        require('hotw/handClosure').apply(spec,out,side,state.closure or 0,'lever',weight)
       end
     end
   end

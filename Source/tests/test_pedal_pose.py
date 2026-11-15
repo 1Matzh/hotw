@@ -19,7 +19,7 @@ lua.globals().jsonReadFile=lambda path:table(json.loads((root/'mod'/path.lstrip(
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 rig=lua.eval("require('hotw/fullBodyRig')")
 spec=rig.prepare((root/'mod/hotw/rigged/driver.dae').read_text())
-assert len(spec.nodes)==55
+assert all(spec.names['DRIVER:RIG_'+part+'_'+side]for side in ('L','R')for part in ('Leg','Shin','Hill','Foot','Eye'))
 assert not json.loads((root/'mod/hotw/rigged/fullbody.json').read_text()).get('calfHelpers')
 def matrix(value):return np.array([value[n] for n in range(1,17)]).reshape(4,4)
 def vector(value):return np.array([value[n] for n in range(1,4)])
@@ -191,7 +191,7 @@ for character in characters:
             previous=None;last_bend=None
             for distance in np.linspace(rest_distance,total*1.4,121):
                 target=boot.copy();target[:3,3]=hip+direction*distance
-                local,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist()}}),None,None,None,table({'legExtension':1}))
+                local,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist()}}),None,None,None,None,None,False,table({'legExtension':1}))
                 knee=matrix(pose[indices.knee])[:3,3]
                 bend=knee_bend(hip,knee,target[:3,3])
                 assert bend>=11.999,'Extended leg locked or inverted'
@@ -215,7 +215,7 @@ for character in characters:
             for axis in ([.4,-1,.2],[-.4,-1,.6],(base_knee-hip)/upper):
                 ray=np.array(axis);ray/=np.linalg.norm(ray)
                 target=boot.copy();target[:3,3]=hip+ray*total*1.3
-                _,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist(),'resting':True}}),None,None,None,table({'legExtension':1}))
+                _,pose=rig.pose(scaled,.5,identity,None,None,0,0,table({side:{'ankle':target.ravel().tolist(),'resting':True}}),None,None,None,None,None,False,table({'legExtension':1}))
                 knee=matrix(pose[indices.knee])[:3,3]
                 assert np.isfinite(matrix(pose[indices.knee])).all()
                 assert 11.999<=knee_bend(hip,knee,target[:3,3])<13
@@ -240,7 +240,7 @@ for enabled,editing in ((True,False),(False,True)):
 foot=matrix(spec.rest[spec.legs.R.ankle]);foot[1,3]-=.5
 knees=[]
 for amount in (0,.5,1):
-    _,pose=rig.pose(spec,.5,identity,None,None,0,0,table({'R':{'ankle':foot.ravel().tolist()}}),None,None,None,table({'legExtension':amount}))
+    _,pose=rig.pose(spec,.5,identity,None,None,0,0,table({'R':{'ankle':foot.ravel().tolist()}}),None,None,None,None,None,False,table({'legExtension':amount}))
     knees.append(matrix(pose[spec.legs.R.knee])[:3,3])
 np.testing.assert_allclose(knees[1],(knees[0]+knees[2])*.5,atol=1e-7)
 assert np.linalg.norm(knees[0]-knees[2])>.04,'Leg extension slider has no visible effect'

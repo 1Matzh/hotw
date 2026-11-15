@@ -315,6 +315,8 @@ hotw/rigged/feet.json
 hotw/rigged/fullbody.dae
 hotw/rigged/fullbody.json
 hotw/rigged/grip.json
+hotw/rigged/hand-closure.json
+hotw/rigged/horn.json
 hotw/rigged/idle.json
 hotw/rigged/passengers.json
 hotw/rigged/shift-transition.json
@@ -357,9 +359,12 @@ lua/common/hotw/editorCamera.lua
 lua/common/hotw/eyeLook.lua
 lua/common/hotw/fullBodyRenderer.lua
 lua/common/hotw/fullBodyRig.lua
+lua/common/hotw/handClosure.lua
 lua/common/hotw/handGizmo.lua
 lua/common/hotw/headLook.lua
 lua/common/hotw/headPhysics.lua
+lua/common/hotw/hornAnimation.lua
+lua/common/hotw/armAlignment.lua
 lua/common/hotw/idleAnimation.lua
 lua/common/hotw/legacySeats.lua
 lua/common/hotw/leverSettings.lua

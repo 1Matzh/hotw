@@ -14,14 +14,26 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.addStyleTag({content:__CSS__});
  await page.evaluate(({templates,scripts,bindings,characters})=>{
   Object.assign(window,Vue);window.defineExpose=()=>{};window.controller=ref(false);window.useUINavState=()=>({isControllerUsed:controller});
-  window.useScopedNav=()=>({activateScope(){},deactivateScope(){},getScopeForElement(){},isActiveScope(){return false}});window.handleUINavEvent=()=>{};window.vBngOnUiNav={};window.vBngScopedNav={};window.vBngUiNavScroll={};window.calls=[];window.toasts=[];
+  window.useScopedNav=()=>({activateScope(){},deactivateScope(){},getScopeForElement(){},isActiveScope(){return false}});window.handleUINavEvent=()=>{};window.vBngOnUiNav={};window.vBngScopedNav={};window.vBngUiNavScroll={};window.calls=[];window.toasts=[];window.requests=[];
   let driver='default';
+  let wheelValues={L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0}};
+  let leverValues={lever:{position:[0,0,0],rotation:[0,0,0],gripRotation:[0,0,0],closure:0}};
   const handlers=new Map();
   window.triggerGameEvent=name=>handlers.get(name)?.();
   window.installedCharacterCount=characters.length;
   window.passengerHeights={frontHeight:0,rearHeight:0};
   window.useBridge=()=>({api:{engineLua(source,cb){
    const name=source.match(/extensions\.hotw\.(\w+)/)[1];calls.push(name);
+   const payload=source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/);
+   const args=payload?JSON.parse(payload[2]):[];requests.push({name,args});
+   if(name==='previewHandEditor')wheelValues=args[1];
+   if(name==='applyBodyPosture'){
+    wheelValues.arms={position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0,...wheelValues.arms};wheelValues.arms[args[1]]=args[2];
+    return cb({success:true,available:true,key:'wheel',vehicleKey:'car',values:wheelValues});
+   }
+   if(name==='previewLeverEditor')leverValues=args[1];
+   if(['getLeverSettings','openLeverEditor','previewLeverEditor','setLeverEditorActive','closeLeverEditor'].includes(name))return cb({success:true,available:true,key:'lever',side:'R',vehicleId:1,selected:'lever',pedals:[{value:'lever',label:'Gear lever'}],session:name==='openLeverEditor'?'lever-editing':undefined,values:leverValues});
+   if(['getWheelSettings','openHandEditor','previewHandEditor','closeHandEditor'].includes(name))return cb({success:true,available:true,key:'wheel',vehicleKey:'car',session:name==='openHandEditor'?'editing':undefined,values:wheelValues});
    if(name==='selectCharacter')driver=source.match(/\["([a-z0-9_-]+)"\]/)[1];
    if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
    if(name==='setFrontPassengerHeight'||name==='setRearPassengerHeight'){
@@ -43,9 +55,9 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.BngBinding={props:['uiEvent'],template:'<span class="binding-wrapper">{{uiEvent}}</span>'};
   window.BngSlider={props:['modelValue','min','max','step','disabled'],emits:['update:modelValue'],template:'<input class="bng-slider-container" type="range" :value="modelValue" :min="min" :max="max" :step="step" :disabled="disabled" @input="$emit(\'update:modelValue\',Number($event.target.value))">'};
   window.HotwSelect={props:['modelValue','options','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\',$event.target.value)"><option v-for="o in options" :value="o.value">{{o.label}}</option></select>'};
-  for(const n of ['FeetCalibration','LeverCalibration','DebugValues'])window[n]={template:'<div/>'};
-  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterPanel:['disabled']};
-  const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,HotwSelect,FeetCalibration,LeverCalibration,DebugValues};
+  for(const n of ['FeetCalibration','DebugValues'])window[n]={template:'<div/>'};
+  const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterPanel:['disabled'],LeverCalibration:['active','disabled','keepSession','beforeSave','footerTarget','confirmReset']};
+  const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,HotwSelect,FeetCalibration,DebugValues};
   for(const name of Object.keys(templates)){
    const setup=new Function('properties','context','const defineProps=()=>properties,defineEmits=()=>context.emit,defineExpose=context.expose;'+scripts[name]+';const exposed={};for(const n of '+JSON.stringify(bindings[name])+'){try{exposed[n]=eval(n)}catch{}}return exposed');
    built[name]={template:templates[name],props:props[name]||[],components:{...built},directives:{bngOnUiNav:vBngOnUiNav,bngScopedNav:vBngScopedNav,bngUiNavScroll:vBngUiNavScroll},setup(p,c){const value=setup(p,c);const type=getCurrentInstance().type;for(const n of ['SettingRow','PlacementRow'])if(value[n])type.components[n]=value[n];return value}};
@@ -56,7 +68,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  const selected=()=>page.locator('[role="tab"][aria-selected="true"]').innerText();
  await page.getByRole('tab',{name:'Body',exact:true}).waitFor();
  const headings=page.locator('.hotw-section-links button:visible');
- assert.equal(await headings.count(),3);
+ assert.equal(await headings.count(),4);
  await page.keyboard.press('e');assert.equal((await selected()).trim(),'Hands');
  await page.keyboard.press('q');assert.equal((await selected()).trim(),'Body');
  await page.locator('#outside').focus();await page.keyboard.type('qe');assert.equal(await page.locator('#outside').inputValue(),'qe');
@@ -81,6 +93,13 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.evaluate(()=>controller.value=false);
  await page.locator('[aria-label="Apply elbow width"]').click();
  assert(await page.evaluate(()=>calls.includes('applyBodyPosture')));
+ await page.getByRole('button',{name:'Leg posture',exact:true}).click();
+ const extension=page.getByRole('slider',{name:'Leg extension',exact:true});
+ const categoryIcon=page.locator('[data-hotw-section="legs"] svg path').first();
+ const optionIcon=page.locator('.hotw-setting').filter({has:extension}).locator('strong svg path').first();
+ assert.notEqual(await categoryIcon.getAttribute('d'),await optionIcon.getAttribute('d'),'Leg category and extension icons are not distinct');
+ await extension.fill('0.65');await page.getByRole('button',{name:'Apply leg extension',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='applyBodyPosture'&&r.args[1]==='legExtension'&&r.args[2]===.65));
  await page.getByRole('button',{name:'Position',exact:true}).click();
  await page.locator('[aria-label="Enable editing"]:visible').check();
  await page.locator('.hotw-editor-footer:visible').waitFor();
@@ -89,15 +108,42 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('tab',{name:'Character',exact:true}).click();assert.equal((await selected()).trim(),'Body');
  await page.locator('.hotw-editor-footer').getByRole('button',{name:'Cancel',exact:true}).click();
  await page.locator('.hotw-editor-footer').waitFor({state:'hidden'});
+ await handsTab.click();
+ const wheelClosure=page.getByRole('slider',{name:'Wheel hand closure',exact:true});
+ assert(await wheelClosure.isDisabled(),'Wheel closure is editable outside the edit session');
+ await page.locator('[aria-label="Enable editing"]:visible').check();
+ await wheelClosure.fill('65');
+ await page.waitForFunction(()=>requests.some(r=>r.name==='previewHandEditor'&&r.args[1].L.closure===.65));
+ await page.getByLabel('Editing hand',{exact:true}).selectOption('R');
+ assert.equal(await wheelClosure.inputValue(),'0','Right hand inherited the left closure');
+ await wheelClosure.fill('-35');
+ await page.waitForFunction(()=>requests.some(r=>r.name==='previewHandEditor'&&r.args[1].R.closure===-.35&&r.args[1].L.closure===.65));
+ await page.getByLabel('Hand placement target',{exact:true}).filter({visible:true}).selectOption('lever');
+ const leverClosure=page.getByRole('slider',{name:'Lever hand closure',exact:true});
+ await leverClosure.fill('75');
+ await page.waitForFunction(()=>requests.some(r=>r.name==='previewLeverEditor'&&r.args[1].lever.closure===.75));
+ assert.equal(await leverClosure.inputValue(),'75');
+ await page.screenshot({path:__OUTPUT__+'/hand-closure.png'});
+ await page.locator('.hotw-editor-footer').getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.locator('.hotw-editor-footer').waitFor({state:'hidden'});
+ await page.getByRole('tab',{name:'Body',exact:true}).click();
  await page.evaluate(()=>controller.value=true);
  assert.equal(await page.locator('.hotw-tab-hint .binding-wrapper').count(),2);
  assert(await page.locator('.hotw-tab-hint').evaluateAll(xs=>xs.every(e=>getComputedStyle(e).pointerEvents==='none')));
  await page.getByRole('button',{name:'Position',exact:true}).click();
  assert.equal(await page.locator('.hotw-axes:visible .hotw-axis').count(),1);assert(await page.locator('.hotw-grid:visible').isVisible());
  await page.getByRole('tab',{name:'Character',exact:true}).click();
+ assert.equal(await page.getByRole('slider',{name:'Leg extension',exact:true}).count(),0,'Global leg extension still appears in Character');
  assert.deepEqual(await headings.evaluateAll(xs=>xs.map(e=>e.getAttribute('aria-label'))),['Characters','Passengers','Visibility','Animation','Colors']);
  assert.equal(await page.locator('[aria-label="Enable head physics"]:visible').count(),1,'Head option was duplicated');
  assert.equal(await page.locator('[aria-label="Apply Head physics to passengers"]:visible').count(),1);
+ const viewFollow=page.getByLabel('Follow first-person view',{exact:true});
+ const cameraFollow=page.getByLabel('Head follows camera',{exact:true});
+ assert.equal(await viewFollow.count(),1);
+ assert(await viewFollow.isChecked(),'First-person follow is not enabled by default');
+ assert.equal(await viewFollow.locator('xpath=ancestor::*[contains(@class,"hotw-setting")][1]').locator('.hotw-passenger-choice').count(),0,'First-person view was offered to passengers');
+ await viewFollow.check();assert(await viewFollow.isChecked());assert(!(await cameraFollow.isChecked()),'First-person choice enabled camera follow');
+ await cameraFollow.check();await viewFollow.uncheck();assert(await cameraFollow.isChecked(),'First-person choice changed external camera follow');
  const frontHeight=page.getByRole('slider',{name:'Front passenger height',exact:true});
  const rearHeight=page.getByRole('slider',{name:'Rear passenger height',exact:true});
  const frontHeightApply=page.locator('.hotw-setting').filter({has:frontHeight}).getByRole('button',{name:'Apply',exact:true});

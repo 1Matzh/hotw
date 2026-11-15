@@ -8,10 +8,12 @@ local files=require('hotw/calibrationFiles')
 local owner,key,side,editor
 local serial=0
 local defaults
-local zero={position={0,0,0},rotation={0,0,0}}
+local zero={position={0,0,0},rotation={0,0,0},closure=0}
 local function validate(value)
   assert(type(value)=='table','Invalid gear lever settings.')
-  local result={position={},rotation={}}
+  local closure=value.closure==nil and 0 or tonumber(value.closure)
+  assert(closure and closure==closure and math.abs(closure)<=1,'Hand closure is out of range.')
+  local result={position={},rotation={},closure=closure}
   for _,field in ipairs({'position','rotation','gripRotation'}) do
     if field~='gripRotation' or value[field]~=nil then
     assert(type(value[field])=='table','Missing gear lever adjustment.')
@@ -25,6 +27,12 @@ local function validate(value)
   end
   return result
 end
+local function defaultPose()
+  if not defaults then defaults=(jsonReadFile('/hotw/handsDefaults.json')or{}).shifters or{} end
+  local included=defaults[key] and defaults[key][side]
+  if included then local ok,clean=pcall(validate,included);if ok then return clean,true end end
+  return deepcopy(zero),false
+end
 local function saved()
   local doc=files.get('hands')
   local entry=type(doc.shifters)=='table' and doc.shifters[key]
@@ -32,10 +40,8 @@ local function saved()
   -- Unlabelled legacy poses belong to the right hand unless a side is specified.
   if not value and type(entry)=='table' and (entry.side or 'R')==side then value=entry end
   if value then local ok,clean=pcall(validate,value);if ok then return clean,true,false end end
-  if not defaults then defaults=(jsonReadFile('/hotw/handsDefaults.json')or{}).shifters or{} end
-  local included=defaults[key] and defaults[key][side]
-  if included then local ok,clean=pcall(validate,included);if ok then return clean,false,true end end
-  return deepcopy(zero),false,false
+  local value,included=defaultPose()
+  return value,false,included
 end
 local pose=zero
 local function editable(value)
@@ -88,7 +94,7 @@ function M.preview(id,values)
   return action(function()check(id);pose=validate(values.lever);return M.state()end)
 end
 function M.reset(id)
-  return action(function()check(id);pose=deepcopy(zero);return M.state()end)
+  return action(function()check(id);pose=defaultPose();return M.state()end)
 end
 function M.close(id,save)
   return action(function()

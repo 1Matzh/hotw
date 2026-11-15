@@ -30,6 +30,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <slot name="placement" />
     <template v-if="state.available">
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
+        <div class="hotw-setting hotw-range-row"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />Hand closure</strong><span>Open or close the hand around the lever.</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[pedal]?.closure||0)*100)" min="-100" max="100" step="1" :disabled="!session || locked" aria-label="Lever hand closure" @update:model-value="closureInput" @change="flushSoon" /><output>{{Math.round((draft[pedal]?.closure||0)*100)}}%</output></div></div>
         <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />Edit mode</strong><span>Move the contact point or adjust the grip angle.</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Hand edit mode" /></div>
         <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine hand adjustment" /></div>
       </fieldset>
@@ -48,6 +49,7 @@ import HotwIcon from './HotwIcon.vue'
 import HotwAxes from './HotwAxes.vue'
 import HotwStickSurface from './HotwStickSurface.vue'
 import HotwSelect from './HotwSelect.vue'
+import HotwSlider from './HotwSlider.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
 const emit=defineEmits(['busy','selection','status','editing'])
@@ -84,6 +86,7 @@ watch(session,value=>emit('editing',Boolean(value)))
 async function open(){if(disposed || locked.value)return;busy.value=true;try{const data=check(await lua('openLeverEditor'));if(disposed){if(data.session)await lua('closeLeverEditor',data.session,false);return}if(!data.session)throw Error(data.message || 'Could not start gear lever editing.');accept(data);session.value=data.session;previewError=null;if(pedal.value!==data.selected)schedule();notify('Hand editing is ready.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}
 function setEditing(enabled){if(enabled)open();else notify('Save or cancel your changes before leaving editing mode.','warning')}
 function queue(){if(frame===null && !disposed)frame=requestAnimationFrame(()=>{frame=null;pump()})}
+function closureInput(value){if(!session.value||locked.value||disposed)return;draft.value[pedal.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
 function schedule(){if(!session.value || disposed)return;pending={id:session.value,values:copy(draft.value),pedal:pedal.value,revision:++revision};queue()}
 function pump(){
   if(disposed || inflight || !pending)return

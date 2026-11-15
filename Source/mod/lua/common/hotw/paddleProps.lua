@@ -32,7 +32,7 @@ end
 function M.reset()M.restore();owner,entries=nil,nil end
 function M.weight(channel)
   if not channel or(channel.clip~='up'and channel.clip~='down')then return 0 end
-  local phase=math.max(0,math.min(1,(channel.time or 0)/math.max(1e-9,channel.duration or .24)))
+  local phase=math.max(0,math.min(1,(channel.time or 0)/math.max(1e-9,channel.duration or .42)))
   return math.sin(math.pi*phase)^2
 end
 function M.update(vehicle,data,state,anchor,axis)

@@ -28,8 +28,8 @@ local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 local zeroPosition={0,0,0}
 function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; cameraPolicy.restorePresence(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -220,26 +220,34 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   -- the target; neck movement is only a small arc around this reference.
   local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
   local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
+  local follow=headLook.followEnabled(interior,animation.headMovement,animation.headView)
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
   local headForward=inverse*vehicle:getDirectionVector()
   local headUp=animation.headStraight and inverse*vehicle:getDirectionVectorUp() or nil
-  direction=headLook.select(direction,headForward,headUp,animation.headMovement==true,animation.headStraight==true)
+  direction=headLook.select(direction,headForward,headUp,follow,animation.headStraight==true)
   local look=headLook.update(direction,dtReal or dt,vehicle:getID(),headUp and 0 or animation.headTilt)
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
   look.physics=headPhysics.update(vehicle,data,inverse,dt,animation.headPhysics~=false,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
   look.eyeState,look.eyeCamera,look.eyeForward=eyes,camera,interior and forward or nil
-  look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt=animation.headMovement==true,dtReal or dt,vehicle:getID(),dt
+  look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt=follow,dtReal or dt,vehicle:getID(),dt
   look.eyeEnabled=animation.eyes~=false
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
+  local horn=require('hotw/hornAnimation').step(vehicle,data,dt,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing(),animation.horn)
   local shift=shifts.step(dt,edit~=nil,animation.shifting)
+  shift.horn=horn
+  if horn.active then
+    local right=shift.R
+    for k in pairs(right)do right[k]=nil end
+    right.time=0
+  end
   require('hotw/paddleProps').update(vehicle,data,shift,prop,axis)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
   local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
   local wheelSettings=require('hotw/wheelSettings')
   local calibration=edit or(wheelSettings.currentPoseConfig and wheelSettings.currentPoseConfig())
-  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch)
+  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment)
   local changed=false
   local dirty=0
   for i,b in ipairs(spec.nodes) do
@@ -311,6 +319,7 @@ local function details()
       mesh=feet[side].mesh,resting=feet[side].resting==true,transfer=feet[side].transfer}
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
+  diagnostics.horn=require('hotw/hornAnimation').diagnostics()
   diagnostics.idle=idleAnimation.diagnostics()
   diagnostics.headPhysics=headPhysics.diagnostics()
   diagnostics.eyes=eyes.diagnostics()

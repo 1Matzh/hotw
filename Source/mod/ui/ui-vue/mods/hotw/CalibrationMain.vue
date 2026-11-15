@@ -51,6 +51,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <ScaleControl scope="hands" :active="tab==='hands' && handTarget==='wheel'" :disabled="locked" @busy="sizeBusy=$event" />
       <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
         <SettingRow icon="hand" title="Editing hand" description="Select the hand you want to place."><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Editing hand" /></SettingRow>
+        <div class="hotw-setting hotw-range-row"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />Hand closure</strong><span>Open or close the selected hand.</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" aria-label="Wheel hand closure" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{Math.round((draft[side].closure||0)*100)}}%</output></div></div>
         <SettingRow icon="move" title="Edit mode" description="Move the hand or adjust its angle."><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" aria-label="Edit mode" /></SettingRow>
         <SettingRow icon="fine" title="Fine adjustment" description="Reduce movement for precision." switch-row><BngSwitch v-model="fine" :disabled="locked || !session" aria-label="Fine adjustment" /></SettingRow>
       </fieldset>
@@ -93,6 +94,14 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
 
 
+      <h3 class="hotw-section-title" data-hotw-section="legs" tabindex="-1" data-hotw-icon="leg-posture"><HotwIcon name="leg-posture" /><span>Leg posture</span></h3>
+      <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
+        <div class="hotw-setting hotw-range-row">
+          <div class="hotw-setting-copy"><strong><HotwIcon name="leg-extension" />Leg extension</strong><span>Allow extra reach toward the pedals. Saved for this vehicle. Choose a value, then Apply.</span></div>
+          <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="extensionDraft" min="0" max="1" step="0.01" :disabled="locked" aria-label="Leg extension" @input="extensionInput" /><output>{{Math.round(extensionDraft*100)}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !extensionPending" aria-label="Apply leg extension" @click="applyExtension">Apply</BngButton><span v-if="extensionPending && session" class="hotw-bend-notice" role="status">Apply this value before saving.</span></div>
+        </div>
+      </fieldset>
+
     </div>
 
     <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
@@ -113,7 +122,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <fieldset class="hotw-options">
         <SettingRow icon="head" title="Head physics" description="React to vehicle movement." passenger="animation.headPhysics" switch-row><BngSwitch v-model="interfaceSettings.animation.headPhysics" aria-label="Enable head physics" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="head-straight" title="Look straight ahead" description="Keep the head upright and level with the vehicle." passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" aria-label="Look straight ahead" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="camera" title="Head follows camera" description="Turn the head and eyes toward the camera. With Look straight ahead on, the head only turns sideways." passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" title="Head follows camera" description="Look toward the camera's position. With Look straight ahead on, the head only turns sideways." passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" aria-label="Head follows camera" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" title="Follow first-person view" description="Turn the driver's head and eyes in the direction you look from the driver camera. With Look straight ahead on, the head only turns sideways." switch-row><BngSwitch v-model="interfaceSettings.animation.headView" aria-label="Follow first-person view" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="eye" title="Eye animation" description="Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead." passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" aria-label="Enable eye animation" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />Head tilt</strong><span>Look down or up.</span></div>
@@ -126,18 +136,11 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <fieldset class="hotw-options">
         <SettingRow icon="wheel" title="Steering animation" description="Move the hands with the steering wheel." switch-row><BngSwitch v-model="interfaceSettings.animation.steering" aria-label="Enable steering animation" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="pedal" title="Pedal animation" description="Move the feet with the pedals." switch-row><BngSwitch v-model="interfaceSettings.animation.pedals" aria-label="Enable pedal animation" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="wheel" title="Horn animation" description="Reach for the horn while honking." switch-row><BngSwitch v-model="interfaceSettings.animation.horn" aria-label="Enable horn animation" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="shifter" title="Gear shift animation" description="Animate shifts with the lever and paddles." switch-row><BngSwitch v-model="interfaceSettings.animation.shifting" aria-label="Enable gear shift animation" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
       </section>
-      <section class="hotw-animation-group" aria-label="Leg posture">
-      <h4 class="hotw-group-title"><HotwIcon name="posture" />Leg posture</h4>
-      <fieldset class="hotw-options">
-        <div class="hotw-setting hotw-range-row">
-          <div class="hotw-setting-copy"><strong><HotwIcon name="leg-extension" />Leg extension</strong><span>Allow the legs to stretch farther toward the pedals.</span></div>
-          <div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.legExtension"  min="0" max="1" step="0.01" aria-label="Leg extension" @change="interfaceChanged" /><output>{{Math.round(interfaceSettings.animation.legExtension*100)}}%</output></div>
-        </div>
-      </fieldset>
-      </section>
+
       </template>
     </CharacterPanel>
 
@@ -193,7 +196,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
           <BngButton class="hotw-reset" :accent="ACCENTS.outlined" @click="reset" :disabled="locked"><HotwIcon name="reset" /> Reset {{tab==='arms'?'body':'hands'}}</BngButton>
           <footer class="hotw-footer">
             <BngButton :accent="ACCENTS.secondary" @click="cancel" :disabled="locked"><HotwIcon name="close" /> Cancel</BngButton>
-            <BngButton :accent="ACCENTS.main" @click="save" :disabled="locked || bendPending || widthPending"><HotwIcon name="check" /> Save</BngButton>
+            <BngButton :accent="ACCENTS.main" @click="save" :disabled="locked || bendPending || widthPending || extensionPending"><HotwIcon name="check" /> Save</BngButton>
           </footer>
         </div>
       </div>
@@ -266,9 +269,10 @@ const pedalStatus=ref(null)
 const leverStatus=ref(null)
 async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
-const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0]},R:{position:[0,0,0],rotation:[0,0,0]},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0}})
-const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,limitLimbStretch:false},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,legExtension:0},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
-function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0)}return result}
+const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
+const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,limitLimbStretch:false},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,horn:true},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+function handClosureInput(value){if(!session.value||locked.value)return;draft.value[side.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
+function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];for(const hand of ['L','R'])result[hand].closure=Number(value?.[hand]?.closure??0);if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0);result.arms.legExtension=Number(value.arms.legExtension??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
 watch([editing,confirming],updateTabInput)
@@ -315,7 +319,7 @@ function queueSections(){if(sectionRequest===null)sectionRequest=requestAnimatio
 function sectionElements(){return [...(content.value?.querySelectorAll('h3[data-hotw-section]')||[])].filter(element=>element.getClientRects().length>0)}
 function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}const area=content.value;if(!area)return;const elements=sectionElements();if(!elements.length)return;const top=area.getBoundingClientRect().top+16;let current=elements[0];for(const element of elements)if(element.getBoundingClientRect().top<=top)current=element;if(area.scrollHeight-area.scrollTop-area.clientHeight<2&&area.scrollTop>0)current=elements[elements.length-1];activeSection.value=current.dataset.hotwSection}
 function goToSection(id){const element=sectionElements().find(e=>e.dataset.hotwSection===id),area=content.value;if(!element||!area)return;sectionJump=id;area.scrollTo({top:area.scrollTop+element.getBoundingClientRect().top-area.getBoundingClientRect().top-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});element.focus({preventScroll:true});activeSection.value=id}
-const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false)
+const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false),extensionDraft=ref(0),extensionPending=ref(false)
 const sizeBusy=ref(false)
 const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||sizeBusy.value)
 // Only an active panel's operation may hold navigation. Hidden editors can
@@ -357,9 +361,9 @@ const format=n=>(n>=0?'+':'')+(n*(activeMode.value==='position'?100:1)).toFixed(
 
 let disposed=false,frameRequest=null,pollTimer=null,pending=null,inflight=null,revision=0,gesture=null,interfaceTimer=null,errorSerial=0
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
-function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values){draft.value=normalize(data.values);if(!bendPending.value)bendDraft.value=draft.value.arms.bend;if(!widthPending.value)widthDraft.value=draft.value.arms.elbowWidth;}message.value=data.message||''}function notify(text,type='info',persistent=false){if(disposed)return;events.emit('toastrMsg',{label:'hotw-editor-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:text,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}function error(e){if(!disposed){errorSerial++;message.value=e.message||String(e);notify(message.value,'error')}}
+function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values){draft.value=normalize(data.values);if(!bendPending.value)bendDraft.value=draft.value.arms.bend;if(!widthPending.value)widthDraft.value=draft.value.arms.elbowWidth;if(!extensionPending.value)extensionDraft.value=draft.value.arms.legExtension;}message.value=data.message||''}function notify(text,type='info',persistent=false){if(disposed)return;events.emit('toastrMsg',{label:'hotw-editor-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:text,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}function error(e){if(!disposed){errorSerial++;message.value=e.message||String(e);notify(message.value,'error')}}
 async function paintBusy(text='Loading, please wait...'){actionBusy.value=true;notify(text,'info',true);await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
-async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
+async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 function setEditing(enabled){if(enabled)open();else if(session.value)warnEditing()}
 async function leverEditingChanged(enabled){if(tab.value==='hands'&&handTarget.value==='lever'&&!switchingHandTarget.value){handEditing.value=enabled;if(!enabled&&session.value)await close(false)}}
 watch(session,value=>{if(tab.value==='hands'&&handTarget.value==='wheel'&&!switchingHandTarget.value)handEditing.value=Boolean(value)})
@@ -391,7 +395,7 @@ async function applyPosture(field,value){
   try{actionBusy.value=true;await flush();if(disposed)return
     const owner=state.value.key+'|'+state.value.vehicleKey+'|'+state.value.vehicleId
     const data=check(await lua('applyBodyPosture',owner,field,value));
-    if(field==='elbowWidth')widthPending.value=false;if(field==='bend')bendPending.value=false
+    if(field==='elbowWidth')widthPending.value=false;if(field==='legExtension')extensionPending.value=false;if(field==='bend')bendPending.value=false
     accept(data);notify('Posture applied.',session.value?'info':'success')
   }catch(e){error(e);if(!session.value)await refresh()}finally{if(!disposed)actionBusy.value=false}
 }
@@ -399,6 +403,8 @@ function armOptionChanged(){Promise.resolve().then(()=>{if(!draft.value.arms.nat
 async function editOptionsChanged(scope){if(disposed||locked.value||!session.value)return;const serial=errorSerial;try{actionBusy.value=true;if(disposed)return;schedule(scope);await flush();if(serial===errorSerial)notify('Preview is ready.')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 function bendInput(e){if(disposed || locked.value || !draft.value.arms.natural)return;bendDraft.value=clamp(Number(e.target.value),.25);bendPending.value=Math.abs(bendDraft.value-draft.value.arms.bend)>.000001;}
 function widthInput(e){if(disposed || locked.value)return;widthDraft.value=clamp(Number(e.target.value),.25);widthPending.value=Math.abs(widthDraft.value-draft.value.arms.elbowWidth)>.000001;}
+function extensionInput(e){if(disposed||locked.value)return;extensionDraft.value=Math.max(0,Math.min(1,Number(e.target.value)));extensionPending.value=Math.abs(extensionDraft.value-draft.value.arms.legExtension)>.000001;}
+async function applyExtension(){if(extensionPending.value)await applyPosture('legExtension',extensionDraft.value)}
 async function applyWidth(){if(widthPending.value)await applyPosture('elbowWidth',widthDraft.value)}
 async function applyBend(){if(bendPending.value&&draft.value.arms.natural)await applyPosture('bend',bendDraft.value)}
 function queuePump(){if(frameRequest!==null||disposed)return;frameRequest=requestAnimationFrame(()=>{frameRequest=null;pump()})}function schedule(scope=activeScope.value){if(disposed||!session.value)return;pending={scope,id:session.value,values:copy(draft.value),side:side.value,mode:mode.value,revision:++revision};state.value={...state.value,origin:'Unsaved changes',dirty:true};message.value='';queuePump()}
@@ -409,11 +415,11 @@ function moveGrid(e){const g=gesture;if(!g||g.id!==e.pointerId)return;const valu
 function stickMove(x,y){if(disposed||actionBusy.value||sizeBusy.value||!session.value)return;const amount=activeExtent.value*(activeFine.value?.2:1);for(const [axis,delta]of [[0,x],[1,y]])activeVector.value[activeAxes.value[axis]]=clamp(activeVector.value[activeAxes.value[axis]]+delta*amount*activeDirections.value[axis],activeExtent.value);schedule()}
 function axisInput(axis,value){if(disposed||actionBusy.value||sizeBusy.value||!session.value)return;activeVector.value[activeAxes.value[axis]]=clamp(value*activeDirections.value[axis],activeExtent.value);schedule()}
 function keyDown(e){const keys={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,1],ArrowDown:[1,-1]};if(!keys[e.key]||actionBusy.value||sizeBusy.value||!session.value)return;e.preventDefault();e.stopPropagation();const[component,direction]=keys[e.key];activeVector.value[activeAxes.value[component]]=clamp(activeVector.value[activeAxes.value[component]]+direction*activeStep.value*activeDirections.value[component],activeExtent.value);schedule()}
-async function close(saveChanges){if(actionBusy.value||!session.value||(saveChanges&&(bendPending.value||widthPending.value)))return;const id=session.value;try{await paintBusy(saveChanges?'Saving, please wait...':'Closing, please wait...');if(saveChanges)await flush();else{pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}if(inflight)await inflight.catch(()=>{})}if(disposed)return;const data=check(await lua('closeHandEditor',id,saveChanges));bendPending.value=false;widthPending.value=false;accept(data);session.value=null;notify(saveChanges?'Configuration saved.':'Changes discarded.',saveChanges?'success':'info')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
+async function close(saveChanges){if(actionBusy.value||!session.value||(saveChanges&&(bendPending.value||widthPending.value||extensionPending.value)))return;const id=session.value;try{await paintBusy(saveChanges?'Saving, please wait...':'Closing, please wait...');if(saveChanges)await flush();else{pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}if(inflight)await inflight.catch(()=>{})}if(disposed)return;const data=check(await lua('closeHandEditor',id,saveChanges));bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);session.value=null;notify(saveChanges?'Configuration saved.':'Changes discarded.',saveChanges?'success':'info')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 async function saveWheelPending(){if(session.value)await close(true);if(session.value)throw Error('Could not save steering wheel settings.')}
 async function save(){if(tab.value==='hands'&&leverEditor.value?.session)await leverEditor.value.close(true);else await close(true)}
 async function cancel(){if(tab.value==='hands'&&leverEditor.value?.session)await leverEditor.value.close(false);if(session.value)await close(false)}
-async function reset(){if(locked.value||!session.value)return;const id=session.value,scope=tab.value;if(!await confirmReset(scope==='arms'?'body':'hands')||disposed||session.value!==id||tab.value!==scope)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{await paintBusy('Resetting, please wait...');if(inflight)await inflight;if(disposed)return;const data=check(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value));bendPending.value=false;widthPending.value=false;accept(data);notify('Default settings restored. Save to keep this change.')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
+async function reset(){if(locked.value||!session.value)return;const id=session.value,scope=tab.value;if(!await confirmReset(scope==='arms'?'body':'hands')||disposed||session.value!==id||tab.value!==scope)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{await paintBusy('Resetting, please wait...');if(inflight)await inflight;if(disposed)return;const data=check(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value));bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);notify('Default settings restored. Save to keep this change.')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
 watch(tab,async value=>{cancelSectionJump();if(value!=='hands')handEditing.value=false;if(value==='debug')refreshPedalStatus();await nextTick();collectSections();content.value?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
@@ -421,7 +427,7 @@ onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSecti
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
 onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
 onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
-onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
+onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
 </script>
 
@@ -480,7 +486,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-tabs .hotw-icon { width: 19px; height: 19px; }
 .hotw-body { padding: 0; }
 .hotw-section-title { display: flex; align-items: center; gap: 9px; margin: 24px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 18px; line-height: 1.3; font-weight: 700; }
-.hotw-section-title .hotw-icon { width: 20px; height: 20px; color: inherit; --bng-icon-color: currentColor; }
+.hotw-section-title .hotw-icon { width: 20px; height: 20px; --bng-icon-size: 20px; font-size: 20px; flex: 0 0 20px; color: inherit; --bng-icon-color: currentColor; }
 .hotw-group-title { display: flex; align-items: center; gap: 8px; margin: 16px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hotw-group-title .hotw-icon { width: 18px; height: 18px; }
 .hotw-body > .hotw-section-title:first-child { margin-top: 0; }

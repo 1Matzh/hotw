@@ -10,7 +10,7 @@ local function defaults()
   return {
     general={enabled=true,motionBlurMask=true,limitLimbStretch=false},
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true},
-    animation={eyes=true,headPhysics=true,headMovement=false,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,legExtension=0},
+    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,horn=true},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false,mask=false}
   }
 end
@@ -41,9 +41,9 @@ local function validate(value)
       lowerBody=boolean(visibility.lowerBody,oldBody),
       head=boolean(visibility.head,base.visibility.head)
     },
-    animation={eyes=boolean(animation.eyes,true),headPhysics=boolean(animation.headPhysics,true),headMovement=boolean(animation.headMovement,false),headStraight=boolean(animation.headStraight,true),
+    animation={eyes=boolean(animation.eyes,true),headPhysics=boolean(animation.headPhysics,true),headMovement=boolean(animation.headMovement,false),headView=boolean(animation.headView,true),headStraight=boolean(animation.headStraight,true),
       headTilt=number(animation.headTilt,-30,30,0),steering=boolean(animation.steering,true),
-      pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),legExtension=number(animation.legExtension,0,1,0)},
+      pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),horn=boolean(animation.horn,true)},
     debug={
       enabled=boolean(debug.enabled,base.debug.enabled),
       values=boolean(debug.values,base.debug.values),

@@ -12,9 +12,9 @@ local editor,editorSerial,previewOnly=nil,0,false
 function M.keyFor(p) return tostring(p.hotwPaddleSource or p.originalMesh or p.mesh) end
 local function zero()
   return {
-    L={position={0,0,0},rotation={0,0,0}},
-    R={position={0,0,0},rotation={0,0,0}},
-    arms={position={0,0,0},rotation={0,0,0},natural=true,bend=.08,elbowWidth=0}
+    L={position={0,0,0},rotation={0,0,0},closure=0},
+    R={position={0,0,0},rotation={0,0,0},closure=0},
+    arms={position={0,0,0},rotation={0,0,0},natural=true,bend=.08,elbowWidth=0,legExtension=0}
   }
 end
 local function load()
@@ -49,6 +49,9 @@ local function validate(value)
   local clean=zero()
   for _,side in ipairs({'L','R'}) do
     assert(type(value[side])=='table','Missing hand settings.')
+    local closure=value[side].closure==nil and 0 or tonumber(value[side].closure)
+    assert(closure and closure==closure and math.abs(closure)<=1,'Hand closure is out of range.')
+    clean[side].closure=tonumber(string.format('%.3f',closure))
     for _,field in ipairs({'position','rotation'}) do
       assert(type(value[side][field])=='table','Missing adjustment.')
       for axis=1,3 do
@@ -75,10 +78,16 @@ local function validate(value)
   local width=arms.elbowWidth==nil and 0 or tonumber(arms.elbowWidth)
   assert(width and width==width and math.abs(width)<=.25,'Elbow width is out of range.')
   clean.arms.elbowWidth=tonumber(string.format('%.3f',width))
+  local extension=arms.legExtension==nil and 0 or tonumber(arms.legExtension)
+  assert(extension and extension==extension and extension>=0 and extension<=1,'Leg extension is out of range.')
+  clean.arms.legExtension=tonumber(string.format('%.3f',extension))
   return clean
 end
+local function defaultHands(key)
+  return defaults[key] or zero()
+end
 local function choose(key,car)
-  local hands=saved[key] or defaults[key] or zero()
+  local hands=saved[key] or defaultHands(key)
   local body=files.bodyFor(car,key) or bodyDefaults[car] or zero().arms
   return {L=deepcopy(hands.L),R=deepcopy(hands.R),arms=deepcopy(body)}
 end
@@ -89,12 +98,14 @@ local function same(a,b)
   for _,s in ipairs({'L','R'}) do for _,f in ipairs({'position','rotation'}) do for i=1,3 do
     if not a[s] or not a[s][f] or type(a[s][f][i])~='number' or math.abs(a[s][f][i]-b[s][f][i])>1e-7 then return false end
   end end end
+  for _,s in ipairs({'L','R'})do if math.abs((a[s].closure or 0)-(b[s].closure or 0))>1e-7 then return false end end
   if not a.arms or not b.arms then return false end
   for _,f in ipairs({'position','rotation'}) do for i=1,3 do
     if type(a.arms[f])~='table' or type(a.arms[f][i])~='number' or math.abs(a.arms[f][i]-b.arms[f][i])>1e-7 then return false end
   end end
   if a.arms.natural~=b.arms.natural or math.abs((a.arms.bend or 0)-(b.arms.bend or 0))>1e-7 then return false end
   if math.abs((a.arms.elbowWidth or 0)-(b.arms.elbowWidth or 0))>1e-7 then return false end
+  if math.abs((a.arms.legExtension or 0)-(b.arms.legExtension or 0))>1e-7 then return false end
   return true
 end
 local function prepare(c,preview)
@@ -128,7 +139,7 @@ function M.activate(key,car,owner)
     asset='/hotw/rigged/driver.dae';r={maxReachError=0}
     poseConfig=require('hotw/clipIK').liveEditor(c,'L','position')
   elseif not reuse then asset,r=prepare(c);poseConfig=nil end
-  applied=c; activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
+  applied=c;activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r
   return asset
 end
 function M.edit(key)
@@ -202,7 +213,7 @@ function M.apply(key,value,save,scope)
 end
 function M.restore(key)
   load();local c=assert(M.resolve());local value=choose(key,c.vehicleKey)
-  local hands=defaults[key] or zero();value.L,value.R=deepcopy(hands.L),deepcopy(hands.R)
+  local hands=defaultHands(key);value.L,value.R=deepcopy(hands.L),deepcopy(hands.R)
   return M.apply(key,value,false)
 end
 function M.discard(key)
@@ -352,7 +363,7 @@ function M.applyPosture(owner,field,value)
   local ok,result=pcall(function()
     local state=M.state()
     assert(state.available and state.key..'|'..state.vehicleKey..'|'..state.vehicleId==owner,'Vehicle changed. Reopen the settings.')
-    assert(field=='natural' or field=='bend' or field=='elbowWidth','Invalid posture option.')
+    assert(field=='natural' or field=='bend' or field=='elbowWidth' or field=='legExtension','Invalid posture option.')
     local clean=deepcopy(state.values);clean.arms[field]=value;clean=validate(clean)
     if editor then
       assert(editor.scope=='arms','Close hand placement before changing body posture.')
@@ -364,7 +375,7 @@ function M.applyPosture(owner,field,value)
 end
 function M.resetEditor(id)
   if not validEditor(id) then return {success=false,message='This editor is no longer active.'} end
-  local value=deepcopy(applied);local hands=defaults[editor.key] or zero()
+  local value=deepcopy(applied);local hands=defaultHands(editor.key)
   value.L,value.R=deepcopy(hands.L),deepcopy(hands.R)
   return M.previewEditor(id,value,editor.side,editor.field)
 end

@@ -1,0 +1,16 @@
+{
+  "closureCases": 378,
+  "hands": [
+    "L",
+    "R"
+  ],
+  "thumb": "base opposition over the curled index; authored thumb joint curve preserved",
+  "neutralAndOpeningUnchanged": true,
+  "wheelAndLeverChecks": true,
+  "visuals": [
+    "before-L.png",
+    "after-L.png",
+    "before-R.png",
+    "after-R.png"
+  ]
+}

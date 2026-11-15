@@ -31,13 +31,13 @@ spec=rig.prepare(source);identity=table(np.eye(4).ravel().tolist())
 def matrix(value):return np.array([value[n]for n in range(1,17)]).reshape(4,4)
 def pose(phase,state=None,wheel=identity,spec=spec):
     return rig.pose(spec,float(phase),wheel,None,None,0,None,None,None,None,table(state)if state else None,None,None,None,True)[1]
-def state(side,kind,phase):return {'L':{},'R':{},side:{'clip':kind,'duration':.24,'time':float(phase)*.24}}
+def state(side,kind,phase):return {'L':{},'R':{},side:{'clip':kind,'duration':.42,'time':float(phase)*.42}}
 expected=json.loads((root/'experiments/paddle-authoring/export-poses.json').read_text())
 report=json.loads((root/'experiments/paddle-authoring/export-report.json').read_text())
 def envelope(phase):
     def smooth(x):
         x=max(0,min(1,x));return x*x*(3-2*x)
-    return smooth(phase/.15)*smooth((1-phase)/.2)
+    return smooth(phase*.42/.12)*smooth((1-phase)*.42/.14)
 
 def interpolate(a,b,weight):
     return matrix(m.sample(table([a.ravel().tolist()+b.ravel().tolist()]),1,2,weight))
@@ -54,7 +54,7 @@ for side,kind in (('R','up'),('L','down')):
         result=pose(49/99,state(side,kind,phase))
         adjusted=[]
         for i,bone in enumerate(spec.nodes.values()):
-            current=np.array(reference[i]).reshape(4,4);parent=bone.parent
+            current=np.array(reference[i]).reshape(4,4)if i<len(reference)else wheel_base[i].copy();parent=bone.parent
             local=np.linalg.inv(np.array(reference[parent-1]).reshape(4,4))@current if parent else current
             if bone.name in clip['joints']:
                 base=np.linalg.inv(wheel_base[parent-1])@wheel_base[i]
@@ -84,7 +84,7 @@ for sizes in ({'body':1,'hands':1,'feet':1},{'body':.8,'hands':1.13,'feet':1},{'
     for steering in (0,.25,49/99,.75,1):
         base=pose(steering,wheel=wheel,spec=sized)
         for phase in (0,.1,.3,.5,.8,1):
-            simultaneous={'L':{'clip':'down','time':phase*.24,'duration':.24},'R':{'clip':'up','time':phase*.24,'duration':.24}}
+            simultaneous={'L':{'clip':'down','time':phase*.42,'duration':.42},'R':{'clip':'up','time':phase*.42,'duration':.42}}
             _,both=rig.pose(sized,steering,wheel,None,None,0,None,None,None,workspace,table(simultaneous),None,None,None,True)
             for side,kind in (('R','up'),('L','down')):
                 result=pose(steering,state(side,kind,phase),wheel,sized)

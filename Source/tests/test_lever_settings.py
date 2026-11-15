@@ -31,7 +31,7 @@ assert(shifts.step(0,false,false).R.clip=='lever','Disabled driving gestures blo
 assert(settings.setActive(id,false).success and not settings.editing()and settings.state().session==id)
 assert(not shifts.step(0,false,false).R.clip,'Suspended lever preview kept controlling the hand')
 assert(settings.setActive(id,true).success and settings.editing(),'Suspended editor could not resume')
-local pose={position={.01,-.02,.03},rotation={5,-6,7}}
+local pose={position={.01,-.02,.03},rotation={5,-6,7},closure=.35}
 assert(settings.preview(id,{lever=pose}).success)
 assert(settings.open().session==id,'Reopening replaced the rollback snapshot')
 assert(settings.close(id,false).success and settings.current().position[1]==0 and writes==0)
@@ -46,7 +46,7 @@ assert(files[root..'body.json'].vehicles.car.position[3]==-.1 and not files[root
 local count=writes
 settings.detach();store.clear();settings.bind('console_knob',7,'L')
 assert(not settings.state().hasSavedConfiguration and settings.current().position[1]==0 and writes==count,'Right-hand grip leaked into left hand')
-local left={position={-.04,.05,.06},rotation={-7,8,-9}}
+local left={position={-.04,.05,.06},rotation={-7,8,-9},closure=-.6}
 local leftId=settings.open().session;settings.preview(leftId,{lever=left});settings.close(leftId,true)
 assert(store.same(files[root..'hands.json'].shifters.console_knob.R,pose),'Left save overwrote right hand')
 settings.detach();store.clear();settings.bind('console_knob',7,'L')
@@ -115,7 +115,7 @@ print('PASS: saved pickup 88-degree twist, visible control, non-destructive read
 lua.execute('''
 local s=require('hotw/leverSettings');local store=require('hotw/calibrationFiles')
 local read=jsonReadFile;local writes=jsonWriteFile
-local grip={position={.02,.03,.04},rotation={0,0,0},gripRotation={10,90,20}}
+local grip={position={.02,.03,.04},rotation={0,0,0},gripRotation={10,90,20},closure=0}
 function jsonReadFile(p)
  if p=='/hotw/handsDefaults.json' then return {schema=1,wheels={},shifters={bundled_knob={L=deepcopy(grip)}}}end
  return read(p)
@@ -130,3 +130,33 @@ s.detach();store.clear();s.bind('bundled_knob',7,'L')
 assert(s.state().hasSavedConfiguration and store.same(s.current(),custom),'Player override did not beat included grip')
 ''')
 print('PASS: included shifter grips are hand-specific, read-only and overridden by player saves')
+
+lua.execute('''
+local read=jsonReadFile
+local reference={position={.1,-.2,.3},rotation={0,0,0},gripRotation={20,75,-10},closure=0}
+function jsonReadFile(p)
+ if p=='/hotw/handsDefaults.json' then return {shifters={etkc_shifter_A={R=deepcopy(reference)},configured={L=deepcopy(reference)}}}end
+ return read(p)
+end
+package.loaded['hotw/leverSettings']=nil
+local s=require('hotw/leverSettings');local store=require('hotw/calibrationFiles')
+s.bind('unconfigured_knob',7,'R')
+assert(not s.state().hasSavedConfiguration and not s.state().hasDefaultConfiguration)
+local right=s.current()
+for i=1,3 do assert(right.position[i]==0 and right.rotation[i]==0)end
+assert(right.gripRotation==nil,'Unknown lever borrowed ETK orientation')
+s.bind('unconfigured_knob',7,'L')
+assert(s.current().gripRotation==nil,'Unknown left lever borrowed mirrored ETK orientation')
+local id=s.open().session;local custom=deepcopy(s.current());custom.position[1]=.123
+assert(s.preview(id,{lever=custom}).success)
+assert(s.reset(id).values.lever.position[1]==0 and s.current().gripRotation==nil)
+assert(s.preview(id,{lever=custom}).success and s.close(id,true).success)
+s.detach();store.clear();s.bind('unconfigured_knob',7,'L')
+assert(s.state().hasSavedConfiguration and store.same(s.current(),custom),'Unconfigured grip replaced saved left calibration')
+s.bind('configured',7,'L')
+assert(s.state().hasDefaultConfiguration and store.same(s.current(),reference),'Automatic grip replaced shipped calibration')
+id=s.open().session;s.preview(id,{lever=custom});s.reset(id)
+assert(store.same(s.current(),reference),'Reset lost the included lever contact')
+s.close(id,false)
+''')
+print('PASS: unknown levers retain unadjusted orientation on both hands, reset and shipped/user precedence.')

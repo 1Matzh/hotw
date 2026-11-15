@@ -57,6 +57,10 @@ function M.inject(_,objID,vehicle)
   signal.hotwSteeringAxis=nil;signal.hotwReplaySignal=1
   signal.cid=nextId+1;signal.func='hotwShiftReplay';signal.hidden=true
   vehicle.props[nextId+1]=signal
+  local horn=deepcopy(signal)
+  horn.hotwReplaySignal=nil;horn.hotwHornSignal=1;horn.cid=nextId+2
+  horn.func='horn';horn.min=0;horn.max=1
+  vehicle.props[nextId+2]=horn
   -- Use a private mesh-directory list; the loader's list also belongs to
   -- the JBeam cache and must contain only preloaded JBeam directories.
   local meshDirectories={}
@@ -77,7 +81,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   pid=nil
   local binding
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal then pid=p.pid; binding=p; break end
+    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal then pid=p.pid; binding=p; break end
   end
   if not pid then
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'

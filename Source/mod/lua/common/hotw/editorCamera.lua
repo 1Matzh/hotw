@@ -32,7 +32,7 @@ function M.update()
   if core_camera.getActiveCamName(0)~='free' then M.stop(false); return end
   local neutral
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)=='hotw_arms_prop' then neutral=p; break end
+    if (p.originalMesh or p.mesh)=='hotw_arms_prop' and not p.hotwReplaySignal and not p.hotwHornSignal then neutral=p; break end
   end
   local prop=neutral and vehicle:getProp(neutral.pid)
   if not prop then return end -- wait for a vehicle reset to finish binding props

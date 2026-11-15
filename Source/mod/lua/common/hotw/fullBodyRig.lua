@@ -275,7 +275,8 @@ function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={},
     editor={out={},position={},sample={},a={},b={},inverse={},delta={},axis={},turn={},rotation={}}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch,body)
+  local extension=tonumber(body and body.legExtension or edit and edit.values and edit.values.arms and edit.values.arms.legExtension)or 0
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
   local key=edit and angle or phase
@@ -379,16 +380,22 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       out[i]=m.matrix(m.mul(elbows[side].lower,m.rot(offset)),m.add(elbows[side].e,m.apply(elbows[side].lower,m.scale(m.pos(offset),stretch))),destination)
     else out[i]=m.compose(wheel,authored[i],destination) end
   end
+  if edit and edit.values then
+    local closure=require('hotw/handClosure')
+    for _,side in ipairs({'L','R'})do closure.apply(spec,out,side,edit.values[side].closure or 0)end
+  end
   if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace,wheel) end
-  legs(spec,out,feet,animation and animation.legExtension or 0)
+  if shift and shift.horn then require('hotw/hornAnimation').apply(spec,out,shift.horn,wheel)end
+  legs(spec,out,feet,extension)
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
   if look and look.physics then require('hotw/headPhysics').apply(spec,out,look.physics)end
   if look and look.eyeState then look.eyeState.apply(spec,out,look.eyeCamera,look.eyeForward,look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt,look.eyeEnabled)
   else require('hotw/eyeLook').attach(spec,out)end
   spec.limbLimitsEnabled=limitStretch==true
-  if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,animation and animation.legExtension or 0)
+  if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,extension)
   elseif shift then shift.reachLimited=false;shift.reachError=0 end
+  require('hotw/armAlignment').apply(spec,out,workspace)
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
   return locals,out
 end

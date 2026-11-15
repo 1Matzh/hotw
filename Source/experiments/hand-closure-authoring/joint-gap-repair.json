@@ -1,0 +1,20 @@
+{
+  "sourceBefore": "7059ce8fb8805b881011fb00e524ce25e69de02334e5334b10c11685f4958051",
+  "actions": {
+    "LEVER RIGHT": {
+      "beforeGap": 4.204795080281038e-07,
+      "afterGap": 0,
+      "rotationError": 2.980232238769531e-07,
+      "rotationCurvesPreserved": true
+    },
+    "LEVER LEFT": {
+      "beforeGap": 0.01087557240820157,
+      "afterGap": 0,
+      "rotationError": 4.172325134277344e-07,
+      "rotationCurvesPreserved": true
+    }
+  },
+  "sourceAfter": "f018388891a7656f3f0234d78c0b37a55db98cb09a16afe2f0db9f2440fe5856",
+  "wheelCurvesPreserved": true,
+  "wheelCurveHash": "9ff49657309b36e93975ef063e53d520c4898ec5660e2f19d5a89718bd5b63cc"
+}

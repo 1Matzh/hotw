@@ -1,0 +1,336 @@
+{
+  "repositoryDisabled": {
+    "camera": "orbit",
+    "maxAlpha": 0,
+    "meshes": [
+      {
+        "alpha": 0,
+        "mesh": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      }
+    ],
+    "presence": {
+      "permissionMode": "driver",
+      "seatId": "FL",
+      "vehicleId": 18019
+    },
+    "seats": [
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FL",
+        "defaultPermissionMode": "driver",
+        "isDriver": true,
+        "occupantType": "player",
+        "occupied": true,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+        "permissionMode": "driver",
+        "player": 0,
+        "seatExitNode": "ocpFL5",
+        "seatId": "FL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+        "weight": 89
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+        "seatExitNode": "ocpFR5",
+        "seatId": "FR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RL",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+        "seatExitNode": "ocpRL5",
+        "seatId": "RL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+        "seatExitNode": "ocpRR5",
+        "seatId": "RR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      }
+    ],
+    "setting": true
+  },
+  "afterRefresh": {
+    "camera": "orbit",
+    "maxAlpha": 1,
+    "meshes": [
+      {
+        "alpha": 1,
+        "mesh": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      },
+      {
+        "alpha": 1,
+        "mesh": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      }
+    ],
+    "presence": {
+      "permissionMode": "driver",
+      "seatId": "FL",
+      "vehicleId": 18019
+    },
+    "seats": [
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FL",
+        "defaultPermissionMode": "driver",
+        "isDriver": true,
+        "occupantType": "player",
+        "occupied": true,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+        "permissionMode": "driver",
+        "player": 0,
+        "seatExitNode": "ocpFL5",
+        "seatId": "FL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+        "weight": 89
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+        "seatExitNode": "ocpFR5",
+        "seatId": "FR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RL",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+        "seatExitNode": "ocpRL5",
+        "seatId": "RL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+        "seatExitNode": "ocpRR5",
+        "seatId": "RR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      }
+    ],
+    "setting": true
+  },
+  "afterRefreshSettled": {
+    "camera": "orbit",
+    "maxAlpha": 1,
+    "meshes": [
+      {
+        "alpha": 1,
+        "mesh": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_headDDD",
+        "original": "character_head",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      },
+      {
+        "alpha": 1,
+        "mesh": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic"
+      },
+      {
+        "alpha": 0,
+        "mesh": "character_torsoDDD",
+        "original": "character_torso",
+        "part": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic"
+      }
+    ],
+    "presence": {
+      "permissionMode": "driver",
+      "seatId": "FL",
+      "vehicleId": 18019
+    },
+    "seats": [
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FL",
+        "defaultPermissionMode": "driver",
+        "isDriver": true,
+        "occupantType": "player",
+        "occupied": true,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/seat_occupant_FL/occupant_generic",
+        "permissionMode": "driver",
+        "player": 0,
+        "seatExitNode": "ocpFL5",
+        "seatId": "FL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FL/etk800_seat_FL",
+        "weight": 89
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.FR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/seat_occupant_FR/occupant_generic",
+        "seatExitNode": "ocpFR5",
+        "seatId": "FR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seat_FR/etk800_seat_FR"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RL",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RL/occupant_generic",
+        "seatExitNode": "ocpRL5",
+        "seatId": "RL",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      },
+      {
+        "actionMaps": {},
+        "cameraName": "occupant.RR",
+        "defaultPermissionMode": "passenger",
+        "isDriver": false,
+        "occupied": false,
+        "partPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/seat_occupant_RR/occupant_generic",
+        "seatExitNode": "ocpRR5",
+        "seatId": "RR",
+        "seatPartPath": "/etk800_body/etk800_dash_wagon/etk800_seats_R/etk800_seats_R_space/etk800_seats_R_occupants"
+      }
+    ],
+    "setting": true
+  },
+  "hidingCallbacks": [
+    {
+      "time": 50.221407140396,
+      "callback": "lua/ge/extensions/overhaul/vehicles/passengerOccupants.lua:535"
+    },
+    {
+      "time": 51.024161632541,
+      "callback": "lua/ge/extensions/overhaul/vehicles/passengerOccupants.lua:535"
+    }
+  ]
+}

@@ -26,6 +26,10 @@ function M.direction(interior,forward,camera,head)
   if weight==0 then return nil end
   return {x=x,y=y,z=z,weight=weight}
 end
+function M.followEnabled(interior,cameraFollow,viewFollow)
+  if interior then return viewFollow==true end
+  return cameraFollow==true
+end
 function M.select(direction,forward,up,follow,straight)
   if not straight then return follow and direction or nil end
   -- Combined mode follows only azimuth around the VEHICLE up axis. Camera

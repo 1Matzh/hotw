@@ -207,6 +207,7 @@ shifts.event(42,'sequential',1)
 assert(not shifts.diagnostics().right,'Sequential lever gesture without physical lever')
 shifts.event(42,'paddle',1)
 assert(shifts.diagnostics().right=='up','Paddle should not require lever')
+assert(shifts.step(0,false).R.duration>=.4,'Paddle event still uses the abrupt old duration')
 shifts.step(.01,false,false)
 assert(not shifts.diagnostics().right and not shifts.diagnostics().left,'Disabling left an active gesture')
 for _,kind in ipairs({'lever','paddle','sequential'})do shifts.event(42,kind,1,501,'begin')end

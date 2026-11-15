@@ -32,6 +32,7 @@ function M.step(dt,id,editing)
 end
 local function smooth(x)x=math.max(0,math.min(1,x));return x*x*(3-2*x)end
 local function handWeight(shift,side)
+  if side=='R'and shift and shift.horn and shift.horn.active then return 0 end
   local c=shift and shift[side]
   if not c or not c.clip then return 1 end
   if c.clip=='lever'then return 1-smooth(c.transition or c.weight or 1)end

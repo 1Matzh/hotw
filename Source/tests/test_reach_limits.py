@@ -39,8 +39,8 @@ for _,scale in ipairs({.65,1,1.35})do
     feet[side]={ankle=m.matrix(m.rot(rest),m.add(m.pos(rest),offset))}
    end
    local animation={legExtension=extension}
-   local _,raw=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,nil,nil,animation);raw=copy(raw)
-   local _,pose=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,workspace,nil,animation,nil,true)
+   local _,raw=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,nil,nil,nil,nil,false,animation);raw=copy(raw)
+   local _,pose=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,workspace,nil,nil,nil,true,animation)
    local report=limits.diagnostics(spec);assert(report.enabled)
    for _,side in ipairs({'L','R'})do
     local u=spec.names['DRIVER:RIG_Arm_'..side];local f=spec.names['DRIVER:RIG_ForeArm_'..side];local h=spec.names['DRIVER:RIG_HAND_'..side]
@@ -65,7 +65,7 @@ for _,scale in ipairs({.65,1,1.35})do
    for i,b in ipairs(spec.nodes)do
     for n=1,16 do assert(pose[i][n]==pose[i][n]and math.abs(pose[i][n])<10,'Invalid limited pose')end
    end
-   local _,off=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,workspace,nil,animation,nil,false)
+   local _,off=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,workspace,nil,nil,nil,false,animation)
    for i in ipairs(spec.nodes)do for n=1,16 do assert(math.abs(off[i][n]-raw[i][n])<1e-8,'Disabled limit changed legacy calibration')end end
    cases=cases+1
   end
@@ -77,7 +77,7 @@ for _,scale in ipairs({.65,1,1.35})do
    local leg=spec.legs[side];local hip=m.pos(spec.rest[leg.hip])
    feet[side]={ankle=m.matrix(m.rot(spec.rest[leg.ankle]),m.add(hip,{0,-distance,0}))}
   end
-  local _,pose=rig.pose(spec,.5,identity,nil,nil,0,0,feet,nil,workspace,nil,{legExtension=1},nil,true)
+  local _,pose=rig.pose(spec,.5,identity,nil,nil,0,0,feet,nil,workspace,nil,nil,nil,true,{legExtension=1})
   for _,side in ipairs({'L','R'})do
    local leg=spec.legs[side]
    assert(math.abs(length(pose[leg.hip],pose[leg.knee])-leg.upper)<.000001)
@@ -86,7 +86,7 @@ for _,scale in ipairs({.65,1,1.35})do
  end
  local state={L={},R={},target={-2,1,-1},up={0,0,1},gripRotation={0,90,0}}
  state.R={clip='lever',transition=1,weight=1,duration=1,time=.5}
- rig.pose(spec,.5,identity,nil,nil,0,0,nil,nil,workspace,state,{legExtension=0},nil,true)
+ rig.pose(spec,.5,identity,nil,nil,0,0,nil,nil,workspace,state,nil,nil,true,{legExtension=0})
  assert(state.reachLimited and state.reachError>0 and state.contactError>.1,'Debug contact error hides unreachable shifter')
 end
 assert(capped>0,'No unreachable target was limited')

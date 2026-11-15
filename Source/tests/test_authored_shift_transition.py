@@ -28,6 +28,13 @@ lua.execute('''
 package.loaded['hotw/calibrationFiles']={get=function()return {wheels={}}end}
 local rig=require('hotw/fullBodyRig');local shifts=require('hotw/shiftAnimation');local m=require('hotw/clipIK').rigMath
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
+local grips=jsonReadFile('/hotw/rigged/hand-closure.json').clips.lever
+local function gripNeutral(expected,side,name,weight,size)
+ local delta=m.sample({grips[side].fingers[name]},1,101,.5)
+ local pair={unpack(identity)};for n=1,16 do pair[n+16]=delta[n]end
+ delta=m.sample({pair},1,2,weight);delta[4],delta[8],delta[12]=delta[4]*size,delta[8]*size,delta[12]*size
+ return m.compose(expected,delta)
+end
 local function copy(a)local out={};for i,x in ipairs(a)do out[i]={unpack(x)}end;return out end
 local cases=0
 for _,side in ipairs({'L','R'})do
@@ -64,6 +71,11 @@ for _,side in ipairs({'L','R'})do
        local pair={unpack(correction)};for n=1,16 do pair[n+16]=identity[n]end
        local turn=m.rot(m.sample({pair},1,2,p))
        expected=m.matrix(m.mul(turn,m.rot(expected)),m.add(m.pos(expected),m.scale(m.sub(m.pos(live),m.pos(first)),1-p)))
+       if spec.nodes[spec.nodes[i].parent].name:find('DRIVER:HAND_',1,true)==1 then
+        local bind=m.pos(m.relative(spec.bind[spec.nodes[i].parent],spec.bind[i]))
+        expected[4]=live[4]+(bind[1]-live[4])*p;expected[8]=live[8]+(bind[2]-live[8])*p;expected[12]=live[12]+(bind[3]-live[12])*p
+       end
+       expected=gripNeutral(expected,side,name,p,1)
        for n=1,16 do assert(math.abs(actual[n]-expected[n])<.002,'Authored intermediate finger keyframe was lost: '..name..' side='..side..' p='..p..' n='..n..' actual='..actual[n]..' expected='..expected[n])end
       end
      end
@@ -72,10 +84,12 @@ for _,side in ipairs({'L','R'})do
       for name,values in pairs(authored[side].fingers)do
        local i=spec.names[name];local actual=m.relative(pose[spec.nodes[i].parent],pose[i])
        local expected=m.sample({values},1,authored[side].frames,1)
-       for n=1,16 do
-        local factor=(n==4 or n==8 or n==12)and spec.handFactor or 1
-        assert(math.abs(actual[n]-expected[n]*factor)<.00001,'Authored finger endpoint changed: '..name)
+       if spec.nodes[spec.nodes[i].parent].name:find('DRIVER:HAND_',1,true)==1 then
+        local bind=m.pos(m.relative(spec.bind[spec.nodes[i].parent],spec.bind[i]));expected[4],expected[8],expected[12]=bind[1],bind[2],bind[3]
        end
+       expected[4],expected[8],expected[12]=expected[4]*spec.handFactor,expected[8]*spec.handFactor,expected[12]*spec.handFactor
+       expected=gripNeutral(expected,side,name,1,spec.handFactor)
+       for n=1,16 do assert(math.abs(actual[n]-expected[n])<.00001,'Authored finger endpoint changed: '..name)end
       end
      end
     end

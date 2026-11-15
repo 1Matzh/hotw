@@ -1,0 +1,105 @@
+{
+  "sourceHash": "df3e46bf5f0073d1cec332a63c45b7b459577fad16e3108e80f58b1315fd9eb1",
+  "actions": {
+    "WHEEL": {
+      "action": "HOTW - Hand closure - WHEEL",
+      "changedFingers": {
+        "L": [
+          "DRIVER:HAND_Index2",
+          "DRIVER:HAND_L_Thumb3"
+        ],
+        "R": [
+          "DRIVER:HAND_Index5",
+          "DRIVER:HAND_Middle5",
+          "DRIVER:HAND_R_Thumb3",
+          "DRIVER:HAND_Ring5"
+        ]
+      },
+      "maxTranslationDelta": 0,
+      "neutralIdentity": {
+        "L": true,
+        "R": true
+      },
+      "neutralErrors": {}
+    },
+    "LEVER RIGHT": {
+      "action": "HOTW - Hand closure - LEVER RIGHT",
+      "changedFingers": {
+        "R": [
+          "DRIVER:HAND_Index4",
+          "DRIVER:HAND_Index5",
+          "DRIVER:HAND_Index6",
+          "DRIVER:HAND_Middle4",
+          "DRIVER:HAND_Middle5",
+          "DRIVER:HAND_Middle6",
+          "DRIVER:HAND_Pinkie4",
+          "DRIVER:HAND_Pinkie5",
+          "DRIVER:HAND_Pinkie6",
+          "DRIVER:HAND_R_Thumb1",
+          "DRIVER:HAND_R_Thumb2",
+          "DRIVER:HAND_R_Thumb3",
+          "DRIVER:HAND_Ring4",
+          "DRIVER:HAND_Ring5",
+          "DRIVER:HAND_Ring6"
+        ]
+      },
+      "maxTranslationDelta": 0,
+      "neutralIdentity": {
+        "R": false
+      },
+      "neutralErrors": {
+        "DRIVER:HAND_Index4": 0.4324541687965393,
+        "DRIVER:HAND_Index5": 0.558340311050415,
+        "DRIVER:HAND_Index6": 0.41896703839302063,
+        "DRIVER:HAND_R_Thumb2": 0.21364812552928925,
+        "DRIVER:HAND_R_Thumb3": 0.2444721758365631,
+        "DRIVER:HAND_Ring5": 0.8349947333335876,
+        "DRIVER:HAND_Ring6": 0.23498941957950592,
+        "DRIVER:HAND_Middle5": 0.6098637580871582,
+        "DRIVER:HAND_Middle6": 0.33570998907089233,
+        "DRIVER:HAND_Pinkie5": 0.7867709398269653,
+        "DRIVER:HAND_Pinkie6": 0.1965610235929489
+      }
+    },
+    "LEVER LEFT": {
+      "action": "HOTW - Hand closure - LEVER LEFT",
+      "changedFingers": {
+        "L": [
+          "DRIVER:HAND_Index1",
+          "DRIVER:HAND_Index2",
+          "DRIVER:HAND_Index3",
+          "DRIVER:HAND_L_Thumb1",
+          "DRIVER:HAND_L_Thumb2",
+          "DRIVER:HAND_L_Thumb3",
+          "DRIVER:HAND_Middle1",
+          "DRIVER:HAND_Middle2",
+          "DRIVER:HAND_Middle3",
+          "DRIVER:HAND_Pinkie1",
+          "DRIVER:HAND_Pinkie2",
+          "DRIVER:HAND_Pinkie3",
+          "DRIVER:HAND_Ring1",
+          "DRIVER:HAND_Ring2",
+          "DRIVER:HAND_Ring3"
+        ]
+      },
+      "maxTranslationDelta": 0,
+      "neutralIdentity": {
+        "L": false
+      },
+      "neutralErrors": {
+        "DRIVER:HAND_Pinkie2": 0.5862439870834351,
+        "DRIVER:HAND_Ring2": 0.7519425749778748,
+        "DRIVER:HAND_Ring3": 0.3374832570552826,
+        "DRIVER:HAND_Index2": 0.8156347274780273,
+        "DRIVER:HAND_Index3": 0.5566620230674744,
+        "DRIVER:HAND_L_Thumb1": 0.08892283588647842,
+        "DRIVER:HAND_L_Thumb2": 0.1849135458469391,
+        "DRIVER:HAND_L_Thumb3": 0.28948527574539185,
+        "DRIVER:HAND_Middle2": 0.6807840466499329,
+        "DRIVER:HAND_Middle3": 0.2990959584712982
+      }
+    }
+  },
+  "frames": 101,
+  "bytes": 834028
+}

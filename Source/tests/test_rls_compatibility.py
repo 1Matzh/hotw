@@ -85,7 +85,7 @@ for attempt=1,4 do
   assert(vehicle.props[1].mesh=='hotw_arms_prop' and vehicle.props[2].hotwReplaySignal==1)
   local meshPaths=vehicle.directoriesLoaded
   preview.inject(nil,attempt,vehicle)
-  assert(vehicle.directoriesLoaded==meshPaths and #meshPaths==4 and vehicle.props[3]==nil,'Duplicate injection')
+  assert(vehicle.directoriesLoaded==meshPaths and #meshPaths==4 and vehicle.props[3].hotwHornSignal==1 and vehicle.props[4]==nil,'Duplicate injection')
   for _,name in ipairs({'','missing_part','skin_interior'})do
     assert(rlsGetPart(context,name)==nil,'Empty/missing slot should resolve to no part')
   end

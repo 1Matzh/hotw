@@ -30,7 +30,7 @@ for frozen,offset in ((False,.04),(True,.04),(False,.5),(True,.5)):
         feet=table({side:{'ankle':(foot if side=='R'else matrix(spec.rest[spec.legs.L.ankle])).ravel().tolist()}for side in ('L','R')})
         rig.freezeFeet(spec,feet,identity,not frozen,False)
         for _ in range(3):
-            _,pose=rig.pose(spec,.5,identity,None,None,0,0,feet,None,workspace,None,table({'legExtension':amount}))
+            _,pose=rig.pose(spec,.5,identity,None,None,0,0,feet,None,workspace,None,None,None,False,table({'legExtension':amount}))
         knee=matrix(pose[spec.legs.R.knee])[:3,3].copy()
         if amount in results:np.testing.assert_allclose(knee,results[amount],atol=1e-7,err_msg='Repeated extension stopped responding')
         results[amount]=knee

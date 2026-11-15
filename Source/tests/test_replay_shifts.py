@@ -121,8 +121,8 @@ replay.reset();raw=0;replay.bind(owner,{props={{pid=0,mesh='wheel_paddle_right',
 events={};replay.update(.01,emit);raw=1;core_replay.state.framePositionSeconds=core_replay.state.framePositionSeconds+.01;replay.update(.01,emit)
 assert(#events==0,'Steering wheel motion was mistaken for a paddle press')
 
--- Injection adds exactly one neutral anchor and one zero-motion telemetry
--- prop; repeated phase-2 callbacks must never add a duplicate helper.
+-- Injection adds exactly one neutral anchor and two zero-motion telemetry
+-- props; repeated phase-2 callbacks must never add a duplicate helper.
 function deepcopy(v)if type(v)~='table'then return v end;local r={};for k,x in pairs(v)do r[k]=deepcopy(x)end;return r end
 package.loaded['hotw/animatedActor']={}
 package.loaded['hotw/fullBodyRenderer']={}
@@ -136,6 +136,9 @@ assert(vehicleData.props[1].func=='hotw_neutral'and not vehicleData.props[1].hot
 local p=vehicleData.props[2]
 assert(p.hotwReplaySignal==1 and p.func=='hotwShiftReplay'and p.hidden and p.pid==nil and p.cid==2,'Invalid native recording helper')
 assert(p.min==0 and p.max==0 and p.multiplier==0 and p.rotation.x==0 and p.rotation.y==0 and p.rotation.z==0,'Signal moves geometry')
-preview.inject(nil,42,vehicleData);assert(vehicleData.props[3]==nil,'Duplicate helper injection')
+local horn=vehicleData.props[3]
+assert(horn.hotwHornSignal==1 and horn.func=='horn'and horn.hidden and not horn.hotwReplaySignal,'Horn signal missing')
+assert(horn.rotation.x==0 and horn.rotation.y==0 and horn.rotation.z==0 and horn.multiplier==0,'Horn signal moves geometry')
+preview.inject(nil,42,vehicleData);assert(vehicleData.props[4]==nil,'Duplicate helper injection')
 ''')
 print('PASS: replay lever/paddles, 6 powertrain paths, transaction codec, hold/release, pause/slow motion, seek/file/reset, live-event isolation, disabled gestures and legacy props')

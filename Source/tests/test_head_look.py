@@ -21,6 +21,16 @@ lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='u
 lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 look=lua.eval("require('hotw/headLook')")
+for interior in (False,True):
+    for cameraFollow in (False,True):
+        for viewFollow in (False,True):
+            assert look.followEnabled(interior,cameraFollow,viewFollow)==(viewFollow if interior else cameraFollow)
+renderer=(root/'mod/lua/common/hotw/fullBodyRenderer.lua').read_text()
+assert 'headLook.followEnabled(interior,animation.headMovement,animation.headView)' in renderer
+ui=(root/'mod/ui/ui-vue/mods/hotw/CalibrationMain.vue').read_text()
+viewRow=next(line for line in ui.splitlines()if 'title="Follow first-person view"'in line)
+assert 'passenger='not in viewRow and 'animation.headView'in viewRow
+assert 'headView'not in (root/'mod/lua/common/hotw/passengers.lua').read_text()
 rig=lua.eval("require('hotw/fullBodyRig')")
 ik=lua.eval("require('hotw/clipIK')")
 # BeamNG supplies FFI vec3 in first-person, not a Lua table with metadata.

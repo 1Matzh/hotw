@@ -49,7 +49,7 @@ for frame in (0,10,25,49,60,75,90,99):
                 recomposed.append(recomposed[b['parent']-1]@local if b['parent'] else local)
                 np.testing.assert_allclose(recomposed[-1],actual,atol=2e-7)
                 if not spec.sides[i+1]:np.testing.assert_allclose(actual,neutral[i],atol=2e-7)
-                if 'RIG_HAND_' in b['name'] or 'HAND_' in b['name'] or 'RIG_ForeArm_END_' in b['name']:
+                if 'RIG_HAND_' in b['name'] or 'HAND_' in b['name']:
                     np.testing.assert_allclose(actual,wheel@authored[i],atol=2e-7)
             for side in ('L','R'):
                 i=names['DRIVER:RIG_Arm_'+side]
@@ -74,7 +74,7 @@ for frame in range(0,100,5):
                     np.testing.assert_allclose(matrix(widened[i])[:3,3],matrix(base[i])[:3,3],atol=2e-7)
             for i,b in enumerate(meta['bones']):
                 actual=matrix(widened[i+1]); assert np.isfinite(actual).all()
-                if not spec.sides[i+1] or 'HAND_' in b['name'] or 'RIG_ForeArm_END_' in b['name']:
+                if not spec.sides[i+1] or 'HAND_' in b['name']:
                     np.testing.assert_allclose(actual,matrix(base[i+1]),atol=2e-7)
                 parent=matrix(widened[b['parent']]) if b['parent'] else np.eye(4)
                 np.testing.assert_allclose(parent@matrix(locals_[i+1]),actual,atol=2e-7)

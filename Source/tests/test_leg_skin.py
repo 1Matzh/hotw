@@ -15,7 +15,7 @@ ns={'c':'http://www.collada.org/2005/11/COLLADASchema'}
 folder=root/'mod/hotw/rigged'
 meta=json.loads((folder/'skeleton.json').read_text())
 names={b['id']:b['name'] for b in meta['bones']}
-assert len(names)==55
+assert all('DRIVER:RIG_'+part+'_'+side in names.values()for side in ('L','R')for part in ('Leg','Shin','Hill','Foot'))
 clip=E.parse(folder/'driver.dae');neutral={}
 for b in meta['bones']:
     local=np.fromstring(clip.find(f'.//c:float_array[@id="{b["id"]}_anim_pose_array"]',ns).text,sep=' ').reshape(-1,4,4)[meta['neutral']-1]
@@ -87,7 +87,7 @@ for side,extension in ((side,extension)for side in ('L','R')for extension in (0,
         for yaw in (-25,0,25):
             angle=np.deg2rad(yaw);rotation=np.array([[np.cos(angle),-np.sin(angle),0],[np.sin(angle),np.cos(angle),0],[0,0,1]])
             foot=rest_foot.copy();foot[:3,:3]=rotation@rest_foot[:3,:3];foot[:3,3]=toe+[0,depth,0]-foot[:3,:3]@sole
-            _,pose=rig.pose(spec,.5,table(np.eye(4).ravel().tolist()),None,None,0,0,table({side:{'ankle':foot.ravel().tolist()}}),None,None,None,table({'legExtension':extension}))
+            _,pose=rig.pose(spec,.5,table(np.eye(4).ravel().tolist()),None,None,0,0,table({side:{'ankle':foot.ravel().tolist()}}),None,None,None,None,None,False,table({'legExtension':extension}))
             frames={b['name']:matrix(pose[i+1]) for i,b in enumerate(meta['bones'])}
             actual=deform(frames,native_binds)
             assert np.isfinite(actual).all()
