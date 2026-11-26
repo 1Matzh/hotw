@@ -71,11 +71,11 @@ function M.create(character,seat)
   assert(object:playThread(0,'hotw_pose')==true,'Passenger pose sequence unavailable');object:setThreadTimeScale(0,0)
   actors[actor]=true;return actor
 end
-local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal)
+local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal,view)
   local inverse=rotation:inversed();local base,out,spec=actor.base,actor.out,actor.spec
   local head,neck=spec.names['motion.head'],spec.names['motion.neck']
   local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
-  local camera=inverse*(core_camera.getPosition()-origin)
+  local camera=inverse*(core_camera.getPosition(view)-origin)
   local direction=actor.look.direction(false,nil,camera,m.pos(base[head]))
   direction=actor.look.select(direction,front,up,animation.headMovement,animation.headStraight)
   local look=actor.look.update(direction,dtReal or dt,vehicle:getID(),animation.headStraight and 0 or animation.headTilt)
@@ -128,12 +128,13 @@ function M.fixedFootPose(actor)
   end
   return result
 end
-function M.draw(actor,position,rotation,vehicle,data,seat,options,dt,dtReal)
+function M.draw(actor,position,rotation,vehicle,data,seat,options,dt,dtReal,camera,player)
   local v=options.visibility
-  local head=v.head and not(require('hotw/cameraPolicy').isSeatInterior(seat.id))
+  local head=v.head and not((camera or require('hotw/cameraPolicy')).isSeatInterior(seat.id))
   local visible=head or v.upperBody or v.lowerBody or v.hands or v.arms
   if not visible then M.hide(actor);return end
-  updatePose(actor,vehicle,data,position,rotation,options.animation,dt or 0,dtReal)
+  local view=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player or 0)
+  updatePose(actor,vehicle,data,position,rotation,options.animation,dt or 0,dtReal,view)
   local x,y,z,w=rotation.x,rotation.y,rotation.z,-rotation.w
   local a,b,c=1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)
   local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)

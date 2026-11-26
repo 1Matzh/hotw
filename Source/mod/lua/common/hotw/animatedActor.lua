@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- One native skinned model and engine animation thread; never uploads vertices.
+local function newInstance(require,player)
 local M={}
 local actor,definition,constructor
 local config,lastClip,hidden,editorConfig,editorPositions
@@ -244,3 +245,7 @@ function M.probe()
   return result
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

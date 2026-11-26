@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Bind once; follow only a real lever's live nodes/prop during rendering.
+local function newInstance(require,player)
 local M={}
 local bound,node,pid,offset,present,key,method,embedded,column
 local contacts,embeddedContacts,flexContacts
@@ -180,3 +181,7 @@ function M.position(vehicle)
 end
 function M.diagnostics()return {node=embedded and embedded.nodes[1]or node,prop=pid,offset=offset,present=present==true,method=method,key=key,column=column}end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

@@ -2,6 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 local rig=require('hotw/fullBodyRig')
 local m=require('hotw/clipIK').rigMath
@@ -16,11 +17,15 @@ local handbrake=require('hotw/handbrakeAnimation')
 local leverSettings=require('hotw/leverSettings')
 local idleAnimation=require('hotw/idleAnimation')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
+local exteriorHead,exteriorHeadVisible
 local hidden=true
 local serial,tick=0,0
 local previous,visibilityKey={},nil
 local meshList,activeCharacter
-local root='/temp/hotw/full-body/'
+local cache=require('hotw/rigCache')
+local root=cache.bodyDirectory()
+local suffix=player==0 and '' or ('P'..(player+1))
+local objectName,definitionName='hotwFullBodyDriver'..suffix,'hotwFullBodyDefinition'..suffix
 local poseScript,inspectScript,currentPose
 local poseCommand,poseEval
 local frameTimer
@@ -29,7 +34,13 @@ local poseWorkspace
 local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 local zeroPosition={0,0,0}
-function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; cameraPolicy.restorePresence(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
+function M.hide()
+  if obj and not hidden then obj:setHidden(true);hidden=true end
+  if exteriorHead then exteriorHead:setHidden(true);exteriorHeadVisible=false;visibilityKey=nil end
+  cameraPolicy.restorePresence()
+  require('hotw/paddleProps').restore()
+  diagnostics.drawing=false
+end
 function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
@@ -58,11 +69,15 @@ function M.getMotionBounds()
   motionBox[4],motionBox[5],motionBox[6]=hiX+margin,hiY+margin,hiZ+margin
   return motionBox
 end
+local function deleteExteriorHead()
+  if exteriorHead then exteriorHead:delete();exteriorHead,exteriorHeadVisible=nil,nil end
+end
 function M.clear()
   M.reset()
-  require('hotw/characterColors').detach()
+  require('hotw/characterColors').detach(player)
   seat.clear()
   pedals.clear()
+  deleteExteriorHead()
   if obj then obj:delete(); obj=nil end
   if definition then definition:delete(); definition=nil end
   if constructor then constructor:delete(); constructor=nil end
@@ -72,6 +87,7 @@ end
 local function resizeActor()
   -- The character/materials are unchanged. attach() rebinds existing color
   -- textures after import; detaching here would regenerate them on every size.
+  deleteExteriorHead()
   if obj then obj:delete();obj=nil end
   if definition then definition:delete();definition=nil end
   if constructor then constructor:delete();constructor=nil end
@@ -83,7 +99,7 @@ local function create(character)
   require('hotw/rigCache').cleanFullBody()
   serial=serial+1
   local stem=root..'body-'..os.time()..'-'..serial
-  local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
+  local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..suffix..os.time()..'_'..serial
   local factors=spec and(spec.skin and require('hotw/humanoidSkin').factors(spec)or spec.sizeFactors)
   assert(writeFile(asset,rig.shape(character.model,character.nativeReady,factors))~=false,'Could not write full-body shape')
   asset=require('hotw/rigCache').nativeShape(asset)
@@ -97,22 +113,25 @@ local function create(character)
   function hotwInspectDriverPose(%shape,%driver) {
     %driver.setFieldValue("hotwNativePose",%shape.getNodeTransform(%driver.getFieldValue("hotwInspectBone",0),true),0);
   }
-]]..'datablock StaticShapeData(hotwFullBodyDefinition) {shapeFile="'..asset..'";}; new StaticShape(hotwFullBodyDriver) {dataBlock=hotwFullBodyDefinition;position="0 0 -10000";scale="1 1 1";};'
+]]..string.format('datablock StaticShapeData(%s) {shapeFile="%s";}; new StaticShape(%s) {dataBlock=%s;position="0 0 -10000";scale="1 1 1";};',definitionName,asset,objectName,definitionName)
   -- Load the binary first: onAdd binds the constructor to the loaded shape.
   -- A matching _native.cs would enter the legacy imposter conversion path.
   script=script..'function '..name..'::onLoad(%this) {%this.setSequenceCyclic("hotw_pose",false);} singleton TSShapeConstructor('..name..') {baseShape="'..asset..'";};'
   assert(writeFile(stem..'_actor.cs',script)~=false)
-  loadJsonMaterialsFile(character.materials); TorqueScriptLua.exec(stem..'_actor.cs')
-  require('hotw/characterColors').attach(character)
-  obj=assert(scenetree.findObject('hotwFullBodyDriver'))
-  definition=assert(scenetree.findObject('hotwFullBodyDefinition'))
+  local materials=player>0 and jsonReadFile(character.materials)
+  local materialName=type(materials)=='table' and next(materials)
+  if not materialName or not scenetree.findObject(materialName) then loadJsonMaterialsFile(character.materials) end
+  TorqueScriptLua.exec(stem..'_actor.cs')
+  require('hotw/characterColors').attach(character,player)
+  obj=assert(scenetree.findObject(objectName))
+  definition=assert(scenetree.findObject(definitionName))
   constructor=assert(scenetree.findObject(name),'Missing native pose controller')
   poseScript=stem..'_pose.cs'
-  poseCommand='hotwApplyDriverPose('..name..',hotwFullBodyDriver);'
+  poseCommand='hotwApplyDriverPose('..name..','..objectName..');'
   poseEval=TorqueScript and TorqueScript.eval
   if not poseEval then assert(writeFile(poseScript,poseCommand)~=false)end
   inspectScript=stem..'_inspect.cs'
-  assert(writeFile(inspectScript,'hotwInspectDriverPose('..name..',hotwFullBodyDriver);')~=false)
+  assert(writeFile(inspectScript,'hotwInspectDriverPose('..name..','..objectName..');')~=false)
   obj.canSave=false; obj:setHidden(true);hidden=true
   if scenetree.MissionGroup then scenetree.MissionGroup:add(obj.obj) end
   assert(obj:playThread(0,'hotw_pose')==true); obj:setThreadTimeScale(0,0)
@@ -132,22 +151,45 @@ function M.setCharacter(character)
   spec,sourceAsset=nextSpec,asset;activeSizes=sizes;activeSizeKey=sizes and sizes.key
   create(character)
 end
-local function visibility(preferences,interior)
+local function createExteriorHead()
+  local name=objectName..'ExteriorHead'
+  exteriorHead=assert(createObject('StaticShape'))
+  exteriorHead:setField('dataBlock',0,definitionName)
+  exteriorHead.canSave=false
+  exteriorHead:registerObject(name)
+  if scenetree.MissionGroup then scenetree.MissionGroup:add(exteriorHead.obj) end
+  exteriorHead:setHidden(true)
+  exteriorHead:hideInRenderView(player)
+  assert(exteriorHead:playThread(0,'hotw_pose')==true)
+  exteriorHead:setThreadTimeScale(0,0)
+end
+
+local function visibility(preferences,interior,view)
   local upper=preferences.upperBody;if upper==nil then upper=preferences.body end
   local lower=preferences.lowerBody;if lower==nil then lower=preferences.body end
-  local key=tostring(upper)..tostring(lower)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)
+  local split=type(view)=='string' and view:match('^splitscreen')~=nil
+  local showExterior=split and interior and (upper or preferences.head)
+  local key=tostring(upper)..tostring(lower)..tostring(preferences.head)..tostring(preferences.hands)..tostring(preferences.arms)..tostring(interior)..tostring(split)
   if key==visibilityKey then return end; visibilityKey=key
+  -- StaticShape masks apply to the whole object. Share the posed shape and
+  -- display only the pieces removed from the interior in its other views.
+  if not split then deleteExteriorHead()
+  elseif showExterior and not exteriorHead then createExteriorHead() end
   for _,mesh in ipairs(meshList) do
-    local name=mesh.name; local show
+    local name=mesh.name; local show,exterior
     if name:find('rig_hotw_gloves_',1,true) then show=preferences.hands
     elseif name:find('rig_hotw_sleeves_',1,true) then show=preferences.arms
-    elseif name:find('rig_hotw_head_',1,true) then show=preferences.head and not interior
+    elseif name:find('rig_hotw_head_',1,true) then
+      show=preferences.head and not interior;exterior=preferences.head
     elseif name:find('rig_hotw_neck_cover',1,true) then show=upper and interior
-    elseif name:find('rig_hotw_neck',1,true) or name:find('rig_hotw_collar_',1,true) then show=upper and not interior
+    elseif name:find('rig_hotw_neck',1,true) or name:find('rig_hotw_collar_',1,true) then
+      show=upper and not interior;exterior=upper
     elseif name:find('rig_hotw_lowerbody',1,true) then show=lower
     else show=upper end
     obj:setMeshHidden(name,not show)
+    if exteriorHead then exteriorHead:setMeshHidden(name,not exterior) end
   end
+  if exteriorHead then exteriorHead:setHidden(not showExterior);exteriorHeadVisible=showExterior end
 end
 local poseMatrix,poseColumn
 local function transform(a)
@@ -219,11 +261,12 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local animation=interface.animation or {}
   rig.freezeFeet(spec,feet,floor,animation.pedals,require('hotw/pedalSettings').selected()~=nil)
   local interior=cameraPolicy.isDriverInterior(data)
+  local view=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)
   -- First-person follows the view. External/free cameras attract the gaze.
   -- Use the authored head anchor to avoid feeding its own motion back into
   -- the target; neck movement is only a small arc around this reference.
-  local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
-  local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
+  local forward=interior and inverse*(core_camera.getQuat(view)*vec3(0,1,0)) or nil
+  local camera=not interior and inverse*(core_camera.getPosition(view)-origin) or nil
   local follow=headLook.followEnabled(interior,animation.headMovement,animation.headView)
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['motion.head']]))
   local headForward=inverse*vehicle:getDirectionVector()
@@ -287,7 +330,12 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local preferences=interface.visibility
   diagnostics.interior=interior
   diagnostics.headYaw=math.deg(look.yaw);diagnostics.headPitch=math.deg(look.pitch)
-  visibility(preferences,interior)
+  visibility(preferences,interior,view)
+  if exteriorHeadVisible then
+    exteriorHead:setThreadPosition(0,tick==0 and .25 or .75)
+    exteriorHead:setTransform(base)
+    exteriorHead:setPosition(origin)
+  end
   local visible=preferences.upperBody or preferences.lowerBody or preferences.hands or preferences.arms or (preferences.head and not interior)
   -- Hiding the head in first person must not change who controls the cameras.
   if cameraPolicy.hasVisibleCharacterParts(preferences) then
@@ -374,3 +422,7 @@ function M.getNativeKnee(side) return nativeBone('shin.'..side) end
 function M.getNativeCalfEndpoint(side) return nativeBone('shin_endpoint.'..side) end
 function M.diagnostics() details();return diagnostics end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

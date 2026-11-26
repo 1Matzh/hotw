@@ -8,7 +8,7 @@ local renderer=require('hotw/passengerActors')
 local cameraPolicy=require('hotw/cameraPolicy')
 local path='/settings/hotw/passengers.json'
 local settings,contexts=nil,{}
-local owner,suspended
+local owners,suspended={},nil
 local fields={animation={'eyes','headPhysics','headStraight','headMovement','headTilt'},visibility={'head','upperBody','lowerBody','hands','arms'}}
 local function slot(seat)
   if seat.row==1 then return seat.column==2 and 'front:center'or 'front'end
@@ -22,17 +22,42 @@ local function links(value)
   end
   return result
 end
-local resolved,resolvedDriver,resolvedSettings
-local function options()
-  local driver=require('hotw/uiSettings').get()
-  if resolved and resolvedDriver==driver and resolvedSettings==settings then return resolved end
+local resolved={}
+local function preferences(player,document)
+  document=document or settings
+  return player~=0 and document.players and document.players[tostring(player)] or document
+end
+local function addPlayer(document,player)
+  document.players=document.players or {}
+  local key=tostring(player)
+  if not document.players[key] then
+    local target={}
+    for _,field in ipairs({'seats','allowed','links','frontHeight','rearHeight'})do target[field]=deepcopy(settings[field]) end
+    target.seats=target.seats or {}
+    document.players[key]=target
+  end
+  return document.players[key]
+end
+local function draft(player)
+  local document=deepcopy(settings)
+  if player~=0 then return document,addPlayer(document,player) end
+  for _,active in ipairs(require('hotw/splitScreenDrivers').players() or {})do
+    if active~=0 then addPlayer(document,active) end
+  end
+  return document,document
+end
+local function options(player)
+  local driver=require('hotw/uiSettings').get(player)
+  local passenger=preferences(player)
+  local cache=resolved[player]
+  if cache and cache.driver==driver and cache.passenger==passenger then return cache.options end
   local validated=require('hotw/uiSettings').validate(driver)
-  resolved={animation={},visibility={}}
+  local opts={animation={},visibility={}}
   for group,keys in pairs(fields)do for _,key in ipairs(keys)do
-    resolved[group][key]=settings.links[group][key]and validated[group][key]or(key=='headTilt'and 0 or false)
+    opts[group][key]=passenger.links[group][key]and validated[group][key]or(key=='headTilt'and 0 or false)
   end end
-  resolvedDriver,resolvedSettings=driver,settings
-  return resolved
+  resolved[player]={driver=driver,passenger=passenger,options=opts}
+  return opts
 end
 local function load()
   if settings then return end
@@ -63,15 +88,15 @@ local function save(nextSettings)
 end
 local function key(vehicle,data)return tostring(data.vehicleDirectory or '/vehicles/'..vehicle:getJBeamFilename()..'/')end
 local function discard(context)
-  require('hotw/cameraPolicy').restoreOccupants(context.vehicle)
+  context.camera.restoreOccupants(context.vehicle)
   for _,actor in pairs(context.actors)do renderer.remove(actor)end
 end
-local function context(vehicle,data)
+local function context(vehicle,data,player,camera)
   local id=vehicle:getID();local value=contexts[id]
-  if value and value.data~=data then discard(value);contexts[id]=nil;value=nil end
+  if value and (value.data~=data or value.player~=player) then discard(value);contexts[id]=nil;value=nil end
   if not value then
     local seats,rows=bindings.discover(vehicle,data)
-    value={vehicle=id,data=data,key=key(vehicle,data),seats=seats,rows=rows,actors={},cameraSeats={}}
+    value={vehicle=id,data=data,player=player,camera=camera,key=key(vehicle,data),seats=seats,rows=rows,actors={},cameraSeats={}}
     contexts[id]=value
     if not settings.seats and #seats>0 then
       local migrated=deepcopy(settings);migrated.seats={}
@@ -84,30 +109,34 @@ local function context(vehicle,data)
   end
   return value
 end
-local function current()
+local function current(player)
+  local camera=player==0 and cameraPolicy or require('hotw/splitScreenDrivers').module(player,'hotw/cameraPolicy')
+  if not camera then return end
   -- Walking has its own player vehicle. Keep the last seated vehicle until
   -- the player enters another car, without transferring passengers to it.
-  if gameplay_walk and gameplay_walk.isWalking()then
+  if gameplay_walk and gameplay_walk.isWalking(player)then
+    local owner=owners[player]
     local vehicle=owner and be:getObjectByID(owner)
     if vehicle then return contexts[owner],vehicle end
-    owner=nil;return
+    owners[player]=nil;return
   end
-  local vehicle=be:getPlayerVehicle(0)
+  local vehicle=be:getPlayerVehicle(player)
   local bundle=vehicle and core_vehicle_manager.getVehicleData(vehicle:getID())
-  if vehicle and bundle and bundle.vdata then owner=vehicle:getID();return context(vehicle,bundle.vdata),vehicle end
+  if vehicle and bundle and bundle.vdata then owners[player]=vehicle:getID();return context(vehicle,bundle.vdata,player,camera),vehicle end
 end
-local function allowed()
+local function allowed(player)
+  local saved=preferences(player)
   local out={}
   for _,character in ipairs(require('hotw/characters').state().characters)do
-    if settings.allowed[character.id]~=false then out[#out+1]=character.id end
+    if saved.allowed[character.id]~=false then out[#out+1]=character.id end
   end
   return out
 end
 local function reconcile(value,vehicle,visible,dt,dtReal)
   value.active=visible
-  local saved=settings.seats or {}
-  local driverRenderer=require('hotw/fullBodyRenderer')
-  local driverFrame=driverRenderer.getPresentationFrame()
+  local config=preferences(value.player);local saved=config.seats or {}
+  local driverRenderer=value.player==0 and require('hotw/fullBodyRenderer') or require('hotw/splitScreenDrivers').body(value.player)
+  local driverFrame=driverRenderer and driverRenderer.getPresentationFrame()
   local driver
   for _,seat in ipairs(value.seats)do if seat.driver then driver=seat;break end end
   if driverFrame and driverFrame.vehicleId==value.vehicle and driver then
@@ -118,7 +147,7 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
       value.driverCalibration=driverFrame.calibrationOffset and rotation:inversed()*driverFrame.calibrationOffset or nil
     end
   end
-  local shared=options()
+  local shared=options(value.player)
   local showPassengers=visible and cameraPolicy.hasVisibleCharacterParts(shared.visibility)
   for _,seat in ipairs(value.seats)do
     local id=not seat.driver and saved[slot(seat)];local actor=value.actors[seat.id]
@@ -141,23 +170,24 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
           local pelvis=origin+bodyRotation*vec3(hips[4],hips[8],hips[12])
           origin=origin+lateral*(desired-pelvis):dot(lateral)
         end
-        local height=seat.row==1 and settings.frontHeight or settings.rearHeight
+        local height=seat.row==1 and config.frontHeight or config.rearHeight
         if height~=0 then origin=origin+vehicle:getDirectionVectorUp()*height end
-        renderer.draw(actor,origin,bodyRotation,vehicle,value.data,seat,shared,dt,dtReal)else renderer.hide(actor)end
+        renderer.draw(actor,origin,bodyRotation,vehicle,value.data,seat,shared,dt,dtReal,value.camera,value.player)else renderer.hide(actor)end
     else renderer.hide(actor)end
   end
-  local driverVisibility=require('hotw/uiSettings').get().visibility
+  local driverVisibility=require('hotw/uiSettings').get(value.player).visibility
   if visible and cameraPolicy.hasVisibleCharacterParts(driverVisibility) then
-    cameraPolicy.updateOccupants(value.vehicle,value.seats,value.cameraSeats)
+    value.camera.updateOccupants(value.vehicle,value.seats,value.cameraSeats)
   else
-    cameraPolicy.restoreOccupants(value.vehicle)
+    value.camera.restoreOccupants(value.vehicle)
   end
 end
-function M.state()
-  load();local value=current();local seats={};M.presenceChanged()
-  local eligible={};for _,id in ipairs(allowed())do eligible[id]=true end
+function M.state(player)
+  player=player or 0
+  load();local value=current(player);local seats={};M.presenceChanged()
+  local eligible={};for _,id in ipairs(allowed(player))do eligible[id]=true end
   if value then
-    local saved=settings.seats or {}
+    local config=preferences(value.player);local saved=config.seats or {}
     for _,seat in ipairs(value.seats)do
       local character=not seat.driver and require('hotw/characters').find(saved[slot(seat)])or nil
       seats[#seats+1]={id=seat.id,label=seat.label,driver=seat.driver,blocked=seat.blocked and not seat.driver,
@@ -165,21 +195,23 @@ function M.state()
         character=character and character.name or nil}
     end
   end
-  return {success=true,key=value and value.key,vehicleId=value and value.vehicle,rows=value and value.rows or 0,seats=seats,allowed=eligible,links=deepcopy(settings.links),frontHeight=settings.frontHeight,rearHeight=settings.rearHeight}
+  local config=preferences(player)
+  return {success=true,key=value and value.key,vehicleId=value and value.vehicle,rows=value and value.rows or 0,seats=seats,allowed=eligible,links=deepcopy(config.links),frontHeight=config.frontHeight,rearHeight=config.rearHeight}
 end
-function M.setSeat(id,enabled)
-  load();local value,vehicle=current()
+function M.setSeat(id,enabled,player)
+  player=player or 0
+  load();local value,vehicle=current(player)
   if not value then return {success=false,message='No vehicle available.'}end
   M.presenceChanged()
   local target
   for _,seat in ipairs(value.seats)do if seat.id==id then target=seat;break end end
   if not target or target.driver or not target.available or (enabled==true and target.blocked)then return {success=false,message='This seat is unavailable.'}end
-  local nextSettings=deepcopy(settings);local saved=nextSettings.seats or {};nextSettings.seats=saved;nextSettings.vehicles=nil
+  local nextSettings,targetSettings=draft(player);local saved=targetSettings.seats or {};targetSettings.seats=saved;targetSettings.vehicles=nil
   local selected=slot(target)
   if enabled~=true then
     saved[selected]=nil
   elseif not require('hotw/characters').find(saved[selected]) then
-    local pool=allowed()
+    local pool=allowed(player)
     if #pool==0 then return {success=false,message='Allow at least one passenger character.'}end
     saved[selected]=pool[math.random(#pool)]
   end
@@ -193,31 +225,35 @@ function M.setSeat(id,enabled)
     local actor=value.actors[id];renderer.remove(actor);value.actors[id]=nil
     return {success=false,message='Could not change passenger: '..tostring(err)}
   end
-  return M.state()
+  return M.state(player)
 end
-function M.setAllowed(id,enabled)
+function M.setAllowed(id,enabled,player)
+  player=player or 0
   load()
   if not require('hotw/characters').find(id)or type(enabled)~='boolean'then return {success=false,message='Unknown passenger character.'}end
-  local nextSettings=deepcopy(settings);nextSettings.allowed[id]=enabled
+  local nextSettings,target=draft(player);target.allowed[id]=enabled
   local ok,err=pcall(save,nextSettings)
-  return ok and M.state()or {success=false,message=tostring(err)}
+  return ok and M.state(player)or {success=false,message=tostring(err)}
 end
-function M.setOptionLink(group,key,enabled)
+function M.setOptionLink(group,key,enabled,player)
+  player=player or 0
   load()
-  if type(enabled)~='boolean'or not settings.links[group]or settings.links[group][key]==nil then return {success=false,message='Unknown passenger option.'}end
-  local nextSettings=deepcopy(settings);nextSettings.links[group][key]=enabled
+  local config=preferences(player)
+  if type(enabled)~='boolean'or not config.links[group]or config.links[group][key]==nil then return {success=false,message='Unknown passenger option.'}end
+  local nextSettings,target=draft(player);target.links[group][key]=enabled
   local ok,err=pcall(save,nextSettings)
-  return ok and M.state()or {success=false,message=tostring(err)}
+  return ok and M.state(player)or {success=false,message=tostring(err)}
 end
-local function setHeight(field,label,value)
+local function setHeight(field,label,value,player)
+  player=player or 0
   load()
   if type(value)~='number'or value~=value or value<-.3 or value>.3 then return {success=false,message=label..' passenger height must be between -30 and 30 cm.'}end
-  local nextSettings=deepcopy(settings);nextSettings[field]=value
+  local nextSettings,target=draft(player);target[field]=value
   local ok,err=pcall(save,nextSettings)
-  return ok and M.state()or {success=false,message=tostring(err)}
+  return ok and M.state(player)or {success=false,message=tostring(err)}
 end
-function M.setFrontHeight(value)return setHeight('frontHeight','Front',value)end
-function M.setRearHeight(value)return setHeight('rearHeight','Rear',value)end
+function M.setFrontHeight(value,player)return setHeight('frontHeight','Front',value,player)end
+function M.setRearHeight(value,player)return setHeight('rearHeight','Rear',value,player)end
 function M.presenceChanged()
   local native=gameplay_seatOccupants
   if not(native and native.getSeats)then return end
@@ -226,7 +262,7 @@ function M.presenceChanged()
     for _,seat in ipairs(value.seats)do
       seat.blocked,seat.localPlayer=false,false
       for _,entry in ipairs(entries)do if entry.seatId==seat.id then
-        seat.blocked=bindings.blocked(entry);seat.localPlayer=entry.occupied==true and entry.player==0
+        seat.blocked=bindings.blocked(entry);seat.localPlayer=entry.occupied==true and entry.player==value.player
         seat.partPath=entry.partPath
         break
       end end
@@ -236,17 +272,28 @@ end
 function M.step(dt,dtReal)
   load()
   if not require('hotw/uiSettings').get().general.enabled then
-    if not suspended then renderer.hideAll();require('hotw/cameraPolicy').clearOccupants();suspended=true end
+    if not suspended then renderer.hideAll();for _,value in pairs(contexts)do value.camera.restoreOccupants(value.vehicle) end;suspended=true end
     return
   end
   suspended=false
-  local focused,focusedVehicle=current()
+  local inUse={}
+  local roster=require('hotw/splitScreenDrivers').players() or {0}
+  for _,player in ipairs(roster)do
+    local car=be:getPlayerVehicle(player)
+    local id=car and car:getID()
+    if not inUse[id] then
+      local focused,vehicle=current(player)
+      if focused then inUse[focused.vehicle]=vehicle end
+    end
+  end
   for id,value in pairs(contexts)do
     -- Cached inactive cars have no animation, native calls or data scans.
     -- Destruction/reset hooks dispose their actors when the vehicle changes.
-    local active=focused~=nil and id==focused.vehicle
-    if active or value.active then
-      local vehicle=active and focusedVehicle or be:getObjectByID(id)
+    local active=inUse[id]~=nil
+    if not active and value.player~=0 then
+      discard(value);contexts[id]=nil
+    elseif active or value.active then
+      local vehicle=inUse[id] or be:getObjectByID(id)
       if not vehicle then discard(value);contexts[id]=nil
       else
         local bundle=core_vehicle_manager.getVehicleData(id)
@@ -256,8 +303,14 @@ function M.step(dt,dtReal)
     end
   end
 end
-function M.reset(id)if contexts[id]then discard(contexts[id]);contexts[id]=nil end;if owner==id then owner=nil end end
-function M.clear()require('hotw/cameraPolicy').clearOccupants();renderer.clear();contexts={};owner,suspended=nil,nil;settings=nil;resolved,resolvedDriver,resolvedSettings=nil,nil,nil end
+function M.reset(id)
+  if contexts[id] then discard(contexts[id]);contexts[id]=nil end
+  for player,owner in pairs(owners)do if owner==id then owners[player]=nil end end
+end
+function M.clear()
+  for _,value in pairs(contexts)do value.camera.restoreOccupants(value.vehicle) end
+  renderer.clear();contexts,owners,resolved={},{},{};settings,suspended=nil,nil
+end
 function M.diagnostics()
   load()
   local result=renderer.diagnostics();result.seats={}
@@ -269,7 +322,7 @@ function M.diagnostics()
       legs=renderer.fixedFootPose and renderer.fixedFootPose(actor),
       forward=actor.rotation and (actor.rotation*vec3(0,-1,0)):toTable(),up=actor.rotation and (actor.rotation*vec3(0,0,1)):toTable()}
   end end
-  result.options=deepcopy(options());result.frontHeight=settings.frontHeight;result.rearHeight=settings.rearHeight
+  result.options=deepcopy(options(0));result.frontHeight=settings.frontHeight;result.rearHeight=settings.rearHeight
   return result
 end
 return M

@@ -169,7 +169,9 @@ local function render(dt)
   local ui=package.loaded['hotw/uiSettings']
   local preferences=ui and ui.get()
   local general=preferences and preferences.general
-  if general and (general.enabled==false or general.motionBlurMask==false)then
+  -- This post effect uses one camera projection for the whole frame.
+  local split=render_splitScreen and render_splitScreen.getCurrentConfiguration()
+  if split or (general and (general.enabled==false or general.motionBlurMask==false))then
     enable(false);previous=nil;swept={};count=0;return
   end
   debugMask=(preferences and preferences.debug and preferences.debug.enabled and preferences.debug.mask==true)or previewRemaining>0

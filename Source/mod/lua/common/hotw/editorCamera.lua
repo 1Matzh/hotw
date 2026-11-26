@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Temporary close-up cameras, owned by one editor lease and restored on close.
+local function newInstance(require,player)
 local M={}
 local active,saved,profiles
 local views={
@@ -10,16 +11,19 @@ local views={
   side={offset={-.55,0,0},up={0,0,1},fov=50},
   top={offset={0,0,.45},up={0,-1,0},fov=55}
 }
+local function contextId()
+  return (core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)) or 'main'
+end
 
 function M.stop(restore)
   local previous=active
   active=nil
   local snapshot=saved
   saved=nil
-  if restore and previous and snapshot and core_camera.getActiveCamName(0)=='free' then
-    local vehicle=be:getPlayerVehicle(0)
-    if vehicle and vehicle:getID()==previous.vehicleId and not (gameplay_walk and gameplay_walk.isWalking()) then
-      core_camera.setContextCameraState('main',snapshot)
+  if restore and previous and snapshot and contextId()==previous.context and core_camera.getActiveCamName(player)=='free' then
+    local vehicle=be:getPlayerVehicle(player)
+    if vehicle and vehicle:getID()==previous.vehicleId and not (gameplay_walk and gameplay_walk.isWalking(player)) then
+      core_camera.setContextCameraState(previous.context,snapshot)
     end
   end
 end
@@ -29,7 +33,7 @@ function M.update()
   local current,wheel,data,vehicle=require('hotw/wheelSettings').resolve()
   if not current or current.key~=active.key or current.vehicleId~=active.vehicleId then M.stop(false); return end
   -- Respect a camera selected by the user instead of forcing the editor view back.
-  if core_camera.getActiveCamName(0)~='free' then M.stop(false); return end
+  if contextId()~=active.context or core_camera.getActiveCamName(player)~='free' then M.stop(false); return end
   local neutral
   for _,p in pairs(data.props or {}) do
     if (p.originalMesh or p.mesh)=='hotw_arms_prop' and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal then neutral=p; break end
@@ -44,18 +48,30 @@ function M.update()
   local target=matrix:getColumn(3)+vehicle:getPosition()+quat(matrix:toQuatF())*center
   local spec=views[active.view]
   local offset=rotation*vec3(spec.offset)
-  core_camera.setPosition(0,target+offset)
-  core_camera.setRotation(vehicle:getID(),quatFromDir(-offset,rotation*vec3(spec.up)))
-  core_camera.setFOV(vehicle:getID(),spec.fov)
+  local pos,rot=target+offset,quatFromDir(-offset,rotation*vec3(spec.up))
+  if active.context=='main' then
+    core_camera.setPosition(player,pos)
+    core_camera.setRotation(vehicle:getID(),rot)
+    core_camera.setFOV(vehicle:getID(),spec.fov)
+  else
+    core_camera.setContextCameraState(active.context,{cam='free',pos=pos,rot=rot,fov=spec.fov})
+  end
 end
 
 function M.start(id,key,vehicleId,view)
   assert(views[view],'Invalid adjustment view.')
   if active and active.id~=id then M.stop(true) end
-  if not active then saved=core_camera.getContextCameraState('main') end
-  active={id=id,key=key,vehicleId=vehicleId,view=view}
-  core_camera.setByName(0,'free',false)
+  local context=contextId()
+  assert(player==0 or context~='main','No split-screen view is available for this player.')
+  if not active then saved=core_camera.getContextCameraState(context) end
+  active={id=id,key=key,vehicleId=vehicleId,view=view,context=context}
+  if context=='main' then core_camera.setByName(player,'free',false)
+  else core_camera.setContextCamera(context,'free',false) end
   M.update()
 end
 
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

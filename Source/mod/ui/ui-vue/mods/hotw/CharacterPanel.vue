@@ -10,7 +10,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-character-grid" role="group" :aria-label="t(&quot;Driver character&quot;)">
       <div v-for="character in visibleCharacters" :key="character.id" class="hotw-character-entry">
       <button type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired class="hotw-character-card"
-        :class="{selected:character.id===selected,'is-focused':character.id===focused}" :aria-pressed="character.id===selected"
+        :class="{selected:character.id===activeCharacter,'is-focused':character.id===focused}" :aria-pressed="character.id===activeCharacter"
         @focus="focused=character.id" @blur="focused=null"
         :aria-label="character.name" :aria-describedby="formatAuthors(character) ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
         <div class="hotw-character-image">
@@ -22,7 +22,9 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         </span>
       </button>
       <div class="hotw-character-badges">
-        <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
+        <span v-if="badges[character.id]" class="hotw-character-check" :style="badges[character.id].style"
+          :aria-hidden="players.length ? undefined : true" :role="players.length ? 'img' : undefined"
+          :title="badges[character.id].label" :aria-label="badges[character.id].label"><HotwIcon name="check" /></span>
         <PassengerToggle class="hotw-passenger-choice" :model-value="Boolean(passengers.allowed[character.id])"
           :label="t('Allow {name} as passenger',{name:character.name})" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
       </div>
@@ -81,7 +83,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <slot name="settings" />
     <section class="hotw-character-colors" :aria-label="t(&quot;Character colors&quot;)">
       <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>{{t("Colors")}}</span></h3>
-      <CharacterColors v-if="characters.length" :character="selected" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
+      <CharacterColors v-if="characters.length" :character="activeCharacter" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
     </section>
   </div>
 </template>
@@ -101,8 +103,22 @@ import {useUINavState} from '@/services/uiNavState'
 import {setFocus} from '@/services/uiNavFocus'
 const props=defineProps({disabled:Boolean,confirmReset:Function})
 const emit=defineEmits(['busy','passenger-state'])
-const {api,events}=useBridge()
+const {events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
+const players=ref([]),activePlayer=inject('hotwMenuPlayer').value
+const activeCharacter=computed(()=>players.value.find(player=>player.player===activePlayer)?.character||selected.value)
+const badges=computed(()=>{
+  if(!players.value.length)return {[selected.value]:{}}
+  const groups=new Map()
+  for(const player of players.value){
+    if(!groups.has(player.character))groups.set(player.character,[])
+    groups.get(player.character).push(player)
+  }
+  return Object.fromEntries([...groups].map(([id,wearing])=>{
+    const stops=wearing.map((player,i)=>`${player.color} ${i*100/wearing.length}% ${(i+1)*100/wearing.length}%`)
+    return [id,{style:{background:wearing.length===1?wearing[0].color:`conic-gradient(${stops.join(', ')})`},label:wearing.map(player=>player.label||t('Player {number}',{number:player.player+1})).join(', ')}]
+  }))
+})
 const hubAvailable=ref(false)
 const pageSize=6
 const page=ref(1),previousPage=ref(null),nextPage=ref(null)
@@ -118,7 +134,7 @@ let frontHeightLoaded=false,rearHeightLoaded=false
 let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,passengerRevision=0
 let hubDialog=null
 let charactersPending=false
-function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+const lua=inject('hotwMenuRequest')()
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(msg),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){
   if(!data||data.success===false)throw Error(data?.message||'Could not load characters.')
@@ -127,8 +143,13 @@ function accept(data){
   characters.value=data.characters
   hubAvailable.value=data.hubAvailable===true
   selected.value=data.selected
+  players.value=(data.players||[]).map(player=>({
+    ...player,
+    color:/^#[0-9a-f]{6}$/i.test(player.color||'')?player.color:'var(--accent)',
+    label:player.label,
+  }))
   if(firstLoad){
-    const index=characters.value.findIndex(character=>character.id===selected.value)
+    const index=characters.value.findIndex(character=>character.id===activeCharacter.value)
     page.value=index<0 ? 1 : Math.floor(index/pageSize)+1
   }else page.value=Math.min(page.value,pageCount.value)
   failed.value=false
@@ -187,9 +208,9 @@ function applyFrontHeight(){return passengerAction('setFrontPassengerHeight',[fr
 function applyRearHeight(){return passengerAction('setRearPassengerHeight',[rearHeight.value/100],'Rear passenger height applied.')}
 function toggleSeat(seat){return passengerAction('setPassengerSeat',[seat.id,!seat.enabled],seat.enabled?'Passenger removed.':'Passenger added.')}
 function allowCharacter(character){const enabled=!passengers.value.allowed[character.id];return passengerAction('setPassengerCharacterAllowed',[character.id,enabled],enabled?'Character allowed as passenger.':'Character excluded from passenger selection.')}
-async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===selected.value)return;const card=document.activeElement;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&card?.isConnected)card.focus({preventScroll:true})}}}
-onMounted(()=>{events.on('HotwCharactersChanged',onCharactersChanged);load();passengerTimer=setInterval(()=>{if(!busy.value&&!colorBusy.value&&!props.disabled)refreshPassengers().catch(()=>{})},1500)})
-onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharactersChanged);hubDialog?.close?.(false);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
+async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===activeCharacter.value)return;const card=document.activeElement;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&card?.isConnected)card.focus({preventScroll:true})}}}
+onMounted(()=>{events.on('HotwCharactersChanged',onCharactersChanged);events.on('HotwSplitScreenChanged',onCharactersChanged);load();passengerTimer=setInterval(()=>{if(!busy.value&&!colorBusy.value&&!props.disabled)refreshPassengers().catch(()=>{})},1500)})
+onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharactersChanged);events.off('HotwSplitScreenChanged',onCharactersChanged);hubDialog?.close?.(false);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
 </script>
 
 <style>

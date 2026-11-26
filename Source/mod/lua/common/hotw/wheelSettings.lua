@@ -2,9 +2,11 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 local files=require('hotw/calibrationFiles')
 local saved,defaults,applied,activeKey,activeAsset
+local handsDocument,appliedHands,appliedBody
 local bodyDefaults,activeVehicleKey,activeVehicleId
 local report,poseConfig
 local drag
@@ -18,8 +20,9 @@ local function zero()
   }
 end
 local function load()
-  if saved then return end
   local file=files.get('hands')
+  if handsDocument==file then return end
+  handsDocument=file
   saved=type(file.wheels)=='table' and file.wheels or {}
   -- Resolve vehicle-qualified keys to shared mesh identities while retaining
   -- their original entries for compatibility with existing configurations.
@@ -28,14 +31,16 @@ local function load()
     local mesh=key:match('::(.+)$')
     if mesh and not saved[mesh] then saved[mesh]=deepcopy(saved[key]) end
   end
-  defaults=jsonReadFile('/hotw/handsDefaults.json') or {}
-  defaults=defaults.wheels or defaults
-  local body=jsonReadFile('/hotw/bodyDefaults.json')
-  bodyDefaults=type(body)=='table' and body.vehicles or {}
+  if not defaults then
+    defaults=jsonReadFile('/hotw/handsDefaults.json') or {}
+    defaults=defaults.wheels or defaults
+    local body=jsonReadFile('/hotw/bodyDefaults.json')
+    bodyDefaults=type(body)=='table' and body.vehicles or {}
+  end
 end
 function M.resolve()
-  if gameplay_walk and gameplay_walk.isWalking() then return nil,'Enter a vehicle to adjust your hands.' end
-  local v=be:getPlayerVehicle(0); if not v then return nil,'Enter a vehicle to adjust your hands.' end
+  if gameplay_walk and gameplay_walk.isWalking(player) then return nil,'Enter a vehicle to adjust your hands.' end
+  local v=be:getPlayerVehicle(player); if not v then return nil,'Enter a vehicle to adjust your hands.' end
   local bundle=core_vehicle_manager.getVehicleData(v:getID())
   local data=bundle and bundle.vdata
   local found=require('hotw/wheelSelector').select(data and data.props,true)
@@ -125,8 +130,12 @@ end
 function M.activate(key,car,owner)
   load()
   if car==nil then local c=assert(M.resolve());car,owner=c.vehicleKey,c.vehicleId end
-  if activeKey==key and activeVehicleKey==car and activeVehicleId==owner then return activeAsset end
+  local body=files.get('body')
+  local sameOwner=activeKey==key and activeVehicleKey==car and activeVehicleId==owner
+  if sameOwner and (editor or drag or previewOnly or (appliedHands==handsDocument and appliedBody==body)) then return activeAsset end
   local c=validate(choose(key,car))
+  appliedHands,appliedBody=handsDocument,files.get('body')
+  if sameOwner and applied and same(c,applied) then return activeAsset end
   local reuse=activeAsset and applied and not editor and not previewOnly and not drag and same(c,applied)
   require('hotw/editorCamera').stop(false)
   require('hotw/animatedActor').setPreview(nil); drag=nil
@@ -425,3 +434,7 @@ function M.clearSession()
 end
 M.validate=validate
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

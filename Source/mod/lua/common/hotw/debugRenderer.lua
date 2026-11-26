@@ -2,6 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 
 local function world(frame,value)
@@ -80,3 +81,7 @@ function M.draw(values)
 end
 
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

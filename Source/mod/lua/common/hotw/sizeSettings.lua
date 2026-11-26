@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Independent size preferences; old calibration entries remain untouched.
+local function newInstance(require,player)
 local M={}
 local files=require('hotw/calibrationFiles')
 local cached
@@ -21,8 +22,8 @@ function M.current(vehicle,data,wheel)
   return cached
 end
 local function context()
-  if gameplay_walk and gameplay_walk.isWalking() then return end
-  local v=be:getPlayerVehicle(0);if not v then return end
+  if gameplay_walk and gameplay_walk.isWalking(player) then return end
+  local v=be:getPlayerVehicle(player);if not v then return end
   local bundle=core_vehicle_manager.getVehicleData(v:getID());local data=bundle and bundle.vdata
   if not data or not data.vehicleDirectory or data.vehicleDirectory=='' then return end
   local wheel=require('hotw/wheelSettings').resolve()
@@ -50,3 +51,7 @@ function M.apply(scope,value,owner)
   return ok and result or {success=false,message=tostring(result)}
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

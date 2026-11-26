@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Small live pose offsets: no animation/mesh rebuilds while editing feet.
+local function newInstance(require,player)
 local M={}
 local path='/settings/hotw/feet.json'
 local files=require('hotw/calibrationFiles')
@@ -11,12 +12,15 @@ local cache={}
 local signals={'throttle','brake','clutch'}
 local function zero() return {position={0,0,0},rotation={0,0,0}} end
 local function load()
-  if document then return end
-  document=files.get('feet')
+  local saved=files.get('feet')
+  if document==saved then return end
+  document=saved;cache={}
   if type(document)~='table' then document={} end
   if type(document.poses)~='table' then document.poses={} end
-  local bundled=jsonReadFile('/hotw/feetDefaults.json')
-  defaults=type(bundled)=='table' and type(bundled.calibrations)=='table' and bundled.calibrations or {}
+  if not defaults then
+    local bundled=jsonReadFile('/hotw/feetDefaults.json')
+    defaults=type(bundled)=='table' and type(bundled.calibrations)=='table' and bundled.calibrations or {}
+  end
 end
 local function defaultPose(key)
   local shared=key:match('::([^:]+::[^:]+)$')
@@ -74,8 +78,8 @@ function M.calibration(key)
 end
 function M.selected() return editor and editor.selected end
 local function resolve()
-  if gameplay_walk and gameplay_walk.isWalking() then return nil,'Enter a vehicle to adjust your feet.' end
-  local vehicle=be:getPlayerVehicle(0)
+  if gameplay_walk and gameplay_walk.isWalking(player) then return nil,'Enter a vehicle to adjust your feet.' end
+  local vehicle=be:getPlayerVehicle(player)
   if not vehicle then return nil,'Enter a vehicle to adjust your feet.' end
   local bundle=core_vehicle_manager.getVehicleData(vehicle:getID())
   if not bundle or not bundle.vdata then return nil,'Waiting for vehicle pedals.' end
@@ -198,3 +202,7 @@ function M.clearSession() editor=nil end
 function M.clear() document,defaults,editor=nil,nil,nil;cache={};files.clear() end
 M.validate=validate
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Lever hand contacts share hands.json, keyed by mesh and anatomical hand.
+local function newInstance(require,player)
 local files=require('hotw/calibrationFiles')
 local zero={position={0,0,0},rotation={0,0,0},closure=0}
 local function validate(value)
@@ -56,22 +57,35 @@ local function create(kind,section,label,unavailable,inactive)
     return result
   end
   function M.detach()owner,key,side,editor=nil,nil,nil,nil;pose=zero end
+  local appliedDocument
   function M.bind(mesh,id,hand)
-    if key==mesh and owner==id and side==hand then return end
+    local document=files.get('hands')
+    if key==mesh and owner==id and side==hand then
+      if key and not editor and appliedDocument~=document then pose=saved() end
+      appliedDocument=document
+      return
+    end
     M.detach();key,owner,side=mesh,id,hand
+    appliedDocument=document
     if key then pose=saved() end
   end
   local function ready()
-    local vehicle=be:getPlayerVehicle(0)
-    return key and vehicle and vehicle:getID()==owner and not (gameplay_walk and gameplay_walk.isWalking())
+    local vehicle=be:getPlayerVehicle(player)
+    return key and vehicle and vehicle:getID()==owner and not (gameplay_walk and gameplay_walk.isWalking(player))
   end
   function M.editing()return editor~=nil and not editor.paused end
-  function M.current()return pose end
+  function M.current()
+    if key and not editor then
+      local document=files.get('hands')
+      if appliedDocument~=document then pose=saved();appliedDocument=document end
+    end
+    return pose
+  end
   function M.state()
     if not ready() then return {success=true,available=false,message=unavailable} end
     local _,hasSaved,hasDefault=saved()
     return {success=true,available=true,key=key,vehicleId=owner,side=side,hasSavedConfiguration=hasSaved,hasDefaultConfiguration=hasDefault,
-      selected=kind,pedals={{value=kind,label=label}},values={[kind]=editable(pose)},session=editor and editor.id}
+      selected=kind,pedals={{value=kind,label=label}},values={[kind]=editable(M.current())},session=editor and editor.id}
   end
   local function action(fn)
     local ok,result=pcall(fn);return ok and result or {success=false,message=tostring(result)}
@@ -83,6 +97,7 @@ local function create(kind,section,label,unavailable,inactive)
     return action(function()
       assert(ready(),unavailable)
       if editor then editor.paused=false;return M.state() end
+      M.current()
       serial=serial+1;editor={id=serial,original=deepcopy(pose)}
       pose=editable(pose)
       return M.state()
@@ -121,3 +136,7 @@ end
 local gear=create('lever','shifters','Gear lever','No gear lever found in this vehicle.','This gear lever editor is no longer active.')
 gear.handbrake=create('handbrake','handbrakes','Handbrake','No handbrake lever found in this vehicle.','This handbrake editor is no longer active.')
 return gear
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

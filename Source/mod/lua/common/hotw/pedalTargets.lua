@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Follow the actual animated props; geometry is optional, not a prerequisite.
+local function newInstance(require,player)
 local M={}
 local contacts,overrides,binding,soleLength,defaults
 local m=require('hotw/clipIK').rigMath
@@ -404,3 +405,7 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
 end
 M.candidate=candidate
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

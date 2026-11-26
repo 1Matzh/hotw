@@ -430,6 +430,7 @@ lua/common/hotw/shiftAnimation.lua
 lua/common/hotw/shifterTarget.lua
 lua/common/hotw/sizeRig.lua
 lua/common/hotw/sizeSettings.lua
+lua/common/hotw/splitScreenDrivers.lua
 lua/common/hotw/supportLink.lua
 lua/common/hotw/tabInput.lua
 lua/common/hotw/uiSettings.lua

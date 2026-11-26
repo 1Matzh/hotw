@@ -2,6 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 local m=require('hotw/clipIK').rigMath
 local owner,binding,signal,replayTime,replayFile,wasReplay
@@ -147,3 +148,7 @@ function M.apply(spec,out,horn,wheel)
 end
 function M.diagnostics()return {vehicleId=owner,signal=signal,pressed=state.pressed,active=state.active,stage=state.stage,phase=state.phase}end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

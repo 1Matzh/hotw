@@ -20,19 +20,19 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 </template>
 <script setup>
 import {t} from './i18n.js'
-import {ref,watch,onMounted,onBeforeUnmount} from 'vue'
+import {ref,inject,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
 import HotwIcon from './HotwIcon.vue'
 import ColorWheel from './ColorWheel.vue'
 const props=defineProps({character:String,disabled:Boolean,confirmReset:Function})
 const emit=defineEmits(['busy'])
-const {api,events}=useBridge()
+const {events}=useBridge()
 const groups=[{id:'clothing',label:'Clothing & accessories',icon:'body',description:'Change the outfit without changing skin or hair.'},{id:'skin',label:'Skin & hair',icon:'head',description:'Change skin and hair without changing the outfit.'}]
 const base=()=>({hue:0,strength:0,lightness:0,mode:'colorize'}),copy=x=>JSON.parse(JSON.stringify(x))
 const draft=ref({clothing:base(),skin:base()}),saved=ref(copy(draft.value)),available=ref({clothing:true,skin:true}),working=ref(false),failed=ref(false)
 let disposed=false,timer=null,serial=0,applying=false
-function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+const lua=inject('hotwMenuRequest')()
 function busy(value){working.value=value;emit('busy',value)}
 function notify(message,type='error'){if(!disposed)events.emit('toastrMsg',{label:'hotw-color-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(message),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Could not load character colors.');return data}

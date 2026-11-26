@@ -4,6 +4,7 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Only private HOTW materials are changed. Textures are generated on demand in
 -- bounded replacement sets; no mesh/animation import or per-frame recoloring.
+local function controller(characterId)
 local M={}
 local mathColor=require('hotw/colorMath')
 local path='/settings/hotw/character.json'
@@ -37,7 +38,7 @@ local function clean(keep)
       -- Check the complete private path, not just the basename returned by
       -- the VFS scan. Never follow nested/traversal paths or foreign results.
       local name=type(file)=='string' and file:sub(1,#folder)==folder and file:sub(#folder+1)
-      if name and name:match('^hotw%-color%-[%w_%-]+%-%d+%-[ch]%-%d+%-%d+%-%d+%.png$') and not (keep and keep[file]) then FS:removeFile(file) end
+      if name and name:match('^hotw%-color%-(.+)%-%a+%-%d+%-[ch]%-%d+%-%d+%-%d+%.png$')==characterId and not (keep and keep[file]) then FS:removeFile(file) end
     end
   end
 end
@@ -50,7 +51,7 @@ end
 local function save(id,values)
   local exists=FS:fileExists(path)
   local original=exists and assert(readFile(path),'Could not back up character settings')
-  local file=exists and jsonReadFile(path) or {schema=1,character=id}
+  local file=exists and jsonReadFile(path) or {schema=1}
   assert(type(file)=='table','Could not read character settings')
   file=deepcopy(file);file.colors=type(file.colors)=='table' and file.colors or {};file.colors[id]=deepcopy(values)
   FS:directoryCreate('/settings/hotw',true)
@@ -146,18 +147,17 @@ function M.attach(character)
   if next(groups) then begin(deepcopy(applied),groups,false) end
 end
 function M.state()
-  local id=require('hotw/characters').current().id
+  local id=characterId
   local domains={clothing=false,skin=false}
   for _,entry in ipairs(catalog(id)) do domains[entry.group]=true end
   return {success=true,character=id,values=attached==id and deepcopy(applied) or preferences(id),available=domains,
     busy=job~=nil,progress=job and job.progress or 1,error=lastError,result=lastResult}
 end
-function M.apply(group,value)
+function M.apply(group,value,character)
   local ok,err=pcall(function()
     assert(group=='clothing' or group=='skin','Unknown character color group.')
     assert(not job,'Character colors are still being applied.')
     local cleanValue=mathColor.validate(value)
-    local character=require('hotw/characters').current()
     local available=false;for _,entry in ipairs(catalog(character.id)) do if entry.group==group then available=true end end
     assert(available,'This character does not have this color group.')
     local initial=attached~=character.id
@@ -190,5 +190,46 @@ function M.step()
       local keep={};for _,p in pairs(maps) do keep[p]=true end;clean(keep);return
     end
   until timer:stop()>3
+end
+return M
+end
+
+local M={}
+local controllers,owners={},{}
+local function forCharacter(id)
+  if not controllers[id] then controllers[id]=controller(id) end
+  return controllers[id]
+end
+local function selected(player)
+  return forCharacter(require('hotw/characters').current(player).id)
+end
+function M.busy()
+  for _,instance in pairs(controllers)do if instance.busy() then return true end end
+  return false
+end
+function M.detach(player)
+  player=player or 0
+  local id=owners[player]
+  if not id then return end
+  owners[player]=nil
+  for _,other in pairs(owners)do if other==id then return end end
+  local instance=controllers[id]
+  if instance then instance.detach();controllers[id]=nil end
+end
+function M.attach(character,player)
+  player=player or 0
+  if owners[player]~=character.id then M.detach(player);owners[player]=character.id end
+  forCharacter(character.id).attach(character)
+end
+function M.state(player)return selected(player).state()end
+function M.apply(group,value,player)
+  player=player or 0
+  local character=require('hotw/characters').current(player)
+  local result=forCharacter(character.id).apply(group,value,character)
+  if result.success and owners[player]~=character.id then M.detach(player);owners[player]=character.id end
+  return result
+end
+function M.step()
+  for _,instance in pairs(controllers)do instance.step() end
 end
 return M

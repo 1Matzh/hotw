@@ -5,6 +5,7 @@
 -- Replays restore native prop values, not vehicle-Lua extension callbacks.
 -- One invisible prop carries the live observer's transaction, including its
 -- hold/release phases. Older recordings can use their physical lever props.
+local function newInstance(require,player)
 local M={}
 local vehicle,signal,sources,time,file,playing,last,token,started
 local legacySerial=0
@@ -96,3 +97,7 @@ function M.update(dt,emit)
 end
 function M.diagnostics()return {playing=playing==true,source=signal and'recorded events'or'native props'}end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

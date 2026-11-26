@@ -4,14 +4,16 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Native shape import needs a file. Keep only the loaded shape and, during a
 -- swap, its replacement. Profiles live elsewhere and are never touched here.
+local function newInstance(require,player)
 local M={}
-local root='/temp/hotw/rig-cache/'
+local base=player==0 and '/temp/hotw/' or '/temp/hotw/player-'..player..'/'
+local root=base..'rig-cache/'
 local serial=0
 local groups={
   rig={root=root,prefix='driver',suffixes={'.dae','.cdae','.cs','_actor.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso'}},
-  passengers={root='/temp/hotw/passengers/',prefix='passenger',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
-  body={root='/temp/hotw/full-body/',prefix='body',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
-  pedals={root='/temp/hotw/pedals/',prefix='probe',suffixes={'.dae','.cdae','.cs','_copy.cs','_source.dae','_source.cdae','_source.cs','.dae.asset.json','.cdae.asset.json','_source.dae.asset.json','_source.cdae.asset.json','.cs.dso','_copy.cs.dso','_source.cs.dso'}}
+  passengers={root=base..'passengers/',prefix='passenger',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
+  body={root=base..'full-body/',prefix='body',suffixes={'.dae','.cdae','.cs','_actor.cs','_pose.cs','_inspect.cs','.dae.asset.json','.cdae.asset.json','.cs.dso','_actor.cs.dso','_pose.cs.dso','_inspect.cs.dso'}},
+  pedals={root=base..'pedals/',prefix='probe',suffixes={'.dae','.cdae','.cs','_copy.cs','_source.dae','_source.cdae','_source.cs','.dae.asset.json','.cdae.asset.json','_source.dae.asset.json','_source.cdae.asset.json','.cs.dso','_copy.cs.dso','_source.cs.dso'}}
 }
 for _,rule in pairs(groups) do
   for _,suffix in ipairs({'_native.cdae','_native.cs','_native.cs.dso','_native.cdae.asset.json','_materials.json'}) do rule.suffixes[#rule.suffixes+1]=suffix end
@@ -26,7 +28,7 @@ local function stem(path,group)
   path=canonical(path)
   local rule=groups[group]
   local folder=rule.root
-  if group=='rig' and path:sub(1,#'/settings/hotw/rig-cache/')=='/settings/hotw/rig-cache/' then folder='/settings/hotw/rig-cache/' end
+  if player==0 and group=='rig' and path:sub(1,#'/settings/hotw/rig-cache/')=='/settings/hotw/rig-cache/' then folder='/settings/hotw/rig-cache/' end
   if path:sub(1,#folder)~=folder then return end
   local name=path:sub(#folder+1)
   local base,suffix=name:match('^('..rule.prefix..'%-%d+%-%d+)(.+)$')
@@ -39,7 +41,7 @@ end
 local function clean(group,keep,extra)
   local folder=groups[group].root
   local folders={folder,'/temp'..folder}
-  if group=='rig' then folders[#folders+1]='/settings/hotw/rig-cache/';folders[#folders+1]='/temp/settings/hotw/rig-cache/' end
+  if player==0 and group=='rig' then folders[#folders+1]='/settings/hotw/rig-cache/';folders[#folders+1]='/temp/settings/hotw/rig-cache/' end
   local kept,second=stem(keep,group),stem(extra,group)
   for _,folder in ipairs(folders) do
     for _,path in ipairs(FS:findFiles(folder,'*',0,false,false) or {}) do
@@ -53,6 +55,7 @@ local function clean(group,keep,extra)
 end
 function M.clean(keep,extra) clean('rig',keep,extra) end
 function M.cleanFullBody(keep,extra) clean('body',keep,extra) end
+function M.bodyDirectory()return groups.body.root end
 function M.cleanPedals(keep,extra) clean('pedals',keep,extra) end
 function M.cleanPassengers()clean('passengers')end
 function M.nativeShape(asset)
@@ -86,3 +89,7 @@ function M.write(xml,current)
 end
 function M.owned(path) return stem(path,'rig')~=nil end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

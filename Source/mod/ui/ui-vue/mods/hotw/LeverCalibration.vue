@@ -41,7 +41,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
 <script setup>
 import {t} from './i18n.js'
-import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
+import {ref,inject,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
 import HotwAxes from './HotwAxes.vue'
@@ -52,7 +52,7 @@ import {BngSwitch} from '@/common/components/base'
 
 const emit=defineEmits(['busy','status'])
 const props=defineProps({kind:{type:String,default:'lever'},disabled:Boolean,confirmReset:Function})
-const {api,events}=useBridge()
+const {events}=useBridge()
 const variants={
   lever:{api:'Lever',name:'gear lever',restored:'Default lever grip restored. Save to keep this change.'},
   horn:{api:'Horn',name:'horn',restored:'Default horn position restored. Save to keep this change.'},
@@ -78,7 +78,8 @@ const copy=value=>JSON.parse(JSON.stringify(value)),clamp=(n,max)=>Math.max(-max
 const format=n=>(n>=0?'+':'')+(n*(mode.value==='position'?100:1)).toFixed(mode.value==='position'?1:0)+(mode.value==='position'?' cm':'\u00b0')
 let disposed=false,timer=null,frame=null,pending=null,inflight=null,revision=0,gesture=null,previewError=null
 
-function lua(name,...args){name=name.replace('Lever',labels.value.api);const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+const callMenu=inject('hotwMenuRequest')()
+function lua(name,...args){return callMenu(name.replace('Lever',labels.value.api),...args)}
 function check(data){if(!data || data.success===false)throw Error(data?.message || 'Please try again.');return data}
 function notify(text,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-lever-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(text),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message || String(e),'error')}

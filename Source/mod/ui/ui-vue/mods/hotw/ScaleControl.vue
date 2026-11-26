@@ -17,19 +17,19 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 </template>
 <script setup>
 import {t} from './i18n.js'
-import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
+import {ref,inject,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
 import HotwSlider from './HotwSlider.vue'
 import HotwIcon from './HotwIcon.vue'
 const props=defineProps({scope:String,active:Boolean,disabled:Boolean}),emit=defineEmits(['busy'])
-const {api,events}=useBridge(),state=ref({available:false}),draft=ref(100),saved=ref(100),busy=ref(false)
+const {events}=useBridge(),state=ref({available:false}),draft=ref(100),saved=ref(100),busy=ref(false)
 const title=computed(()=>({body:'Body size',hands:'Hand size',feet:'Foot size'})[props.scope])
 const icon=computed(()=>({body:'body',hands:'hand',feet:'feet'})[props.scope])
 const description=computed(()=>({body:'Make the character smaller or larger.',hands:'Make both hands smaller or larger.',feet:'Make both feet smaller or larger.'})[props.scope])
 const pending=computed(()=>draft.value!==saved.value)
 let disposed=false,timer
-function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+const lua=inject('hotwMenuRequest')()
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not update size.');const changed=data.key!==state.value.key,wasPending=pending.value;state.value={...data,available:data.available&&(props.scope!=='hands'||data.handsAvailable)};if(data.values){saved.value=Math.round(data.values[props.scope]*100);if(changed||!wasPending)draft.value=saved.value}}
 function notify(message,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-size-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(message),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message||String(e),'error')}

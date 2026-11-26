@@ -16,15 +16,14 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
 <script setup>
 import {t} from './i18n.js'
-import {ref,computed,onMounted,onBeforeUnmount} from 'vue'
-import {useBridge} from '@/bridge'
-const {api}=useBridge(),snapshot=ref(null),error=ref('')
+import {ref,inject,computed,onMounted,onBeforeUnmount} from 'vue'
+const lua=inject('hotwMenuRequest')(),snapshot=ref(null),error=ref('')
 let timer,disposed=false,busy=false
 async function refresh(){
   if(disposed||busy)return
   busy=true
   try{
-    const data=await new Promise((resolve,reject)=>{try{api.engineLua('extensions.hotw.getDebugValues()',resolve)}catch(e){reject(e)}})
+    const data=await lua('getDebugValues')
     if(!disposed){if(!data?.success)throw new Error(data?.error||'Values unavailable.');snapshot.value=data;error.value=''}
   }catch(e){if(!disposed)error.value=e.message||'Values unavailable.'}finally{busy=false}
 }

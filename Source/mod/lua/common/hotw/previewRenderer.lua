@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Native animated rig, positioned from a cabin-bound prop reference.
+local function newInstance(require,player)
 local M={}
 local actor=require('hotw/animatedActor')
 actor.fullBodyActive=true
@@ -27,8 +28,8 @@ function M.reset(vehicleId)
     M.hide(); fullBody.reset(vehicleId); pid,anchorWheelPid=nil,nil; actorFailed=false
   end
 end
-function M.vehicleSwitched(oldId,newId,player)
-  if player~=nil and player~=0 then return end
+function M.vehicleSwitched(oldId,newId,who)
+  if who~=nil and who~=player then return end
   if oldId==owner and newId~=owner then M.hide(); fullBody.detach(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
 end
 function M.load() M.clear() end
@@ -92,8 +93,9 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
     if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal then pid=p.pid; binding=p; break end
   end
   if not pid then
+    fullBody.hide()
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'
-    return
+    return false
   end
   local prop=vehicle:getProp(pid)
   if prop then
@@ -140,6 +142,11 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   end
   stats.drawing=visible==true and prop~=nil
   stats.status=actorFailed and 'Static fallback: native animation failed' or 'Native steering clip active'
+  return prop~=nil and not actorFailed
 end
 function M.diagnostics() stats.fullBody=fullBody.diagnostics(); return stats end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

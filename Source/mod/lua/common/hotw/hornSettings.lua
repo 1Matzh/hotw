@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- A wheel-local contact offset; the authored gesture and fingers stay intact.
+local function newInstance(require,player)
 local M={}
 local files=require('hotw/calibrationFiles')
 local owner,key,editor,pose
@@ -28,8 +29,15 @@ local function saved()
   return zero(),false
 end
 function M.detach()owner,key,editor,pose=nil,nil,nil,nil end
+local appliedDocument
 function M.bind(mesh,id)
-  if key==mesh and owner==id then return end
+  local document=files.get('hands')
+  if key==mesh and owner==id then
+    if key and not editor and appliedDocument~=document then pose=saved() end
+    appliedDocument=document
+    return
+  end
+  appliedDocument=document
   M.detach();key,owner=mesh,id;if key then pose=saved()end
 end
 local function ready()
@@ -69,3 +77,7 @@ function M.close(id,save)
 end
 M.validate=validate
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

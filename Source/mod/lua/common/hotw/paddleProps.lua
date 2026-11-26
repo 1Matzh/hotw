@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Visual paddle travel uses the same phase as each hand's paddle gesture.
+local function newInstance(require,player)
 local M={}
 local owner,entries
 local travel=.006
@@ -71,3 +72,7 @@ function M.update(vehicle,data,state,anchor,axis)
   end
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

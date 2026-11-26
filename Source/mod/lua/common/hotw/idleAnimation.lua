@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Small authored motion layered over live steering and camera aim.
+local function newInstance(require,player)
 local M={}
 local m=require('hotw/clipIK').rigMath
 local clip,owner,time,playing=nil,nil,0,false
@@ -116,3 +117,7 @@ function M.diagnostics()
   return {phase=state.phase,frame=1+state.phase*(data.frames-1),frames=data.frames,duration=data.duration,enabled=state.enabled}
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

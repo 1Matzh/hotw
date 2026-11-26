@@ -2,6 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 local activeKey,mode
 function M.hide() activeKey=nil end
@@ -17,9 +18,10 @@ function M.project(aspect,displayMode)
   local f=require('hotw/animatedActor').getFrame()
   if not state.available or not f then return {available=false} end
   activeKey=state.key; mode=displayMode=='rotation' and 'rotation' or 'position'
-  local camera=vec3(core_camera.getPosition()); local q=quat(core_camera.getQuat())
+  local view=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)
+  local camera=vec3(core_camera.getPosition(view)); local q=quat(core_camera.getQuat(view))
   local right,forward,up=q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1)
-  local tangent=math.tan(core_camera.getFovRad()/2)
+  local tangent=math.tan(core_camera.getFovRad(view)/2)
   aspect=tonumber(aspect) or 1.77; if aspect<.2 or aspect>10 then aspect=1.77 end
   local function screen(p)
     local delta=vec3(p)-camera
@@ -85,3 +87,7 @@ function M.draw()
   end
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

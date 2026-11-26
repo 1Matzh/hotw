@@ -4,7 +4,7 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
 local path='/settings/hotw/interface.json'
-local current
+local current,players,views
 
 local function defaults()
   return {
@@ -59,32 +59,58 @@ local function load()
   if current then return end
   local file=jsonReadFile(path)
   current=validate(type(file)=='table' and file.settings or nil)
+  players,views={},{}
+  if type(file)=='table' and type(file.players)=='table' then
+    for key,value in pairs(file.players)do players[key]=validate(value) end
+  end
 end
 
-function M.get()
+function M.get(player)
   load()
-  return current
+  local key=player and player~=0 and tostring(player)
+  if not key or not players[key] then return current end
+  if not views[key] then
+    local value=players[key]
+    local general=deepcopy(current.general)
+    general.limitLimbStretch=value.general.limitLimbStretch
+    views[key]={general=general,visibility=value.visibility,animation=value.animation,debug=value.debug}
+  end
+  return views[key]
 end
 
-function M.state()
-  load()
-  local result=deepcopy(current)
+function M.state(player)
+  local result=deepcopy(M.get(player))
   result.success=true
   result.localization=require('hotw/language').state(current.general.language)
   return result
 end
 
-function M.apply(value)
+function M.apply(value,player,roster)
   load()
   local previousSize=current.general.motionBlurMaskSize
   local ok,result=pcall(function()
-    current=validate(value)
+    local edited=validate(value)
+    local main,others=edited,deepcopy(players)
+    if player and player~=0 then
+      main=deepcopy(current)
+      main.general=deepcopy(edited.general)
+      main.general.limitLimbStretch=current.general.limitLimbStretch
+      local key=tostring(player)
+      others[key]=edited
+    else
+      -- Existing drivers keep their settings when P1 edits an inherited
+      -- setting. Global settings still follow the main document.
+      for _,active in ipairs(roster or {})do
+        local key=tostring(active)
+        if active~=0 and not others[key] then others[key]=deepcopy(current) end
+      end
+    end
     FS:directoryCreate('/settings/hotw',true)
-    jsonWriteFile(path,{schema=1,settings=current},true)
+    assert(jsonWriteFile(path,{schema=1,settings=main,players=next(others) and others or nil},true)~=false,'Could not save interface settings.')
     local verify=assert(jsonReadFile(path),'Could not save interface settings.')
     assert(verify.schema==1 and verify.settings,'Could not verify interface settings.')
-    current=validate(verify.settings)
-    return M.state()
+    current,players,views=nil,nil,nil
+    return M.state(player)
   end)
   if ok and current.general.motionBlurMaskSize~=previousSize then
     local mask=package.loaded['hotw/motionBlurMask']
@@ -94,7 +120,11 @@ function M.apply(value)
 end
 
 function M.clearSession()
-  current=nil
+  current,players,views=nil,nil,nil
+end
+
+function M.forPlayer(player)
+  return {get=function()return M.get(player)end,state=function()return M.state(player)end,validate=validate}
 end
 
 M.validate=validate

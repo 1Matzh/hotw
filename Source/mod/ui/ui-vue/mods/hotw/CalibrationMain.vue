@@ -21,6 +21,15 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </nav>
     <span class="hotw-tab-hint" :class="{'is-disabled':navigationBusy}" aria-hidden="true"><BngBinding v-if="controller" ui-event="subtab_r" controller /><HotwIcon v-else name="key-e" /></span>
     </div>
+    <div v-if="menuPlayers.length" class="hotw-menu-players" role="group" :aria-label="t('Choose a player')">
+      <button v-for="player in menuPlayers" :key="player.player" type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired
+        :aria-pressed="menuPlayer===player.player" :disabled="editing || navigationBusy"
+        :style="{'--player-color':playerColor(player)}" @click="chooseMenuPlayer(player.player)">
+        <BngIcon v-if="icons[player.icon]" :type="icons[player.icon]" aria-hidden="true" />
+        <HotwIcon v-else name="character" aria-hidden="true" />
+        <span>{{player.label || t('Player {number}',{number:player.player+1})}}</span>
+      </button>
+    </div>
     <nav v-if="sections.length" class="hotw-section-links" :aria-label="t(&quot;Sections in this tab&quot;)">
       <button v-for="section in sections" :key="section.id" type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired :aria-current="activeSection===section.id?'location':undefined" :class="{active:activeSection===section.id}" :aria-label="section.label" @click="goToSection(section.id)"><HotwIcon :name="section.icon" /></button>
     </nav>
@@ -28,6 +37,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
     <div ref="content" class="hotw-scroll" v-bng-ui-nav-scroll.force @scroll.passive="updateSection" @wheel.passive="cancelSectionJump" @pointerdown="cancelSectionJump" @keydown="cancelSectionJump">
 
+    <div :key="menuPlayer" class="hotw-player-content" :inert="playerLoading">
     <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character' && !(tab==='hands' && handTarget!=='wheel')" class="hotw-empty">{{t( message || 'Enter a vehicle to adjust the driver.' )}}</p>
 
     <LeverCalibration ref="leverEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy || finishingHands" @busy="leverBusy=$event" @status="leverStatus=$event">
@@ -111,7 +121,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </div>
 
     <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
-    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
+    <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy || playerLoading" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
       <template #settings>
       <h3 class="hotw-section-title" data-hotw-section="visibility" tabindex="-1" data-hotw-icon="eye"><HotwIcon name="eye" /><span>{{t("Visibility")}}</span></h3>
       <fieldset class="hotw-options">
@@ -203,6 +213,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </div>
 
     </div>
+    </div>
     <aside v-show="editing" class="hotw-editor-footer" :aria-label="t(&quot;Editing actions&quot;)">
       <div ref="editorActions">
         <div v-if="handEditing || (tab==='arms' && session)" class="hotw-actions">
@@ -232,7 +243,7 @@ import HotwSlider from './HotwSlider.vue'
 import HotwAxes from './HotwAxes.vue'
 import HotwStickSurface from './HotwStickSurface.vue'
 import HotwSelect from './HotwSelect.vue'
-import {BngButton,BngSwitch,BngBinding,ACCENTS} from '@/common/components/base'
+import {BngButton,BngSwitch,BngBinding,BngIcon,icons,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
 import LeverCalibration from './LeverCalibration.vue'
 import CharacterPanel from './CharacterPanel.vue'
@@ -300,7 +311,7 @@ function warnEditing(){notify('Save or cancel your changes before leaving editin
 function guardOutside(event){if(event.target?.closest?.('.toast-item'))return;if(!confirming.value&&editing.value&&tabInputVisible()&&!panel.value.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();warnEditing()}}
 const feetBusy=ref(false)
 const pedalStatus=ref(null)
-async function refreshPedalStatus(){try{const data=check(await lua('getPedalSettings'));if(!disposed)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
+async function refreshPedalStatus(){const player=menuPlayer.value;try{const data=check(await lua('getPedalSettings'));if(!disposed&&player===menuPlayer.value)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
 const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,motionBlurMaskSize:1,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
@@ -318,6 +329,13 @@ watch([editing,confirming],updateTabInput)
 
 const {isControllerUsed:controller}=useUINavState(panel)
 provide('hotwController',controller)
+const menuPlayers=ref([]),menuPlayer=ref(0),playerLoading=ref(false)
+function playerColor(player){return /^#[0-9a-f]{6}$/i.test(player.color||'')?player.color:'var(--accent)'}
+provide('hotwMenuPlayer',menuPlayer)
+provide('hotwMenuRequest',()=>{
+  const player=menuPlayer.value
+  return (name,...args)=>request(player,name,...args)
+})
 const triggerHeld={subtab_l:false,subtab_r:false}
 const scopedNav=useScopedNav()
 function captureTabs(event){
@@ -360,7 +378,7 @@ function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}
 function goToSection(id){const element=sectionElements().find(e=>e.dataset.hotwSection===id),area=content.value;if(!element||!area)return;sectionJump=id;area.scrollTo({top:area.scrollTop+element.getBoundingClientRect().top-area.getBoundingClientRect().top-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});element.focus({preventScroll:true});activeSection.value=id}
 const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false),extensionDraft=ref(0),extensionPending=ref(false)
 const sizeBusy=ref(false)
-const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||finishingHands.value||sizeBusy.value)
+const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>playerLoading.value||confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||finishingHands.value||sizeBusy.value)
 // Only an active panel's operation may hold navigation. Hidden editors can
 // finish background reads without trapping the player on the Body tab.
 const navigationBusy=computed(()=>locked.value || (tab.value==='feet'&&feetBusy.value) || (tab.value==='character'&&characterBusy.value) || (tab.value==='hands'&&contactBusy.value))
@@ -399,7 +417,48 @@ const dotStyle=computed(()=>({left:(50+activeVector.value[activeAxes.value[0]]/a
 const format=n=>(n>=0?'+':'')+(n*(activeMode.value==='position'?100:1)).toFixed(activeMode.value==='position'?1:0)+(activeMode.value==='position'?' cm':'\u00b0'),vectorText=(values,degrees=false)=>values.map(value=>(value>=0?'+':'')+Number(value).toFixed(degrees?1:3)+(degrees?'\u00b0':'')).join(' / ')
 
 let disposed=false,frameRequest=null,pollTimer=null,pending=null,inflight=null,revision=0,gesture=null,interfaceTimer=null,errorSerial=0
-function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
+function request(player,name,...args){
+  const routed=player!==0
+  const payload=JSON.stringify(routed?[player,name,...args]:args)
+  let eq='='
+  while(payload.includes(']'+eq+']'))eq+='='
+  const operation=routed?'menuCommand':name
+  return new Promise((resolve,reject)=>{
+    try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+operation+'(unpack(a)) end)()',resolve)}
+    catch(e){reject(e)}
+  })
+}
+function lua(name,...args){return request(menuPlayer.value,name,...args)}
+let playerListRevision=0
+async function refreshMenuPlayers(){
+  const revision=++playerListRevision
+  try{
+    const result=await request(0,'getMenuPlayers')
+    if(disposed||revision!==playerListRevision)return
+    menuPlayers.value=Array.isArray(result)?result:[]
+    if(!menuPlayers.value.some(player=>player.player===menuPlayer.value))
+      await chooseMenuPlayer(menuPlayers.value[0]?.player??0,true)
+  }catch(e){error(e)}
+}
+async function chooseMenuPlayer(player,removed=false){
+  if(disposed||menuPlayer.value===player||(!removed&&(editing.value||navigationBusy.value)))return
+  playerLoading.value=true
+  const old=menuPlayer.value
+  try{
+    if(interfaceTimer!==null)saveInterface()
+    await interfaceWrite
+    if(disposed||menuPlayer.value!==old)return
+    const id=session.value
+    if(id)request(old,'closeHandEditor',id,false).catch(()=>{})
+    session.value=null;footEditing.value=false
+    bendPending.value=false;widthPending.value=false;extensionPending.value=false
+    state.value={available:false}
+    draft.value=empty()
+    pedalStatus.value=null;leverStatus.value=null;handbrakeStatus.value=null;hornStatus.value=null
+    menuPlayer.value=player
+    await Promise.all([refresh(),loadInterface(),tab.value==='debug'?refreshPedalStatus():null])
+  }finally{if(!disposed)playerLoading.value=false}
+}
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values){draft.value=normalize(data.values);if(!bendPending.value)bendDraft.value=draft.value.arms.bend;if(!widthPending.value)widthDraft.value=draft.value.arms.elbowWidth;if(!extensionPending.value)extensionDraft.value=draft.value.arms.legExtension;}message.value=data.message||''}function notify(text,type='info',persistent=false){if(disposed)return;events.emit('toastrMsg',{label:'hotw-editor-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(text),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}function error(e){if(!disposed){errorSerial++;message.value=e.message||String(e);notify(message.value,'error')}}
 async function paintBusy(text='Loading, please wait...'){actionBusy.value=true;notify(text,'info',true);await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
 async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
@@ -428,12 +487,20 @@ async function changeHandTarget(value){
     switchingHandTarget.value=false
   }
 }
-async function refresh(){try{accept(await lua('getWheelSettings'))}catch(e){error(e)}}
-async function loadInterface(){try{const data=check(await lua('getInterfaceSettings'));if(!disposed){setHotwLanguage(data.localization);interfaceSettings.value={general:{...defaultInterface().general,...data.general},visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}}catch(e){error(e)}}
+async function refresh(){const player=menuPlayer.value;try{const data=await lua('getWheelSettings');if(player===menuPlayer.value)accept(data)}catch(e){if(player===menuPlayer.value)error(e)}}
+async function loadInterface(){const player=menuPlayer.value;try{const data=check(await lua('getInterfaceSettings'));if(!disposed&&player===menuPlayer.value){setHotwLanguage(data.localization);interfaceSettings.value={general:{...defaultInterface().general,...data.general},visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}}catch(e){error(e)}}
 async function gameLanguageChanged(){if(disposed||interfaceSettings.value.general.language!=='auto')return;try{const data=check(await lua('getInterfaceSettings'));if(!disposed&&interfaceSettings.value.general.language==='auto')setHotwLanguage(data.localization)}catch(e){error(e)}}
-let lastInterfaceWrite=0
+let lastInterfaceWrite=0,interfaceWrite=Promise.resolve()
 function generalChanged(key,value){if(editing.value){warnEditing();return}interfaceSettings.value.general[key]=value;interfaceChanged(key==='motionBlurMaskSize'?80:0)}
-function interfaceChanged(throttle=0){clearTimeout(interfaceTimer);const delay=typeof throttle==='number'?Math.max(0,throttle-(performance.now()-lastInterfaceWrite)):0;interfaceTimer=setTimeout(async()=>{lastInterfaceWrite=performance.now();try{const result=check(await lua('applyInterfaceSettings',copy(interfaceSettings.value)));if(!disposed&&result.general?.language===interfaceSettings.value.general.language)setHotwLanguage(result.localization)}catch(e){error(e)}},delay)}
+function saveInterface(){
+  clearTimeout(interfaceTimer);interfaceTimer=null;lastInterfaceWrite=performance.now()
+  const player=menuPlayer.value,value=copy(interfaceSettings.value)
+  interfaceWrite=interfaceWrite.then(async()=>{
+    const result=check(await request(player,'applyInterfaceSettings',value))
+    if(!disposed&&player===menuPlayer.value&&result.general?.language===interfaceSettings.value.general.language)setHotwLanguage(result.localization)
+  }).catch(error)
+}
+function interfaceChanged(throttle=0){clearTimeout(interfaceTimer);const delay=typeof throttle==='number'?Math.max(0,throttle-(performance.now()-lastInterfaceWrite)):0;interfaceTimer=setTimeout(saveInterface,delay)}
 async function applyPosture(field,value){
   if(disposed||locked.value)return
   try{actionBusy.value=true;await flush();if(disposed)return
@@ -487,13 +554,20 @@ watch(tab,async value=>{cancelSectionJump();if(value==='debug')refreshPedalStatu
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
-onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('SettingsChanged',gameLanguageChanged);events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
-onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('SettingsChanged',gameLanguageChanged);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
-onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||updating.value||pending||gesture)return;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await lua('getWheelSettings'));if(disposed)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
-onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>lua('closeHandEditor',id,false)).catch(()=>{})})
+onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('SettingsChanged',gameLanguageChanged);events.on('HotwSplitScreenChanged',refreshMenuPlayers);refreshMenuPlayers();events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
+onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('SettingsChanged',gameLanguageChanged);events.off('HotwSplitScreenChanged',refreshMenuPlayers);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
+onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||playerLoading.value||updating.value||pending||gesture)return;const player=menuPlayer.value;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await request(player,'getWheelSettings'));if(disposed||player!==menuPlayer.value)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
+onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value,player=menuPlayer.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>request(player,'closeHandEditor',id,false)).catch(()=>{})})
 </script>
 
 <style>
+.hotw-player-content { display: contents; }
+.hotw-menu-players { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
+.hotw-menu-players button { appearance: none; display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 5px 9px; border: 1px solid var(--border); border-bottom: 2px solid var(--player-color); border-radius: 5px; background: var(--field); color: var(--muted); font: inherit; cursor: pointer; }
+.hotw-menu-players button[aria-pressed="true"] { border-color: var(--player-color); background: color-mix(in srgb,var(--field),var(--player-color) 20%); color: #fff; }
+.hotw-menu-players button:hover:not(:disabled),.hotw-menu-players button.focus-visible { color: #fff; }
+.hotw-menu-players button:disabled { opacity: .65; cursor: default; }
+.hotw-menu-players .hotw-icon,.hotw-menu-players .icon-base { width: 16px; height: 16px; --bng-icon-size: 16px; }
 .hotw-section-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; width: 100%; padding: 0 0 16px; }
 .hotw-section-links button { appearance: none; border: 1px solid var(--border); border-radius: 5px; display: grid; place-items: center; min-width: 0; min-height: 38px; padding: 8px; background: var(--field); color: var(--muted); font: 500 11px/1.3 var(--fnt-defs, 'Noto Sans'); cursor: pointer; }
 .hotw-section-links .hotw-icon { width: 20px; height: 20px; }

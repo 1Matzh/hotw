@@ -4,6 +4,7 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Bind the authored pose to the driver's physical seat, independently of the
 -- chassis. Use seat-fixed reference nodes, never the camera/head's sprung node.
+local function newInstance(require,player)
 local M={}
 local binding,pending
 local bindings={}
@@ -109,3 +110,7 @@ function M.diagnostics()
   if binding then return {owner=binding.owner,kind=binding.reference and 'seat nodes' or 'rigid cabin',reference=binding.reference,offset={binding.offset.x,binding.offset.y,binding.offset.z}} end
 end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

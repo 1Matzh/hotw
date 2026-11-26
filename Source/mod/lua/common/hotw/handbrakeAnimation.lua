@@ -1,6 +1,7 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+local function newInstance(require,player)
 local M={}
 local shifts=require('hotw/shiftAnimation')
 local settings=require('hotw/leverSettings').handbrake
@@ -168,3 +169,7 @@ function M.diagnostics()
 end
 
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

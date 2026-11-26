@@ -3,6 +3,7 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Imported joint deltas layered over steering, with live lever contact IK.
+local function newInstance(require,player)
 local M={}
 local m=require('hotw/clipIK').rigMath
 local clips
@@ -602,3 +603,7 @@ function M.apply(spec,out,state,workspace,wheel)
 end
 function M.diagnostics()local c=channels[leverSide];return {vehicleId=vehicleId,leverSide=leverSide,sequentialLever=sequentialLever,hasPaddles=hasPaddles,hasClutch=hasClutch,preparing=c.preparing==true,events=eventCount,left=channels.L.clip,right=channels.R.clip,stage=c.stage,weight=c.weight,transition=c.transition,target=target.diagnostics(),contact=channels.target,contactError=channels.contactError,replay=replay.diagnostics()} end
 return M
+end
+local instance=newInstance(require,0)
+instance.newInstance=newInstance
+return instance

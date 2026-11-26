@@ -21,6 +21,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.t=(text,params)=>{const value=currentLanguage.value.messages[text]||text;return typeof value==='string'&&params?value.replace(/\{(\w+)\}/g,(m,k)=>params[k]??m):value};
   window.useScopedNav=()=>({activateScope(){},deactivateScope(){},getScopeForElement(){},isActiveScope(){return false}});window.handleUINavEvent=()=>{};window.vBngOnUiNav={};window.vBngScopedNav={};window.vBngUiNavScroll={};window.calls=[];window.toasts=[];window.requests=[];
   let driver='default';
+  window.splitPlayers=[];
   let wheelValues={L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0}};
   let leverValues={lever:{position:[0,0,0],rotation:[0,0,0],gripRotation:[0,0,0],closure:0}};
   let handbrakeValues={handbrake:{position:[0,0,0],rotation:[0,0,0],gripRotation:[0,0,0],closure:0}};
@@ -29,14 +30,17 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.availableContacts={gear:true,handbrake:true};
   let hornValues={horn:{position:[0,0,0],rotation:[0,0,0],gripRotation:[0,0,0]}};
   const handlers=new Map();
-  window.triggerGameEvent=name=>handlers.get(name)?.();
+  window.triggerGameEvent=name=>{for(const handler of [...(handlers.get(name)||[])])handler()};
   window.installedCharacterCount=characters.length;
   window.hubAddonInstalled=true;
   window.passengerHeights={frontHeight:0,rearHeight:0};
   window.useBridge=()=>({api:{engineLua(source,cb){
-   const name=source.match(/extensions\.hotw\.(\w+)/)[1];calls.push(name);
+   let name=source.match(/extensions\.hotw\.(\w+)/)[1],player=0;
    const payload=source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/);
-   const args=payload?JSON.parse(payload[2]):[];requests.push({name,args});
+   const args=payload?JSON.parse(payload[2]):[];
+   if(name==='menuCommand'){player=args.shift();name=args.shift();}
+   calls.push(name);requests.push({name,args,player});
+   if(name==='getMenuPlayers')return cb(splitPlayers.map(({character,...entry})=>entry));
    if(name==='previewHandEditor')wheelValues=args[1];
    if(name==='applyBodyPosture'){
     wheelValues.arms={position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0,...wheelValues.arms};wheelValues.arms[args[1]]=args[2];
@@ -51,9 +55,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    if(['getHornSettings','openHornEditor','previewHornEditor','setHornEditorActive','closeHornEditor'].includes(name))return cb({success:true,available:true,key:'wheel',side:'R',vehicleId:1,selected:'horn',pedals:[{value:'horn',label:'Horn'}],session:name==='openHornEditor'?'horn-editing':undefined,values:hornValues});
    if(name==='getInterfaceSettings'||name==='applyInterfaceSettings')return cb({success:true,...(args[0]||{}),localization:{selected:args[0]?.general?.language||'auto',locale:args[0]?.general?.language==='pt_BR'?'pt_BR':'en-US',languages:languageData.languages,messages:args[0]?.general?.language==='pt_BR'?languageData.messages.pt_BR:{}}});
    if(['getLeverSettings','openLeverEditor','previewLeverEditor','setLeverEditorActive','closeLeverEditor'].includes(name))return cb(availableContacts.gear?{success:true,available:true,key:'lever',side:'R',vehicleId:1,selected:'lever',pedals:[{value:'lever',label:'Gear lever'}],session:name==='openLeverEditor'?'lever-editing':undefined,values:leverValues}:{success:true,available:false,message:'No gear lever found in this vehicle.'});
-   if(['getWheelSettings','openHandEditor','previewHandEditor','closeHandEditor'].includes(name))return cb({success:true,available:true,key:'wheel',vehicleKey:'car',session:name==='openHandEditor'?'editing':undefined,values:wheelValues});
-   if(name==='selectCharacter')driver=source.match(/\["([a-z0-9_-]+)"\]/)[1];
-   if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,hubAvailable:hubAddonInstalled,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver});
+   if(['getWheelSettings','openHandEditor','previewHandEditor','closeHandEditor'].includes(name))return cb({success:true,available:true,key:player?'secondary-wheel':'wheel',vehicleKey:player?'secondary-car':'car',vehicleId:player+1,session:name==='openHandEditor'?'editing':undefined,values:wheelValues});
+   if(name==='selectCharacter'){
+    if(!player)driver=args[0];
+    else splitPlayers.find(entry=>entry.player===player).character=args[0];
+   }
+   if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,hubAvailable:hubAddonInstalled,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver,players:splitPlayers.length?splitPlayers.map(player=>({...player,character:player.player===0?driver:player.character})):undefined});
    if(name==='openCharacterHub')return cb({success:true,opened:false,url:'http://127.0.0.1:8080/hub/'});
    if(name==='setFrontPassengerHeight'||name==='setRearPassengerHeight'){
     const value=JSON.parse(source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/)[2])[0];
@@ -63,7 +70,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    if(name==='getCharacterColors')return cb({success:true,character:'default',available:{clothing:true,skin:true},values:{clothing:{hue:0,strength:0,lightness:0},skin:{hue:0,strength:0,lightness:0}}});
    if(name==='getSizeSettings')return cb({success:true,available:true,handsAvailable:true,key:'wheel',values:{body:1,hands:1,feet:1}});
    cb({success:true,available:true,key:'wheel',vehicleKey:'car',session:name==='openHandEditor'?'editing':undefined,values:{}});
-  }},events:{emit:(...a)=>toasts.push(a),on(name,callback){handlers.set(name,callback)},off(name){handlers.delete(name)}}});
+  }},events:{emit:(...a)=>toasts.push(a),on(name,callback){if(!handlers.has(name))handlers.set(name,new Set());handlers.get(name).add(callback)},off(name,callback){handlers.get(name)?.delete(callback)}}});
   window.ACCENTS={secondary:'secondary',base:'base'};
   window.icons={peopleOutline:'peopleOutline',seatVArrowIn:'seatVArrowIn',carTop:'carTop'};
   window.BngIcon={props:['type','color'],template:'<span class="icon-base">{{type}}</span>'};
@@ -338,6 +345,48 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.evaluate(()=>{installedCharacterCount=4;triggerGameEvent('HotwCharactersChanged')});
  await page.getByRole('button',{name:'Dummy Robot',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>calls.filter(name=>name==='refreshCharacterDownloads').length),reads);
+ const players=page.getByRole('group',{name:'Choose a player'});
+ const checkmark=card=>card.locator('..').locator('.hotw-character-check');
+ const hotwDriver=page.getByRole('button',{name:'HOTW Driver',exact:true});
+ const dummyDriver=page.getByRole('button',{name:'Dummy Robot',exact:true});
+ await hotwDriver.click();
+ await checkmark(hotwDriver).waitFor();
+ assert.equal(await players.count(),0);
+ assert.equal(await checkmark(hotwDriver).getAttribute('style'),null);
+ await page.evaluate(()=>{
+  splitPlayers=[{player:0,label:'Jogador 1',color:'#c04136',icon:'peopleOutline'},
+   {player:1,label:'Rafa',color:'#3b61b8',character:'default',icon:'seatVArrowIn'},
+   {player:2,label:'Player 3',color:'#497f51',character:'dummy_robot'}];
+  triggerGameEvent('HotwSplitScreenChanged');
+ });
+ await players.getByRole('button',{name:'Rafa'}).click();
+ assert.match(await checkmark(hotwDriver).evaluate(e=>getComputedStyle(e).backgroundImage),/192, 65, 54.*50%.*59, 97, 184/);
+ await dummyDriver.click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='selectCharacter'&&r.args[0]==='dummy_robot'&&r.player===1));
+ await page.getByRole('img',{name:'Rafa, Player 3',exact:true}).waitFor();
+ assert.equal(await checkmark(hotwDriver).evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(192, 65, 54)');
+ await page.getByRole('tab',{name:'Body',exact:true}).click();
+ assert.equal(await players.getByRole('button',{name:'Rafa'}).getAttribute('aria-pressed'),'true');
+ assert.equal(await page.getByRole('tablist').evaluate(nav=>nav.parentElement.nextElementSibling?.className),'hotw-menu-players');
+ await page.getByRole('button',{name:'Position',exact:true}).click();
+ await page.locator('[aria-label="Enable editing"]:visible').check();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openHandEditor'&&r.player===1));
+ assert(await players.getByRole('button',{name:'Jogador 1'}).isDisabled());
+ await page.locator('.hotw-editor-footer').getByRole('button',{name:'Save',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='closeHandEditor'&&r.player===1&&r.args[1]===true));
+ await page.getByRole('tab',{name:'Character',exact:true}).click();
+ await players.getByRole('button',{name:'Player 3'}).click();
+ await checkmark(hotwDriver).waitFor();
+ await hotwDriver.click();
+ await page.getByRole('img',{name:'Jogador 1, Player 3',exact:true}).waitFor();
+ await players.getByRole('button',{name:'Rafa'}).click();
+ await checkmark(hotwDriver).waitFor();
+ await hotwDriver.click();
+ await page.getByRole('img',{name:'Jogador 1, Rafa, Player 3',exact:true}).waitFor();
+ assert.match(await checkmark(hotwDriver).evaluate(e=>getComputedStyle(e).backgroundImage),/33\.3333%.*66\.6667%/);
+ await page.evaluate(()=>{splitPlayers=[];triggerGameEvent('HotwSplitScreenChanged')});
+ await players.waitFor({state:'detached'});
+ assert.equal(await checkmark(hotwDriver).getAttribute('style'),null);
  const heading=page.locator('.hotw-section-title').first();
  assert(await heading.evaluate(h=>getComputedStyle(h,'::before').content==='none'&&getComputedStyle(h.querySelector('.hotw-icon')).color===getComputedStyle(h).color));
  await page.screenshot({path:__OUTPUT__+'/compact.png'});
