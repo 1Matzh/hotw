@@ -8,7 +8,7 @@ local clip
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 local function load()
   if clip then return clip end
-  clip=assert(jsonReadFile('/hotw/rigged/hand-closure.json'),'Missing authored hand closure')
+  clip=assert(jsonReadFile('/hotw/motion/hand-closure.json'),'Missing authored hand closure')
   assert(clip.schema==1 and clip.frames==101,'Invalid hand closure data')
   for context,kind in pairs(clip.clips)do for _,side in pairs(kind)do
     assert(context~='wheel'or side.neutralIdentity,'Wheel closure must preserve the neutral grip')

@@ -17,7 +17,7 @@ def table(v):
 lua.globals().jsonReadFile=lambda p:table(json.loads((ROOT/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.globals().readFile=lambda p:(ROOT/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
 lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
-lua.globals().source=(ROOT/'mod/hotw/rigged/driver.dae').read_text(encoding='utf-8')
+lua.globals().source=(ROOT/'mod/hotw/motion/driver.dae').read_text(encoding='utf-8')
 lua.execute('''
 function deepcopy(v)if type(v)~='table' then return v end;local r={};for k,x in pairs(v)do r[k]=deepcopy(x)end;return r end
 package.loaded['hotw/calibrationFiles']={get=function()return {schema=1,wheels={}}end}
@@ -41,7 +41,7 @@ for _,kind in ipairs({'up','down','lever'}) do
           if f==0 or f==100 then assert(d<1e-8,'Transition does not return to live steering') end
           maxChange=math.max(maxChange,d)
         end
-        if kind~='lever' and b.name=='DRIVER:RIG_HAND_'..side then
+        if kind~='lever' and b.name=='motion.hand.'..side then
           for n=1,16 do assert(math.abs(pose[i][n]-base[i][n])<1e-8,'Paddle moved wrist off wheel') end
         end
       end
@@ -149,6 +149,35 @@ for _,side in ipairs({'L','R'}) do
  shifts.event(99,'lever',1);assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Other vehicle animated player')
  shifts.event(42,'lever',1);shifts.step(0,true)
  assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Editing did not cancel')
+ local previous=0
+ for i=1,12 do
+  local c=shifts.step(.05,false,true,true)[side]
+  assert(c.clip=='lever'and c.stage=='relaxed'and c.weight>=previous and c.weight-previous<.2,'Relaxed entry snapped')
+  previous=c.weight
+ end
+ assert(previous>.999,'Resting hand did not reach lever')
+ shifts.event(42,'lever',1,1000,'begin')
+ assert(shifts.step(.05,false,true,true)[side].weight>.999,'Shift detached resting hand')
+ for i=1,16 do shifts.step(.05,false,true,true)end
+ assert(shifts.diagnostics().stage=='relaxed','Shift did not resume relaxed pose')
+ previous=1
+ for i=1,8 do
+  local c=shifts.step(.05,false,true,false)[side]
+  if c.clip then assert(c.weight<=previous,'Relaxed exit reversed');previous=c.weight end
+ end
+ assert(not shifts.diagnostics().left and not shifts.diagnostics().right,'Relaxed mode did not release')
+ local paused=shifts.step(0,false,true,true)[side]
+ assert(paused.stage=='relaxed'and paused.weight==1 and paused.transition==1,'Paused preference did not enter the resting pose immediately')
+ assert(shifts.step(0,false,true,true)[side].weight==1,'Paused pose changed without input')
+ assert(not shifts.step(0,false,true,false)[side].clip,'Paused preference did not return to the wheel immediately')
+ local moving=shifts.step(.05,false,true,true)[side];local frozen=moving.weight
+ assert(frozen>0 and frozen<1,'Running transition lost its smoothing')
+ assert(shifts.step(0,false,true,true)[side].weight==frozen,'Pausing an unchanged animation advanced it')
+ shifts.step(0,false,true,false)
+ simTimeAuthority={getPause=function()return true end}
+ assert(shifts.step(.033,false,true,true)[side].weight==1,'Last simulation frame prevented paused preview')
+ assert(not shifts.step(.033,false,true,false)[side].clip,'Last simulation frame prevented paused release')
+ simTimeAuthority=nil
 end
 shifts.reset();assert(not shifts.diagnostics().vehicleId)
 shifts.bind(vehicle,{props={{mesh='test_shifter',pid=0,func='hPatternAxisX'}}},v(0,0,0))
@@ -236,7 +265,7 @@ local rig=require('hotw/fullBodyRig');local m=require('hotw/clipIK').rigMath
 local shifts=require('hotw/shiftAnimation');local spec=rig.prepare(source)
 local wheel={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 for _,side in ipairs({'L','R'}) do
- local h=spec.names['DRIVER:RIG_HAND_'..side];local u=spec.names['DRIVER:RIG_Arm_'..side]
+ local h=spec.names['motion.hand.'..side];local u=spec.names['motion.upper_arm.'..side]
  local state={L={},R={}};state[side]={clip='lever',time=.5,duration=1}
  for k=1,30 do
   state.target=m.add(m.pos(spec.rest[h]),{.1*math.sin(k),.1*math.cos(k),-.15})
@@ -244,7 +273,7 @@ for _,side in ipairs({'L','R'}) do
   local grip=m.add(m.pos(pose[h]),m.apply(m.rot(pose[h]),shifts.gripOffset(spec,side)))
   assert(m.length(m.sub(grip,state.target))<1e-8,'Palm missed moving target')
   assert(m.length(m.sub(m.pos(pose[u]),m.pos(spec.rest[u])))<1e-8,'IK displaced shoulder')
-  local elbow=m.pos(pose[spec.names['DRIVER:RIG_ForeArm_'..side]])
+  local elbow=m.pos(pose[spec.names['motion.forearm.'..side]])
   assert(elbow[3]<spec.rest[u][12]+.02,'Lever elbow raised above shoulder')
   local finger=m.apply(m.rot(pose[h]),shifts.gripOffset(spec,side))
   local forearm=m.sub(m.pos(pose[h]),elbow)
@@ -268,8 +297,8 @@ local wheel={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 local function dot(a,b)return a[1]*b[1]+a[2]*b[2]+a[3]*b[3]end
 local function unit(v)return m.scale(v,1/m.length(v))end
 for _,side in ipairs({'L','R'})do
- local h=spec.names['DRIVER:RIG_HAND_'..side];local f=spec.names['DRIVER:RIG_ForeArm_'..side]
- local upper=spec.names['DRIVER:RIG_Arm_'..side]
+ local h=spec.names['motion.hand.'..side];local f=spec.names['motion.forearm.'..side]
+ local upper=spec.names['motion.upper_arm.'..side]
  local localAxis=m.apply(m.inverse(m.rot(spec.bind[f])),m.sub(m.pos(spec.bind[h]),m.pos(spec.bind[f])))
  local target=m.add(m.pos(spec.rest[h]),{side=='R'and -.03 or .03,-.04,-.2})
  local state={L={},R={},target=target,up={0,0,1}};state[side]={clip='lever',duration=1,time=.5}
@@ -314,7 +343,7 @@ local baseline=assert(loadstring(raw))().apply
 local current=shifts.apply
 local wheel={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 for _,side in ipairs({'L','R'})do
- local hand=spec.names['DRIVER:RIG_HAND_'..side]
+ local hand=spec.names['motion.hand.'..side]
  local state={L={},R={},target=m.add(m.pos(spec.rest[hand]),{0,-.05,-.18}),up={0,0,1}}
  state[side]={clip='lever',time=.5,duration=1}
  shifts.apply=baseline

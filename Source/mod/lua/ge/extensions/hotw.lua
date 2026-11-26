@@ -16,7 +16,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '0.6.0 beta'
+local version = '1.0.0'
 local tabInput
 local uiSettings=require('hotw/uiSettings')
 local characterHub=require('hotw/characterHub')
@@ -142,15 +142,9 @@ local function diagnostics()
   return result
 end
 
-local function prepareCharacterHub()
-  local ok,err=pcall(characterHub.prepare)
-  if not ok then log('W','hotw','Could not copy HOTW Hub: '..tostring(err)) end
-end
-
 M.onExtensionLoaded = function()
   if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear() end
   loadProfiles()
-  prepareCharacterHub()
   occupantCacheDirty=true
   occupantRefresh=true
 end
@@ -195,7 +189,6 @@ end
 
 function M.onModActivated(mod)
   if not ownMod(mod) then return end
-  prepareCharacterHub()
   if deactivating then
     deactivating=false
     wheelSettings.register()
@@ -307,6 +300,7 @@ local function finishOfficialOccupantsAfterUnload()
 end
 
 M.onExtensionUnloaded = function()
+  characterHub.stop()
   if not occupantsReleased then
     deactivating=true
     occupantCacheDirty=true
@@ -339,6 +333,7 @@ end
 
 M.onFileChangedEnd=syncCharacterDownloads
 M.onUpdate = function(dt)
+  characterHub.step()
   if deactivating then
     if refreshOccupants() then extensions.unload('hotw') end
     return
@@ -398,17 +393,30 @@ M.previewFootEditor = require('hotw/pedalSettings').previewEditor
 M.resetFootEditor = require('hotw/pedalSettings').resetEditor
 M.closeFootEditor = require('hotw/pedalSettings').closeEditor
 M.getInterfaceSettings = require('hotw/uiSettings').state
+M.getHornSettings = require('hotw/hornSettings').state
+M.openHornEditor = require('hotw/hornSettings').open
+M.previewHornEditor = require('hotw/hornSettings').preview
+M.resetHornEditor = require('hotw/hornSettings').reset
+M.closeHornEditor = require('hotw/hornSettings').close
+M.setHornEditorActive = require('hotw/hornSettings').setActive
 M.getLeverSettings = require('hotw/leverSettings').state
 M.openLeverEditor = require('hotw/leverSettings').open
 M.previewLeverEditor = require('hotw/leverSettings').preview
 M.resetLeverEditor = require('hotw/leverSettings').reset
 M.closeLeverEditor = require('hotw/leverSettings').close
 M.setLeverEditorActive = require('hotw/leverSettings').setActive
+local handbrakeSettings = require('hotw/leverSettings').handbrake
+M.getHandbrakeSettings = handbrakeSettings.state
+M.openHandbrakeEditor = handbrakeSettings.open
+M.previewHandbrakeEditor = handbrakeSettings.preview
+M.resetHandbrakeEditor = handbrakeSettings.reset
+M.closeHandbrakeEditor = handbrakeSettings.close
+M.setHandbrakeEditorActive = handbrakeSettings.setActive
 M.applyInterfaceSettings = applyInterfaceSettings
 M.getCharacters = require('hotw/characters').state
 M.selectCharacter = require('hotw/characters').select
 M.refreshCharacterDownloads = require('hotw/characters').refreshDownloads
-M.openCharacterHubFolder = characterHub.openFolder
+M.openCharacterHub = characterHub.open
 M.copyCharacterHubLink = characterHub.copyLink
 M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
@@ -425,10 +433,11 @@ M.applySizeSettings = require('hotw/sizeSettings').apply
 M.getDebugValues = function()
   local character=require('hotw/characters').current()
   return {success=true,wheel=wheelSettings.state(),feet=require('hotw/pedalSettings').state(),
-    lever=require('hotw/leverSettings').state(),interface=require('hotw/uiSettings').state(),
+    lever=require('hotw/leverSettings').state(),handbrake=handbrakeSettings.state(),interface=require('hotw/uiSettings').state(),
     character={id=character.id,name=character.name,author=character.author},
     colors=require('hotw/characterColors').state().values,
-    sizes=require('hotw/sizeSettings').state(),motionBlur=motionBlurMask.diagnostics(),shift=require('hotw/shiftAnimation').diagnostics()}
+    sizes=require('hotw/sizeSettings').state(),motionBlur=motionBlurMask.diagnostics(),shift=require('hotw/shiftAnimation').diagnostics(),
+    handbrakeGesture=require('hotw/handbrakeAnimation').diagnostics()}
 end
 M.applyWheelSettings = wheelSettings.apply
 M.restoreWheelSettings = wheelSettings.restore

@@ -9,7 +9,7 @@ local clips
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 local function loadPoses()
   if clips then return end
-  local data=assert(jsonReadFile('/hotw/rigged/shifts.json'))
+  local data=assert(jsonReadFile('/hotw/motion/shifts.json'))
   clips=data.clips
 end
 local channels={L={},R={}}
@@ -25,10 +25,12 @@ local target=require('hotw/shifterTarget')
 local leverSettings=require('hotw/leverSettings')
 local previewActive=false
 local animationEnabled=true
+local relaxedSetting
 local replay=require('hotw/replayShifts')
 local curlAngles={12,28,18}
 -- Give authored wrist/finger motion time to read at normal playback speed.
 local reachDuration,returnDuration=.22,.28
+M.leverTiming={reach=reachDuration,hold=.18,release=returnDuration}
 local function smooth(x) x=math.max(0,math.min(1,x));return x*x*(3-2*x) end
 function M.reset()
   require('hotw/paddleProps').reset()
@@ -37,8 +39,9 @@ function M.reset()
   observerLoaded=false
   hasClutch=false
   target.reset();channels.target=nil;channels.contactError=nil;channels.reachLimited=nil;channels.reachError=nil
-  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil;channels.closure=nil
+  channels.rawTarget=nil;channels.handRotation=nil;channels.up=nil;channels.gripRotation=nil;channels.closure=nil;channels.column=nil
   leverSettings.detach();previewActive=false
+  relaxedSetting=nil
   replay.reset()
 end
 local function startLever(c,token)
@@ -47,13 +50,13 @@ local function startLever(c,token)
   c.clip='lever';c.pending=nil;c.time=0;c.duration=reachDuration+.18+returnDuration;c.stage='reach'
   c.elapsed=0;c.from=from;c.weight=from;c.posePhase=.5;c.holdLeft=.18;c.age=0;c.token=token
   c.transition=transition;c.transitionFrom=transition
-  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
+  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil;c.relaxed=nil
 end
 local function startPaddle(c,side)
   c.clip=side=='R'and'up'or'down';c.time=0;c.duration=.42
   c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.pending=nil
   c.transition=nil;c.transitionFrom=nil
-  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil
+  c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil;c.relaxed=nil
 end
 local function event(id,kind,direction,token,phase)
   if not animationEnabled then return end
@@ -93,7 +96,11 @@ local function event(id,kind,direction,token,phase)
   end
   -- Coalesce repeated events while this hand is busy, rather than snapping
   -- its current pose back to the first frame or accumulating a long queue.
-  if c.clip then c.pending=kind;return end
+  if c.clip then
+    c.pending=kind
+    if c.stage=='relaxed'then c.stage='return';c.elapsed=0;c.from=c.weight or 1;c.transitionFrom=c.transition or 1 end
+    return
+  end
   startPaddle(c,side)
   channels.contactError=nil
 end
@@ -101,7 +108,7 @@ function M.event(id,kind,direction,token,phase)
   if not replay.active()then event(id,kind,direction,token,phase)end
 end
 local function replayEvent(kind,direction,token,phase)event(vehicleId,kind,direction,token,phase)end
-function M.bind(vehicle,data,wheelOrigin,clutch)
+function M.bind(vehicle,data,wheelOrigin,clutch,handbrake)
   local id=vehicle:getID()
   if vehicleId~=id or binding~=data then
     M.reset();vehicleId=id;binding=data;leaseTime=0
@@ -141,7 +148,7 @@ function M.bind(vehicle,data,wheelOrigin,clutch)
   end
   if clutch~=nil and hasClutch~=(clutch==true)then hasClutch=clutch==true;leaseTime=0 end
   if not replay.active()and leaseTime<=0 then
-    local command="if extensions.hotw_shiftEvents then extensions.hotw_shiftEvents.renew("..tostring(hasClutch)..") end"
+    local command="if extensions.hotw_shiftEvents then extensions.hotw_shiftEvents.renew("..tostring(hasClutch)..","..tostring(handbrake==true)..") end"
     if not observerLoaded then command="extensions.load('hotw_shiftEvents'); "..command;observerLoaded=true end
     vehicle:queueLuaCommand(command)
     leaseTime=2
@@ -152,29 +159,29 @@ local function euler(v)
   local sa,ca,sb,cb,sc,cc=math.sin(a),math.cos(a),math.sin(b),math.cos(b),math.sin(c),math.cos(c)
   return {cc*cb,cc*sb*sa-sc*ca,cc*sb*ca+sc*sa,sc*cb,sc*sb*sa+cc*ca,sc*sb*ca-cc*sa,-sb,cb*sa,cb*ca}
 end
+function M.setLeverContact(state,point,origin,inverse,cabin,settings)
+  state.target=nil
+  if not point then return end
+  point=inverse*(point-origin)
+  state.rawTarget={point.x,point.y,point.z}
+  local x,y,z=inverse*cabin:getColumn(0),inverse*cabin:getColumn(1),inverse*cabin:getColumn(2)
+  local basis={x.x,y.x,z.x,x.y,y.y,z.y,x.z,y.z,z.z}
+  state.target=m.add(state.rawTarget,m.apply(basis,settings.position))
+  local rotation,grip=settings.rotation,settings.gripRotation
+  -- Preserve the original cabin pitch/yaw and interpret stored Y as roll.
+  state.handRotation=m.mul(m.mul(basis,euler({rotation[1],0,rotation[3]})),m.inverse(basis))
+  state.gripRotation=(grip or rotation[2]~=0) and {grip and grip[1]or 0,(grip and grip[2]or 0)+rotation[2],grip and grip[3]or 0}or nil
+  state.closure=settings.closure or 0
+  state.up={z.x,z.y,z.z}
+end
 function M.updateTarget(vehicle,origin,inverse,cabin)
   channels.target=nil
   local debug=require('hotw/uiSettings').get().debug.enabled
   if channels.L.clip~='lever' and channels.R.clip~='lever' and not debug then return end
-  local point=target.position(vehicle)
-  if point then
-    point=inverse*(point-origin)
-    channels.rawTarget={point.x,point.y,point.z}
-    local axes={}
-    for i=0,2 do axes[i+1]=inverse*cabin:getColumn(i) end
-    local basis={axes[1].x,axes[2].x,axes[3].x,axes[1].y,axes[2].y,axes[3].y,axes[1].z,axes[2].z,axes[3].z}
-    local settings=leverSettings.current()
-    channels.target=m.add(channels.rawTarget,m.apply(basis,settings.position))
-    local r=settings.rotation;local g=settings.gripRotation
-    -- Interpret the stored Y angle as anatomical roll, retaining pitch/yaw bases.
-    channels.handRotation=m.mul(m.mul(basis,euler({r[1],0,r[3]})),m.inverse(basis))
-    channels.closure=settings.closure or 0
-    channels.gripRotation=(g or r[2]~=0)and{g and g[1]or 0,(g and g[2]or 0)+r[2],g and g[3]or 0}or nil
-    local up=axes[3]
-    channels.up={up.x,up.y,up.z}
-  end
+  M.setLeverContact(channels,target.position(vehicle),origin,inverse,cabin,leverSettings.current())
+  channels.column=target.isColumn()
 end
-function M.step(dt,editing,enabled)
+function M.step(dt,editing,enabled,relaxed,hornActive)
   if enabled~=nil then animationEnabled=enabled~=false end
   local discontinuity
   dt,discontinuity=replay.update(dt or 0,replayEvent)
@@ -199,12 +206,34 @@ function M.step(dt,editing,enabled)
     local c=channels[leverSide];c.stage='return';c.elapsed=0;c.from=c.weight or 1
     c.transitionFrom=c.transition or 1
   end
+  local resting=relaxed==true and not editing and target.isPresent()and not(hornActive and leverSide=='R')
+  -- An explicit preference change must be visible in the paused settings
+  -- menu. Simulation/replay time still controls every normal gesture.
+  local instant=relaxedSetting~=(relaxed==true)and not editing
+    and(dt<=1e-8 or(simTimeAuthority and simTimeAuthority.getPause and simTimeAuthority.getPause()))
+  relaxedSetting=relaxed==true
+  local rest=channels[leverSide]
+  if resting and not rest.clip then
+    startLever(rest);rest.stage='relaxed';rest.weight=0;rest.transition=0;rest.elapsed=0;rest.relaxed=true
+  elseif not resting and rest.stage=='relaxed'then
+    rest.stage='return';rest.elapsed=0;rest.from=rest.weight or 0;rest.transitionFrom=rest.transition or 0
+  end
+  if instant then
+    if resting and rest.relaxed then
+      rest.stage='relaxed';rest.elapsed=.4;rest.from=1;rest.weight=1;rest.transition=1;rest.transitionFrom=1
+    elseif not resting and rest.relaxed then
+      local pending=rest.pending
+      rest.clip=nil;rest.stage=nil;rest.weight=nil;rest.posePhase=nil;rest.token=nil;rest.pending=nil
+      rest.transition=nil;rest.transitionFrom=nil;rest.relaxed=nil
+      if pending then startPaddle(rest,leverSide)end
+    end
+  end
   local remaining=dt
   repeat
   local step=math.min(remaining,.05);remaining=remaining-step
   for _,side in ipairs({'L','R'}) do
     local c=channels[side]
-    if editing or not animationEnabled then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil;c.transition=nil;c.transitionFrom=nil end
+    if editing or(not animationEnabled and not c.relaxed)then c.clip=nil;c.pending=nil;c.stage=nil;c.weight=nil;c.posePhase=nil;c.token=nil;c.preparing=nil;c.prepareLease=nil;c.prepareRenewed=nil;c.transition=nil;c.transitionFrom=nil;c.relaxed=nil end
     if c.clip then
       if c.clip=='lever'and c.stage then
         c.elapsed=(c.elapsed or 0)+step;c.age=(c.age or 0)+step;c.time=c.time+step
@@ -212,14 +241,20 @@ function M.step(dt,editing,enabled)
           c.prepareLease=(c.prepareLease or 0)-step
           if c.prepareLease<=0 then c.preparing=nil;c.holdLeft=0 end
         end
-        if c.stage=='reach'then
+        if c.stage=='relaxed'then
+          c.weight=c.from+(1-c.from)*smooth(c.elapsed/.4)
+          c.transition=c.transitionFrom+(1-c.transitionFrom)*math.min(1,c.elapsed/.4)
+        elseif c.stage=='reach'then
           c.weight=c.from+(1-c.from)*smooth(c.elapsed/reachDuration)
           c.transition=c.transitionFrom+(1-c.transitionFrom)*math.min(1,c.elapsed/reachDuration)
           if c.elapsed>=reachDuration then c.stage='hold';c.elapsed=0;c.weight=1;c.transition=1 end
         elseif c.stage=='hold'then
           if not c.preparing then
             c.holdLeft=c.holdLeft-step
-            if c.holdLeft<=0 or c.age>2.5 then c.stage='return';c.elapsed=0;c.from=1;c.transitionFrom=1 end
+            if c.holdLeft<=0 or c.age>2.5 then
+              c.relaxed=resting and side==leverSide or nil
+              c.stage=c.relaxed and 'relaxed'or'return';c.elapsed=0;c.from=1;c.transitionFrom=1
+            end
           end
         elseif c.stage=='return'then
           c.weight=c.from*(1-smooth(c.elapsed/returnDuration))
@@ -260,9 +295,9 @@ local function prepare(spec)
     spec.shiftGoals[i]={}
     spec.fingerResult[i]={}
     local parent=spec.nodes[b.parent]
-    if b.name:find('DRIVER:HAND_',1,true)==1 then
+    if b.name:match('^motion%.%a+%.0[123]%.[LR]$')then
       local side=spec.sides[i]
-      spec.fingerLinks[side][#spec.fingerLinks[side]+1]={index=i,parent=b.parent,child=parent and parent.name:find('DRIVER:HAND_',1,true)==1,
+      spec.fingerLinks[side][#spec.fingerLinks[side]+1]={index=i,parent=b.parent,child=parent and parent.name:match('^motion%.%a+%.0[123]%.[LR]$')~=nil,
         reference=m.pos(m.relative(spec.bind[b.parent],spec.bind[i])),localPose={},departure={},result={}}
     end
   end
@@ -271,10 +306,9 @@ local function prepare(spec)
   for r=1,3 do for c=1,3 do spec.shiftMirror[(r-1)*3+c]=(r==c and 1 or 0)-2*n[r]*n[c] end end
   for _,side in ipairs({'L','R'})do
     spec.fingerChains[side]={}
-    for _,name in ipairs({'Index','Middle','Ring','Pinkie'})do
-      local first=side=='R'and 4 or 1
+    for _,name in ipairs({'index','middle','ring','pinky'})do
       local chain={}
-      for j=0,2 do chain[j+1]=assert(spec.names['DRIVER:HAND_'..name..(first+j)])end
+      for j=1,3 do chain[j]=assert(spec.names['motion.'..name..'.0'..j..'.'..side])end
       local last,previous=spec.bind[chain[3]],spec.bind[chain[2]]
       chain.tip=m.scale(m.apply(m.inverse(m.rot(last)),m.sub(m.pos(last),m.pos(previous))),.65)
       spec.fingerChains[side][#spec.fingerChains[side]+1]=chain
@@ -287,14 +321,13 @@ local function blend(spec,a,b,weight,out)
   return m.sample(spec.shiftPair,1,2,weight,out,spec.shiftScratch)
 end
 local function counterpart(name)
-  if name:match('_L$') then return name:gsub('_L$','_R') end
-  if name:find('HAND_L_',1,true) then return (name:gsub('HAND_L_','HAND_R_')) end
-  local prefix,digit=name:match('^(DRIVER:HAND_%a+)([123])$')
-  return prefix and prefix..tostring(tonumber(digit)+3) or name
+  if name:match('%.L$')then return(name:gsub('%.L$','.R'))end
+  if name:match('%.R$')then return(name:gsub('%.R$','.L'))end
+  return name
 end
 function M.gripOffset(spec,side)
-  local hand=spec.names['DRIVER:RIG_HAND_'..side]
-  local middle=spec.names['DRIVER:HAND_Middle'..(side=='R' and '4' or '1')]
+  local hand=spec.names['motion.hand.'..side]
+  local middle=spec.names['motion.middle.01.'..side]
   return m.scale(m.pos(m.relative(spec.rest[hand],spec.rest[middle])),.65)
 end
 local function dot(a,b)return a[1]*b[1]+a[2]*b[2]+a[3]*b[3]end
@@ -308,10 +341,9 @@ local function gripBasis(forward,thumb)
 end
 local function gripFrame(spec,side)
   if spec.gripFrames[side] then return spec.gripFrames[side] end
-  local h=spec.rest[spec.names['DRIVER:RIG_HAND_'..side]]
-  local suffix=side=='R' and '4' or '1'
-  local index=spec.rest[spec.names['DRIVER:HAND_Index'..suffix]]
-  local pinkie=spec.rest[spec.names['DRIVER:HAND_Pinkie'..suffix]]
+  local h=spec.rest[spec.names['motion.hand.'..side]]
+  local index=spec.rest[spec.names['motion.index.01.'..side]]
+  local pinkie=spec.rest[spec.names['motion.pinky.01.'..side]]
   local across=m.apply(m.inverse(m.rot(h)),m.sub(m.pos(index),m.pos(pinkie)))
   spec.gripFrames[side]=m.inverse(gripBasis(M.gripOffset(spec,side),across))
   return spec.gripFrames[side]
@@ -323,7 +355,7 @@ function M.gripRotation(v)
 end
 local function closeGrip(spec,out,side,weight)
   if weight<=1e-8 then return end
-  local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
+  local hand=out[spec.names['motion.hand.'..side]]
   local center=m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side)))
   local chains=spec.fingerChains[side]
   local across=unit(m.sub(m.pos(out[chains[1][1]]),m.pos(out[chains[4][1]])))
@@ -350,11 +382,11 @@ local function closeGrip(spec,out,side,weight)
     end
   end
 end
-local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,authored)
+local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,authored,columnReach,gripTarget)
   if weight<=1e-8 then return end
-  local u=spec.names['DRIVER:RIG_Arm_'..side]
-  local f=spec.names['DRIVER:RIG_ForeArm_'..side]
-  local h=spec.names['DRIVER:RIG_HAND_'..side]
+  local u=spec.names['motion.upper_arm.'..side]
+  local f=spec.names['motion.forearm.'..side]
+  local h=spec.names['motion.hand.'..side]
   local a,b,c=out[u],out[f],out[h]
   local s,e,w=m.pos(a),m.pos(b),m.pos(c)
   local upper=m.length(m.sub(m.pos(spec.rest[f]),m.pos(spec.rest[u])))
@@ -366,26 +398,50 @@ local function reach(spec,out,side,point,weight,up,adjustment,gripAdjustment,aut
   local rotation,wrist,elbow
   if authored then
     rotation=authored.rotation;wrist=authored.wrist
-    elbow=solve(s,s,pole,wrist,upper,lower)
-    elbow=m.add(e,m.scale(m.sub(elbow,e),authored.blend))
+    if not columnReach then
+      elbow=solve(s,s,pole,wrist,upper,lower)
+      elbow=m.add(e,m.scale(m.sub(elbow,e),authored.blend))
+    end
   else
-  local hint=solve(s,s,pole,point,upper,lower)
-  up=up or {0,0,1}
-  local forward=m.sub(point,hint)
-  if m.length(cross(forward,up))<1e-5 then forward={0,-1,0} end
-  local basis=gripBasis(forward,up)
-  -- Apply grip rotation in the anatomical frame after the cabin adjustment.
-  if adjustment then basis=m.mul(adjustment,basis) end
-  if gripAdjustment then basis=m.mul(basis,M.gripRotation(gripAdjustment)) end
-  rotation=m.mul(basis,gripFrame(spec,side))
-  local desiredHand=blend(spec,c,m.matrix(rotation,w),weight,spec.shiftLocal)
-  rotation=m.rot(desiredHand)
-  local desired=m.sub(point,m.apply(rotation,M.gripOffset(spec,side)))
-  wrist=m.add(w,m.scale(m.sub(desired,w),weight))
-  elbow=solve(s,s,pole,wrist,upper,lower)
-  elbow=m.add(e,m.scale(m.sub(elbow,e),weight))
+    -- Handbrake placement moves the contact without redefining the base
+    -- grip angle. Explicit rotation still applies in the same grip axes.
+    local aim=gripTarget or point
+    local hint=solve(s,s,pole,aim,upper,lower)
+    up=up or {0,0,1}
+    local forward=m.sub(aim,hint)
+    if m.length(cross(forward,up))<1e-5 then forward={0,-1,0} end
+    local basis=gripBasis(forward,up)
+    -- Apply grip rotation in the anatomical frame after the cabin adjustment.
+    if adjustment then basis=m.mul(adjustment,basis) end
+    if gripAdjustment then basis=m.mul(basis,M.gripRotation(gripAdjustment)) end
+    rotation=m.mul(basis,gripFrame(spec,side))
+    local desiredHand=blend(spec,c,m.matrix(rotation,w),weight,spec.shiftLocal)
+    rotation=m.rot(desiredHand)
+    local desired=m.sub(point,m.apply(rotation,M.gripOffset(spec,side)))
+    wrist=m.add(w,m.scale(m.sub(desired,w),weight))
+    if not columnReach then
+      elbow=solve(s,s,pole,wrist,upper,lower)
+      elbow=m.add(e,m.scale(m.sub(elbow,e),weight))
+    end
   end
-  local upperTurn=m.between(m.sub(e,s),m.sub(elbow,s))
+  if columnReach then
+    local t=authored and authored.blend or 1
+    local limit=require('hotw/reachLimits').solveArm
+    local upperLength=m.length(m.sub(m.pos(spec.bind[f]),m.pos(spec.bind[u])))
+    local lowerLength=m.length(m.sub(m.pos(spec.bind[h]),m.pos(spec.bind[f])))
+    upper=m.length(m.sub(e,s))*(1-t)+upperLength*t
+    lower=m.length(m.sub(w,e))*(1-t)+lowerLength*t
+    -- Let the shoulder follow a long reach a few centimetres. The native
+    -- rig swings the clavicle toward the extended wrist while the elbow
+    -- solve keeps both arm segments at their anatomical lengths.
+    local direction=m.sub(wrist,s)
+    local distance=m.length(direction)
+    local available=math.sqrt(upper*upper+lower*lower+2*upper*lower*math.cos(math.rad(5)))
+    local shoulderAdvance=math.min(.055*(spec.sizes and spec.sizes.body or 1)*t,math.max(0,distance-available))
+    if shoulderAdvance>0 then s=m.add(s,m.scale(direction,shoulderAdvance/distance)) end
+    elbow,wrist=limit(s,pole,wrist,upper,lower,w)
+  end
+  local upperTurn=m.between(m.sub(e,m.pos(a)),m.sub(elbow,s))
   local lowerTurn=m.between(m.sub(w,e),m.sub(wrist,elbow))
   -- The glove is weighted to ForeArm, ForeArm_END and HAND. Turning only
   -- HAND pinches/collapses it. Carry axial roll into the forearm while
@@ -455,7 +511,7 @@ function M.apply(spec,out,state,workspace,wheel)
       if c.clip=='lever' and state.target and c.transition~=nil then
         require('hotw/leverTransition').apply(spec,out,side,c.transition,state,reach,wheel)
         if c.transition>=1-1e-8 then
-          local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
+          local hand=out[spec.names['motion.hand.'..side]]
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))
         end
       else
@@ -508,7 +564,7 @@ function M.apply(spec,out,state,workspace,wheel)
           end
         end
       end
-      local hand=spec.names['DRIVER:RIG_HAND_'..side]
+      local hand=spec.names['motion.hand.'..side]
       local liveHand=out[hand]
       for i,b in ipairs(spec.nodes) do
         if spec.sides[i]==side then
@@ -527,10 +583,10 @@ function M.apply(spec,out,state,workspace,wheel)
         end
       end
       if c.clip=='lever' and state.target then
-        reach(spec,out,side,state.target,weight,state.up,state.handRotation,state.gripRotation)
+        reach(spec,out,side,state.target,weight,state.up,state.handRotation,state.gripRotation,nil,nil,state.gripTarget)
         closeGrip(spec,out,side,weight)
         if weight>=1-1e-8 then
-          local hand=out[spec.names['DRIVER:RIG_HAND_'..side]]
+          local hand=out[spec.names['motion.hand.'..side]]
           state.contactError=m.length(m.sub(m.add(m.pos(hand),m.apply(m.rot(hand),M.gripOffset(spec,side))),state.target))
         end
       end

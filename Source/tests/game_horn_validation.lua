@@ -62,6 +62,10 @@ function M.onUpdate(dt)
   if stage==0 and time>4 then freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>15 then core_vehicles.replaceVehicle('etk800',{});advance(2)
   elseif stage==2 and time-at>10 and v then
+   if (jsonReadFile('/settings/hotw_hub_test_request.json')or{}).enabled then
+    jsonWriteFile('/settings/hotw_hub_session.json',require('hotw/hubBridge').start(),true)
+    result.hubBrowserAPI={localAddress=true}
+   end
    local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.visibility.head=true;ui.animation.horn=true;ui.animation.shifting=true
    assert(require('hotw/uiSettings').validate({}).animation.headView,'First-person view default is disabled')
    assert(require('hotw/uiSettings').apply(ui).success)
@@ -130,6 +134,43 @@ function M.onUpdate(dt)
     if stage==50 then startPaddleTest(v,'L');advance(51)else advance(52)end
    end
   elseif stage==52 then
+   local horn=require('hotw/hornSettings');local editor=horn.open();assert(editor.success and editor.session,'Horn editor unavailable')
+   result.hornEditor=editor.session;assert(horn.reset(editor.session).success);advance(53)
+  elseif stage==53 and time-at>.3 then
+   local _,hand=require('hotw/fullBodyRenderer').getNativeHand('R');result.hornPreviewBase={hand[4],hand[8],hand[12]}
+   assert(require('hotw/hornSettings').preview(result.hornEditor,{horn={position={.02,0,-.03},rotation={0,0,0},gripRotation={0,0,0}}}).success)
+   advance(54)
+  elseif stage==54 and time-at>.3 then
+   assert(require('hotw/hornAnimation').diagnostics().active,'Horn calibration has no held preview')
+   local _,hand=require('hotw/fullBodyRenderer').getNativeHand('R');local base=result.hornPreviewBase
+   local distance=vec3(hand[4]-base[1],hand[8]-base[2],hand[12]-base[3]):length()
+   assert(math.abs(distance-math.sqrt(.02*.02+.03*.03))<.002,'Horn contact adjustment not applied: '..distance)
+   assert(require('hotw/hornSettings').close(result.hornEditor,true).success)
+   local key=require('hotw/wheelSettings').currentKey()
+   result.hornSaved=jsonReadFile('/settings/hotw/hands.json').horns[key]
+   assert(math.abs(result.hornSaved.position[3]+.03)<.000001,'Horn contact did not persist')
+   result.hornAdjustment=distance
+   simTimeAuthority.pause(true)
+   local ui=require('hotw/uiSettings').state();ui.animation.relaxed=true;assert(require('hotw/uiSettings').apply(ui).success)
+   advance(55)
+  elseif stage==55 and time-at>.9 then
+   local shift=require('hotw/shiftAnimation').diagnostics()
+   assert(shift.stage=='relaxed'and shift.weight>.99,'Relaxed hand did not settle: '..jsonEncode(shift))
+   assert(jsonReadFile('/settings/hotw/interface.json').settings.animation.relaxed,'Relaxed preference was not saved')
+   result.relaxed=deepcopy(shift);result.relaxedPaused=true
+   simTimeAuthority.pause(false)
+   v:queueLuaCommand('electrics.horn(true)');advance(56)
+  elseif stage==56 and time-at>.7 then
+   assert(require('hotw/hornAnimation').diagnostics().stage=='hold','Relaxed pose blocked horn')
+   v:queueLuaCommand('electrics.horn(false)');advance(57)
+  elseif stage==57 and time-at>1 then
+   assert(require('hotw/shiftAnimation').diagnostics().stage=='relaxed','Hand did not return to relaxed pose after horn')
+   simTimeAuthority.pause(true)
+   local ui=require('hotw/uiSettings').state();ui.animation.relaxed=false;assert(require('hotw/uiSettings').apply(ui).success)
+   advance(58)
+  elseif stage==58 and time-at>.6 then
+   assert(not require('hotw/shiftAnimation').diagnostics().right,'Relaxed hand did not return to wheel')
+   result.relaxedOffPaused=true;simTimeAuthority.pause(false)
    vehicleId=v:getID();result.presenceBefore=gameplay_seatOccupants.getPlayerPresence(0)
    assert(extensions.hotw.setEnabled(false).success);advance(6)
   elseif stage==6 and time-at>7 then

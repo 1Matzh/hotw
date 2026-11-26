@@ -5,9 +5,10 @@
 -- A character changes only presentation. Vehicle calibration and visibility remain
 -- independent of passenger choices.
 local M={}
+local credits=require('hotw/characterCredits')
 local catalog,byId,selected
 local path='/settings/hotw/character.json'
-local fallback={id='default',name='Original Driver',author='Kunos Simulazioni',model='/hotw/rigged/fullbody.dae',meshes='/hotw/rigged/fullbody.json',feet='/hotw/rigged/feet.json',materials='/hotw/fullbody.materials.json',thumbnail='/ui/ui-vue/mods/hotw/assets/characters/default.png'}
+local fallback={id='default',name='HOTW Driver',author='1Matzh',nativeReady=true,skeleton='hotw-humanoid-v4',rig='/hotw/humanoid/rig.json',model='/hotw/humanoid/driver.xml',meshes='/hotw/humanoid/fullbody.json',feet='/hotw/humanoid/feet.json',materials='/hotw/humanoid/materials.json',thumbnail='/ui/ui-vue/mods/hotw/assets/characters/default.png'}
 local required={'model','meshes','feet','materials','thumbnail'}
 
 local function loadDownloads()
@@ -22,9 +23,10 @@ local function loadDownloads()
       local managed=FS:fileExists(marker)
       local manifest=managed and jsonReadFile(marker) or nil
       local metadata=jsonReadFile(metadataPath)
-      if (not managed or type(manifest)=='table' and manifest.schema==1 and manifest.id==id) and type(metadata)=='table'
-        and metadata.id==id and type(metadata.name)=='string' and type(metadata.author)=='string' then
-        local character={id=id,name=metadata.name,author=metadata.author,downloaded=managed,localCharacter=not managed,
+      local authors=credits.authors(metadata)
+      if not FS:fileExists(folder..'hotw-pending.json') and (not managed or type(manifest)=='table' and manifest.schema==1 and manifest.id==id) and type(metadata)=='table'
+        and metadata.id==id and type(metadata.name)=='string' and authors then
+        local character={id=id,name=metadata.name,author=metadata.author,authors=authors,downloaded=managed,localCharacter=not managed,
           nativeReady=true,revision=manifest and manifest.revision or metadata.revision,
           model=folder..'fullbody.xml',meshes=folder..'fullbody.json',feet=folder..'feet.json',
           materials=folder..'materials.json',thumbnail=folder..'thumbnail.png',colors=folder..'colors.json'}
@@ -32,7 +34,8 @@ local function loadDownloads()
         for _,key in ipairs(required) do
           if not FS:fileExists(character[key]) then complete=false;break end
         end
-        if complete then catalog[#catalog+1]=character;byId[id]=character end
+        local rig=complete and jsonReadFile(character.meshes)
+        if complete and type(rig)=='table'and rig.skeletonProfile=='hotw-humanoid-v4'and rig.boneCount==74 then character.skeleton=rig.skeletonProfile;character.rig='/hotw/humanoid/rig.json';catalog[#catalog+1]=character;byId[id]=character end
       end
     end
   end
@@ -46,7 +49,8 @@ local function load()
     catalog,byId={},{}
     for _,character in ipairs(file.characters) do
       assert(type(character.id)=='string' and character.id:match('^[%w_-]+$') and not byId[character.id],'Invalid character identifier')
-      for _,field in ipairs({'name','author','model','meshes','feet','materials','thumbnail'}) do assert(type(character[field])=='string','Invalid character catalog') end
+      for _,field in ipairs({'name','model','meshes','feet','materials','thumbnail'}) do assert(type(character[field])=='string','Invalid character catalog') end
+      character.authors=assert(credits.authors(character),'Invalid character credits')
       catalog[#catalog+1]=character;byId[character.id]=character
     end
     assert(byId.default,'Missing original driver')
@@ -57,7 +61,7 @@ local function load()
 end
 function M.current() load();return byId[selected] end
 function M.find(id)load();return byId[id]end
-function M.state() load();return {success=true,selected=selected,characters=deepcopy(catalog)} end
+function M.state() load();return {success=true,selected=selected,characters=deepcopy(catalog),hubAvailable=require('hotw/characterHub').available()} end
 function M.select(id)
   load()
   if type(id)~='string' or not byId[id] then return {success=false,message='Unknown driver character.'} end

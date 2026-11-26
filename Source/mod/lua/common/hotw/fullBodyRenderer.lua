@@ -12,6 +12,8 @@ local eyes=require('hotw/eyeLook').new()
 local headPhysics=require('hotw/headPhysics')
 local cameraPolicy=require('hotw/cameraPolicy')
 local shifts=require('hotw/shiftAnimation')
+local handbrake=require('hotw/handbrakeAnimation')
+local leverSettings=require('hotw/leverSettings')
 local idleAnimation=require('hotw/idleAnimation')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
 local hidden=true
@@ -28,8 +30,8 @@ local activeSizeKey,activeSizes
 local diagnostics={drawing=false,builds=0,meshUploads=0,poseUpdates=0,nodeWrites=0}
 local zeroPosition={0,0,0}
 function M.hide() if obj and not hidden then obj:setHidden(true);hidden=true end; cameraPolicy.restorePresence(); require('hotw/paddleProps').restore(); diagnostics.drawing=false end
-function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
-function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
+function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
 local motionBox={}
 function M.getMotionBounds()
@@ -42,9 +44,10 @@ function M.getMotionBounds()
   local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)
   local g,h,j=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)
   local loX,loY,loZ,hiX,hiY,hiZ=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
-  for i,node in ipairs(spec.nodes)do
-    if spec.sides[i] then
-      local p=currentPose[i];local px,py,pz=p[4],p[8],p[12]
+  for i,node in ipairs(spec.skin.nodes)do
+    local name=node.name
+    if name:match('%.([LR])$')and not(name:match('^thigh')or name:match('^shin')or name:match('^foot')or name:match('^toe')or name:match('^eye'))then
+      local p=spec.skin.out[i];local px,py,pz=p[4],p[8],p[12]
       local wx,wy,wz=o.x+a*px+b*py+c*pz,o.y+d*px+e*py+f*pz,o.z+g*px+h*py+j*pz
       loX=math.min(loX,wx);loY=math.min(loY,wy);loZ=math.min(loZ,wz)
       hiX=math.max(hiX,wx);hiY=math.max(hiY,wy);hiZ=math.max(hiZ,wz)
@@ -81,7 +84,8 @@ local function create(character)
   serial=serial+1
   local stem=root..'body-'..os.time()..'-'..serial
   local asset=stem..'.dae'; local name='hotwFullBodyConstructor'..os.time()..'_'..serial
-  assert(writeFile(asset,rig.shape(character.model,character.nativeReady,spec and spec.sizeFactors))~=false,'Could not write full-body shape')
+  local factors=spec and(spec.skin and require('hotw/humanoidSkin').factors(spec)or spec.sizeFactors)
+  assert(writeFile(asset,rig.shape(character.model,character.nativeReady,factors))~=false,'Could not write full-body shape')
   asset=require('hotw/rigCache').nativeShape(asset)
   local script=[[function hotwApplyDriverPose(%shape,%driver) {
     %ok=true;
@@ -221,21 +225,27 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local forward=interior and inverse*(core_camera.getQuat()*vec3(0,1,0)) or nil
   local camera=not interior and inverse*(core_camera.getPosition()-origin) or nil
   local follow=headLook.followEnabled(interior,animation.headMovement,animation.headView)
-  local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['DRIVER:RIG_Head']]))
+  local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['motion.head']]))
   local headForward=inverse*vehicle:getDirectionVector()
   local headUp=animation.headStraight and inverse*vehicle:getDirectionVectorUp() or nil
   direction=headLook.select(direction,headForward,headUp,follow,animation.headStraight==true)
   local look=headLook.update(direction,dtReal or dt,vehicle:getID(),headUp and 0 or animation.headTilt)
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil
-  look.physics=headPhysics.update(vehicle,data,inverse,dt,animation.headPhysics~=false,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
+  handbrake.bind(vehicle,data,frame.origin)
+  local handbrakeEditing=leverSettings.handbrake.editing()
+  local hornEditing=require('hotw/hornSettings').editing()
+  local otherEditing=edit~=nil or require('hotw/pedalSettings').selected()~=nil
+  local bodyEditing=otherEditing or leverSettings.editing() or handbrakeEditing
+  look.physics=headPhysics.update(vehicle,data,inverse,dt,animation.headPhysics~=false,bodyEditing or hornEditing)
   look.eyeState,look.eyeCamera,look.eyeForward=eyes,camera,interior and forward or nil
   look.eyeFollow,look.eyeDt,look.eyeOwner,look.eyeIdleDt=follow,dtReal or dt,vehicle:getID(),dt
   look.eyeEnabled=animation.eyes~=false
   poseWorkspace=poseWorkspace or rig.workspace()
-  shifts.bind(vehicle,data,frame.origin,feet.hasClutch)
-  local horn=require('hotw/hornAnimation').step(vehicle,data,dt,edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing(),animation.horn)
-  local shift=shifts.step(dt,edit~=nil,animation.shifting)
+  shifts.bind(vehicle,data,frame.origin,feet.hasClutch,handbrake.hasLever())
+  local horn=require('hotw/hornAnimation').step(vehicle,data,dt,bodyEditing,animation.horn)
+  local shift=shifts.step(dt,edit~=nil or hornEditing or handbrakeEditing,animation.shifting,animation.relaxed,horn.active)
+  shift.handbrake=handbrake.step(vehicle,dt,otherEditing or leverSettings.editing() or hornEditing,animation.handbrake,origin,inverse,cabin,interface.debug.enabled)
   shift.horn=horn
   if horn.active then
     local right=shift.R
@@ -244,13 +254,15 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   end
   require('hotw/paddleProps').update(vehicle,data,shift,prop,axis)
   shifts.updateTarget(vehicle,origin,inverse,cabin)
-  local idle=idleAnimation.step(dt,vehicle:getID(),edit~=nil or require('hotw/pedalSettings').selected()~=nil or require('hotw/leverSettings').editing())
+  local idle=idleAnimation.step(dt,vehicle:getID(),bodyEditing or hornEditing)
   local wheelSettings=require('hotw/wheelSettings')
   local calibration=edit or(wheelSettings.currentPoseConfig and wheelSettings.currentPoseConfig())
   local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment)
+  local renderNodes=spec.nodes
+  if spec.skin then locals=require('hotw/humanoidSkin').pose(spec,pose);renderNodes=spec.skin.nodes end
   local changed=false
   local dirty=0
-  for i,b in ipairs(spec.nodes) do
+  for i,b in ipairs(renderNodes) do
     local value=locals[i]
     local different=not previous[i]
     if not different then for n=1,12 do if math.abs(previous[i][n]-value[n])>1e-7 then different=true; break end end end
@@ -289,6 +301,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
   diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id
+  diagnostics.rig='hotw-humanoid-v4';diagnostics.renderBones=#renderNodes
   diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
   return true
 end
@@ -300,8 +313,8 @@ local function details()
   for i=0,2 do local a=base:getColumn(i); diagnostics.bodyAxes[i+1]={a.x,a.y,a.z} end
   diagnostics.shoulders={}; diagnostics.hands={}
   for _,side in ipairs({'L','R'}) do
-    local s=origin+bodyRotation*vec3(m.pos(pose[spec.names['DRIVER:RIG_Arm_'..side]]))
-    local w=origin+bodyRotation*vec3(m.pos(pose[spec.names['DRIVER:RIG_HAND_'..side]]))
+    local s=origin+bodyRotation*vec3(m.pos(pose[spec.names['motion.upper_arm.'..side]]))
+    local w=origin+bodyRotation*vec3(m.pos(pose[spec.names['motion.hand.'..side]]))
     diagnostics.shoulders[side]={target={s.x,s.y,s.z},delta={delta.x,delta.y,delta.z}}
     diagnostics.hands[side]={wrist={w.x,w.y,w.z}}
   end
@@ -320,6 +333,7 @@ local function details()
   end
   for signal,pad in pairs(feet.pads) do diagnostics.pedals[signal]={mesh=pad.mesh,value=pad.value,position=pad.position,normal=pad.normal,forward=pad.forward} end
   diagnostics.horn=require('hotw/hornAnimation').diagnostics()
+  diagnostics.handbrake=handbrake.diagnostics()
   diagnostics.idle=idleAnimation.diagnostics()
   diagnostics.headPhysics=headPhysics.diagnostics()
   diagnostics.eyes=eyes.diagnostics()
@@ -328,7 +342,14 @@ local function details()
 end
 function M.getDebugSkeleton()
   if currentPose and not debugPose then
-    details();debugPose=rig.skeleton(spec,currentPose);debugPose.feet=diagnostics.feet
+    details();debugPose={bones={},feet=diagnostics.feet}
+    for i,b in ipairs(spec.skin.nodes)do
+      debugPose.bones[i]={name=b.name,parent=b.parent,position=m.pos(spec.skin.out[i]),side=b.name:match('%.([LR])$'),major=b.name:match('^upper_arm%.')or b.name:match('^forearm%.')or b.name:match('^hand%.')or b.name:match('^thigh%.')or b.name:match('^shin%.')or b.name:match('^foot%.')}
+    end
+    for _,side in ipairs({'L','R'})do
+      local function p(name)return m.pos(spec.skin.out[spec.skin.names[name..'.'..side]])end
+      debugPose[side]={shoulder=p('upper_arm'),elbow=p('forearm'),wrist=p('hand'),target=p('hand'),correction={0,0,0}}
+    end
   end
   return debugPose,bodyFrame
 end
@@ -336,18 +357,20 @@ end
 function M.getPresentationFrame()return bodyFrame end
 local function nativeBone(name)
   if obj and currentPose then
-    local index=assert(spec.names[name],'Unknown driver bone')
-    obj:setField('hotwInspectBone',0,spec.meta.bones[index].id)
+    local index=assert(spec.skin.names[name],'Unknown humanoid bone')
+    local id,pose=spec.skin.nodes[index].id,spec.skin.out[index]
+    obj:setField('hotwInspectBone',0,id)
     TorqueScriptLua.exec(inspectScript)
-    return obj:getField('hotwNativePose',0),currentPose[index]
+    return obj:getField('hotwNativePose',0),pose
   end
 end
-function M.getNativeHand(side) return nativeBone('DRIVER:RIG_HAND_'..side) end
-function M.getNativeEye(side) return nativeBone('DRIVER:RIG_Eye_'..side)end
-function M.getNativeHead() return nativeBone('DRIVER:RIG_Head') end
-function M.getNativeElbow(side) return nativeBone('DRIVER:RIG_ForeArm_'..side) end
-function M.getNativeFoot(side) return nativeBone('DRIVER:RIG_Hill_'..side) end
-function M.getNativeKnee(side) return nativeBone('DRIVER:RIG_Shin_'..side) end
-function M.getNativeCalfEndpoint(side) return nativeBone('DRIVER:RIG_Foot_'..side) end
+function M.getNativeBone(name)return nativeBone(name)end
+function M.getNativeHand(side) return nativeBone('hand.'..side) end
+function M.getNativeEye(side) return nativeBone('eye.'..side)end
+function M.getNativeHead() return nativeBone('head') end
+function M.getNativeElbow(side) return nativeBone('forearm.'..side) end
+function M.getNativeFoot(side) return nativeBone('foot.'..side) end
+function M.getNativeKnee(side) return nativeBone('shin.'..side) end
+function M.getNativeCalfEndpoint(side) return nativeBone('shin_endpoint.'..side) end
 function M.diagnostics() details();return diagnostics end
 return M

@@ -18,15 +18,15 @@ lua.globals().readFile=lambda p:(ROOT/'mod'/p.lstrip('/')).read_text(encoding='u
 lua.globals().jsonReadFile=lambda p:table(json.loads((ROOT/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 rig=lua.eval("require('hotw/fullBodyRig')");alignment=lua.eval("require('hotw/armAlignment')")
 apply=alignment.apply;alignment.apply=lua.eval('function()end')
-source=(ROOT/'mod/hotw/rigged/driver.dae').read_text();meta=json.loads((ROOT/'mod/hotw/rigged/skeleton.json').read_text())
+source=(ROOT/'mod/hotw/motion/driver.dae').read_text();meta=json.loads((ROOT/'mod/hotw/motion/skeleton.json').read_text())
 identity=table(np.eye(4).ravel().tolist());neutral=(meta['neutral']-1)/(meta['frames']-1)
 def matrix(v):return np.array([v[i]for i in range(1,17)]).reshape(4,4)
 def snapshot(p):return [matrix(p[i]).copy()for i in range(1,len(p)+1)]
 cases=0;beforeGap=0;examples={}
 for size in (.8,1,1.2):
  spec=rig.prepare(source,None,table({'body':size,'hands':1.13,'feet':1}));workspace=rig.workspace()
- arms={s:[spec.names['DRIVER:RIG_'+part+'_'+s]for part in ('ForeArm','ForeArm_END','HAND')]for s in ('L','R')}
- changed={i for arm in arms.values()for i in arm[:2]}|{spec.names['DRIVER:RIG_Arm_'+s]for s in ('L','R')}
+ arms={s:[spec.names['motion.'+part+'.'+s]for part in ('forearm','forearm_end','hand')]for s in ('L','R')}
+ changed={i for arm in arms.values()for i in arm[:2]}|{spec.names['motion.upper_arm.'+s]for s in ('L','R')}
  for phase in (neutral-.05,neutral,neutral+.05):
   for width in (0,.15):
    gestures=[('wheel',None),('paddle',{'L':{},'R':{'clip':'up','duration':.42,'time':.21}})]
@@ -56,7 +56,7 @@ for size in (.8,1,1.2):
      oldPoint=old[h-1][:3,3]-old[f-1][:3,3];oldAxis=old[w-1][:3,3]-old[f-1][:3,3]
      beforeGap=max(beforeGap,float(np.linalg.norm(np.cross(oldPoint,oldAxis))/np.linalg.norm(oldAxis)))
      np.testing.assert_allclose(fore[:3,3],old[f-1][:3,3],atol=2e-7)
-     upper=spec.names['DRIVER:RIG_Arm_'+side]-1
+     upper=spec.names['motion.upper_arm.'+side]-1
      np.testing.assert_allclose(current[upper][:3,3],old[upper][:3,3],atol=2e-7)
      turn=np.arccos(np.clip((np.trace(old[upper][:3,:3].T@current[upper][:3,:3])-1)/2,-1,1))
      assert turn<=np.deg2rad(30)+1e-6,'Excessive shoulder compensation'

@@ -42,7 +42,7 @@ local function starts()
 end
 for _,side in ipairs({'R','L'})do
  dot=side=='R'and 1 or -1;setup()
- assert(commands[#commands]:find('renew(true)',1,true),'Renderer did not supply physical pedal availability')
+ assert(commands[#commands]:find('renew(true,false)',1,true),'Renderer did not supply physical pedal availability')
  local count=shifts.diagnostics().events
  electrics.values.clutch_input=.7;tick(.03,9)
  local d=shifts.diagnostics();assert(d.leverSide==side and d.stage=='hold'and d.weight==1 and d.preparing,'Clutch did not reach the lever before the gear changed')

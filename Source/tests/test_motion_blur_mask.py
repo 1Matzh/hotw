@@ -81,6 +81,32 @@ prefs.debug.enabled=true;native:disable();m.update(.016)
 assert(m.diagnostics().active and restore.constants['$hotwMaskDebug']==1,'Cannot inspect mask with blur off')
 prefs.debug.mask=false;m.update(.016);assert(not m.diagnostics().active,'Debug mask leaked into normal gameplay')
 native:enable();package.loaded['hotw/fullBodyRenderer']=nil;m.update(.016)
+-- The 5% floor reaches both shaders without enabling persistent debug.
+prefs.debug.enabled=false;prefs.debug.mask=false
+prefs.general.motionBlurMaskSize=.05;m.preview();m.update(0)
+local function near(a,b)return math.abs(a-b)<1e-8 end
+assert(m.diagnostics().size==.05 and near(m.diagnostics().expansion,3.3) and near(m.diagnostics().feather,1.2),'5% mask margin not applied')
+assert(near(restore.constants['$hotwMaskExpansionPx'],3.3) and near(restore.constants['$hotwMaskFeatherPx'],1.2),'5% shader constants not uploaded')
+assert(m.diagnostics().preview and m.diagnostics().overlay and not prefs.debug.enabled and not prefs.debug.mask,'5% preview depends on or changes debug switches')
+prefs.general.motionBlurMaskSize=.01;m.update(0)
+assert(m.diagnostics().size==.05 and near(m.diagnostics().expansion,3.3),'Runtime allowed a margin below 5%')
+m.update(3.01);assert(not m.diagnostics().preview and not m.diagnostics().overlay,'5% preview did not expire independently')
+prefs.debug.enabled=true
+-- Size affects the protected margin; preview time is real time and does not
+-- rewrite either debug preference, including while native blur is off.
+prefs.general.motionBlurMaskSize=.5;m.preview();m.update(0)
+assert(m.diagnostics().expansion==33 and m.diagnostics().feather==12,'Smaller mask margin not applied')
+assert(restore.constants['$hotwMaskDebug']==1 and m.diagnostics().preview,'Size preview did not appear')
+assert(prefs.debug.enabled==true and prefs.debug.mask==false,'Preview changed debug preferences')
+m.update(2);m.preview();m.update(2.9);assert(m.diagnostics().preview,'Preview did not restart while adjusting')
+m.update(.2);assert(not m.diagnostics().preview and restore.constants['$hotwMaskDebug']==0,'Temporary overlay stayed visible')
+prefs.debug.mask=true;m.preview();m.update(4)
+assert(restore.constants['$hotwMaskDebug']==1 and not m.diagnostics().preview,'Preview timeout hid persistent debug')
+prefs.debug.mask=false;prefs.general.motionBlurMaskSize=2;m.update(0)
+assert(m.diagnostics().expansion==132 and m.diagnostics().feather==48,'Larger mask margin not applied')
+native:disable();m.preview();m.update(0);assert(m.diagnostics().active,'Size preview requires native blur to be enabled')
+m.update(4);assert(not m.diagnostics().active,'Preview kept effects active after timing out')
+native:enable();prefs.general.motionBlurMaskSize=1;m.update(.016)
 assert(tonumber(capture.fields.renderPriority0)>50 and tonumber(binary.fields.renderPriority0)<50 and tonumber(binary.fields.renderPriority0)>tonumber(restore.fields.renderPriority0),'Wrong pass ordering')
 assert(restore.fields.texture1=='#HOTWCleanBuffer'and restore.fields.texture2=='#HOTWMaskBuffer')
 assert(binary.constants['$hotwMaskHotwCount']==1 and not binary.constants['$hotwMaskCarCount'])
@@ -117,6 +143,9 @@ assert(constants['$hotwMaskMin11']and constants['$hotwMaskMax11'],'Third volume 
 seatA.visible=false;m.update(.016);assert(m.diagnostics().actors==2,'Hidden passenger stayed in mask')
 passengerSet[seatB]=nil;registry.hotwFullBodyDriver=nil;m.update(.016);assert(not m.diagnostics().active,'Removed passenger stayed in mask')
 m.clear()
+registry.hotwFullBodyDriver=actor;m.preview();m.update(0)
+assert(m.diagnostics().preview and m.diagnostics().overlay,'Initial resource setup cancelled preview')
+m.clear();assert(not m.diagnostics().preview,'Mission teardown retained a pending preview')
 ''')
 shader=(root/'mod/shaders/common/postFx/hotw/pmDepthCommon.hlsl').read_text()
 assert 'EnvTraffic' not in shader and 'group==' not in shader
@@ -127,4 +156,6 @@ assert 'smoothstep(inner,hotwMaskExpansionPx,high)' in coverage,'Fade needs refi
 restore=(root/'mod/shaders/common/postFx/hotw/pmRestoreP.hlsl').read_text()
 assert 'PMCachedCoverage(uv,PMHotwPixelIsRoad(uv))' in restore,'Road needs the tight silhouette guard'
 assert 'if (PMHotwPixelIsRoad(uv)) return blurred' not in restore,'Blanket road veto leaves exterior motion tails'
+view=(root/'mod/ui/ui-vue/mods/hotw/CalibrationMain.vue').read_text(encoding='utf-8')
+assert 'motionBlurMaskSize??1)*100)" min="5" max="200" step="1"' in view,'Mask slider cannot select 5%'
 print('PASS: HOTW-only mask, native pass ordering, cached ground, visibility, blur toggle, resource lifecycle, no native settings changes')

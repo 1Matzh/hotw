@@ -26,14 +26,14 @@ local function globals(poses,phase,workspace)
   return out
 end
 function M.prepare(calibrated,feetPath,sizes,character)
-  meta=meta or assert(jsonReadFile('/hotw/rigged/skeleton.json'))
+  meta=meta or assert(jsonReadFile('/hotw/motion/skeleton.json'))
   local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
     local raw=assert(calibrated:match('id="'..b.id..'_anim_pose_array"[^>]*>(.-)</float_array>'))
     local values={}; for v in raw:gmatch('%S+') do values[#values+1]=assert(tonumber(v)) end
     assert(#values>=meta.frames*16,'Missing calibrated steering pose')
     spec.poses[i]=values; spec.names[b.name]=i
-    spec.sides[i]=b.name:match('RIG_Arm_([LR])$') or (b.parent>0 and spec.sides[b.parent] or nil)
+    spec.sides[i]=b.name:match('motion%.upper_arm%.([LR])$') or (b.parent>0 and spec.sides[b.parent] or nil)
   end
   -- COLLADA steering contains a constant uniform scale on the root. Native
   -- default-node setters carry only position/rotation. Bake that scale into
@@ -60,15 +60,16 @@ function M.prepare(calibrated,feetPath,sizes,character)
     spec.bind[i]=global
   end
   for i,a in ipairs(spec.bind)do spec.bind[i]=normalized(a,spec.scale)end
-  local left=spec.rest[spec.names['DRIVER:RIG_Arm_L']]
-  local right=spec.rest[spec.names['DRIVER:RIG_Arm_R']]
+  local left=spec.rest[spec.names['motion.upper_arm.L']]
+  local right=spec.rest[spec.names['motion.upper_arm.R']]
   local lateral=m.sub(m.pos(left),m.pos(right))
   spec.lateral=m.scale(lateral,1/m.length(lateral))
-  spec.feet=assert(jsonReadFile(feetPath or '/hotw/rigged/feet.json'),'Missing sole contacts').contacts
+  spec.feet=assert(jsonReadFile(feetPath or '/hotw/humanoid/feet.json'),'Missing sole contacts').contacts
+  spec.feet=require('hotw/humanoidSkin').contacts(character,spec.feet)
   spec.legs={}
   for _,side in ipairs({'L','R'}) do
-    spec.legs[side]={hip=spec.names['DRIVER:RIG_Leg_'..side],knee=spec.names['DRIVER:RIG_Shin_'..side],
-      ankle=spec.names['DRIVER:RIG_Hill_'..side],toe=spec.names['DRIVER:RIG_Foot_'..side]}
+    spec.legs[side]={hip=spec.names['motion.thigh.'..side],knee=spec.names['motion.shin.'..side],
+      ankle=spec.names['motion.foot.'..side],toe=spec.names['motion.calf_endpoint.'..side]}
   end
   require('hotw/eyeLook').prepare(spec,character)
   require('hotw/sizeRig').prepare(spec,sizes)
@@ -77,6 +78,7 @@ function M.prepare(calibrated,feetPath,sizes,character)
     leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
     leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
   end
+  require('hotw/humanoidSkin').prepare(spec,character)
   return spec
 end
 function M.resize(spec,sizes)
@@ -88,6 +90,7 @@ function M.resize(spec,sizes)
   end
   spec.sampleCache,spec.editorReference,spec.stillFeet,spec.shiftRest,spec.liveRestOriginal=nil,nil,nil,nil,nil
   spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil
+  if spec.skin then require('hotw/humanoidSkin').prepare(spec,'default')end
   return spec
 end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
@@ -307,7 +310,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       -- Shift grips/paddles use the calibrated neutral locals too. Refresh
       -- their small reference tables, not the character mesh/source clip.
       for i,side in pairs(spec.sides)do
-        local p=m.pos(neutral[i]);local hand=spec.names['DRIVER:RIG_HAND_'..side]
+        local p=m.pos(neutral[i]);local hand=spec.names['motion.hand.'..side]
         if spec.handBones[i]then
           local wrist=m.pos(neutral[hand])
           p=m.add(m.add(pivot,m.scale(m.sub(wrist,pivot),spec.sizes.body)),m.scale(m.sub(p,wrist),spec.sizes.hands))
@@ -316,7 +319,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       end
       spec.rest=rest
       for _,side in ipairs({'L','R'})do
-        local p=m.pos(neutral[spec.names['DRIVER:RIG_Arm_'..side]])
+        local p=m.pos(neutral[spec.names['motion.upper_arm.'..side]])
         shoulders[side]=m.add(pivot,m.scale(m.sub(p,pivot),spec.sizes.body))
       end
       local lateral=m.sub(shoulders.L,shoulders.R)
@@ -338,9 +341,9 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   local matrices=workspace and workspace.matrices
   local elbows={}
   for _,side in ipairs({'L','R'}) do
-    local u=spec.names['DRIVER:RIG_Arm_'..side]
-    local f=spec.names['DRIVER:RIG_ForeArm_'..side]
-    local h=spec.names['DRIVER:RIG_HAND_'..side]
+    local u=spec.names['motion.upper_arm.'..side]
+    local f=spec.names['motion.forearm.'..side]
+    local h=spec.names['motion.hand.'..side]
     local s=liveReference and liveReference.shoulders[side]or m.pos(spec.rest[u]); local a=m.compose(wheel,authored[u])
     local b=m.compose(wheel,authored[f]); local c=m.compose(wheel,authored[h])
     local upper=m.length(m.sub(m.pos(b),m.pos(a)))*spec.sizes.body
@@ -363,8 +366,8 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     if side and matrices and not matrices[i] then matrices[i]={} end
     local destination=matrices and matrices[i]
     if not side then out[i]=spec.rest[i]
-    elseif b.name=='DRIVER:RIG_Arm_'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s,destination)
-    elseif b.name=='DRIVER:RIG_ForeArm_'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e,destination)
+    elseif b.name=='motion.upper_arm.'..side then out[i]=m.matrix(elbows[side].upper,elbows[side].s,destination)
+    elseif b.name=='motion.forearm.'..side then out[i]=m.matrix(elbows[side].lower,elbows[side].e,destination)
     elseif spec.handBones[i] and spec.handFactor~=1 then
       local wrist,goal=elbows[side].sourceWrist,elbows[side].w
       local value=m.compose(wheel,authored[i],destination)
@@ -372,8 +375,8 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
       value[8]=goal[2]+(value[8]-wrist[2])*spec.handFactor
       value[12]=goal[3]+(value[12]-wrist[3])*spec.handFactor
       out[i]=value
-    elseif b.name=='DRIVER:RIG_ForeArm_END_'..side and(spec.sizes.body~=1 or spec.handFactor~=1)then
-      local f=spec.names['DRIVER:RIG_ForeArm_'..side];local h=spec.names['DRIVER:RIG_HAND_'..side]
+    elseif b.name=='motion.forearm_end.'..side and(spec.sizes.body~=1 or spec.handFactor~=1)then
+      local f=spec.names['motion.forearm.'..side];local h=spec.names['motion.hand.'..side]
       local offset=m.relative(authored[f],authored[i])
       local length=m.length(m.sub(m.pos(authored[h]),m.pos(authored[f])))
       local stretch=m.length(m.sub(elbows[side].w,elbows[side].e))/math.max(1e-9,length)
@@ -386,6 +389,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   end
   if shift then require('hotw/shiftAnimation').apply(spec,out,shift,workspace,wheel) end
   if shift and shift.horn then require('hotw/hornAnimation').apply(spec,out,shift.horn,wheel)end
+  if shift and shift.handbrake then require('hotw/shiftAnimation').apply(spec,out,shift.handbrake,workspace,wheel)end
   legs(spec,out,feet,extension)
   require('hotw/headLook').apply(spec,out,look)
   if idle then require('hotw/idleAnimation').head(spec,out,idle)end
@@ -416,43 +420,13 @@ end
 function M.shape(modelPath,nativeReady,sizeFactors)
   -- Only an unused clock node has animation. Moving its thread marks the
   -- native pose dirty; character bones use the controller's default transforms.
-  local path=modelPath or '/hotw/rigged/fullbody.dae'
+  local path=modelPath or '/hotw/humanoid/driver.xml'
   if shapeCache and shapeCache.path==path and shapeCache.nativeReady==nativeReady then
     return require('hotw/sizeRig').shape(shapeCache.source,sizeFactors)
   end
   local source=assert(readFile(path))
   if nativeReady then shapeCache={path=path,nativeReady=nativeReady,source=source}end
   if nativeReady then return require('hotw/sizeRig').shape(source,sizeFactors) end
-  local bind,normBind={},{ }
-  local scale
-  for i,b in ipairs(meta.bones) do
-    local raw=assert(source:match('<node[^>]*id="'..b.id..'"[^>]*>%s*<matrix[^>]*>(.-)</matrix>'))
-    local a={}; for value in raw:gmatch('%S+') do a[#a+1]=assert(tonumber(value)) end
-    bind[i]=b.parent>0 and m.compose(bind[b.parent],a) or a
-    scale=scale or m.length({bind[i][1],bind[i][5],bind[i][9]})
-    normBind[i]=normalized(bind[i],scale)
-  end
-  for i,b in ipairs(meta.bones) do
-    local a=b.parent>0 and m.relative(normBind[b.parent],normBind[i]) or normBind[i]
-    local values={}; for n=1,16 do values[n]=string.format('%.9g',a[n]) end
-    source=source:gsub('(<node[^>]*id="'..b.id..'"[^>]*>%s*<matrix[^>]*>).-</matrix>',function(prefix) return prefix..table.concat(values,' ')..'</matrix>' end)
-  end
-  source=source:gsub('(<float_array[^>]*id="[^"]+_binds_array"[^>]*>)(.-)</float_array>',function(prefix,raw)
-    local values={}; for value in raw:gmatch('%S+') do
-      local n=#values; values[n+1]=string.format('%.9g',tonumber(value)*(n%16<12 and scale or 1))
-    end
-    return prefix..table.concat(values,' ')..'</float_array>'
-  end)
-  local clock='<node id="hotw_pose_clock" name="hotw_pose_clock" type="JOINT"><matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix></node>'
-  source=source:gsub('</visual_scene>',clock..'</visual_scene>')
-  local animations=[[<library_animations><animation id="hotw_clock_anim">
-<source id="hotw_clock_time"><float_array id="hotw_clock_time_array" count="2">0 1</float_array><technique_common><accessor source="#hotw_clock_time_array" count="2" stride="1"><param name="TIME" type="float"/></accessor></technique_common></source>
-<source id="hotw_clock_pose"><float_array id="hotw_clock_pose_array" count="32">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0.001 0 1 0 0 0 0 1 0 0 0 0 1</float_array><technique_common><accessor source="#hotw_clock_pose_array" count="2" stride="16"><param name="TRANSFORM" type="float4x4"/></accessor></technique_common></source>
-<source id="hotw_clock_interp"><Name_array id="hotw_clock_interp_array" count="2">LINEAR LINEAR</Name_array><technique_common><accessor source="#hotw_clock_interp_array" count="2" stride="1"><param name="INTERPOLATION" type="Name"/></accessor></technique_common></source>
-<sampler id="hotw_clock_sampler"><input semantic="INPUT" source="#hotw_clock_time"/><input semantic="OUTPUT" source="#hotw_clock_pose"/><input semantic="INTERPOLATION" source="#hotw_clock_interp"/></sampler><channel source="#hotw_clock_sampler" target="hotw_pose_clock/transform"/>
-</animation></library_animations><library_animation_clips><animation_clip id="hotw_pose" name="hotw_pose" start="0" end="1"><instance_animation url="#hotw_clock_anim"/></animation_clip></library_animation_clips>]]
-  source=(source:gsub('<scene>',function() return animations..'<scene>' end))
-  shapeCache={path=path,nativeReady=nativeReady,source=source}
-  return require('hotw/sizeRig').shape(source,sizeFactors)
+  error('Character must be converted to the HOTW humanoid skeleton')
 end
 return M

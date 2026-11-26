@@ -14,12 +14,12 @@ lua=LuaRuntime(unpack_returned_tuples=True)
 compile_lua=lua.eval('function(s,n)local f,e=loadstring(s,n);return f~=nil,e end')
 extensions={'.lua','.py','.ps1','.js','.ts','.hlsl','.cs','.vue','.html','.css'}
 counts={}
-for folder in ('mod','tools','tests'):
+for folder in ('mod','addons','tools','tests'):
     for path in (root/folder).rglob('*'):
         if not path.is_file()or'vendor'in path.parts or path.suffix not in extensions:
             continue
         source=path.read_text(encoding='utf-8-sig')
-        if path.is_relative_to(root/'tools/hub') or path==root/'tools/hotw_character_catalog.py':
+        if path.is_relative_to(root/'tools/hub') or path.is_relative_to(root/'addons/hotw-hub/mod/hotw/hub') or path==root/'tools/hotw_character_catalog.py':
             assert 'Copyright (c) 2026 1Matzh' in source[:600],path
             assert 'SPDX-License-Identifier: MIT' in source[:600],path
         else:

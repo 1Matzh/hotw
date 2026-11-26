@@ -25,8 +25,7 @@ for char in catalog:
  mats=json.loads((root/char['materials'].lstrip('/')).read_text())
  groups={}
  if char['id']=='default':
-  mats.update(json.loads((root/'hotw/main.materials.json').read_text()))
-  groups={**{f'hotw_full_{i}':'clothing' for i in range(5)},'hotw_full_5':'skin','hotw_sleeves':'clothing','hotw_gloves':'clothing'}
+  groups={name:'clothing'for name in mats if 'glass'not in name}
  else:
   for group,indices in domains[char['id']].items():
    for i in indices:groups[f"hotw_character_{char['id'].replace('-','_')}_{i}"]=group

@@ -3,13 +3,16 @@
   "characters": [
     {
       "id": "default",
-      "name": "Original Driver",
-      "author": "Kunos Simulazioni",
-      "model": "/hotw/rigged/fullbody.dae",
-      "meshes": "/hotw/rigged/fullbody.json",
-      "feet": "/hotw/rigged/feet.json",
-      "materials": "/hotw/fullbody.materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/default.png"
+      "name": "HOTW Driver",
+      "author": "1Matzh",
+      "model": "/hotw/humanoid/driver.xml",
+      "meshes": "/hotw/humanoid/fullbody.json",
+      "feet": "/hotw/humanoid/feet.json",
+      "materials": "/hotw/humanoid/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/default.png",
+      "nativeReady": true,
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "ada",
@@ -20,7 +23,9 @@
       "meshes": "/hotw/characters/ada/fullbody.json",
       "feet": "/hotw/characters/ada/feet.json",
       "materials": "/hotw/characters/ada/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/ada.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/ada.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "brian",
@@ -31,7 +36,9 @@
       "meshes": "/hotw/characters/brian/fullbody.json",
       "feet": "/hotw/characters/brian/feet.json",
       "materials": "/hotw/characters/brian/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/brian.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/brian.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "dummy_robot",
@@ -42,7 +49,9 @@
       "meshes": "/hotw/characters/dummy_robot/fullbody.json",
       "feet": "/hotw/characters/dummy_robot/feet.json",
       "materials": "/hotw/characters/dummy_robot/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/dummy_robot.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/dummy_robot.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "james_bond",
@@ -53,7 +62,9 @@
       "meshes": "/hotw/characters/james_bond/fullbody.json",
       "feet": "/hotw/characters/james_bond/feet.json",
       "materials": "/hotw/characters/james_bond/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/james_bond.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/james_bond.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "rinoa",
@@ -64,7 +75,9 @@
       "meshes": "/hotw/characters/rinoa/fullbody.json",
       "feet": "/hotw/characters/rinoa/feet.json",
       "materials": "/hotw/characters/rinoa/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/rinoa.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/rinoa.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "t-800",
@@ -75,7 +88,9 @@
       "meshes": "/hotw/characters/t-800/fullbody.json",
       "feet": "/hotw/characters/t-800/feet.json",
       "materials": "/hotw/characters/t-800/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/t-800.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/t-800.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "senna",
@@ -86,7 +101,9 @@
       "meshes": "/hotw/characters/senna/fullbody.json",
       "feet": "/hotw/characters/senna/feet.json",
       "materials": "/hotw/characters/senna/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/senna.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/senna.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     },
     {
       "id": "robocop",
@@ -97,7 +114,25 @@
       "meshes": "/hotw/characters/robocop/fullbody.json",
       "feet": "/hotw/characters/robocop/feet.json",
       "materials": "/hotw/characters/robocop/materials.json",
-      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/robocop.png"
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/robocop.png",
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
+    },
+    {
+      "id": "takumi",
+      "name": "Takumi Fujiwara",
+      "authors": [
+        "Zenkay",
+        "Neitancrost"
+      ],
+      "model": "/hotw/characters/takumi/fullbody.xml",
+      "meshes": "/hotw/characters/takumi/fullbody.json",
+      "feet": "/hotw/characters/takumi/feet.json",
+      "materials": "/hotw/characters/takumi/materials.json",
+      "thumbnail": "/ui/ui-vue/mods/hotw/assets/characters/takumi.png",
+      "nativeReady": true,
+      "skeleton": "hotw-humanoid-v4",
+      "rig": "/hotw/humanoid/rig.json"
     }
   ]
 }

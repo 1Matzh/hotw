@@ -136,7 +136,7 @@ function M.activate(key,car,owner)
   -- makes the renderer reparse it just because the wheel/body settings differ.
   local asset,r=activeAsset,report
   if require('hotw/animatedActor').fullBodyActive then
-    asset='/hotw/rigged/driver.dae';r={maxReachError=0}
+    asset='/hotw/motion/driver.dae';r={maxReachError=0}
     poseConfig=require('hotw/clipIK').liveEditor(c,'L','position')
   elseif not reuse then asset,r=prepare(c);poseConfig=nil end
   applied=c;activeKey=key;activeVehicleKey=car;activeVehicleId=owner; activeAsset=asset; report=r

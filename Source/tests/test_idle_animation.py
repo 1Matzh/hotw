@@ -13,7 +13,7 @@ def table(v):
     if isinstance(v,dict):return lua.table_from({k:table(x)for k,x in v.items()})
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
-payload=json.loads((root/'mod/hotw/rigged/idle.json').read_text())
+payload=json.loads((root/'mod/hotw/motion/idle.json').read_text())
 assert payload['sourceHash']==hashlib.sha256((root/'animations/HOTW_Idle/HOTW_Idle_300_Frames.blend').read_bytes()).hexdigest()
 assert payload['frames']==300 and payload['fps']==30
 identity=[0,0,0,0,0,0,1]
@@ -26,7 +26,7 @@ def read_json(p):
     return table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.globals().jsonReadFile=read_json
 lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
-lua.globals().source=(root/'mod/hotw/rigged/driver.dae').read_text()
+lua.globals().source=(root/'mod/hotw/motion/driver.dae').read_text()
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 package.loaded['hotw/calibrationFiles']={get=function()return{wheels={}}end}
@@ -44,7 +44,7 @@ for _,sizes in ipairs({{body=1,hands=1,feet=1},{body=.8,hands=1.3,feet=1},{body=
    active.phase=phase
    local _,pose=rig.pose(spec,steer,identity,nil,nil,0,nil,nil,look,workspace,shift,nil,active)
    for i,b in ipairs(spec.nodes)do
-    local allowed=spec.sides[i]or b.name=='DRIVER:RIG_Nek'or b.name=='DRIVER:RIG_Head'or b.name:find('DRIVER:RIG_Eye_',1,true)==1
+    local allowed=spec.sides[i]or b.name=='motion.neck'or b.name=='motion.head'or b.name:find('motion.eye.',1,true)==1
     for n=1,16 do
      assert(pose[i][n]==pose[i][n]and math.abs(pose[i][n])<10,'Invalid idle pose')
      local change=math.abs(pose[i][n]-base[i][n]);motion=math.max(motion,change)
@@ -53,12 +53,11 @@ for _,sizes in ipairs({{body=1,hands=1,feet=1},{body=.8,hands=1.3,feet=1},{body=
     end
    end
    for _,side in ipairs({'L','R'})do
-    local h=spec.names['DRIVER:RIG_HAND_'..side]
+    local h=spec.names['motion.hand.'..side]
     for n=1,16 do assert(math.abs(pose[h][n]-base[h][n])<.000001,'Idle moved wrist off calibrated steering grip')end
-    for _,kind in ipairs({'Index','Middle','Ring','Pinkie'})do
-     local start=side=='R'and 4 or 1
+    for _,kind in ipairs({'index','middle','ring','pinky'})do
      for j=0,1 do
-      local a=spec.names['DRIVER:HAND_'..kind..(start+j)];local b=a+1
+      local a=spec.names['motion.'..kind..'.0'..(1+j)..'.'..side];local b=a+1
       assert(math.abs(m.length(m.sub(m.pos(pose[a]),m.pos(pose[b])))-m.length(m.sub(m.pos(base[a]),m.pos(base[b]))))<.00001,'Idle stretched a finger')
      end
     end
@@ -97,4 +96,4 @@ assert(math.abs(idle.diagnostics().phase-1/idle.diagnostics().duration)<1e-9,'Re
 core_replay=nil;idle.reset();assert(idle.diagnostics().phase==0)
 print('PASS: '..cases..' idle poses, exact loop, calibrated wrists/pedals, finger lengths, head aim, shift priority, editors, pause and replay seek.')
 ''')
-assert reads['/hotw/rigged/idle.json']==1,'Idle asset reloaded during animation'
+assert reads['/hotw/motion/idle.json']==1,'Idle asset reloaded during animation'

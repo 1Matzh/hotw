@@ -1,0 +1,9 @@
+# Hands on the Wheel (HOTW)
+# Copyright (c) 2026 1Matzh. All rights reserved.
+# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+"""An unweighted animation clock for refreshing live native node transforms."""
+import xml.etree.ElementTree as E
+NS='http://www.collada.org/2005/11/COLLADASchema'
+def elements():
+ text='''<root xmlns="http://www.collada.org/2005/11/COLLADASchema"><node id="hotw_pose_clock" name="hotw_pose_clock" type="JOINT"><matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix></node><library_animations><animation id="hotw_clock_anim"><source id="hotw_clock_time"><float_array id="hotw_clock_time_array" count="2">0 1</float_array><technique_common><accessor source="#hotw_clock_time_array" count="2" stride="1"><param name="TIME" type="float"/></accessor></technique_common></source><source id="hotw_clock_pose"><float_array id="hotw_clock_pose_array" count="32">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0.001 0 1 0 0 0 0 1 0 0 0 0 1</float_array><technique_common><accessor source="#hotw_clock_pose_array" count="2" stride="16"><param name="TRANSFORM" type="float4x4"/></accessor></technique_common></source><source id="hotw_clock_interp"><Name_array id="hotw_clock_interp_array" count="2">LINEAR LINEAR</Name_array><technique_common><accessor source="#hotw_clock_interp_array" count="2" stride="1"><param name="INTERPOLATION" type="Name"/></accessor></technique_common></source><sampler id="hotw_clock_sampler"><input semantic="INPUT" source="#hotw_clock_time"/><input semantic="OUTPUT" source="#hotw_clock_pose"/><input semantic="INTERPOLATION" source="#hotw_clock_interp"/></sampler><channel source="#hotw_clock_sampler" target="hotw_pose_clock/transform"/></animation></library_animations><library_animation_clips><animation_clip id="hotw_pose" name="hotw_pose" start="0" end="1"><instance_animation url="#hotw_clock_anim"/></animation_clip></library_animation_clips></root>'''
+ return list(E.fromstring(text))

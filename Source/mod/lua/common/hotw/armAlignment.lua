@@ -8,10 +8,10 @@ local function prepare(spec)
   if spec.armAlignment and spec.armAlignment.bind==spec.bind then return spec.armAlignment end
   local cache={bind=spec.bind,arms={}}
   for _,side in ipairs({'L','R'})do
-    local upper=spec.names['DRIVER:RIG_Arm_'..side]
-    local f=spec.names['DRIVER:RIG_ForeArm_'..side]
-    local h=spec.names['DRIVER:RIG_HAND_'..side]
-    local helper=spec.names['DRIVER:RIG_ForeArm_END_'..side]
+    local upper=spec.names['motion.upper_arm.'..side]
+    local f=spec.names['motion.forearm.'..side]
+    local h=spec.names['motion.hand.'..side]
+    local helper=spec.names['motion.forearm_end.'..side]
     local a,b,c=spec.bind[f],spec.bind[h],spec.bind[helper]
     local length=m.length(m.sub(m.pos(b),m.pos(a)))
     cache.arms[#cache.arms+1]={upper=upper,fore=f,hand=h,helper=helper,

@@ -61,6 +61,14 @@ function M.inject(_,objID,vehicle)
   horn.hotwReplaySignal=nil;horn.hotwHornSignal=1;horn.cid=nextId+2
   horn.func='horn';horn.min=0;horn.max=1
   vehicle.props[nextId+2]=horn
+  local handbrake=deepcopy(horn)
+  handbrake.hotwHornSignal=nil;handbrake.hotwHandbrakeSignal=1;handbrake.cid=nextId+3
+  handbrake.func='parkingbrake'
+  vehicle.props[nextId+3]=handbrake
+  local brakeInput=deepcopy(handbrake)
+  brakeInput.hotwHandbrakeSignal=2;brakeInput.cid=nextId+4
+  brakeInput.func='hotwHandbrakeHeld'
+  vehicle.props[nextId+4]=brakeInput
   -- Use a private mesh-directory list; the loader's list also belongs to
   -- the JBeam cache and must contain only preloaded JBeam directories.
   local meshDirectories={}
@@ -72,7 +80,7 @@ function M.inject(_,objID,vehicle)
   if not hasHotw then meshDirectories[#meshDirectories+1]='/hotw/' end
   if splitPaddles then meshDirectories[#meshDirectories+1]=require('hotw/paddleMeshes').directory()end
   vehicle.directoriesLoaded=meshDirectories
-  loadJsonMaterialsFile('/hotw/main.materials.json')
+  loadJsonMaterialsFile('/hotw/anchor.materials.json')
 end
 function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   local current=vehicle:getID()
@@ -81,7 +89,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
   pid=nil
   local binding
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal then pid=p.pid; binding=p; break end
+    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal then pid=p.pid; binding=p; break end
   end
   if not pid then
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'

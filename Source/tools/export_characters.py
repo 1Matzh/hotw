@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-"""Prepare taikoro3's authorized local KN5 drivers for the shared HOTW rig.
+"""Prepare local KN5 drivers and their source credits for the shared HOTW rig.
 
 No character geometry is generated in the game. Each character has its own materials,
 inverse-bind adaptation, visibility partitions and measured toe contacts.
@@ -76,7 +76,7 @@ def reference():
     return doc, meta, neutral, binds
 
 
-def export_character(path, character_id, label):
+def export_character(path, character_id, label, author='taikoro3'):
     model = read(path)
     doc, meta, neutral, reference_binds = reference()
     ids = {b['name']: b['id'] for b in meta['bones']}
@@ -107,7 +107,7 @@ def export_character(path, character_id, label):
         if b['name'].endswith(('RIG_Nek', 'RIG_Head')):
             kind = 'neck'
         bone_kind[b['name']] = kind
-    report = {'source': str(path.relative_to(ROOT)).replace('\\','/'), 'author':'taikoro3',
+    report = {'source': str(path.relative_to(ROOT)).replace('\\','/'), 'author':author,
               'meshes':[], 'armSeamTrianglesDropped':0, 'newBones':0,
               'calfSkin':{'footNodeRole':'calf_extension','vertices':0}, 'sourceTriangles':0}
     if character_id in {'senna','robocop'}:report['wristSkin']={'vertices':0}
@@ -235,6 +235,13 @@ def export_character(path, character_id, label):
         accessory = 'necklace' in model['materials'][n['material']]['name'].lower()
         if face_mesh:
             partitions['collar' if accessory else 'head'] = list(n['indices'])
+        elif n['kind'] == 2:
+            parent=n['parent']
+            while parent not in ids:
+                assert parent in nodes, 'Rigid mesh has no shared skeleton ancestor: '+n['name']
+                parent=nodes[parent]['parent']
+            part='head' if parent=='DRIVER:RIG_Head' else bone_kind[parent]
+            partitions[part]=list(n['indices'])
         else:
             for start in range(0,len(n['indices']),3):
                 face = list(n['indices'][start:start+3]); scores = []
@@ -280,7 +287,7 @@ def export_character(path, character_id, label):
     thumbnail = ROOT/'mod/ui/ui-vue/mods/hotw/assets/characters'/(character_id+'.png')
     render(preview,thumbnail)
     print(character_id,report['sourceTriangles'],'triangles;',report['calfSkin']['vertices'],'prepared calf vertices',flush=True)
-    return {'id':character_id,'name':label,'author':'taikoro3','nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
+    return {'id':character_id,'name':label,'author':author,'nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
             'meshes':'/hotw/characters/'+character_id+'/fullbody.json','feet':'/hotw/characters/'+character_id+'/feet.json',
             'materials':'/hotw/characters/'+character_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/'+character_id+'.png'}
 
@@ -294,17 +301,16 @@ def main():
                 'model':'/hotw/rigged/fullbody.dae','meshes':'/hotw/rigged/fullbody.json',
                 'feet':'/hotw/rigged/feet.json','materials':'/hotw/fullbody.materials.json',
                 'thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/default.png'}]
-    for line in (ROOT/'assets/ac_characters/info.txt').read_text().splitlines():
+    for line in (ROOT/'assets/ac_characters/info.txt').read_text(encoding='utf-8').splitlines():
         if not line.strip():
             continue
         filename, title = line.split(' - ',1)
         title, author = title.rsplit(' - by ',1)
-        assert author == 'taikoro3'
         character_id=Path(filename).stem
         if args.only is None or character_id in args.only:
-            entry=export_character(ROOT/'assets/ac_characters'/filename,character_id,title)
+            entry=export_character(ROOT/'assets/ac_characters'/filename,character_id,title,author)
         else:
-            entry={'id':character_id,'name':title,'author':'taikoro3','nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
+            entry={'id':character_id,'name':title,'author':author,'nativeReady':True,'model':'/hotw/characters/'+character_id+'/fullbody.xml',
                    'meshes':'/hotw/characters/'+character_id+'/fullbody.json','feet':'/hotw/characters/'+character_id+'/feet.json',
                    'materials':'/hotw/characters/'+character_id+'/materials.json','thumbnail':'/ui/ui-vue/mods/hotw/assets/characters/'+character_id+'.png'}
         catalog.append(entry)

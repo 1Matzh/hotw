@@ -1,8 +1,9 @@
 Third-party assets
 
-The default driver model and source animations are credited to Kunos
-Simulazioni. Additional character models are credited to taikoro3, as listed
-in hotw/characters.json and in the character selection interface.
+HOTW Driver model adjustments, rig integration, helmet and texture work
+are by 1Matzh. Retained source animations are credited to Kunos Simulazioni.
+Additional character authors are listed in their metadata and character
+selection interface.
 
 BeamNG.drive and its vehicle meshes and materials belong to their respective
 owners. Paddle geometry is read from the player's local game installation

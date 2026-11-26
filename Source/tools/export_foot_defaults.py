@@ -39,23 +39,37 @@ def main():
     parser.add_argument('--vehicle',default='/vehicles/sbr/')
     args=parser.parse_args()
     path=ROOT/'assets/foot_reference/sbr-pedals.json'
+    reference=json.loads(path.read_text(encoding='utf-8'))
     if args.settings:
-        document=json.loads(args.settings.read_text(encoding='utf-8'));poses={}
+        document=json.loads(args.settings.read_text(encoding='utf-8-sig'));poses={}
         for key,value in document.get('poses',{}).items():
-            vehicle,mesh,signal=key.split('::')
+            parts=key.split('::')
+            if len(parts)!=3:
+                continue
+            vehicle,mesh,signal=parts
             if vehicle==args.vehicle:
                 assert signal not in poses,'Multiple equipped references for the same pedal'
                 poses[signal]={'key':key,'value':value}
+        # Current settings store mesh::pedal rather than vehicle::mesh::pedal.
+        # Take the known mesh names from the reference, as other cars may be saved too.
+        if args.vehicle==reference['vehicle']:
+            for signal,entry in reference['poses'].items():
+                shared='::'.join(entry['key'].split('::')[-2:])
+                saved=document['poses'].get(shared)
+                if saved is not None:
+                    poses[signal]={'key':f'{args.vehicle}::{shared}','value':saved}
+        missing={'throttle','brake','clutch'}-poses.keys()
+        if missing:
+            parser.error('Missing saved poses for '+', '.join(sorted(missing)))
         reference={'schema':1,'vehicle':args.vehicle,'poses':poses}
-        path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_text(json.dumps(reference,indent=2)+'\n',encoding='utf-8')
-    reference=json.loads(path.read_text(encoding='utf-8'))
     contacts=json.loads((ROOT/'mod/hotw/pedalContacts.json').read_text())['pedals']
     output=export(reference,contacts)
     destination=ROOT/'mod/hotw/feetDefaults.json'
     if destination.exists():
         current=json.loads(destination.read_text(encoding='utf-8'))
         if 'calibrations' in current:output['calibrations']=current['calibrations']
+    if args.settings:
+        path.write_text(json.dumps(reference,indent=2)+'\n',encoding='utf-8')
     destination.write_text(json.dumps(output,indent=2)+'\n',encoding='utf-8')
     print('Exported approved SBR throttle/brake/clutch poses in canonical contact axes.')
 

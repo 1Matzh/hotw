@@ -1,0 +1,236 @@
+[
+  {
+    "character": "ada",
+    "bounds": {
+      "min": [
+        -0.6416302738385731,
+        -1.0031370477111572,
+        -1.2039026892913243
+      ],
+      "max": [
+        0.6629100373842532,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "88d2570094270eb08878886758c1ff3f8b4e1dcac4c7036f366149e75d00b56d",
+    "afterSha256": "bcf34bfa6634b91eb3c9ea4bc389b9ad622022d169cf0775e23fa620a6e003f5"
+  },
+  {
+    "character": "brian",
+    "bounds": {
+      "min": [
+        -0.6535615993575238,
+        -0.9865844492235242,
+        -1.2174788288044238
+      ],
+      "max": [
+        0.6497577012355529,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "d90ae6d6ebb25beb1bc1d1734edc872935bedc38d46ebfcda7345cab7ff53509",
+    "afterSha256": "1b1293fc1c1a2faf4d933f905b864c41f6bcb2205534fd983e2b8b7d2e9a3c4d"
+  },
+  {
+    "character": "dummy_robot",
+    "bounds": {
+      "min": [
+        -0.6534916111776251,
+        -1.004137933477415,
+        -1.1690964639186858
+      ],
+      "max": [
+        0.6554248337919092,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "11331ebe39a638876f40b680c4b6dbd4053d0b103a27741415243dff7c6bb62a",
+    "afterSha256": "2429817475ccd883e4ef639a7c1df1d73fdfaf46066747b59c5753f9d62c78b2"
+  },
+  {
+    "character": "james_bond",
+    "bounds": {
+      "min": [
+        -0.6718118518752768,
+        -0.9862363539483995,
+        -1.275763423705386
+      ],
+      "max": [
+        0.6619901559432161,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "e8a16408faeb8201e5431c734bbe3a927d726ef56f8625f45e38c9bd86225eb6",
+    "afterSha256": "ef49afe4d612039fa14361baae4bd3a2c37ce4d62878593939d0ffef14eb171d"
+  },
+  {
+    "character": "rinoa",
+    "bounds": {
+      "min": [
+        -0.6683577974940046,
+        -0.9687407942921734,
+        -1.3105680643589224
+      ],
+      "max": [
+        0.6650727414718952,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "69b13c07f11833d2f7b8b6ae28180c2dbdeaa90c4dac8b2f74547cae3e4ed79e",
+    "afterSha256": "943f1957c056eeb5e7e0de2745747dbb21e290cc039e28dea7a2a98b2e9e3b1e"
+  },
+  {
+    "character": "t-800",
+    "bounds": {
+      "min": [
+        -0.646725869831034,
+        -0.980405638259925,
+        -1.1690964639186858
+      ],
+      "max": [
+        0.6426144405021851,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "39a664ba73d97b1ae0e35a1b6e5d29e58c1309bd96124cddf53de0a1a7b5b0e2",
+    "afterSha256": "9327b4d1c1c8a6ec62ec1b7d62b199afceff67aa9b231b2f522ad16ab4aea8a5"
+  },
+  {
+    "character": "senna",
+    "bounds": {
+      "min": [
+        -0.6692652271984009,
+        -0.9907188718040318,
+        -1.1690964639186858
+      ],
+      "max": [
+        0.6695752075195464,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "6db87a8216f6bd598f3c679d6caac236f62daa65438e68a03b4da672372cb9eb",
+    "afterSha256": "9bf0de64a29943538c392bdb6f20be6ec60eb945cb3b36d1c00b07377ada3c9b"
+  },
+  {
+    "character": "robocop",
+    "bounds": {
+      "min": [
+        -0.7061036134564042,
+        -0.9928640553701505,
+        -1.3050752795244644
+      ],
+      "max": [
+        0.7022648494047466,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "fdc13f2e2f95e1784f062833b03aee3e416ca893d6a0c442dd80129aeb71e71f",
+    "afterSha256": "9f67bbc80a0fa22863550965fb4a65a456187390f0902b580911dfb9dd3c2d79"
+  },
+  {
+    "character": "takumi",
+    "bounds": {
+      "min": [
+        -0.671310734239951,
+        -0.9907189160701816,
+        -1.1690964639186858
+      ],
+      "max": [
+        0.6698335060916318,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "sampledPoses": 25,
+      "surfaces": [
+        "shared seated motion samples"
+      ]
+    },
+    "renderedDataUnchanged": true,
+    "beforeSha256": "d0ab375b068f2ea3a662b52cd736eef11bc74fa048e2406090beb6356a174fe3",
+    "afterSha256": "751047c4833ab512b87502848830cf7bf7d1fd9f0e5ffc4d956e031cfcdc8be1"
+  }
+]

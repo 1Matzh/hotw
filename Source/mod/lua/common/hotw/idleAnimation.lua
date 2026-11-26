@@ -10,7 +10,7 @@ local state={phase=0,enabled=true}
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 local function load()
   if clip then return clip end
-  clip=assert(jsonReadFile('/hotw/rigged/idle.json'),'Missing idle animation')
+  clip=assert(jsonReadFile('/hotw/motion/idle.json'),'Missing idle animation')
   assert(clip.schema==1 and clip.stride==7 and clip.frames>1 and clip.duration>0,'Invalid idle animation')
   return clip
 end
@@ -45,9 +45,9 @@ local function prepare(spec)
   local cache={arms={},fingers={},head={},pose={},mask={}}
   for i,b in ipairs(spec.nodes)do
     if data.arms[b.name]then cache.arms[#cache.arms+1]={index=i,side=spec.sides[i],track=data.arms[b.name],sample={},result={}}end
-    if b.name:find('DRIVER:HAND_',1,true)==1 then
+    if b.name:match('^motion%.%a+%.0[123]%.[LR]$')then
       cache.fingers[#cache.fingers+1]={index=i,parent=b.parent,side=spec.sides[i],track=data.joints[b.name],localPose={},sample={},result={}}
-    elseif b.name=='DRIVER:RIG_Nek'or b.name=='DRIVER:RIG_Head'then
+    elseif b.name=='motion.neck'or b.name=='motion.head'then
       cache.head[#cache.head+1]={index=i,parent=b.parent,track=data.joints[b.name],localPose={},sample={},result={}}
     end
   end

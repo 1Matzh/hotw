@@ -13,9 +13,9 @@ def table(v):
     if isinstance(v,dict):return lua.table_from({k:table(x)for k,x in v.items()})
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
-lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text()))
-lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text()
-lua.globals().source=(root/'mod/hotw/rigged/driver.dae').read_text()
+lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
+lua.globals().source=(root/'mod/hotw/motion/driver.dae').read_text(encoding='utf-8')
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 package.loaded['hotw/calibrationFiles']={get=function()return{wheels={}}end}
@@ -43,7 +43,7 @@ for _,scale in ipairs({.65,1,1.35})do
    local _,pose=rig.pose(spec,.5,wheel,nil,nil,0,.08,feet,nil,workspace,nil,nil,nil,true,animation)
    local report=limits.diagnostics(spec);assert(report.enabled)
    for _,side in ipairs({'L','R'})do
-    local u=spec.names['DRIVER:RIG_Arm_'..side];local f=spec.names['DRIVER:RIG_ForeArm_'..side];local h=spec.names['DRIVER:RIG_HAND_'..side]
+    local u=spec.names['motion.upper_arm.'..side];local f=spec.names['motion.forearm.'..side];local h=spec.names['motion.hand.'..side]
     local upper=length(spec.bind[u],spec.bind[f]);local lower=length(spec.bind[f],spec.bind[h])
     assert(math.abs(length(pose[u],pose[f])-upper)<.000001,'Upper arm stretched')
     assert(math.abs(length(pose[f],pose[h])-lower)<.000001,'Forearm stretched')

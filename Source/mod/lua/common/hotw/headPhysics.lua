@@ -56,7 +56,7 @@ function M.update(vehicle,data,inverse,dt,enabled,editing)
 end
 function M.apply(spec,out,rotation)
   if not rotation then return end
-  local neck,head=spec.names['DRIVER:RIG_Nek'],spec.names['DRIVER:RIG_Head']
+  local neck,head=spec.names['motion.neck'],spec.names['motion.head']
   local n,h=out[neck],out[head]
   local x,y,z=n[4],n[8],n[12]
   local dx,dy,dz=h[4]-x,h[8]-y,h[12]-z

@@ -6,83 +6,88 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div class="hotw-body hotw-character" :aria-busy="busy || colorBusy">
-    <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1" data-hotw-icon="character"><HotwIcon name="character" /><span>Characters</span></h3>
-    <div class="hotw-character-grid" role="group" aria-label="Driver character">
+    <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1" data-hotw-icon="character"><HotwIcon name="character" /><span>{{t("Characters")}}</span></h3>
+    <div class="hotw-character-grid" role="group" :aria-label="t(&quot;Driver character&quot;)">
       <div v-for="character in visibleCharacters" :key="character.id" class="hotw-character-entry">
       <button type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired class="hotw-character-card"
         :class="{selected:character.id===selected,'is-focused':character.id===focused}" :aria-pressed="character.id===selected"
         @focus="focused=character.id" @blur="focused=null"
-        :aria-label="character.name" :aria-describedby="character.author ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
+        :aria-label="character.name" :aria-describedby="formatAuthors(character) ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
         <div class="hotw-character-image">
           <img :src="character.thumbnail" :alt="character.name" width="256" height="256" loading="lazy" decoding="async">
         </div>
         <span class="hotw-character-details">
-          <span class="hotw-character-name">{{character.name}}</span>
-          <span v-if="character.author" :id="'hotw-character-author-'+character.id" class="hotw-character-author">by {{character.author}}</span>
+          <span class="hotw-character-name">{{t(character.name)}}</span>
+          <span v-if="formatAuthors(character)" :id="'hotw-character-author-'+character.id" class="hotw-character-author">{{t("by")}} {{formatAuthors(character)}}</span>
         </span>
       </button>
       <div class="hotw-character-badges">
         <span v-if="character.id===selected" class="hotw-character-check" aria-hidden="true"><HotwIcon name="check" /></span>
         <PassengerToggle class="hotw-passenger-choice" :model-value="Boolean(passengers.allowed[character.id])"
-          :label="'Allow '+character.name+' as passenger'" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
+          :label="t('Allow {name} as passenger',{name:character.name})" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
       </div>
       </div>
-      <button v-if="hasDownloadCard" ref="downloadCard" type="button" class="hotw-character-card hotw-character-download" v-bng-on-ui-nav:ok.asMouse.focusRequired
+      <button v-if="hasDownloadCard && hubAvailable" type="button" class="hotw-character-card hotw-character-download" v-bng-on-ui-nav:ok.asMouse.focusRequired
         :disabled="busy || colorBusy || disabled" @click="openHub()">
         <span class="hotw-character-image"><HotwIcon name="download" /></span>
-        <span class="hotw-character-details"><span class="hotw-character-name">Download more characters</span></span>
+        <span class="hotw-character-details"><span class="hotw-character-name">{{t("Download more characters")}}</span></span>
       </button>
+      <div v-else-if="hasDownloadCard" class="hotw-character-card hotw-character-download hotw-character-notice">
+        <span class="hotw-character-image"><HotwIcon name="download" /></span>
+        <span class="hotw-character-details"><span class="hotw-character-name">{{t("HOTW Hub addon required")}}</span><span class="hotw-character-author">{{t("Download and install the addon to get more characters.")}}</span></span>
+      </div>
       <div v-for="slot in emptySlots" :key="'empty-'+slot" class="hotw-character-placeholder" aria-hidden="true">
         <div class="hotw-character-image" />
         <div class="hotw-character-details" />
       </div>
     </div>
-    <div v-if="pageCount>1" class="hotw-character-pages" role="group" aria-label="Character pages">
-      <BngButton ref="previousPage" :accent="ACCENTS.secondary" aria-label="Previous character page"
+    <div v-if="pageCount>1" class="hotw-character-pages" role="group" :aria-label="t(&quot;Character pages&quot;)">
+      <BngButton ref="previousPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Previous character page&quot;)"
         :disabled="page===1 || busy || colorBusy || disabled" @click="changePage(-1)"><HotwIcon name="chevron-left" /></BngButton>
-      <span class="hotw-character-page-number" aria-live="polite">Page {{page}} of {{pageCount}}</span>
-      <BngButton ref="nextPage" :accent="ACCENTS.secondary" aria-label="Next character page"
+      <span class="hotw-character-page-number" aria-live="polite">{{t('Page {page} of {pages}',{page,pages:pageCount})}}</span>
+      <BngButton ref="nextPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Next character page&quot;)"
         :disabled="page===pageCount || busy || colorBusy || disabled" @click="changePage(1)"><HotwIcon name="chevron-right" /></BngButton>
     </div>
-    <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">Try again</BngButton>
-    <section class="hotw-passengers" aria-label="Passengers">
-      <h3 class="hotw-section-title" data-hotw-section="passengers" tabindex="-1" data-hotw-icon="passengers"><HotwIcon name="passengers" /><span>Passengers</span></h3>
-      <p class="hotw-passenger-description">Select a seat to add or remove a passenger. The seat icon on each character controls random selection.</p>
-      <div v-if="passengers.seats.length" class="hotw-seat-map" role="group" aria-label="Vehicle seats" :style="{'--seat-rows':passengers.rows}">
+    <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">{{t("Try again")}}</BngButton>
+    <section class="hotw-passengers" :aria-label="t(&quot;Passengers&quot;)">
+      <h3 class="hotw-section-title" data-hotw-section="passengers" tabindex="-1" data-hotw-icon="passengers"><HotwIcon name="passengers" /><span>{{t("Passengers")}}</span></h3>
+      <p class="hotw-passenger-description">{{t("Select a seat to add or remove a passenger. The seat icon on each character controls random selection.")}}</p>
+      <div v-if="passengers.seats.length" class="hotw-seat-map" role="group" :aria-label="t(&quot;Vehicle seats&quot;)" :style="{'--seat-rows':passengers.rows}">
         <div class="hotw-car-art" aria-hidden="true"><HotwIcon name="car-top" class="hotw-car-outline" /></div>
         <button v-for="seat in passengers.seats" :key="seat.id" type="button" class="hotw-seat-button" v-bng-on-ui-nav:ok.asMouse.focusRequired
           :class="{'is-occupied':seat.enabled,'is-driver':seat.driver}" :style="{'grid-row':seat.row,'grid-column':seat.column}"
           :aria-label="seat.label+(seat.driver?' — driver':seat.blocked?' — occupied':seat.enabled?' — remove passenger':' — add passenger')"
           :aria-pressed="seat.enabled" :disabled="busy || colorBusy || disabled || seat.driver || !seat.available || seat.blocked"
-          @click="toggleSeat(seat)"><HotwIcon :name="seat.driver?'wheel':'seat'" /><span>{{seat.label}}</span><small v-if="seat.character">{{seat.character}}</small></button>
+          @click="toggleSeat(seat)"><HotwIcon :name="seat.driver?'wheel':'seat'" /><span>{{t(seat.label)}}</span><small v-if="seat.character">{{t(seat.character)}}</small></button>
       </div>
-      <p v-else class="hotw-passenger-description">No passenger seats are available in this vehicle.</p>
+      <p v-else class="hotw-passenger-description">{{t("No passenger seats are available in this vehicle.")}}</p>
       <div class="hotw-options">
       <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
-        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />Front passenger height</strong><span>Raise or lower passengers in the front seats.</span></div>
+        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Front passenger height")}}</strong><span>{{t("Raise or lower passengers in the front seats.")}}</span></div>
         <div class="hotw-bend-controls">
-          <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" aria-label="Front passenger height" /><output>{{frontHeight>0?'+':''}}{{frontHeight}} cm</output></div>
-          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">Apply</BngButton>
+          <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Front passenger height&quot;)" /><output>{{t(frontHeight>0?'+':'')}}{{t(frontHeight)}} {{t("cm")}}</output></div>
+          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">{{t("Apply")}}</BngButton>
         </div>
       </div>
       <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
-        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />Rear passenger height</strong><span>Raise or lower passengers in the rear seats.</span></div>
+        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Rear passenger height")}}</strong><span>{{t("Raise or lower passengers in the rear seats.")}}</span></div>
         <div class="hotw-bend-controls">
-          <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" aria-label="Rear passenger height" /><output>{{rearHeight>0?'+':''}}{{rearHeight}} cm</output></div>
-          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(rearHeight/100-(passengers.rearHeight||0))<0.00001" @click="applyRearHeight">Apply</BngButton>
+          <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Rear passenger height&quot;)" /><output>{{t(rearHeight>0?'+':'')}}{{t(rearHeight)}} {{t("cm")}}</output></div>
+          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(rearHeight/100-(passengers.rearHeight||0))<0.00001" @click="applyRearHeight">{{t("Apply")}}</BngButton>
         </div>
       </div></div>
 
     </section>
     <slot name="settings" />
-    <section class="hotw-character-colors" aria-label="Character colors">
-      <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>Colors</span></h3>
+    <section class="hotw-character-colors" :aria-label="t(&quot;Character colors&quot;)">
+      <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>{{t("Colors")}}</span></h3>
       <CharacterColors v-if="characters.length" :character="selected" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
     </section>
   </div>
 </template>
 
 <script setup>
+import {t,formatAuthors} from './i18n.js'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {vBngOnUiNav} from '@/common/directives'
 import {useBridge} from '@/bridge'
@@ -98,7 +103,7 @@ const props=defineProps({disabled:Boolean,confirmReset:Function})
 const emit=defineEmits(['busy','passenger-state'])
 const {api,events}=useBridge()
 const characters=ref([]),selected=ref('default'),busy=ref(false),failed=ref(false)
-const downloadCard=ref(null)
+const hubAvailable=ref(false)
 const pageSize=6
 const page=ref(1),previousPage=ref(null),nextPage=ref(null)
 const pageCount=computed(()=>Math.max(1,Math.ceil((characters.value.length+1)/pageSize)))
@@ -114,12 +119,13 @@ let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,pas
 let hubDialog=null
 let charactersPending=false
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
-function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg,config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
+function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(msg),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
 function accept(data){
   if(!data||data.success===false)throw Error(data?.message||'Could not load characters.')
   if(disposed)return
   const firstLoad=characters.value.length===0
   characters.value=data.characters
+  hubAvailable.value=data.hubAvailable===true
   selected.value=data.selected
   if(firstLoad){
     const index=characters.value.findIndex(character=>character.id===selected.value)
@@ -137,23 +143,25 @@ async function changePage(direction){
   if(button?.$el)setFocus(button.$el,true,false)
 }
 async function openHub(){
-  if(hubDialog)return
-  const title='Download more characters with HOTW Hub'
-  const message='<p>BeamNG restricts direct external connections from mods. HOTW Hub is a separate portable app that downloads and manages character files from GitHub.</p>'
-    +'<p>BeamNG does not let the mod start the app automatically. On Windows, open the folder and double-click <strong>HOTW-Hub.exe</strong>. On Linux or Steam Deck, use Desktop Mode and get the portable Linux build from GitHub Releases.</p>'
-    +'<p>Use the Hub to install, update or remove characters. Changes appear here automatically. You can inspect the source and releases at <strong>https://github.com/1Matzh/hotw-hub</strong>.</p>'
-  const buttons=confirmCancelButtons({confirmLabel:'Open folder',cancelLabel:'Close'})
-  buttons.splice(1,0,{label:'Copy GitHub link',value:'copy',extras:{accent:ACCENTS.secondary}})
+  if(hubDialog||!hubAvailable.value)return
   try{
-    hubDialog=openConfirmation(title,message,buttons,'',false)
+    const result=await lua('openCharacterHub')
+    if(result?.success===false)throw Error(result.message)
+    if(result?.opened)return
+    const localUrl=/^http:\/\/127\.0\.0\.1:\d{4,5}\/hub\/$/.test(result?.url||'')?result.url:''
+    const message='<p>'+t('The HOTW Hub addon manages additional characters through a temporary connection to the game.')+'</p>'
+      +'<p>'+t('Local address')+'<br><strong>'+localUrl+'</strong></p>'
+      +'<p>'+t('If your browser did not open, copy the connection link and paste it into your browser.')+'</p>'
+      +'<p>'+t('HOTW Hub uses a temporary connection to this game. Keep BeamNG.drive open while managing characters.')+'</p>'
+      +'<p>'+t('Characters are saved in hotw/characters in your BeamNG user folder. This connection only manages HOTW character files.')+'</p>'
+      +'<p>'+t('Changes made in the Hub appear in the mod automatically.')+'</p>'
+    hubDialog=openConfirmation(t('Open HOTW Hub'),message,confirmCancelButtons({confirmLabel:t('Copy connection link'),cancelLabel:t('Close')}),'',false)
     const choice=await hubDialog
-    if(!choice || disposed)return
-    const result=await lua(choice==='copy'?'copyCharacterHubLink':'openCharacterHubFolder')
-    if(!result?.success)notify(result?.message||'Could not open HOTW Hub.', 'error')
-    else if(choice==='copy')notify(result.message,'success')
-  }catch(e){notify(e.message,'error')}
+    if((choice===true||choice==='copy')&&!disposed){const copied=await lua('copyCharacterHubLink');if(copied?.success===false)throw Error(copied.message)}
+  }catch(e){notify(e.message||String(e),'error')}
   finally{hubDialog=null}
 }
+
 function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value);applyCharacterNotification()}
 function setColorBusy(value){colorBusy.value=value;emit('busy',value || busy.value);applyCharacterNotification()}
 function onCharactersChanged(){charactersPending=true;applyCharacterNotification()}
@@ -189,7 +197,8 @@ onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharacte
 .hotw-character-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .hotw-character-entry { position: relative; min-width: 0; display: flex; }
 .hotw-character-card { appearance: none; width: 100%; min-width: 0; padding: 0; overflow: hidden; text-align: center; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 7px; cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
-.hotw-panel:not(.hotw-controller) .hotw-character-card:hover:not(:disabled),.hotw-controller .hotw-character-card.focus-visible:not(:disabled),.hotw-controller .hotw-character-card.is-focused:not(:disabled) { border-color: var(--muted); background: #2b3039; }
+.hotw-panel:not(.hotw-controller) button.hotw-character-card:hover:not(:disabled),.hotw-controller .hotw-character-card.focus-visible:not(:disabled),.hotw-controller .hotw-character-card.is-focused:not(:disabled) { border-color: var(--muted); background: #2b3039; }
+.hotw-character-notice { cursor: default; }
 .hotw-character-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 
@@ -204,11 +213,10 @@ onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharacte
 .hotw-character-badges .bng-button { pointer-events: auto; }
 .hotw-character-check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #111; }
 .hotw-character-check .icon-base { --bng-icon-size: 16px; --bng-icon-color: currentColor; }
-.hotw-character-details { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 82px; padding: 8px 6px; }
+.hotw-character-details { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 82px; padding: 8px 6px; }
 .hotw-character-name { font-size: 11px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-.hotw-character-author { color: var(--muted); font-size: 10px; line-height: 1.35; font-weight: 400; overflow-wrap: anywhere; }
-.hotw-character-name,.hotw-character-author { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: 1; }
-.hotw-character-name { -webkit-line-clamp: 3; }
+.hotw-character-author { display: block; max-width: 100%; flex-shrink: 0; color: var(--muted); font-size: 10px; line-height: 1.35; font-weight: 400; overflow-wrap: anywhere; }
+.hotw-character-name { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: 3; }
 .hotw-character-download { border-style: dashed; color: var(--muted); }
 .hotw-character-download .hotw-character-image { display: grid; place-items: center; font-size: 26px; }
 .hotw-passenger-description { color: var(--muted); font-size: 12px; line-height: 1.5; }

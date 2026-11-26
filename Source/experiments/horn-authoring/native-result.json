@@ -1,7 +1,7 @@
 {
   "armAlignment":{
-    "maxGap":5.6478504498538e-17,
-    "samples":824
+    "maxGap":6.0888546894678e-17,
+    "samples":814
   },
   "automatic":{
     "finished":true,
@@ -25,8 +25,8 @@
   },
   "hiddenMeshes":8,
   "horn":{
-    "distance":0.12715975495919,
-    "native":"-0.0846208185 0.129736215 -0.000730395317 0.780623257 -0.508816779 -0.362950236 3.322438",
+    "distance":0.12715907404342,
+    "native":"-0.0846241564 0.129727572 -0.000728666782 0.780651212 -0.508775592 -0.362947762 3.322438",
     "state":{
       "active":true,
       "phase":0.44117647058824,
@@ -36,36 +36,63 @@
       "vehicleId":18244
     },
     "wrist":[
-      0.22530985434328,
-      -0.72209709734742,
-      -0.65407437945853,
-      -0.08454963997591,
-      -0.85307619717768,
-      -0.47050498423997,
-      0.22557398983925,
-      0.12975475815685,
-      -0.47063013757223,
-      0.50715243209305,
-      -0.72201407716973,
-      -0.00076182757269763,
+      0.22534649440966,
+      -0.72209189920188,
+      -0.65406749445237,
+      -0.084564055493671,
+      -0.85306450491628,
+      -0.47053299158222,
+      0.22555978498842,
+      0.12973557385173,
+      -0.47063378753022,
+      0.50713384756496,
+      -0.72202475132402,
+      -0.00076354711234802,
       0,
       0,
       0,
       1
     ]
   },
+  "hornAdjustment":0.036055516205768,
+  "hornEditor":1,
+  "hornPreviewBase":[
+    -0.084563803574995,
+    0.1297362211826,
+    -0.00076285141078367
+  ],
+  "hornSaved":{
+    "gripRotation":[
+      0,
+      0,
+      0
+    ],
+    "position":[
+      0.02,
+      0,
+      -0.03
+    ],
+    "rotation":[
+      0,
+      0,
+      0
+    ]
+  },
+  "hubBrowserAPI":{
+    "localAddress":true
+  },
   "paddles":[
     {
       "duration":0.42,
       "side":"R",
-      "travel":0.005959520507286,
-      "wristError":1.5634871303452e-06
+      "travel":0.0059390608262205,
+      "wristError":1.5525333972715e-06
     },
     {
       "duration":0.42,
       "side":"L",
-      "travel":0.0059557574495252,
-      "wristError":1.4533615172706e-06
+      "travel":0.0059390608262205,
+      "wristError":1.2143200544552e-06
     }
   ],
   "presenceBefore":{
@@ -78,6 +105,42 @@
     "seatId":"FL",
     "vehicleId":18244
   },
+  "relaxed":{
+    "contact":[
+      -0.38370772762189,
+      0.055983267260172,
+      -0.22950171027544
+    ],
+    "contactError":6.9388939039072e-18,
+    "events":2,
+    "hasClutch":false,
+    "hasPaddles":true,
+    "leverSide":"R",
+    "preparing":false,
+    "replay":{
+      "playing":false,
+      "source":"recorded events"
+    },
+    "right":"lever",
+    "sequentialLever":false,
+    "stage":"relaxed",
+    "target":{
+      "key":"etk800_shifter_A",
+      "method":"prop grip",
+      "offset":[
+        0,
+        -0.0008276,
+        -4.17e-05
+      ],
+      "present":true,
+      "prop":10
+    },
+    "transition":1,
+    "vehicleId":18244,
+    "weight":1
+  },
+  "relaxedOffPaused":true,
+  "relaxedPaused":true,
   "repress":{
     "contact":{
       "active":true,
@@ -89,7 +152,7 @@
     },
     "departure":{
       "active":true,
-      "phase":0.60898109558312,
+      "phase":0.60346639613394,
       "pressed":false,
       "signal":45,
       "stage":"return",
@@ -97,7 +160,7 @@
     },
     "resumed":{
       "active":true,
-      "phase":0.60976891230573,
+      "phase":0.60267857941134,
       "pressed":true,
       "signal":45,
       "stage":"repress",
@@ -105,7 +168,7 @@
     }
   },
   "restoredMeshes":8,
-  "returnError":3.8631378485451e-07,
+  "returnError":5.4592832308016e-07,
   "success":true,
   "vehicleLegExtension":true,
   "wheel":{

@@ -14,8 +14,8 @@ def table(value):
     if isinstance(value,dict):return lua.table_from({k:table(v)for k,v in value.items()})
     if isinstance(value,list):return lua.table_from([table(v)for v in value])
     return value
-lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text()
-lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text()))
+lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
+lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 local vector={};vector.__index=vector
@@ -50,7 +50,7 @@ data=table({'nodes':{i+1:{'pos':vector(p)}for i,p in enumerate(rest)},
             'props':[{'originalMesh':'character_head','idRef':1,'idX':2,'idY':3}]})
 asset,_=ik.build(table({s:{'position':[0,0,0],'rotation':[0,0,0]}for s in ('L','R')}))
 spec=rig.prepare(asset);ident=table(np.eye(4).ravel().tolist())
-neck=spec.names['DRIVER:RIG_Nek'];head=spec.names['DRIVER:RIG_Head']
+neck=spec.names['motion.neck'];head=spec.names['motion.head']
 rng=np.random.default_rng(813)
 for _ in range(36):
     chassis=rotation(rng.uniform(-70,70,3));body=rotation(rng.uniform(-40,40,3));motion=rotation(rng.uniform(-25,25,3))
@@ -77,7 +77,7 @@ for _ in range(36):
     np.testing.assert_allclose(h[:3,:3],expected@before[head-1][:3,:3],atol=1e-10)
     np.testing.assert_allclose(np.linalg.norm(h[:3,3]-n[:3,3]),np.linalg.norm(before[head-1][:3,3]-before[neck-1][:3,3]),atol=1e-12)
     for i in range(1,len(posed)+1):
-        if i in (spec.names['DRIVER:RIG_Eye_L'],spec.names['DRIVER:RIG_Eye_R']):
+        if i in (spec.names['motion.eye.L'],spec.names['motion.eye.R']):
             np.testing.assert_allclose(np.linalg.solve(h,matrix(posed[i])),np.linalg.solve(before[head-1],before[i-1]),atol=1e-12)
         elif i not in (head,neck):np.testing.assert_allclose(matrix(posed[i]),before[i-1],atol=0)
 assert physics.diagnostics().source=='inertia'

@@ -6,19 +6,20 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div class="hotw-color-settings" :aria-busy="working">
-    <p class="hotw-color-intro">Choose a color, then Apply. Each choice is saved for this character.</p>
+    <p class="hotw-color-intro">{{t("Choose a color, then Apply. Each choice is saved for this character.")}}</p>
     <div v-for="group in groups" :key="group.id" class="hotw-setting hotw-color-card">
-      <div class="hotw-setting-copy"><strong><HotwIcon :name="group.icon" />{{group.label}}</strong><span>{{group.description}}</span></div>
+      <div class="hotw-setting-copy"><strong><HotwIcon :name="group.icon" />{{t(group.label)}}</strong><span>{{t(group.description)}}</span></div>
       <template v-if="available[group.id]">
         <ColorWheel v-model="draft[group.id]" :label="group.label" :id="'hotw-color-'+group.id" :disabled="disabled || working" />
-        <div class="hotw-color-buttons"><BngButton :accent="ACCENTS.outlined" :disabled="disabled || working || original(group.id)" :aria-label="'Restore '+group.label+' color'" @click="reset(group.id)"><HotwIcon name="reset" /> Original</BngButton><BngButton :accent="ACCENTS.secondary" :disabled="disabled || working || !changed(group.id)" :aria-label="'Apply '+group.label+' color'" @click="apply(group.id)">Apply color</BngButton></div>
+        <div class="hotw-color-buttons"><BngButton :accent="ACCENTS.outlined" :disabled="disabled || working || original(group.id)" :aria-label="'Restore '+group.label+' color'" @click="reset(group.id)"><HotwIcon name="reset" /> {{t("Original")}}</BngButton><BngButton :accent="ACCENTS.secondary" :disabled="disabled || working || !changed(group.id)" :aria-label="'Apply '+group.label+' color'" @click="apply(group.id)">{{t("Apply color")}}</BngButton></div>
       </template>
-      <p v-else class="hotw-color-unavailable">This character has no {{group.id==='skin'?'skin or hair':'clothing or accessories'}}.</p>
+      <p v-else class="hotw-color-unavailable">{{t(group.id==='skin'?'This character has no skin or hair.':'This character has no clothing or accessories.')}}</p>
     </div>
-    <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="working" @click="load">Try again</BngButton>
+    <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="working" @click="load">{{t("Try again")}}</BngButton>
   </div>
 </template>
 <script setup>
+import {t} from './i18n.js'
 import {ref,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
@@ -33,7 +34,7 @@ const draft=ref({clothing:base(),skin:base()}),saved=ref(copy(draft.value)),avai
 let disposed=false,timer=null,serial=0,applying=false
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function busy(value){working.value=value;emit('busy',value)}
-function notify(message,type='error'){if(!disposed)events.emit('toastrMsg',{label:'hotw-color-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:message,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
+function notify(message,type='error'){if(!disposed)events.emit('toastrMsg',{label:'hotw-color-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(message),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Could not load character colors.');return data}
 function changed(group){return JSON.stringify(draft.value[group])!==JSON.stringify(saved.value[group])}
 function original(group){const v=saved.value[group];return v.strength===0&&v.lightness===0&&!changed(group)}

@@ -1,6 +1,31 @@
 {
   "schema": 1,
   "overrides": {
+    "hotw/anchor.materials.json": {
+      "sourceHash": "5a593c9b94616d7364d94a9cef4ac4b7f697b0545359315b8c3333fe9fc03306",
+      "content": {
+        "hotw_anchor": {
+          "class": "Material",
+          "name": "hotw_anchor",
+          "mapTo": "hotw_anchor",
+          "version": 1.5,
+          "translucent": true,
+          "translucentBlendOp": "Lerp",
+          "castShadows": false,
+          "Stages": [
+            {
+              "baseColorFactor": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "opacityFactor": 0
+            }
+          ]
+        }
+      }
+    },
     "hotw/characters/ada/materials.json": {
       "sourceHash": "d6390370dde64c137fd08dc3ce7251544a665c563271681251b8ef1ec5894349",
       "content": {
@@ -2266,142 +2291,19 @@
         }
       }
     },
-    "hotw/fullbody.materials.json": {
-      "sourceHash": "e34dfd0ed249907401bfc8ac064c632217fa8447a4fe7f38b1ece8e06c1517bd",
+    "hotw/characters/takumi/materials.json": {
+      "sourceHash": "b9a5667e596f7c42bfe3b438d5b40f017f9f86489f3da7af4f55eaf1de91e28b",
       "content": {
-        "hotw_full_0": {
+        "hotw_character_takumi_0": {
           "class": "Material",
-          "mapTo": "hotw_full_0",
-          "name": "hotw_full_0",
+          "name": "hotw_character_takumi_0",
+          "mapTo": "hotw_character_takumi_0",
           "doubleSided": true,
           "alphaTest": false,
-          "version": 1.5,
-          "dynamicCubemap": true,
-          "materialTag0": "hotw",
+          "alphaRef": 90,
           "Stages": [
             {
-              "baseColorMap": "/hotw/textures/HELMET_2012.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "metallicFactor": 0.0,
-              "roughnessFactor": 0.3,
-              "clearCoatFactor": 0.5,
-              "clearCoatRoughnessFactor": 0.2
-            }
-          ]
-        },
-        "hotw_full_1": {
-          "class": "Material",
-          "mapTo": "hotw_full_1",
-          "name": "hotw_full_1",
-          "doubleSided": true,
-          "alphaTest": false,
-          "version": 1.5,
-          "dynamicCubemap": true,
-          "materialTag0": "hotw",
-          "Stages": [
-            {
-              "baseColorMap": "/hotw/textures/HELMET_2012.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "metallicFactor": 0.0,
-              "roughnessFactor": 0.3,
-              "clearCoatFactor": 0.5,
-              "clearCoatRoughnessFactor": 0.2
-            }
-          ]
-        },
-        "hotw_full_2": {
-          "class": "Material",
-          "mapTo": "hotw_full_2",
-          "name": "hotw_full_2",
-          "doubleSided": true,
-          "alphaTest": false,
-          "version": 1.5,
-          "dynamicCubemap": true,
-          "materialTag0": "hotw",
-          "Stages": [
-            {
-              "baseColorMap": "/hotw/textures/Helmet_2012_Glass.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "metallicFactor": 0.0,
-              "roughnessFactor": 0.12
-            }
-          ]
-        },
-        "hotw_full_3": {
-          "class": "Material",
-          "mapTo": "hotw_full_3",
-          "name": "hotw_full_3",
-          "doubleSided": true,
-          "alphaTest": false,
-          "version": 1.5,
-          "dynamicCubemap": true,
-          "materialTag0": "hotw",
-          "Stages": [
-            {
-              "baseColorMap": "/hotw/textures/Helmet_2012_Glass.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "metallicFactor": 0.0,
-              "roughnessFactor": 0.12
-            }
-          ]
-        },
-        "hotw_full_4": {
-          "class": "Material",
-          "mapTo": "hotw_full_4",
-          "name": "hotw_full_4",
-          "doubleSided": true,
-          "alphaTest": false,
-          "version": 1.5,
-          "dynamicCubemap": false,
-          "materialTag0": "hotw",
-          "Stages": [
-            {
-              "baseColorMap": "/hotw/textures/HANS.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "metallicFactor": 0.0,
-              "roughnessFactor": 0.88,
-              "normalMap": "/hotw/pbr/default-4.normal.dds",
-              "normalMapStrength": 0.15
-            }
-          ]
-        },
-        "hotw_full_5": {
-          "class": "Material",
-          "mapTo": "hotw_full_5",
-          "name": "hotw_full_5",
-          "doubleSided": true,
-          "version": 1,
-          "dynamicCubemap": false,
-          "castShadows": true,
-          "materialTag0": "hotw",
-          "Stages": [
-            {
-              "diffuseMap": "/hotw/textures/DRIVER_Face.color.dds",
+              "diffuseMap": "/hotw/characters/takumi/textures/0.color.dds",
               "diffuseColor": [
                 1,
                 1,
@@ -2416,142 +2318,369 @@
               ],
               "specularPower": 16
             }
-          ]
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1
+        },
+        "hotw_character_takumi_1": {
+          "class": "Material",
+          "name": "hotw_character_takumi_1",
+          "mapTo": "hotw_character_takumi_1",
+          "doubleSided": true,
+          "alphaTest": false,
+          "alphaRef": 90,
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/characters/takumi/textures/1.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "metallicFactor": 0,
+              "roughnessFactor": 0.9
+            }
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1.5
+        },
+        "hotw_character_takumi_2": {
+          "class": "Material",
+          "name": "hotw_character_takumi_2",
+          "mapTo": "hotw_character_takumi_2",
+          "doubleSided": true,
+          "alphaTest": false,
+          "alphaRef": 90,
+          "Stages": [
+            {
+              "diffuseMap": "/hotw/characters/takumi/textures/2.color.dds",
+              "diffuseColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "specular": [
+                0.03,
+                0.03,
+                0.03,
+                1
+              ],
+              "specularPower": 16
+            }
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1
+        },
+        "hotw_character_takumi_3": {
+          "class": "Material",
+          "name": "hotw_character_takumi_3",
+          "mapTo": "hotw_character_takumi_3",
+          "doubleSided": true,
+          "alphaTest": false,
+          "alphaRef": 90,
+          "Stages": [
+            {
+              "diffuseMap": "/hotw/characters/takumi/textures/2.color.dds",
+              "diffuseColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "specular": [
+                0.03,
+                0.03,
+                0.03,
+                1
+              ],
+              "specularPower": 16
+            }
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1
+        },
+        "hotw_character_takumi_4": {
+          "class": "Material",
+          "name": "hotw_character_takumi_4",
+          "mapTo": "hotw_character_takumi_4",
+          "doubleSided": true,
+          "alphaTest": false,
+          "alphaRef": 90,
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/characters/takumi/textures/3.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "metallicFactor": 0,
+              "roughnessFactor": 0.88,
+              "normalMap": "/hotw/characters/takumi/textures/4.normal.dds",
+              "normalMapStrength": 0.15
+            }
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1.5
+        },
+        "hotw_character_takumi_5": {
+          "class": "Material",
+          "name": "hotw_character_takumi_5",
+          "mapTo": "hotw_character_takumi_5",
+          "doubleSided": true,
+          "alphaTest": false,
+          "alphaRef": 90,
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/characters/takumi/textures/5.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "metallicFactor": 0,
+              "roughnessFactor": 0.88,
+              "normalMap": "/hotw/characters/takumi/textures/6.normal.dds",
+              "normalMapStrength": 0.15
+            }
+          ],
+          "dynamicCubemap": false,
+          "castShadows": true,
+          "materialTag0": "hotw",
+          "version": 1.5
         }
       }
     },
-    "hotw/main.materials.json": {
-      "sourceHash": "4a47de1c576e39cd29c64d1b2908fd573bb4eec2bc01f784741d3710d5f31e2b",
+    "hotw/humanoid/materials.json": {
+      "sourceHash": "ce14e7dbcea2794f9dde37945bcf5219db73189494325fc4d59ff1a5eeb8670b",
       "content": {
-        "hotw_anchor": {
+        "hotw_driver_body": {
+          "class": "Material",
+          "name": "hotw_driver_body",
+          "mapTo": "hotw_driver_body",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
+          "castShadows": true,
+          "dynamicCubemap": false,
+          "materialTag0": "hotw",
           "Stages": [
             {
-              "diffuseColor": [
-                0,
-                0,
-                0,
-                0
-              ]
+              "baseColorMap": "/hotw/humanoid/textures/driver_body_basecolor.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "normalMap": "/hotw/humanoid/textures/driver_body_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_body_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 0.0
             }
-          ],
+          ]
+        },
+        "hotw_driver_gloves": {
           "class": "Material",
-          "mapTo": "hotw_anchor",
-          "name": "hotw_anchor",
-          "translucent": true,
-          "translucentBlendOp": "LerpAlpha",
+          "name": "hotw_driver_gloves",
+          "mapTo": "hotw_driver_gloves",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
+          "castShadows": true,
+          "dynamicCubemap": false,
+          "materialTag0": "hotw",
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/humanoid/textures/driver_gloves_basecolor.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "normalMap": "/hotw/humanoid/textures/driver_gloves_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_gloves_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 0.0
+            }
+          ]
+        },
+        "hotw_driver_shoes": {
+          "class": "Material",
+          "name": "hotw_driver_shoes",
+          "mapTo": "hotw_driver_shoes",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
+          "castShadows": true,
+          "dynamicCubemap": false,
+          "materialTag0": "hotw",
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/humanoid/textures/driver_shoes_basecolor.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "normalMap": "/hotw/humanoid/textures/driver_shoes_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_shoes_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 0.0,
+              "clearCoatFactor": 0.02500000037252903,
+              "clearCoatRoughnessFactor": 0.3499999940395355
+            }
+          ]
+        },
+        "hotw_driver_helmetextra": {
+          "class": "Material",
+          "name": "hotw_driver_helmetextra",
+          "mapTo": "hotw_driver_helmetextra",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
+          "castShadows": true,
+          "dynamicCubemap": true,
+          "materialTag0": "hotw",
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/humanoid/textures/driver_helmetextra_basecolor.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "normalMap": "/hotw/humanoid/textures/driver_helmetextra_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_helmetextra_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 1.0
+            }
+          ]
+        },
+        "hotw_driver_helmetbody": {
+          "class": "Material",
+          "name": "hotw_driver_helmetbody",
+          "mapTo": "hotw_driver_helmetbody",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
+          "castShadows": true,
+          "dynamicCubemap": true,
+          "materialTag0": "hotw",
+          "Stages": [
+            {
+              "baseColorMap": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.dds",
+              "baseColorFactor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "normalMap": "/hotw/humanoid/textures/driver_helmetbody_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_helmetbody_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 0.0,
+              "clearCoatFactor": 0.11999999731779099,
+              "clearCoatRoughnessFactor": 0.23999999463558197
+            }
+          ]
+        },
+        "hotw_driver_helmetglass": {
+          "class": "Material",
+          "name": "hotw_driver_helmetglass",
+          "mapTo": "hotw_driver_helmetglass",
+          "version": 1.5,
+          "doubleSided": false,
+          "alphaTest": false,
           "castShadows": false,
-          "doubleSided": true
-        },
-        "hotw_sleeves": {
+          "dynamicCubemap": true,
+          "materialTag0": "hotw",
           "Stages": [
             {
-              "baseColorMap": "/hotw/textures/SUIT.color.dds",
+              "baseColorMap": "/hotw/humanoid/textures/driver_helmetglass_basecolor.color.dds",
               "baseColorFactor": [
                 1,
                 1,
                 1,
                 1
               ],
-              "normalMap": "/hotw/pbr/hotw_sleeves.normal.dds",
-              "normalMapStrength": 0.5,
-              "metallicFactor": 0,
-              "roughnessFactor": 0.82
+              "normalMap": "/hotw/humanoid/textures/driver_helmetglass_normal.normal.dds",
+              "normalMapStrength": 1,
+              "roughnessMap": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds",
+              "roughnessFactor": 1,
+              "metallicFactor": 1.0,
+              "clearCoatFactor": 0.11999999731779099,
+              "clearCoatRoughnessFactor": 0.07999999821186066,
+              "opacityFactor": 0.5960784554481506
             }
           ],
-          "class": "Material",
-          "mapTo": "hotw_sleeves",
-          "name": "hotw_sleeves",
-          "translucent": false,
-          "doubleSided": true,
-          "version": 1.5,
-          "dynamicCubemap": true
-        },
-        "hotw_gloves": {
-          "Stages": [
-            {
-              "baseColorMap": "/hotw/textures/DRIVER_Gloves.color.dds",
-              "baseColorFactor": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "normalMap": "/hotw/pbr/hotw_gloves.normal.dds",
-              "normalMapStrength": 0.25,
-              "metallicFactor": 0,
-              "roughnessFactor": 0.65
-            }
-          ],
-          "class": "Material",
-          "mapTo": "hotw_gloves",
-          "name": "hotw_gloves",
-          "translucent": false,
-          "doubleSided": true,
-          "version": 1.5,
-          "dynamicCubemap": true
+          "translucent": true,
+          "translucentBlendOp": "Lerp",
+          "translucentZWrite": false
         }
       }
     },
     "hotw/characterColors.json": {
-      "sourceHash": "7f834d72c45a91216c1a6f98c673d1afd78bf7f27851713cb97dc05b38cb34b9",
+      "sourceHash": "d69386fb285e90b9e06631c2502d19b563f03e68758bb81410aab1c1aa8d69de",
       "content": {
         "schema": 1,
         "characters": {
           "default": [
             {
-              "material": "hotw_full_0",
+              "material": "hotw_driver_body",
               "group": "clothing",
-              "map": "/hotw/textures/HELMET_2012.color.dds",
-              "source": "/hotw/textures/HELMET_2012.color.png",
+              "map": "/hotw/humanoid/textures/driver_body_basecolor.color.dds",
+              "source": "/hotw/humanoid/textures/driver_body_basecolor.color.png",
               "field": "baseColorMap"
             },
             {
-              "material": "hotw_full_1",
+              "material": "hotw_driver_gloves",
               "group": "clothing",
-              "map": "/hotw/textures/HELMET_2012.color.dds",
-              "source": "/hotw/textures/HELMET_2012.color.png",
+              "map": "/hotw/humanoid/textures/driver_gloves_basecolor.color.dds",
+              "source": "/hotw/humanoid/textures/driver_gloves_basecolor.color.png",
               "field": "baseColorMap"
             },
             {
-              "material": "hotw_full_2",
+              "material": "hotw_driver_shoes",
               "group": "clothing",
-              "map": "/hotw/textures/Helmet_2012_Glass.color.dds",
-              "source": "/hotw/textures/Helmet_2012_Glass.color.png",
+              "map": "/hotw/humanoid/textures/driver_shoes_basecolor.color.dds",
+              "source": "/hotw/humanoid/textures/driver_shoes_basecolor.color.png",
               "field": "baseColorMap"
             },
             {
-              "material": "hotw_full_3",
+              "material": "hotw_driver_helmetextra",
               "group": "clothing",
-              "map": "/hotw/textures/Helmet_2012_Glass.color.dds",
-              "source": "/hotw/textures/Helmet_2012_Glass.color.png",
+              "map": "/hotw/humanoid/textures/driver_helmetextra_basecolor.color.dds",
+              "source": "/hotw/humanoid/textures/driver_helmetextra_basecolor.color.png",
               "field": "baseColorMap"
             },
             {
-              "material": "hotw_full_4",
+              "material": "hotw_driver_helmetbody",
               "group": "clothing",
-              "map": "/hotw/textures/HANS.color.dds",
-              "source": "/hotw/textures/HANS.color.png",
-              "field": "baseColorMap"
-            },
-            {
-              "material": "hotw_full_5",
-              "group": "skin",
-              "map": "/hotw/textures/DRIVER_Face.color.dds",
-              "source": "/hotw/textures/DRIVER_Face.color.png",
-              "field": "diffuseMap"
-            },
-            {
-              "material": "hotw_gloves",
-              "group": "clothing",
-              "map": "/hotw/textures/DRIVER_Gloves.color.dds",
-              "source": "/hotw/textures/DRIVER_Gloves.color.png",
-              "field": "baseColorMap"
-            },
-            {
-              "material": "hotw_sleeves",
-              "group": "clothing",
-              "map": "/hotw/textures/SUIT.color.dds",
-              "source": "/hotw/textures/SUIT.color.png",
+              "map": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.dds",
+              "source": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.png",
               "field": "baseColorMap"
             }
           ],
@@ -3081,6 +3210,29 @@
               "source": "/hotw/characters/robocop/textures/4.color.png",
               "field": "baseColorMap"
             }
+          ],
+          "takumi": [
+            {
+              "material": "hotw_character_takumi_3",
+              "group": "skin",
+              "map": "/hotw/characters/takumi/textures/2.color.dds",
+              "source": "/hotw/characters/takumi/textures/2.color.png",
+              "field": "diffuseMap"
+            },
+            {
+              "material": "hotw_character_takumi_4",
+              "group": "clothing",
+              "map": "/hotw/characters/takumi/textures/3.color.dds",
+              "source": "/hotw/characters/takumi/textures/3.color.png",
+              "field": "baseColorMap"
+            },
+            {
+              "material": "hotw_character_takumi_5",
+              "group": "clothing",
+              "map": "/hotw/characters/takumi/textures/5.color.dds",
+              "source": "/hotw/characters/takumi/textures/5.color.png",
+              "field": "baseColorMap"
+            }
           ]
         }
       }
@@ -3178,18 +3330,23 @@
     "hotw/characters/t-800/textures/2.color.png",
     "hotw/characters/t-800/textures/3.normal.png",
     "hotw/characters/t-800/textures/5.normal.png",
-    "hotw/pbr/default-4.normal.png",
-    "hotw/pbr/default-5.normal.dds",
-    "hotw/pbr/default-5.normal.png",
-    "hotw/pbr/hotw_gloves.normal.png",
-    "hotw/pbr/hotw_sleeves.normal.png",
-    "hotw/textures/DRIVER_Face.png",
-    "hotw/textures/DRIVER_Gloves.dds",
-    "hotw/textures/DRIVER_Gloves_color.png",
-    "hotw/textures/HANS.png",
-    "hotw/textures/HELMET_2012.png",
-    "hotw/textures/Helmet_2012_Glass.png",
-    "hotw/textures/SUIT.dds",
-    "hotw/textures/SUIT_color.png"
+    "hotw/characters/takumi/textures/0.color.png",
+    "hotw/characters/takumi/textures/1.color.png",
+    "hotw/characters/takumi/textures/4.normal.png",
+    "hotw/characters/takumi/textures/6.normal.png",
+    "hotw/characters/takumi/thumbnail.png",
+    "hotw/humanoid/textures/driver_body_normal.normal.png",
+    "hotw/humanoid/textures/driver_body_roughness.data.png",
+    "hotw/humanoid/textures/driver_gloves_normal.normal.png",
+    "hotw/humanoid/textures/driver_gloves_roughness.data.png",
+    "hotw/humanoid/textures/driver_helmetbody_normal.normal.png",
+    "hotw/humanoid/textures/driver_helmetbody_roughness.data.png",
+    "hotw/humanoid/textures/driver_helmetextra_normal.normal.png",
+    "hotw/humanoid/textures/driver_helmetextra_roughness.data.png",
+    "hotw/humanoid/textures/driver_helmetglass_basecolor.color.png",
+    "hotw/humanoid/textures/driver_helmetglass_normal.normal.png",
+    "hotw/humanoid/textures/driver_helmetglass_roughness.data.png",
+    "hotw/humanoid/textures/driver_shoes_normal.normal.png",
+    "hotw/humanoid/textures/driver_shoes_roughness.data.png"
   ]
 }

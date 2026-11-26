@@ -1,8 +1,0 @@
-ada.kn5 - Resident Evil 5 Movie Ada Wong - by taikoro3
-brian.kn5 - The Fast and The Furious Brian O'Conner - by taikoro3
-dummy_robot.kn5 - Dummy Robot - by taikoro3
-james_bond.kn5 - 007 James Bond - by taikoro3
-rinoa.kn5 - Final Fantasy 8 Rinoa - by taikoro3
-t-800.kn5 - T-800 Terminator - by taikoro3
-senna.kn5 - Ayrton Senna - by taikoro3
-robocop.kn5 - ROBOCOP - by taikoro3

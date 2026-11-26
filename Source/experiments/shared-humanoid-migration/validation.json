@@ -1,0 +1,192 @@
+{
+  "skeleton": "hotw-humanoid-v4",
+  "runtimeBones": 74,
+  "authoringBones": 73,
+  "characters": [
+    {
+      "character": "default",
+      "vertices": 43136,
+      "neutralSurfaceMaxErrorMetres": 0.0
+    },
+    {
+      "character": "ada",
+      "vertices": 66118,
+      "neutralSurfaceMaxErrorMetres": 1.5459300223356025e-09
+    },
+    {
+      "character": "brian",
+      "vertices": 4072,
+      "neutralSurfaceMaxErrorMetres": 1.5898356155130184e-09
+    },
+    {
+      "character": "dummy_robot",
+      "vertices": 10793,
+      "neutralSurfaceMaxErrorMetres": 4.769550918034944e-10
+    },
+    {
+      "character": "james_bond",
+      "vertices": 3904,
+      "neutralSurfaceMaxErrorMetres": 1.6454158648050976e-09
+    },
+    {
+      "character": "rinoa",
+      "vertices": 173028,
+      "neutralSurfaceMaxErrorMetres": 2.0574510801166925e-09
+    },
+    {
+      "character": "t-800",
+      "vertices": 96150,
+      "neutralSurfaceMaxErrorMetres": 1.5950317532522303e-09
+    },
+    {
+      "character": "senna",
+      "vertices": 66820,
+      "neutralSurfaceMaxErrorMetres": 1.898187725248989e-09
+    },
+    {
+      "character": "robocop",
+      "vertices": 10118,
+      "neutralSurfaceMaxErrorMetres": 7.585749316980997e-10
+    },
+    {
+      "character": "takumi",
+      "vertices": 6760,
+      "neutralSurfaceMaxErrorMetres": 1.6771231657128399e-09
+    }
+  ],
+  "preserved": [
+    "Authored geometry in the reference pose",
+    "Per-character UVs and textures",
+    "Original motion curves and source animation projects",
+    "Vehicle calibration settings"
+  ],
+  "fixes": [
+    "Distributed forearm roll",
+    "Calibrated pedal knee positions",
+    "Calf skin follows native length endpoints",
+    "Shared driver and passenger adapters",
+    "Standard HOTW Driver portrait",
+    "Planar glove-only visibility seams",
+    "Community elbow contact fitting",
+    "Rigid mechanical forearm hinges",
+    "Standalone one-driver package and separate optional Hub addon",
+    "Planar glove-only visibility seams",
+    "Community elbow contact fitting",
+    "Rigid mechanical forearm hinges",
+    "Standalone one-driver package and separate optional Hub addon"
+  ],
+  "gameValidation": {
+    "characters": [
+      {
+        "bones": 74,
+        "id": "default"
+      },
+      {
+        "bones": 74,
+        "id": "ada"
+      },
+      {
+        "bones": 74,
+        "id": "brian"
+      },
+      {
+        "bones": 74,
+        "id": "dummy_robot"
+      },
+      {
+        "bones": 74,
+        "id": "james_bond"
+      },
+      {
+        "bones": 74,
+        "id": "rinoa"
+      },
+      {
+        "bones": 74,
+        "id": "t-800"
+      },
+      {
+        "bones": 74,
+        "id": "senna"
+      },
+      {
+        "bones": 74,
+        "id": "robocop"
+      },
+      {
+        "bones": 74,
+        "id": "takumi"
+      }
+    ],
+    "finished": true,
+    "hubAvailable": true,
+    "maximumNodeError": 0.00044512885379855,
+    "passengers": 1,
+    "success": true
+  },
+  "defaultBlend": "A:\\Projects\\my-projects\\HandsOnTheWheels\\Source\\assets\\hotw_driver\\substance-painter\\HOTW_Driver_SharedRig.blend",
+  "blendSha256": "78e5d5a3e0d0fbde97ff23c680c78281d8d100f36c6a6903f898539173fe8240",
+  "defaultTextureMaximum": 1024,
+  "runtimeExportValidation": {
+    "boneCount": 74,
+    "meshCount": 13,
+    "sourceTriangles": 77913,
+    "exportVertices": 46162,
+    "maxInfluences": 7,
+    "serializedBindMaxErrorMetres": 2.680090871323892e-07,
+    "blenderFrame50MaxErrorMetres": 5.733475983565646e-07,
+    "approvedSourceUnchanged": true,
+    "clockOnlyAnimation": true,
+    "nativeJointNamesMatchIds": true,
+    "authoredCullingBounds": {
+      "min": [
+        -0.5596559286117554,
+        -0.9647933185100556,
+        -1.1690964639186858
+      ],
+      "max": [
+        0.550856226682663,
+        1.287965440750122,
+        0.5613575220108032
+      ],
+      "maxSize": 1.5,
+      "paddingMetres": 0.15,
+      "helper": "bounds",
+      "rendered": false,
+      "surfaces": [
+        "approved seated validation"
+      ]
+    },
+    "sizeRigArrayPatternsMatch": true,
+    "runtimeRigIdsAndParentsMatch": true
+  },
+  "deployment": {
+    "installed": true,
+    "installedArchive": "G:\\SteamLibrary\\steamapps\\userfolder\\BeamNG.drive\\current\\mods\\hotw-1.0.0.zip",
+    "packageSha256": "1a2b4c35183163b299d1a229533adab3a04ad51d8497d55d29decceab30b7f1a",
+    "verifiedAtUtc": "2026-11-25T19:38:27.892440+00:00",
+    "bundledCharacters": 1,
+    "hubAddon": {
+      "archive": "G:\\SteamLibrary\\steamapps\\userfolder\\BeamNG.drive\\current\\mods\\hotw-hub-addon-1.0.0.zip",
+      "sha256": "22183a041f489f22631473849a725c9855e7e7fdea3514277f50640b98197b13"
+    },
+    "localOverrides": [
+      {
+        "character": "ada",
+        "sha256": "c0ee1651c60db478be0ec1ee103177d7e261fbc4e53f86a90ca77117e293401e"
+      },
+      {
+        "character": "senna",
+        "sha256": "98076369490ce4c6e8e5ee324830c1d8ee544e97639bc4c3a954186fe0008b14"
+      }
+    ],
+    "checks": [
+      "shared humanoid: 300 knee/sole contact cases",
+      "native independent size combinations",
+      "motion blur mask lifecycle and 5% minimum",
+      "runtime package asset graph",
+      "source notices and Python/Lua syntax",
+      "in-game ten characters and passenger"
+    ]
+  }
+}

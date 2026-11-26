@@ -1,0 +1,57 @@
+Pedals|Pedale|Pedales|Pédales|ペダル|페달|Pedały|Pedais|Педали|踏板|踏板
+Foot|Fuß|Pie|Pied|足|발|Stopa|Pé|Ступня|脚|腳
+Hand|Hand|Mano|Main|手|손|Dłoń|Mão|Кисть|手|手
+Left|Links|Izquierda|Gauche|左|왼쪽|Lewa|Esquerda|Левая|左|左
+Right|Rechts|Derecha|Droite|右|오른쪽|Prawa|Direita|Правая|右|右
+Placement|Platzierung|Colocación|Placement|配置|배치|Ustawienie|Posicionamento|Размещение|放置|放置
+Driver|Fahrer|Conductor|Conducteur|ドライバー|운전자|Kierowca|Motorista|Водитель|驾驶员|駕駛
+Front left|Vorne links|Delantero izquierdo|Avant gauche|前席左|앞좌석 왼쪽|Przód lewy|Frente esquerda|Переднее левое|前排左侧|前排左側
+Front right|Vorne rechts|Delantero derecho|Avant droit|前席右|앞좌석 오른쪽|Przód prawy|Frente direita|Переднее правое|前排右侧|前排右側
+Rear left|Hinten links|Trasero izquierdo|Arrière gauche|後席左|뒷좌석 왼쪽|Tył lewy|Trás esquerda|Заднее левое|后排左侧|後排左側
+Rear right|Hinten rechts|Trasero derecho|Arrière droit|後席右|뒷좌석 오른쪽|Tył prawy|Trás direita|Заднее правое|后排右侧|後排右側
+Rear middle|Hinten Mitte|Trasero central|Arrière central|後席中央|뒷좌석 가운데|Tył środkowy|Trás central|Заднее среднее|后排中间|後排中間
+Previous option|Vorherige Option|Opción anterior|Option précédente|前の項目|이전 옵션|Poprzednia opcja|Opção anterior|Предыдущий вариант|上一选项|上一選項
+Next option|Nächste Option|Opción siguiente|Option suivante|次の項目|다음 옵션|Następna opcja|Próxima opção|Следующий вариант|下一选项|下一選項
+Previous character page|Vorherige Charakterseite|Página anterior|Page précédente|前のページ|이전 캐릭터 페이지|Poprzednia strona postaci|Página anterior de personagens|Предыдущая страница персонажей|上一页角色|上一頁角色
+Next character page|Nächste Charakterseite|Página siguiente|Page suivante|次のページ|다음 캐릭터 페이지|Następna strona postaci|Próxima página de personagens|Следующая страница персонажей|下一页角色|下一頁角色
+Sections in this tab|Abschnitte dieses Reiters|Secciones de esta pestaña|Sections de cet onglet|このタブの項目|이 탭의 섹션|Sekcje tej karty|Seções desta aba|Разделы этой вкладки|当前页签的分区|目前頁籤的區段
+Hands on the Wheel settings. Q: previous tab. E: next tab.|HOTW-Einstellungen. Q: vorheriger Reiter. E: nächster Reiter.|Ajustes de HOTW. Q: pestaña anterior. E: siguiente.|Paramètres HOTW. Q : onglet précédent. E : suivant.|HOTW設定。Q：前のタブ。E：次のタブ。|HOTW 설정. Q: 이전 탭. E: 다음 탭.|Ustawienia HOTW. Q: poprzednia karta. E: następna.|Configurações HOTW. Q: aba anterior. E: próxima aba.|Настройки HOTW. Q: предыдущая вкладка. E: следующая.|HOTW 设置。Q：上一页签。E：下一页签。|HOTW 設定。Q：上一頁籤。E：下一頁籤。
+Reset horn|Hupe zurücksetzen|Restablecer bocina|Réinitialiser le klaxon|クラクションをリセット|경적 초기화|Przywróć klakson|Redefinir buzina|Сбросить сигнал|重置喇叭|重設喇叭
+Reset gear lever|Schalthebel zurücksetzen|Restablecer palanca|Réinitialiser le levier|レバーをリセット|변속 레버 초기화|Przywróć dźwignię|Redefinir alavanca|Сбросить рычаг КПП|重置换挡杆|重設排檔桿
+Not found|Nicht gefunden|No encontrado|Introuvable|見つかりません|찾을 수 없음|Nie znaleziono|Não encontrado|Не найдено|未找到|找不到
+Saved configuration for this item.|Für dieses Element ist eine Konfiguration gespeichert.|Este elemento tiene una configuración guardada.|Cet élément possède une configuration enregistrée.|この項目の設定が保存されています。|이 항목에 저장된 설정이 있습니다.|Ten element ma zapisaną konfigurację.|Este item tem uma configuração salva.|Для этого элемента сохранена конфигурация.|此项目有已保存的配置。|此項目有已儲存的配置。
+Configuration included with the mod.|Mit dem Mod mitgelieferte Konfiguration.|Configuración incluida con el mod.|Configuration incluse avec le mod.|MOD付属の設定を使用しています。|모드에 포함된 설정입니다.|Konfiguracja dołączona do moda.|Configuração incluída no mod.|Конфигурация включена в мод.|模组内置的配置。|模組內建的配置。
+No saved configuration.|Keine gespeicherte Konfiguration.|No hay configuración guardada.|Aucune configuration enregistrée.|保存された設定はありません。|저장된 설정이 없습니다.|Brak zapisanej konfiguracji.|Nenhuma configuração salva.|Нет сохранённой конфигурации.|没有已保存的配置。|沒有已儲存的配置。
+Enable debug|Debug aktivieren|Activar depuración|Activer le débogage|デバッグを有効化|디버그 활성화|Włącz debugowanie|Ativar depuração|Включить отладку|启用调试|啟用偵錯
+IK skeleton|IK-Skelett|Esqueleto IK|Squelette IK|IKスケルトン|IK 스켈레톤|Szkielet IK|Esqueleto IK|Скелет IK|IK 骨架|IK 骨架
+Hand targets|Handziele|Objetivos de manos|Cibles des mains|手のターゲット|손 목표점|Cele dłoni|Alvos das mãos|Цели рук|手部目标|手部目標
+Technical values|Technische Werte|Valores técnicos|Valeurs techniques|技術情報|기술 수치|Wartości techniczne|Valores técnicos|Технические значения|技术数值|技術數值
+Wheel reference|Lenkradreferenz|Referencia del volante|Repère du volant|ハンドル基準|운전대 기준|Odniesienie kierownicy|Referência do volante|Ориентир руля|方向盘参考|方向盤參考
+Current values|Aktuelle Werte|Valores actuales|Valeurs actuelles|現在の値|현재 값|Bieżące wartości|Valores atuais|Текущие значения|当前数值|目前數值
+Show technical helpers around the driver.|Technische Hilfen um den Fahrer anzeigen.|Muestra ayudas técnicas alrededor del conductor.|Afficher les aides techniques autour du conducteur.|ドライバーの周囲に技術的なガイドを表示します。|운전자 주변에 기술 가이드를 표시합니다.|Pokaż pomoce techniczne wokół kierowcy.|Mostre auxiliares técnicos ao redor do motorista.|Показать технические ориентиры вокруг водителя.|在驾驶员周围显示技术辅助线。|在駕駛周圍顯示技術輔助線。
+Show the complete driver skeleton, including finger bones.|Vollständiges Fahrerskelett einschließlich Fingerknochen anzeigen.|Muestra el esqueleto completo, incluidos los dedos.|Afficher le squelette complet, doigts compris.|指の骨を含む全身の骨格を表示します。|손가락 뼈를 포함한 전체 골격을 표시합니다.|Pokaż cały szkielet kierowcy, w tym kości palców.|Mostre o esqueleto completo, incluindo os dedos.|Показать полный скелет водителя, включая пальцы.|显示包括手指骨骼在内的完整骨架。|顯示包括手指骨骼在內的完整骨架。
+Show contact points and wrist-to-target lines.|Kontaktpunkte und Linien vom Handgelenk zum Ziel anzeigen.|Muestra puntos de contacto y líneas desde la muñeca al objetivo.|Afficher les points de contact et les lignes du poignet vers la cible.|接触点と手首からターゲットへの線を表示します。|접촉점과 손목에서 목표점까지의 선을 표시합니다.|Pokaż punkty styku i linie od nadgarstka do celu.|Mostre pontos de contato e linhas do pulso até o alvo.|Показать точки контакта и линии от запястья к цели.|显示接触点和手腕至目标的连线。|顯示接觸點與手腕至目標的連線。
+Show local coordinates beside each IK point.|Lokale Koordinaten neben jedem IK-Punkt anzeigen.|Muestra coordenadas locales junto a cada punto IK.|Afficher les coordonnées locales de chaque point IK.|各IKポイントのローカル座標を表示します。|각 IK 점 옆에 로컬 좌표를 표시합니다.|Pokaż lokalne współrzędne przy każdym punkcie IK.|Mostre coordenadas locais ao lado de cada ponto IK.|Показать локальные координаты рядом с точками IK.|在每个 IK 点旁显示局部坐标。|在每個 IK 點旁顯示區域座標。
+Show wheel center, hand contacts and normal axis.|Lenkradmitte, Handkontakte und Normalenachse anzeigen.|Muestra centro del volante, contactos de manos y eje normal.|Afficher le centre du volant, les contacts et l'axe normal.|ハンドルの中心、手の接触点、法線軸を表示します。|운전대 중심, 손 접촉점과 법선 축을 표시합니다.|Pokaż środek kierownicy, styki dłoni i oś normalną.|Mostre o centro do volante, contatos das mãos e eixo normal.|Показать центр руля, контакты рук и ось нормали.|显示方向盘中心、手部接触点和法线轴。|顯示方向盤中心、手部接觸點和法線軸。
+Highlight the protected area and its edges.|Geschützten Bereich und dessen Ränder hervorheben.|Resalta la zona protegida y sus bordes.|Mettre en évidence la zone protégée et ses bords.|保護領域と輪郭を強調表示します。|보호 영역과 가장자리를 강조합니다.|Wyróżnij chroniony obszar i jego krawędzie.|Destaque a área protegida e suas bordas.|Выделить защищённую область и её края.|突出显示受保护区域及其边缘。|突顯受保護區域及其邊緣。
+On|Ein|Activado|Activé|オン|켜짐|Włączone|Ativo|Вкл.|开启|開啟
+Off|Aus|Desactivado|Désactivé|オフ|꺼짐|Wyłączone|Desativado|Выкл.|关闭|關閉
+None|Keine|Ninguno|Aucun|なし|없음|Brak|Nenhum|Нет|无|無
+Vehicle|Fahrzeug|Vehículo|Véhicule|車両|차량|Pojazd|Veículo|Автомобиль|车辆|車輛
+Size|Größe|Tamaño|Taille|サイズ|크기|Rozmiar|Tamanho|Размер|尺寸|尺寸
+Grip|Griff|Agarre|Prise|握り|쥐기|Chwyt|Pegada|Хват|握持|握持
+Options|Optionen|Opciones|Options|オプション|옵션|Opcje|Opções|Параметры|选项|選項
+Active|Aktiv|Activo|Actif|有効|활성|Aktywne|Ativo|Активно|已启用|已啟用
+Actors|Darsteller|Actores|Acteurs|アクター|액터|Aktorzy|Atores|Объекты|角色对象|角色物件
+Live pose bounds|Grenzen der aktuellen Pose|Límites de pose actual|Limites de la pose actuelle|現在のポーズ範囲|현재 포즈 경계|Granice bieżącej pozy|Limites da pose atual|Границы текущей позы|实时姿态边界|即時姿態邊界
+Ground cutoff|Bodenausschnitt|Recorte del suelo|Découpe du sol|地面の切り抜き|지면 잘라내기|Odcięcie podłoża|Recorte do chão|Отсечение земли|地面裁剪|地面裁切
+Edge feather|Randweichheit|Suavizado de bordes|Adoucissement des bords|輪郭のぼかし|가장자리 부드럽게|Zmiękczenie krawędzi|Suavização das bordas|Сглаживание краёв|边缘羽化|邊緣羽化
+Edge expansion|Randerweiterung|Expansión de bordes|Extension des bords|輪郭の拡張|가장자리 확장|Rozszerzenie krawędzi|Expansão das bordas|Расширение краёв|边缘扩展|邊緣擴展
+Contact weight|Kontaktgewicht|Peso de contacto|Poids de contact|接触の重み|접촉 가중치|Waga kontaktu|Peso do contato|Вес контакта|接触权重|接觸權重
+Position: {label}|Position: {label}|Posición: {label}|Position : {label}|{label}の位置|{label} 위치|Pozycja: {label}|Posição: {label}|Положение: {label}|位置：{label}|位置：{label}
+Rotation: {label}|Drehung: {label}|Rotación: {label}|Rotation : {label}|{label}の回転|{label} 회전|Obrót: {label}|Rotação: {label}|Поворот: {label}|旋转：{label}|旋轉：{label}
+Download size|Downloadgröße|Tamaño de descarga|Taille du téléchargement|ダウンロードサイズ|다운로드 크기|Rozmiar pobierania|Tamanho do download|Размер загрузки|下载大小|下載大小
+Published|Veröffentlicht|Publicado|Publié|公開日|게시일|Opublikowano|Publicado|Опубликовано|发布日期|發佈日期
+Update date unavailable|Aktualisierungsdatum nicht verfügbar|Fecha de actualización no disponible|Date de mise à jour indisponible|更新日が不明です|업데이트 날짜 없음|Data aktualizacji niedostępna|Data de atualização indisponível|Дата обновления неизвестна|更新日期不可用|更新日期不可用
+Loading catalog|Katalog wird geladen|Cargando catálogo|Chargement du catalogue|カタログを読み込み中|카탈로그 불러오는 중|Wczytywanie katalogu|Carregando catálogo|Загрузка каталога|正在加载目录|正在載入目錄
+Loading character, please wait...|Charakter wird geladen, bitte warten...|Cargando personaje, espera...|Chargement du personnage, veuillez patienter...|キャラクターを読み込み中…|캐릭터 불러오는 중...|Wczytywanie postaci, proszę czekać...|Carregando personagem, aguarde...|Загрузка персонажа, подождите...|正在加载角色，请稍候…|正在載入角色，請稍候…

@@ -1,0 +1,22 @@
+{
+  "hotw_anchor": {
+    "class": "Material",
+    "name": "hotw_anchor",
+    "mapTo": "hotw_anchor",
+    "version": 1.5,
+    "translucent": true,
+    "translucentBlendOp": "Lerp",
+    "castShadows": false,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacityFactor": 0
+      }
+    ]
+  }
+}

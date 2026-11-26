@@ -73,7 +73,7 @@ function M.create(character,seat)
 end
 local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal)
   local inverse=rotation:inversed();local base,out,spec=actor.base,actor.out,actor.spec
-  local head,neck=spec.names['DRIVER:RIG_Head'],spec.names['DRIVER:RIG_Nek']
+  local head,neck=spec.names['motion.head'],spec.names['motion.neck']
   local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
   local camera=inverse*(core_camera.getPosition()-origin)
   local direction=actor.look.direction(false,nil,camera,m.pos(base[head]))
@@ -86,11 +86,13 @@ local function updatePose(actor,vehicle,data,origin,rotation,animation,dt,dtReal
   local physics=actor.physics.update(vehicle,data,inverse,dt,animation.headPhysics,false)
   actor.physics.apply(spec,out,physics)
   actor.eyes.apply(spec,out,camera,nil,animation.headMovement,dtReal or dt,vehicle:getID(),dt,animation.eyes)
+  local renderLocals,renderNodes
+  if spec.skin then renderLocals=require('hotw/humanoidSkin').pose(spec,out);renderNodes=spec.skin.nodes end
   local count=0
-  local indices=actor.initialized and actor.dynamic or nil
-  for index=1,indices and #indices or #spec.nodes do
-    local i=indices and indices[index]or index;local bone=spec.nodes[i]
-    local a=bone.parent>0 and m.relative(out[bone.parent],out[i],actor.locals[i])or out[i];actor.locals[i]=a
+  local indices=not renderNodes and actor.initialized and actor.dynamic or nil
+  for index=1,indices and #indices or #(renderNodes or spec.nodes)do
+    local i=indices and indices[index]or index;local bone=(renderNodes or spec.nodes)[i]
+    local a=renderLocals and renderLocals[i]or(bone.parent>0 and m.relative(out[bone.parent],out[i],actor.locals[i])or out[i]);actor.locals[i]=a
     local last=actor.previous[i];local changed=not last
     if last then for n=1,12 do if math.abs(last[n]-a[n])>1e-6 then changed=true;break end end end
     if changed then
@@ -179,7 +181,7 @@ function M.motionBounds(actor)
   local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)
   local g,h,j=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)
   local lx,ly,lz,hx,hy,hz=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
-  for _,p in ipairs(actor.out)do
+  for _,p in ipairs(actor.spec.skin.out)do
     local px,py,pz=p[4],p[8],p[12]
     local wx,wy,wz=o.x+a*px+b*py+c*pz,o.y+d*px+e*py+f*pz,o.z+g*px+h*py+j*pz
     lx,ly,lz=math.min(lx,wx),math.min(ly,wy),math.min(lz,wz)

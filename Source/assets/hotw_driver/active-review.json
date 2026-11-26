@@ -1,0 +1,21 @@
+{
+  "blend": "substance-painter/HOTW_Driver_SharedRig.blend",
+  "validation": "../../experiments/shared-humanoid-migration/validation.json",
+  "scope": "Shared humanoid with clean glove-only visibility seams, original 1K painting and UV domains preserved",
+  "textureResolution": 1024,
+  "uvLayer": "UVMap",
+  "materials": [
+    "01_Uniform",
+    "02_Gloves",
+    "03_Boots",
+    "04_Helmet_Fittings",
+    "05_Helmet_Shell",
+    "06_Visor"
+  ],
+  "sourceProject": "substance-painter/HOTW_Driver_Painter.spp",
+  "artistBase": "substance-painter/HOTW_Driver_Painted.blend",
+  "preview": "substance-painter/preview-shared-rig.png",
+  "sha256": "78e5d5a3e0d0fbde97ff23c680c78281d8d100f36c6a6903f898539173fe8240",
+  "skeleton": "hotw-humanoid-v4",
+  "bones": 74
+}

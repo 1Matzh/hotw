@@ -5,16 +5,17 @@ Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -->
 <template>
-  <div class="hotw-debug-values" aria-label="Current mod values">
-    <p v-if="error" role="status">{{error}}</p>
+  <div class="hotw-debug-values" :aria-label="t(&quot;Current mod values&quot;)">
+    <p v-if="error" role="status">{{t(error)}}</p>
     <section v-for="group in groups" :key="group.title" class="hotw-value-group">
-      <h4>{{group.title}}</h4>
-      <dl><template v-for="row in group.rows" :key="row[0]"><dt>{{row[0]}}</dt><dd>{{row[1]}}</dd></template></dl>
+      <h4>{{t(group.title)}}</h4>
+      <dl><template v-for="row in group.rows" :key="row[0]"><dt>{{t(row[0])}}</dt><dd>{{t(row[1])}}</dd></template></dl>
     </section>
   </div>
 </template>
 
 <script setup>
+import {t} from './i18n.js'
 import {ref,computed,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 const {api}=useBridge(),snapshot=ref(null),error=ref('')
@@ -33,7 +34,7 @@ const groups=computed(()=>{
   const s=snapshot.value;if(!s)return []
   const out=[],add=(title,rows)=>out.push({title,rows}),pair=(rows,label,v)=>{
     if(!v)return
-    rows.push([`${label} position`,vector(v.position)],[`${label} rotation`,vector(v.rotation,true)])
+    rows.push([t('Position: {label}',{label:t(label)}),vector(v.position)],[t('Rotation: {label}',{label:t(label)}),vector(v.rotation,true)])
   }
   const wheel=s.wheel||{},arms=wheel.values?.arms,body=[]
   pair(body,'Body',arms)
@@ -42,10 +43,13 @@ const groups=computed(()=>{
   add('Body',[['Vehicle',wheel.vehicleKey||'—'],['Size',`${Math.round((sizes.body||1)*100)}%`],...body])
   const hands=[['Steering wheel',wheel.key||'—'],['Size',`${Math.round((sizes.hands||1)*100)}%`]]
   pair(hands,'Left hand',wheel.values?.L);pair(hands,'Right hand',wheel.values?.R);add('Steering wheel',hands)
-  const lever=s.lever||{},grip=lever.values?.lever,rows=[['Gear lever',lever.key||'Not found'],['Hand',lever.side==='L'?'Left':'Right']]
-  pair(rows,'Grip',grip)
-  if(grip)rows.push(['Grip pitch / twist / yaw',vector(grip.gripRotation||[0,0,0],true)])
-  rows.push(['Gesture',s.shift?.stage||'Idle'],['Contact weight',`${Math.round((s.shift?.weight||0)*100)}%`]);add('Gear lever',rows)
+  for(const [key,title,gesture] of [['lever','Gear lever',s.shift],['handbrake','Handbrake',s.handbrakeGesture]]){
+    const control=s[key]||{},grip=control.values?.[key]
+    const rows=[[title,control.key||'Not found'],['Hand',control.side==='L'?'Left':control.side==='R'?'Right':'—']]
+    pair(rows,'Grip',grip)
+    if(grip)rows.push(['Grip pitch / twist / yaw',vector(grip.gripRotation||[0,0,0],true)])
+    rows.push(['Gesture',gesture?.stage||'Idle'],['Contact weight',`${Math.round((gesture?.weight||0)*100)}%`]);add(title,rows)
+  }
   const feet=s.feet||{},pedals=[['Foot size',`${Math.round((sizes.feet||1)*100)}%`]]
   for(const pedal of feet.pedals||[]){const label=pedal.resting?(pedal.value==='clutch'?'Left resting foot':'Right resting foot'):pedal.label;pedals.push([label,pedal.mesh||'Not found']);pair(pedals,label,feet.values?.[pedal.value])}
   add('Pedals',pedals.length?pedals:[['Pedals','Not found']])
@@ -58,7 +62,7 @@ const groups=computed(()=>{
   for(const [key,label]of [['enabled','Mod'],['motionBlurMask','Motion blur mask'],['limitLimbStretch','Limit limb stretching']])flags.push([label,yes(settings.general?.[key])])
   for(const [key,label]of [['hands','Hands'],['arms','Arms'],['body','Body'],['upperBody','Upper body'],['lowerBody','Lower body'],['head','Head']])flags.push([label,yes(visibility[key])])
   const animation=settings.animation||{}
-  for(const [key,label]of [['eyes','Eye animation'],['headStraight','Look straight ahead'],['headMovement','Head follows camera'],['steering','Steering animation'],['pedals','Pedal animation'],['shifting','Gear shift animation']])flags.push([label,yes(animation[key])])
+  for(const [key,label]of [['eyes','Eye animation'],['headStraight','Look straight ahead'],['headMovement','Head follows camera'],['steering','Steering animation'],['pedals','Pedal animation'],['shifting','Gear shift animation'],['handbrake','Handbrake animation']])flags.push([label,yes(animation[key])])
   flags.push(['Head tilt',`${animation.headTilt||0}°`],['Leg extension',`${Math.round((animation.legExtension||0)*100)}%`])
   for(const [key,label]of [['enabled','Debug'],['skeleton','IK skeleton'],['targets','Hand targets'],['values','Technical values'],['wheel','Wheel reference'],['mask','Mask overlay']])flags.push([label,yes(settings.debug?.[key])])
   add('Options',flags)

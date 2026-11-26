@@ -3,50 +3,26 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M={}
-local folder='/hotw/'
-local name='HOTW-Hub.exe'
-local repository='https://github.com/1Matzh/hotw-hub'
-
-function M.prepare()
-  if Engine.Platform.getOSInfo().type~='windows' then return false end
-  local source='/hotw/tools/'..name
-  local destination=folder..name
-  if FS:fileExists(destination) then return true end
-  FS:directoryCreate(folder,true)
-  local previous='/hotw/characters/'..name
-  if FS:fileExists(previous) and FS:renameFile(previous,destination)==0 then return true end
-  if not FS:fileExists(source) then return false end
-  local manifest=jsonReadFile('/hotw/tools/hub.json')
-  if type(manifest)~='table' or type(manifest.sha256)~='string' or type(manifest.size)~='number' then return false end
-  local temporary=destination..'.installing-'..os.time()
-  if FS:fileExists(temporary) then return false end
-  local copied=FS:copyFile(source,temporary)==0
-  local file=copied and io.open(temporary,'rb')
-  local bytes=file and file:read('*all')
-  if file then file:close() end
-  if bytes and #bytes==manifest.size and hashStringSHA256(bytes):lower()==manifest.sha256
-      and not FS:fileExists(destination) and FS:renameFile(temporary,destination)==0 then
-    return true
+-- Offline capability boundary. Catalog/network/bridge code lives in the addon.
+local client,available
+function M.available()
+  if available~=nil then return available end
+  if not FS or not FS:fileExists('/hotw/hub/addon.json')or not FS:fileExists('/lua/common/hotw/hubAddon.lua')then available=false;return false end
+  local data=jsonReadFile('/hotw/hub/addon.json')
+  available=type(data)=='table'and data.schema==1 and data.protocol==1 and data.skeleton=='hotw-humanoid-v4'
+  return available
+end
+local function get()
+  if not M.available()then
+    if client then client.stop();client=nil end
+    return
   end
-  if FS:fileExists(temporary) then FS:removeFile(temporary) end
-  return false
+  if not client then local ok,value=pcall(require,'hotw/hubAddon');if ok then client=value end end
+  return client
 end
-
-function M.openFolder()
-  local windows=Engine.Platform.getOSInfo().type=='windows'
-  local available=windows and M.prepare()
-  FS:directoryCreate(folder,true)
-  Engine.Platform.exploreFolder(folder)
-  if windows and not available then
-    return {success=false,message='HOTW Hub is missing. Get the Windows build from GitHub Releases.'}
-  end
-  return {success=true}
-end
-
-function M.copyLink()
-  if type(setClipboard)~='function' then return {success=false,message=repository} end
-  setClipboard(repository)
-  return {success=true,message='GitHub link copied.'}
-end
-
+local function missing()return {success=false,addonRequired=true,message='Install the HOTW Hub addon to download more characters.'}end
+function M.open()local addon=get();return addon and addon.open()or missing()end
+function M.copyLink()local addon=get();return addon and addon.copyLink()or missing()end
+function M.step()local addon=get();if addon then addon.step()end end
+function M.stop()if client then client.stop();client=nil end;available=nil end
 return M

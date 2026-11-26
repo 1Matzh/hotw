@@ -135,7 +135,6 @@ function M.attach(character)
     return
   end
   M.detach();attached=character.id;entries=catalog(attached);applied=preferences(attached)
-  if character.id=='default' and not scenetree.findObject('hotw_sleeves') then loadJsonMaterialsFile('/hotw/main.materials.json') end
   local ids,count={},{clothing=0,skin=0}
   for _,entry in ipairs(entries) do
     local key=entry.group..'::'..entry.source

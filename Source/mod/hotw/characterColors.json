@@ -3,59 +3,38 @@
   "characters": {
     "default": [
       {
-        "material": "hotw_full_0",
+        "material": "hotw_driver_body",
         "group": "clothing",
-        "map": "/hotw/textures/HELMET_2012.color.png",
-        "source": "/hotw/textures/HELMET_2012.color.png",
+        "map": "/hotw/humanoid/textures/driver_body_basecolor.color.dds",
+        "source": "/hotw/humanoid/textures/driver_body_basecolor.color.png",
         "field": "baseColorMap"
       },
       {
-        "material": "hotw_full_1",
+        "material": "hotw_driver_gloves",
         "group": "clothing",
-        "map": "/hotw/textures/HELMET_2012.color.png",
-        "source": "/hotw/textures/HELMET_2012.color.png",
+        "map": "/hotw/humanoid/textures/driver_gloves_basecolor.color.dds",
+        "source": "/hotw/humanoid/textures/driver_gloves_basecolor.color.png",
         "field": "baseColorMap"
       },
       {
-        "material": "hotw_full_2",
+        "material": "hotw_driver_shoes",
         "group": "clothing",
-        "map": "/hotw/textures/Helmet_2012_Glass.color.png",
-        "source": "/hotw/textures/Helmet_2012_Glass.color.png",
+        "map": "/hotw/humanoid/textures/driver_shoes_basecolor.color.dds",
+        "source": "/hotw/humanoid/textures/driver_shoes_basecolor.color.png",
         "field": "baseColorMap"
       },
       {
-        "material": "hotw_full_3",
+        "material": "hotw_driver_helmetextra",
         "group": "clothing",
-        "map": "/hotw/textures/Helmet_2012_Glass.color.png",
-        "source": "/hotw/textures/Helmet_2012_Glass.color.png",
+        "map": "/hotw/humanoid/textures/driver_helmetextra_basecolor.color.dds",
+        "source": "/hotw/humanoid/textures/driver_helmetextra_basecolor.color.png",
         "field": "baseColorMap"
       },
       {
-        "material": "hotw_full_4",
+        "material": "hotw_driver_helmetbody",
         "group": "clothing",
-        "map": "/hotw/textures/HANS.color.png",
-        "source": "/hotw/textures/HANS.color.png",
-        "field": "baseColorMap"
-      },
-      {
-        "material": "hotw_full_5",
-        "group": "skin",
-        "map": "/hotw/textures/DRIVER_Face.color.png",
-        "source": "/hotw/textures/DRIVER_Face.color.png",
-        "field": "diffuseMap"
-      },
-      {
-        "material": "hotw_gloves",
-        "group": "clothing",
-        "map": "/hotw/textures/DRIVER_Gloves.color.png",
-        "source": "/hotw/textures/DRIVER_Gloves.color.png",
-        "field": "baseColorMap"
-      },
-      {
-        "material": "hotw_sleeves",
-        "group": "clothing",
-        "map": "/hotw/textures/SUIT.color.png",
-        "source": "/hotw/textures/SUIT.color.png",
+        "map": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.dds",
+        "source": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.png",
         "field": "baseColorMap"
       }
     ],
@@ -583,6 +562,29 @@
         "group": "clothing",
         "map": "/hotw/characters/robocop/textures/4.color.png",
         "source": "/hotw/characters/robocop/textures/4.color.png",
+        "field": "baseColorMap"
+      }
+    ],
+    "takumi": [
+      {
+        "material": "hotw_character_takumi_3",
+        "group": "skin",
+        "map": "/hotw/characters/takumi/textures/2.color.png",
+        "source": "/hotw/characters/takumi/textures/2.color.png",
+        "field": "diffuseMap"
+      },
+      {
+        "material": "hotw_character_takumi_4",
+        "group": "clothing",
+        "map": "/hotw/characters/takumi/textures/3.color.png",
+        "source": "/hotw/characters/takumi/textures/3.color.png",
+        "field": "baseColorMap"
+      },
+      {
+        "material": "hotw_character_takumi_5",
+        "group": "clothing",
+        "map": "/hotw/characters/takumi/textures/5.color.png",
+        "source": "/hotw/characters/takumi/textures/5.color.png",
         "field": "baseColorMap"
       }
     ]

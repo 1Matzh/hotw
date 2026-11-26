@@ -8,10 +8,13 @@ local mathRig=require('hotw/clipIK').rigMath
 local profiles
 local identity={1,0,0,0,1,0,0,0,1}
 local sides={'L','R'}
+-- Reach 95% of a new gaze direction in about 50 ms. Hold timing is separate:
+-- eyes should dart between targets rather than slowly track across the face.
+local gazeResponse=60
 local function clamp(x,a,b)return math.max(a,math.min(b,x))end
 function M.prepare(spec,character)
-  local head=spec.names['DRIVER:RIG_Head']
-  local left,right=spec.names['DRIVER:RIG_Eye_L'],spec.names['DRIVER:RIG_Eye_R']
+  local head=spec.names['motion.head']
+  local left,right=spec.names['motion.eye.L'],spec.names['motion.eye.R']
   if not(head and left and right)then return end
   if not profiles then local data=jsonReadFile('/hotw/eyeRig.json');profiles=data and data.characters or {}end
   local profile=profiles[character or 'default']
@@ -86,7 +89,7 @@ function M.new(seed)
           end
         end
       end
-      local alpha=1-math.exp(-dt*20)
+      local alpha=1-math.exp(-dt*gazeResponse)
       state.yaw=state.yaw+(yaw-state.yaw)*alpha;state.pitch=state.pitch+(pitch-state.pitch)*alpha
       local c,s,a,b=math.cos(state.yaw),math.sin(state.yaw),math.cos(state.pitch),math.sin(state.pitch)
       localPose[1],localPose[2],localPose[3],localPose[4]=c,-s*a,s*b,px

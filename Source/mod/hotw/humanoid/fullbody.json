@@ -1,0 +1,227 @@
+{
+  "schema": 4,
+  "nativeReady": true,
+  "skeletonProfile": "hotw-humanoid-v4",
+  "boneCount": 74,
+  "sourceVertices": 43136,
+  "sourceTriangles": 77913,
+  "bindGeometry": "approved standing bind",
+  "meshNormals": "approved per-corner split normals",
+  "meshUVs": "approved per-corner UVs",
+  "maxInfluences": 7,
+  "meshes": [
+    {
+      "name": "rig_hotw_body_original_body0",
+      "part": "body",
+      "material": "hotw_driver_body",
+      "sourceSlot": "Body",
+      "vertices": 3197,
+      "triangles": 5737
+    },
+    {
+      "name": "rig_hotw_gloves_L_original_gloves0",
+      "part": "gloves_L",
+      "material": "hotw_driver_gloves",
+      "sourceSlot": "Gloves",
+      "vertices": 1959,
+      "triangles": 3447
+    },
+    {
+      "name": "rig_hotw_gloves_R_original_gloves0",
+      "part": "gloves_R",
+      "material": "hotw_driver_gloves",
+      "sourceSlot": "Gloves",
+      "vertices": 1959,
+      "triangles": 3445
+    },
+    {
+      "name": "rig_hotw_head_original_helmetbody0",
+      "part": "head",
+      "material": "hotw_driver_helmetbody",
+      "sourceSlot": "HelmetBody",
+      "vertices": 14123,
+      "triangles": 22190
+    },
+    {
+      "name": "rig_hotw_head_original_helmetextra0",
+      "part": "head",
+      "material": "hotw_driver_helmetextra",
+      "sourceSlot": "HelmetExtra",
+      "vertices": 3904,
+      "triangles": 5828
+    },
+    {
+      "name": "rig_hotw_head_original_helmetglass0",
+      "part": "head",
+      "material": "hotw_driver_helmetglass",
+      "sourceSlot": "HelmetGlass",
+      "vertices": 5854,
+      "triangles": 10210
+    },
+    {
+      "name": "rig_hotw_lowerbody_original_body0",
+      "part": "lowerbody",
+      "material": "hotw_driver_body",
+      "sourceSlot": "Body",
+      "vertices": 4708,
+      "triangles": 8834
+    },
+    {
+      "name": "rig_hotw_lowerbody_original_shoes0",
+      "part": "lowerbody",
+      "material": "hotw_driver_shoes",
+      "sourceSlot": "Shoes",
+      "vertices": 6460,
+      "triangles": 11228
+    },
+    {
+      "name": "rig_hotw_neck_original_body0",
+      "part": "neck",
+      "material": "hotw_driver_body",
+      "sourceSlot": "Body",
+      "vertices": 1334,
+      "triangles": 2349
+    },
+    {
+      "name": "rig_hotw_sleeves_L_original_body0",
+      "part": "sleeves_L",
+      "material": "hotw_driver_body",
+      "sourceSlot": "Body",
+      "vertices": 933,
+      "triangles": 1710
+    },
+    {
+      "name": "rig_hotw_sleeves_L_original_gloves0",
+      "part": "sleeves_L",
+      "material": "hotw_driver_gloves",
+      "sourceSlot": "Gloves",
+      "vertices": 435,
+      "triangles": 678
+    },
+    {
+      "name": "rig_hotw_sleeves_R_original_body0",
+      "part": "sleeves_R",
+      "material": "hotw_driver_body",
+      "sourceSlot": "Body",
+      "vertices": 886,
+      "triangles": 1623
+    },
+    {
+      "name": "rig_hotw_sleeves_R_original_gloves0",
+      "part": "sleeves_R",
+      "material": "hotw_driver_gloves",
+      "sourceSlot": "Gloves",
+      "vertices": 410,
+      "triangles": 634
+    }
+  ],
+  "sequence": "hotw_pose",
+  "clockNode": "hotw_pose_clock",
+  "jointIds": [
+    "hotw_v4_0",
+    "hotw_v4_1",
+    "hotw_v4_2",
+    "hotw_v4_3",
+    "hotw_v4_4",
+    "hotw_v4_5",
+    "hotw_v4_6",
+    "hotw_v4_7",
+    "hotw_v4_8",
+    "hotw_v4_9",
+    "hotw_v4_10",
+    "hotw_v4_11",
+    "hotw_v4_12",
+    "hotw_v4_13",
+    "hotw_v4_14",
+    "hotw_v4_15",
+    "hotw_v4_16",
+    "hotw_v4_17",
+    "hotw_v4_18",
+    "hotw_v4_19",
+    "hotw_v4_20",
+    "hotw_v4_21",
+    "hotw_v4_22",
+    "hotw_v4_23",
+    "hotw_v4_24",
+    "hotw_v4_25",
+    "hotw_v4_26",
+    "hotw_v4_27",
+    "hotw_v4_28",
+    "hotw_v4_29",
+    "hotw_v4_30",
+    "hotw_v4_31",
+    "hotw_v4_32",
+    "hotw_v4_33",
+    "hotw_v4_34",
+    "hotw_v4_35",
+    "hotw_v4_36",
+    "hotw_v4_37",
+    "hotw_v4_38",
+    "hotw_v4_39",
+    "hotw_v4_40",
+    "hotw_v4_41",
+    "hotw_v4_42",
+    "hotw_v4_43",
+    "hotw_v4_44",
+    "hotw_v4_45",
+    "hotw_v4_46",
+    "hotw_v4_47",
+    "hotw_v4_48",
+    "hotw_v4_49",
+    "hotw_v4_50",
+    "hotw_v4_51",
+    "hotw_v4_52",
+    "hotw_v4_53",
+    "hotw_v4_54",
+    "hotw_v4_55",
+    "hotw_v4_56",
+    "hotw_v4_57",
+    "hotw_v4_58",
+    "hotw_v4_59",
+    "hotw_v4_60",
+    "hotw_v4_61",
+    "hotw_v4_62",
+    "hotw_v4_63",
+    "hotw_v4_64",
+    "hotw_v4_65",
+    "hotw_v4_66",
+    "hotw_v4_67",
+    "hotw_v4_68",
+    "hotw_v4_69",
+    "hotw_v4_70",
+    "hotw_v4_71",
+    "hotw_v4_72",
+    "hotw_v4_73"
+  ],
+  "cullingBounds": {
+    "min": [
+      -0.5596559286117554,
+      -0.9647933185100556,
+      -1.1690964639186858
+    ],
+    "max": [
+      0.550856226682663,
+      1.287965440750122,
+      0.5613575220108032
+    ],
+    "maxSize": 1.5,
+    "paddingMetres": 0.15,
+    "helper": "bounds",
+    "rendered": false,
+    "surfaces": [
+      "approved seated validation"
+    ]
+  },
+  "gloveCuffCuts": [
+    {
+      "side": "L",
+      "cutBehindWristMetres": 0.024327973678940906
+    },
+    {
+      "side": "R",
+      "cutBehindWristMetres": 0.024002759444760158
+    }
+  ],
+  "sourceSha256": "78e5d5a3e0d0fbde97ff23c680c78281d8d100f36c6a6903f898539173fe8240",
+  "skeletonSha256": "25196abc1b7a2514d14f8f53980c91fe537826f13c76b77db7453ecd189a0a7e"
+}

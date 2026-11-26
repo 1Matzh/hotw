@@ -6,44 +6,45 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div class="hotw-body hotw-feet" :aria-busy="busy || updating">
-    <p v-if="ready && !state.available" class="hotw-empty">{{state.message || 'Enter a vehicle to adjust your feet.'}}</p>
+    <p v-if="ready && !state.available" class="hotw-empty">{{t(state.message || 'Enter a vehicle to adjust your feet.')}}</p>
     <template v-else>
-      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{mode==='position'?'Position':'Rotation'}}</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{t(mode==='position'?'Position':'Rotation')}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
           <div class="hotw-setting hotw-setting-switch">
-            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />Editing mode</strong><span>Turn on to adjust the foot position.</span></div>
-            <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" aria-label="Enable foot editing" @update:model-value="setEditing" />
+            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t("Editing mode")}}</strong><span>{{t("Turn on to adjust the foot position.")}}</span></div>
+            <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable foot editing&quot;)" @update:model-value="setEditing" />
           </div>
         </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy || sizeBusy}"><strong>Adjustment</strong><span>Drag the grid in any direction. Use the slider for {{mode==='position'?'depth':'twist'}}.</span></div>
+        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy || sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((mode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session || busy || sizeBusy}">
           <div class="hotw-grid-wrap">
-            <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy || sizeBusy ? -1 : 0" :aria-disabled="!session || busy || sizeBusy" role="group" aria-label="Foot placement grid" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
-            <div class="hotw-readout"><span>Horizontal <b>{{format(vector[axes[0]]*directions[0])}}</b></span><span>Vertical <b>{{format(vector[axes[1]]*directions[1])}}</b></span></div>
+            <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy || sizeBusy ? -1 : 0" :aria-disabled="!session || busy || sizeBusy" role="group" :aria-label="t(&quot;Foot placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
+            <div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(vector[axes[0]]*directions[0]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(vector[axes[1]]*directions[1]))}}</b></span></div>
           </div>
-          <HotwAxes :vector="vector" :axes="axes" :directions="directions" :extent="extent" :step="step" :rotation="mode==='rotation'" :disabled="!session||locked" :format="format" label="Foot" @axis="axisInput" @change="flushSoon" />
+          <HotwAxes :vector="vector" :axes="axes" :directions="directions" :extent="extent" :step="step" :rotation="mode==='rotation'" :disabled="!session||locked" :format="format" :label="t(&quot;Foot&quot;)" @axis="axisInput" @change="flushSoon" />
         </div>
       </div>
 
-      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>Setup</span></h3>
+      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
       <ScaleControl scope="feet" :active="active" :disabled="busy || dragging" @busy="sizeBusy=$event" />
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />Editing foot</strong><span>Select the foot you want to place.</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing foot" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />Editing target</strong><span>Choose a pedal or the foot's resting position.</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Editing pedal" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />Edit mode</strong><span>Move or rotate the selected foot.</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" aria-label="Foot edit mode" /></div>
-        <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />Fine adjustment</strong><span>Use smaller movement steps.</span></div><BngSwitch v-model="fine" :disabled="!session || locked" aria-label="Fine foot adjustment" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />{{t("Editing foot")}}</strong><span>{{t("Select the foot you want to place.")}}</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing foot&quot;)" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />{{t("Editing target")}}</strong><span>{{t("Choose a pedal or the foot's resting position.")}}</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing pedal&quot;)" /></div>
+        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />{{t("Edit mode")}}</strong><span>{{t("Move or rotate the selected foot.")}}</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Foot edit mode&quot;)" /></div>
+        <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />{{t("Fine adjustment")}}</strong><span>{{t("Use smaller movement steps.")}}</span></div><BngSwitch v-model="fine" :disabled="!session || locked" :aria-label="t(&quot;Fine foot adjustment&quot;)" /></div>
       </fieldset>
 
     <Teleport v-if="session" :to="footerTarget" :disabled="!footerTarget"><div v-show="active" class="hotw-actions">
-        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked" @click="reset"><HotwIcon name="reset" /> Reset this foot</BngButton>
-        <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :disabled="locked" @click="close(false)"><HotwIcon name="close" /> Cancel</BngButton><BngButton :accent="ACCENTS.main" :disabled="locked" @click="close(true)"><HotwIcon name="check" /> Save</BngButton></footer>
+        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked" @click="reset"><HotwIcon name="reset" /> {{t("Reset this foot")}}</BngButton>
+        <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :disabled="locked" @click="close(false)"><HotwIcon name="close" /> {{t("Cancel")}}</BngButton><BngButton :accent="ACCENTS.main" :disabled="locked" @click="close(true)"><HotwIcon name="check" /> {{t("Save")}}</BngButton></footer>
       </div></Teleport>
     </template>
   </div>
 </template>
 
 <script setup>
+import {t} from './i18n.js'
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
@@ -87,7 +88,7 @@ let disposed=false,timer=null,frame=null,pending=null,inflight=null,revision=0,g
 
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function check(data){if(!data || data.success===false)throw Error(data?.message || 'Please try again.');return data}
-function notify(text,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-feet-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:text,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
+function notify(text,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-feet-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(text),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message || String(e),'error')}
 function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'throttle'}
 function setVector(values,selected=pedal.value,field=mode.value,frame=editorBasis.value){draft.value[selected][field]=changeFrame(values,field,transpose(frame)).map(n=>clamp(n,field==='position'?.5:180));schedule()}

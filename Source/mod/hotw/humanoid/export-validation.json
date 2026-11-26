@@ -1,0 +1,33 @@
+{
+  "boneCount": 74,
+  "meshCount": 13,
+  "sourceTriangles": 77913,
+  "exportVertices": 46162,
+  "maxInfluences": 7,
+  "serializedBindMaxErrorMetres": 2.680090871323892e-07,
+  "blenderFrame50MaxErrorMetres": 5.733475983565646e-07,
+  "approvedSourceUnchanged": true,
+  "clockOnlyAnimation": true,
+  "nativeJointNamesMatchIds": true,
+  "authoredCullingBounds": {
+    "min": [
+      -0.5596559286117554,
+      -0.9647933185100556,
+      -1.1690964639186858
+    ],
+    "max": [
+      0.550856226682663,
+      1.287965440750122,
+      0.5613575220108032
+    ],
+    "maxSize": 1.5,
+    "paddingMetres": 0.15,
+    "helper": "bounds",
+    "rendered": false,
+    "surfaces": [
+      "approved seated validation"
+    ]
+  },
+  "sizeRigArrayPatternsMatch": true,
+  "runtimeRigIdsAndParentsMatch": true
+}

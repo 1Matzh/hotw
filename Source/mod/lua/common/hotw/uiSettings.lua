@@ -8,9 +8,9 @@ local current
 
 local function defaults()
   return {
-    general={enabled=true,motionBlurMask=true,limitLimbStretch=false},
+    general={enabled=true,motionBlurMask=true,motionBlurMaskSize=1,limitLimbStretch=false,language='auto'},
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true},
-    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,horn=true},
+    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false,mask=false}
   }
 end
@@ -32,7 +32,7 @@ local function validate(value)
   local general=type(value.general)=='table' and value.general or {}
   local oldBody=boolean(visibility.body,true)
   return {
-    general={enabled=boolean(general.enabled,true),motionBlurMask=boolean(general.motionBlurMask,true),limitLimbStretch=boolean(general.limitLimbStretch,false)},
+    general={enabled=boolean(general.enabled,true),motionBlurMask=boolean(general.motionBlurMask,true),motionBlurMaskSize=number(general.motionBlurMaskSize,.05,2,1),limitLimbStretch=boolean(general.limitLimbStretch,false),language=require('hotw/language').valid(general.language)},
     visibility={
       hands=boolean(visibility.hands,base.visibility.hands),
       arms=boolean(visibility.arms,base.visibility.arms),
@@ -43,7 +43,7 @@ local function validate(value)
     },
     animation={eyes=boolean(animation.eyes,true),headPhysics=boolean(animation.headPhysics,true),headMovement=boolean(animation.headMovement,false),headView=boolean(animation.headView,true),headStraight=boolean(animation.headStraight,true),
       headTilt=number(animation.headTilt,-30,30,0),steering=boolean(animation.steering,true),
-      pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),horn=boolean(animation.horn,true)},
+      pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),handbrake=boolean(animation.handbrake,true),horn=boolean(animation.horn,true),relaxed=boolean(animation.relaxed,false)},
     debug={
       enabled=boolean(debug.enabled,base.debug.enabled),
       values=boolean(debug.values,base.debug.values),
@@ -70,10 +70,13 @@ function M.state()
   load()
   local result=deepcopy(current)
   result.success=true
+  result.localization=require('hotw/language').state(current.general.language)
   return result
 end
 
 function M.apply(value)
+  load()
+  local previousSize=current.general.motionBlurMaskSize
   local ok,result=pcall(function()
     current=validate(value)
     FS:directoryCreate('/settings/hotw',true)
@@ -83,6 +86,10 @@ function M.apply(value)
     current=validate(verify.settings)
     return M.state()
   end)
+  if ok and current.general.motionBlurMaskSize~=previousSize then
+    local mask=package.loaded['hotw/motionBlurMask']
+    if mask and mask.preview then mask.preview()end
+  end
   return ok and result or {success=false,message=tostring(result)}
 end
 

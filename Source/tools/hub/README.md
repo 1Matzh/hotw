@@ -1,15 +1,14 @@
 # HOTW Hub
 
-Portable character manager for Hands on the Wheel for BeamNG.drive.
+Character catalog for Hands on the Wheel for BeamNG.drive.
 
 ## Getting started
 
-Download the app from [Releases](https://github.com/1Matzh/hotw-hub/releases). No installation is required.
+Download the addon from [GitHub Releases](https://github.com/1Matzh/hotw-hub/releases/latest). Install `hotw-hub-addon-1.0.0.zip` alongside the standard HOTW ZIP in the BeamNG mods folder and restart the game. Then open **Characters → Download more characters**. Keep BeamNG.drive open while using the Hub.
 
-- **Windows:** open `HOTW-Hub.exe`.
-- **Linux / Steam Deck:** allow `HOTW-Hub-linux-x86_64` to run as a program, then open it. On Steam Deck, use Desktop Mode.
+Use a modern browser on Windows or Linux (Steam Deck: Desktop Mode). If the browser does not open automatically, use **Copy connection link** in the game and paste it into your browser. The connection link belongs to your current game session; keep it private.
 
-When prompted, select your BeamNG user folder containing `settings` and `mods`. Characters are stored in `hotw/characters` inside that folder.
+The Hub uses the game's language by default. A language chosen in Hub settings is saved separately in `hotw/hub-preferences.json`.
 
 ## Local character
 
@@ -18,7 +17,7 @@ Put your game-ready character in `<BeamNG user folder>/hotw/characters/<id>/`. U
 For example, `hotw/characters/my-driver/character.json` contains:
 
 ```json
-{"id": "my-driver", "name": "My Driver", "author": "Your name"}
+{"id": "my-driver", "name": "My Driver", "authors": ["Your name", "Another author"]}
 ```
 
 Open **Characters** in HOTW to reload the game list, and open **Installed** in the Hub to see the local character. No catalog entry, SHA-256 hashes, or `hotw-installed.json` file is needed. Local characters are labeled **Local**. Keep editing or removing these folders yourself; the Hub preserves your source files and does not replace them with catalog downloads. After changing a loaded model, restart the game or add/change the optional `revision` value in its local `character.json` and reopen Characters to reload it.
@@ -28,14 +27,13 @@ Open **Characters** in HOTW to reload the game list, and open **Installed** in t
 - **Application:** open pull requests against `main`.
 - **Characters:** follow the [submission guide](https://github.com/1Matzh/hotw-hub/blob/characters/README.md) and open pull requests against `characters`.
 
-## Build
+## Character removal requests
 
-Build on the operating system you are targeting with Python 3.10 or later.
+If you own a character included in the catalog and would like it removed, please contact [1Matzh on the BeamNG.drive forum](https://www.beamng.com/members/1matzh.835029/).
 
-```sh
-python -m pip install -r hub/requirements.txt
-python hub/build.py dist
-```
+## Development
+
+The `hub/` directory contains the interface bundled exclusively with the optional addon and served by its local Lua connection. Build it with `Source/tools/Build-HubAddon.ps1`. Character assets and contribution instructions live on the [characters branch](https://github.com/1Matzh/hotw-hub/tree/characters).
 
 ## License
 

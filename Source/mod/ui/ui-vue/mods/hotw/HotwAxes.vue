@@ -7,16 +7,17 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 <template>
   <div class="hotw-axes">
     <div class="hotw-axis">
-      <label>{{rotation?'Twist':'Depth'}}</label>
+      <label>{{t(rotation?'Twist':'Depth')}}</label>
       <div ref="track" class="hotw-axis-track" :style="{'--hotw-track-length':length+'px'}">
       <HotwSlider :key="rotation?'twist':'depth'" vertical :value="vector[axes[2]]*directions[2]" :min="-extent" :max="extent" :step="step"
-        :disabled="disabled" :aria-label="label+' '+(rotation?'twist':'depth')" @input="emit('axis',2,Number($event.target.value))" @change="emit('change')" />
+        :disabled="disabled" :aria-label="label+' '+t(rotation?'Twist':'Depth')" @input="emit('axis',2,Number($event.target.value))" @change="emit('change')" />
       </div>
-      <output>{{format(vector[axes[2]]*directions[2])}}</output>
+      <output>{{t(format(vector[axes[2]]*directions[2]))}}</output>
     </div>
   </div>
 </template>
 <script setup>
+import {t} from './i18n.js'
 import {ref,onMounted,onBeforeUnmount} from 'vue'
 import HotwSlider from './HotwSlider.vue'
 const props=defineProps({vector:Array,axes:Array,directions:Array,extent:Number,step:Number,disabled:Boolean,format:Function,label:String,rotation:Boolean})

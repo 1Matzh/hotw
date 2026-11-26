@@ -103,8 +103,8 @@ local function rotation(y,p)
 end
 function M.apply(spec,out,look)
   if not look then return end
-  local neck=spec.names['DRIVER:RIG_Nek']
-  local head=spec.names['DRIVER:RIG_Head']
+  local neck=spec.names['motion.neck']
+  local head=spec.names['motion.head']
   local pivot=m.pos(spec.rest[neck])
   if not spec.headAim then
     -- The authored head already has an upward pitch. Camera angles are

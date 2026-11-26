@@ -3,6 +3,6 @@
   "tagid": "HANDSONTHEWHEEL",
   "icon": "icon.jpg",
   "author": "1Matzh",
-  "version": "0.6.0",
-  "description": "0.6.0 beta. Selectable full-body characters with steering, pedals and clutch-anticipated gear shift animation, damped head physics, controller navigation, visibility options and calibration in Pause > Mods > HOTW Settings. Additional character models by taikoro3."
+  "version": "1.0.0",
+  "description": "Full-body HOTW Driver with steering, pedal and gear shift animations, head physics, controller navigation and calibration in Pause > Mods > HOTW Settings. Additional characters are available through the optional HOTW Hub addon."
 }

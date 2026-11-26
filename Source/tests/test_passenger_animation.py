@@ -22,7 +22,7 @@ lua.globals().jsonReadFile=read_json
 lua.globals().readFile=lambda p:(mod/p.lstrip('/')).read_text(encoding='utf-8')
 lua.execute("package.path=.....'/?.lua;'..package.path",str(mod/'lua/common').replace('\\','/'))
 pose=lua.eval("require('hotw/passengerPose')");animation=lua.eval("require('hotw/passengerAnimation')");head=lua.eval("require('hotw/headLook')")
-clip=json.loads((mod/'hotw/rigged/passengers.json').read_text())
+clip=json.loads((mod/'hotw/motion/passengers.json').read_text())
 assert clip['sourceHash']==hashlib.sha256((root/'animations/HOTW_Passengers/HOTW_Passengers_Pose_and_Idle.blend').read_bytes()).hexdigest()
 assert clip['frames']==300 and clip['fps']==30
 for values in clip['joints'].values():assert values[:7]==values[-7:]==[0,0,0,0,0,0,1]
@@ -31,6 +31,7 @@ spec,locals_,base=pose.prepare(character)
 def matrix(v):return np.array([v[i]for i in range(1,17)]).reshape(4,4)
 def copy_pose(v):return table([matrix(v[i]).ravel().tolist()for i in range(1,len(v)+1)])
 samples=json.loads((root/'experiments/passengers/idle-samples.json').read_text())
+name_map=json.loads((root/'tests/fixtures/motion-name-map.json').read_text())
 lua.globals().core_replay=table({'state':{'state':'playback','framePositionSeconds':0}})
 a=animation.new(spec,base,0);out=copy_pose(base);base_before=[matrix(base[i]).copy()for i in range(1,len(base)+1)]
 for frame,reference in samples.items():
@@ -38,6 +39,7 @@ for frame,reference in samples.items():
  a.apply(out,base,0)
  for name,values in reference.items():
   if any(x in name for x in ('RIG_Leg_','RIG_Shin_','RIG_Hill_','RIG_Foot_')):continue
+  name=name_map.get(name,name)
   np.testing.assert_allclose(matrix(out[spec.names[name]]),np.array(values).reshape(4,4),atol=4e-6,err_msg=name+' frame '+frame)
  for side in ('L','R'):
   leg=spec.legs[side]
@@ -55,9 +57,9 @@ for i,v in enumerate(before,1):np.testing.assert_array_equal(matrix(p[i]),v)
 a=animation.new(spec,base,0);aim=copy_pose(base);aimspec=table({'names':spec.names,'rest':base})
 head.apply(aimspec,aim,table({'yaw':.5,'pitch':0}))
 a.apply(p,aim,1/60);a.apply(q,base,0)
-chest=spec.names['DRIVER:RIG_Cest'];hi=spec.names['DRIVER:RIG_Head']
+chest=spec.names['motion.chest'];hi=spec.names['motion.head']
 np.testing.assert_allclose(matrix(p[chest]),matrix(q[chest]),atol=1e-12)
 assert np.max(abs(matrix(p[hi])-matrix(q[hi])))>.1
-assert reads['/hotw/rigged/passengers.json']==1
+assert reads['/hotw/motion/passengers.json']==1
 for i,v in enumerate(base_before,1):np.testing.assert_array_equal(v,matrix(base[i]))
 print('PASS: six evaluated Blender poses, additive torso/head and hands, exact driver legs, loop, pause, replay seeks, independent seats, camera layering and one cached asset read.')

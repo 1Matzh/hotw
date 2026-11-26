@@ -83,9 +83,9 @@ function M.solve(s,e,w,t,poleHint)
 end
 local function load()
   if poses then return end
-  source=assert(readFile('/hotw/rigged/driver.dae'),'Missing source rig')
-  meta=assert(jsonReadFile('/hotw/rigged/skeleton.json'),'Missing skeleton metadata'); poses={}
-  grips=assert(jsonReadFile('/hotw/rigged/grip.json'),'Missing source rim contacts').contacts
+  source=assert(readFile('/hotw/motion/driver.dae'),'Missing source rig')
+  meta=assert(jsonReadFile('/hotw/motion/skeleton.json'),'Missing skeleton metadata'); poses={}
+  grips=assert(jsonReadFile('/hotw/motion/grip.json'),'Missing source rim contacts').contacts
   for i,b in ipairs(meta.bones) do
     local values=assert(source:match('id="'..b.id..'_anim_pose_array"[^>]*>(.-)</float_array>'),'Missing bone samples')
     local a={}; for n in values:gmatch('%S+') do a[#a+1]=assert(tonumber(n)) end
@@ -153,7 +153,7 @@ end
 -- wheel rotation erases the authored wrist articulation. Anchor the rim contact
 -- instead, then solve only the arm positions with the source hand orientation.
 local function gripOffset(neutral,side,byName)
-  local h=byName['DRIVER:RIG_HAND_'..side]
+  local h=byName['motion.hand.'..side]
   -- The wheel pivot is behind the rim, and 0.19 m is its outer edge, not
   -- the center of the grip cavity. Use the measured source rim cross-section.
   local contactPoint=grips[side].position
@@ -165,7 +165,7 @@ function M.neutralGripOffsets()
   return {L=gripOffset(neutral,'L',byName),R=gripOffset(neutral,'R',byName)}
 end
 local function solvePose(settings,cfg,g,neutral,side,angle,byName)
-  local u=byName['DRIVER:RIG_Arm_'..side]; local f=byName['DRIVER:RIG_ForeArm_'..side]; local h=byName['DRIVER:RIG_HAND_'..side]
+  local u=byName['motion.upper_arm.'..side]; local f=byName['motion.forearm.'..side]; local h=byName['motion.hand.'..side]
   local s,e,w=pos(g[u]),pos(g[f]),pos(g[h])
   local motion=mul(rot(g[h]),inverse(rot(neutral[h])))
   local wheel=axisAngle({0,1,0},math.rad(angle)); local weight=contact(side,angle)
@@ -213,7 +213,7 @@ end
 function M.neutralHands()
   load(); local g=globals(meta.neutral); local r={}
   for i,b in ipairs(meta.bones) do
-    for _,s in ipairs({'L','R'}) do if b.name=='DRIVER:RIG_HAND_'..s then r[s]=pos(g[i]) end end
+    for _,s in ipairs({'L','R'}) do if b.name=='motion.hand.'..s then r[s]=pos(g[i]) end end
   end
   return r
 end
@@ -262,11 +262,7 @@ local function replacePoses(xml,out)
   return xml
 end
 local function boneSide(name)
-  -- Explicit side names take priority over finger numbering: both thumbs use 1-3.
-  if name:match('_L$') or name:find('_L_',1,true) then return 'L' end
-  if name:match('_R$') or name:find('_R_',1,true) then return 'R' end
-  if name:match('HAND_%a+[123]$') then return 'L' end
-  if name:match('HAND_%a+[456]$') then return 'R' end
+  return name:match('%.([LR])$')
 end
 function M.debugSkeleton(settings,steeringAngle)
   load()
@@ -284,8 +280,8 @@ function M.debugSkeleton(settings,steeringAngle)
   for i,b in ipairs(meta.bones) do
     local side=boneSide(b.name)
     result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
-      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil
-        or b.name:find('RIG_Leg_')~=nil or b.name:find('RIG_Shin_')~=nil or b.name:find('RIG_Hill_')~=nil or b.name:find('RIG_Foot_')~=nil}
+      major=b.name:find('motion%.upper_arm%.')~=nil or b.name:find('motion%.forearm%.')~=nil or b.name:find('motion%.hand%.')~=nil or b.name:find('Shoulder_')~=nil
+        or b.name:find('motion%.thigh%.')~=nil or b.name:find('motion%.shin%.')~=nil or b.name:find('motion%.foot%.')~=nil or b.name:find('motion%.calf_endpoint%.')~=nil}
   end
   return result
 end
@@ -440,15 +436,15 @@ local function skeletonFromGlobals(g)
   local byName={}; for i,b in ipairs(meta.bones) do byName[b.name]=i end
   local result={bones={}}
   for _,side in ipairs({'L','R'}) do
-    local shoulder=pos(g[byName['DRIVER:RIG_Arm_'..side]])
-    local elbow=pos(g[byName['DRIVER:RIG_ForeArm_'..side]])
-    local wrist=pos(g[byName['DRIVER:RIG_HAND_'..side]])
+    local shoulder=pos(g[byName['motion.upper_arm.'..side]])
+    local elbow=pos(g[byName['motion.forearm.'..side]])
+    local wrist=pos(g[byName['motion.hand.'..side]])
     result[side]={shoulder=shoulder,elbow=elbow,wrist=wrist,target=wrist,correction={0,0,0}}
   end
   for i,b in ipairs(meta.bones) do
     local side=boneSide(b.name)
     result.bones[i]={name=b.name,parent=b.parent,position=pos(g[i]),side=side,
-      major=b.name:find('RIG_Arm_')~=nil or b.name:find('RIG_ForeArm_')~=nil or b.name:find('RIG_HAND_')~=nil or b.name:find('Shoulder_')~=nil}
+      major=b.name:find('motion%.upper_arm%.')~=nil or b.name:find('motion%.forearm%.')~=nil or b.name:find('motion%.hand%.')~=nil or b.name:find('Shoulder_')~=nil}
   end
   return result
 end

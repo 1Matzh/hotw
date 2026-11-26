@@ -10,7 +10,7 @@ local clip
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
 function M.load()
   if not clip then
-    clip=assert(jsonReadFile('/hotw/rigged/passengers.json'),'Missing passenger animation')
+    clip=assert(jsonReadFile('/hotw/motion/passengers.json'),'Missing passenger animation')
     assert(clip.schema==1 and clip.stride==7 and clip.frames>1 and clip.duration>0,'Invalid passenger animation')
   end
   return clip
@@ -18,7 +18,7 @@ end
 function M.new(spec,base,seed)
   local A={};local data=M.load();local clock=0;local playing=false
   local offset=((seed or 0)%11)/11*data.duration
-  local neck,head=spec.names['DRIVER:RIG_Nek'],spec.names['DRIVER:RIG_Head']
+  local neck,head=spec.names['motion.neck'],spec.names['motion.head']
   local rows,moving={},{};A.dynamic={}
   local status={phase=0,frames=data.frames,duration=data.duration,enabled=true}
   for i,b in ipairs(spec.nodes)do

@@ -28,7 +28,7 @@ for interior in (False,True):
 renderer=(root/'mod/lua/common/hotw/fullBodyRenderer.lua').read_text()
 assert 'headLook.followEnabled(interior,animation.headMovement,animation.headView)' in renderer
 ui=(root/'mod/ui/ui-vue/mods/hotw/CalibrationMain.vue').read_text()
-viewRow=next(line for line in ui.splitlines()if 'title="Follow first-person view"'in line)
+viewRow=next(line for line in ui.splitlines()if 'Follow first-person view'in line)
 assert 'passenger='not in viewRow and 'animation.headView'in viewRow
 assert 'headView'not in (root/'mod/lua/common/hotw/passengers.lua').read_text()
 rig=lua.eval("require('hotw/fullBodyRig')")
@@ -108,10 +108,10 @@ assert v.yaw==v.pitch==0
 
 calibrated,_=ik.build(table({s:{'position':[0,0,0],'rotation':[0,0,0]} for s in ('L','R')}))
 spec=rig.prepare(calibrated)
-meta=json.loads((root/'mod/hotw/rigged/skeleton.json').read_text(encoding='utf-8'))
+meta=json.loads((root/'mod/hotw/motion/skeleton.json').read_text(encoding='utf-8'))
 def matrix(v): return np.array([v[i] for i in range(1,17)]).reshape(4,4)
 ident=table(np.eye(4).ravel().tolist())
-neck=spec.names['DRIVER:RIG_Nek'];head=spec.names['DRIVER:RIG_Head']
+neck=spec.names['motion.neck'];head=spec.names['motion.head']
 rest=[matrix(spec.rest[i+1]) for i in range(len(meta['bones']))]
 for frame in (0,.5,1):
     _,base=rig.pose(spec,frame,ident,None,None,0)
@@ -123,8 +123,8 @@ for frame in (0,.5,1):
             actual=matrix(world[i]);parent=matrix(world[b['parent']]) if b['parent'] else np.eye(4)
             np.testing.assert_allclose(parent@matrix(locals_[i]),actual,atol=2e-7)
             np.testing.assert_allclose(matrix(spec.rest[i]),rest[i-1],atol=0)
-            if i not in (neck,head)and not b['name'].startswith('DRIVER:RIG_Eye_'):np.testing.assert_allclose(actual,matrix(base[i]),atol=0)
-            elif b['name'].startswith('DRIVER:RIG_Eye_'):np.testing.assert_allclose(matrix(locals_[i]),matrix(spec.eyes.rows[b['name'][-1]].localPose),atol=2e-7)
+            if i not in (neck,head)and not b['name'].startswith('motion.eye.'):np.testing.assert_allclose(actual,matrix(base[i]),atol=0)
+            elif b['name'].startswith('motion.eye.'):np.testing.assert_allclose(matrix(locals_[i]),matrix(spec.eyes.rows[b['name'][-1]].localPose),atol=2e-7)
         n,h=matrix(world[neck]),matrix(world[head])
         np.testing.assert_allclose(n[:3,3],rest[neck-1][:3,3],atol=0)
         np.testing.assert_allclose(np.linalg.norm(h[:3,3]-n[:3,3]),np.linalg.norm(rest[head-1][:3,3]-rest[neck-1][:3,3]),atol=1e-10)

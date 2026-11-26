@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "props": {
+    "autobello_parking_brake_lever": [
+      0.0,
+      -0.2308374,
+      0.0289628
+    ],
+    "barstow_parkingbrake": [
+      0.0,
+      0.0630449,
+      0.0109324
+    ],
+    "bolide_parkingbrake": [
+      0.0,
+      -0.1289291,
+      0.0521954
+    ],
+    "burnside_parkingbrake": [
+      1e-07,
+      -0.4723374,
+      -9.12e-05
+    ],
+    "bx_parkingbrake": [
+      0.0472834,
+      -0.120221,
+      0.1832353
+    ],
+    "bx_parkingbrake_rhd": [
+      -0.1259174,
+      -0.120221,
+      0.1832353
+    ],
+    "citybus_parkingbrake": [
+      -1e-07,
+      1.2e-06,
+      0.0063584
+    ],
+    "covet_parkingbrake": [
+      -5.1e-06,
+      -0.2381403,
+      0.1211267
+    ],
+    "etki_parkingbrake": [
+      0.0,
+      -0.1039317,
+      0.0848927
+    ],
+    "grp_hb_knob_b": [
+      4.92e-05,
+      0.0120136,
+      0.2269374
+    ],
+    "grp_hb_lever_a": [
+      0.0,
+      0.0194632,
+      0.2628918
+    ],
+    "grp_hb_lever_b": [
+      0.0,
+      0.0098495,
+      0.2536106
+    ],
+    "hopper_parkingbrake": [
+      0.0,
+      -0.16001780331134796,
+      0.03223240002989769
+    ],
+    "midsize_handbrake": [
+      0.0,
+      -0.2277076,
+      0.0119959
+    ],
+    "midtruck_parkingbrake": [
+      0.0,
+      0.0853815,
+      0.0480748
+    ],
+    "miramar_parkingbrake": [
+      -0.0,
+      0.0089474,
+      -0.0
+    ],
+    "miramar_parkingbrake_LHD": [
+      0.0,
+      0.0089474,
+      -0.0
+    ],
+    "nine_handbrake": [
+      -0.0020458,
+      -0.0065189,
+      0.3412448
+    ],
+    "percheron_handbrake": [
+      -2e-07,
+      0.0008203,
+      0.0798761
+    ],
+    "pessima_parkingbrake": [
+      3e-07,
+      -0.1212414,
+      0.055482
+    ],
+    "pigeon_pbrake": [
+      -0.0042509,
+      -0.3178216,
+      0.0506294
+    ],
+    "slivki_parkingbrake_drift2": [
+      2.409999979136046e-05,
+      0.12217219918966293,
+      0.20865939557552338
+    ],
+    "slivki_parkingbrake_drift3": [
+      2.350000067963265e-05,
+      0.022590000182390213,
+      0.001285600010305643
+    ],
+    "slivki_parkingbrake_rhd": [
+      1.3000000080864993e-06,
+      -0.18785500526428223,
+      0.24348530173301697
+    ],
+    "sunburst2_parkingbrake": [
+      6.12e-05,
+      -0.1852586,
+      0.1551556
+    ],
+    "utv_handbrake": [
+      0.010124,
+      -0.078514,
+      0.1152361
+    ],
+    "wigeon_pbrake": [
+      0.0058414,
+      -0.1620298,
+      0.316603
+    ],
+    "wl40_parkingbrake": [
+      0.0013302,
+      -0.0885206,
+      -0.0003459
+    ]
+  },
+  "pedals": {
+    "bluebuck_parkingbrake": true,
+    "fullsize_parkingbrake": true,
+    "lansdale_parking_brake": true,
+    "legran_parkingbrake": true,
+    "moonhawk_parkingbrake": true,
+    "pickup_facelift_parkingbrake": true,
+    "roamer_parkingbrake": true,
+    "van_parkingbrake": true,
+    "wendover_parkingbrake": true
+  }
+}

@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
--- Vehicle-local observation only: never replace gearbox/input functions.
+-- Vehicle-local observation; the original actions still control the vehicle.
 local M={}
 local lease=0
 local previous,previousMode,gearbox,kind
@@ -10,6 +10,54 @@ local resolved=false
 local operation,previousBusy,previousTarget,px,py,ps
 local serial=0
 local hasClutch,clutchHeld=false,false
+local brakeController,smartAction,inputAction,watchSmart,watchInput
+local toggleAction,watchToggle,toggleLeft
+local function setBrakeHeld(value)
+  toggleLeft=nil
+  electrics.values.hotwHandbrakeHeld=(tonumber(value) or 0)>=.04 and 1 or 0
+end
+local function stopBrakeObservation()
+  if watchSmart and brakeController.smartParkingBrake==watchSmart then brakeController.smartParkingBrake=smartAction end
+  if watchInput and input and input.event==watchInput then input.event=inputAction end
+  if watchToggle and input and input.toggleEvent==watchToggle then input.toggleEvent=toggleAction end
+  brakeController,smartAction,inputAction,watchSmart,watchInput=nil,nil,nil,nil,nil
+  toggleAction,watchToggle=nil,nil
+  setBrakeHeld(0)
+end
+local function observeBrake()
+  local main=controller and controller.mainController
+  if watchInput and brakeController==main and (not watchSmart or main.smartParkingBrake==watchSmart) then return end
+  stopBrakeObservation()
+  if not input or not input.event then return end
+  local originalInput=input.event
+  local function observedInput(name,value,...)
+    local source=select(5,...)
+    if watchInput==observedInput and name=='parkingbrake' and (source==nil or source=='local')
+      and select(1,...)~='FILTER_AI' then setBrakeHeld(value) end
+    return originalInput(name,value,...)
+  end
+  inputAction,input.event,watchInput=originalInput,observedInput,observedInput
+  local originalToggle=input.toggleEvent
+  if originalToggle then
+    local function observedToggle(name,...)
+      -- The discrete toggle action has no button-up callback. A short
+      -- pulse supplies the gesture without maintaining a latched grip.
+      if watchToggle==observedToggle and name=='parkingbrake' and electrics.values.hotwHandbrakeHeld==0 then
+        setBrakeHeld(1);toggleLeft=.12
+      end
+      return originalToggle(name,...)
+    end
+    toggleAction,input.toggleEvent,watchToggle=originalToggle,observedToggle,observedToggle
+  end
+  brakeController=main
+  if not main or not main.smartParkingBrake then return end
+  local originalSmart=main.smartParkingBrake
+  local function observedSmart(value,...)
+    if watchSmart==observedSmart then setBrakeHeld(value) end
+    return originalSmart(value,...)
+  end
+  smartAction,main.smartParkingBrake,watchSmart=originalSmart,observedSmart,observedSmart
+end
 local function emit(phase)
   -- Integer transaction data is recorded by HOTW's invisible native prop.
   -- Keep tokens small enough to be exact in the engine's float prop value.
@@ -22,11 +70,24 @@ local function begin(kind,direction,target,preparing)
   serial=serial%65535+1;operation={kind=kind,direction=direction,id=serial,target=target,quiet=0,age=0,pulse=0,clutchControlled=preparing}
   emit(preparing and 'prepare' or 'begin')
 end
-function M.renew(clutch) lease=5;if clutch~=nil then hasClutch=clutch==true end end
-function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;clutchHeld=false;electrics.values.hotwShiftReplay=0 end
+function M.renew(clutch,handbrake)
+  lease=5
+  if clutch~=nil then hasClutch=clutch==true end
+  if handbrake then observeBrake()
+  elseif watchInput then stopBrakeObservation() end
+end
+function M.onExtensionUnloaded() if watchInput then stopBrakeObservation() end end
+function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;setBrakeHeld(0) end
 function M.updateGFX(dt)
   lease=lease-(dt or 0)
-  if lease<=0 then previous=nil;previousMode=nil;operation=nil;previousBusy=nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;return end
+  if lease<=0 then
+    if watchInput then stopBrakeObservation() end
+    previous=nil;previousMode=nil;operation=nil;previousBusy=nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;return
+  end
+  if toggleLeft then
+    toggleLeft=toggleLeft-(dt or 0)
+    if toggleLeft<=0 then setBrakeHeld(0) end
+  end
   if not resolved then
     resolved=true
     local devices=powertrain.getDevicesByCategory('gearbox') or {}

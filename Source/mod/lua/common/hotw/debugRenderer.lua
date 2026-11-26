@@ -15,6 +15,14 @@ local function label(point,side,name,value,color)
   end)
 end
 
+local function leverTarget(frame,debug,side,name,contact)
+  if not contact then return end
+  local point=world(frame,contact)
+  local color=ColorF(1,.75,0,1)
+  if debug.targets then debugDrawer:drawSphere(point,.016,color,false) end
+  if debug.values then label(point,side or '',name,contact,color) end
+end
+
 function M.draw(values)
   local preferences=require('hotw/uiSettings').get()
   local debug=preferences.debug
@@ -26,11 +34,9 @@ function M.draw(values)
   if not frame then return end
   local clipIK=require('hotw/clipIK')
   local shift=require('hotw/shiftAnimation').diagnostics()
-  if shift.contact then
-    local point=world(frame,shift.contact)
-    if debug.targets then debugDrawer:drawSphere(point,.016,ColorF(1,.75,0,1),false) end
-    if debug.values then label(point,shift.leverSide or '', 'gear lever',shift.contact,ColorF(1,.75,0,1)) end
-  end
+  local handbrake=require('hotw/handbrakeAnimation').diagnostics()
+  leverTarget(frame,debug,shift.leverSide,'gear lever',shift.contact)
+  leverTarget(frame,debug,handbrake.side,'handbrake',handbrake.target)
   local edit,positions=actor.getEditorState()
   if not skeleton then
     local ok

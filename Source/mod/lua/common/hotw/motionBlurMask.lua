@@ -15,6 +15,8 @@ local capacity=32
 local prefix='HOTWMotionBlur'
 local path='shaders/common/postFx/hotw/'
 local feather,expansion=24,66
+local previewRemaining=0
+local maskSize=1
 local function lookup(n)return scenetree and scenetree.findObject(n)end
 local function clamp(v,a,b)return math.max(a,math.min(b,v))end
 local function four(a,b,c,d)return string.format('%.9g %.9g %.9g %.9g',a,b,c,d or 0)end
@@ -29,11 +31,13 @@ local function create(class,name)
   local obj=assert(createObject(class))
   owned[#owned+1]=obj;return obj
 end
-function M.clear()
+function M.clear(keepPreview)
   enable(false)
   for i=#owned,1,-1 do pcall(function()owned[i]:delete()end)end
   effects,owned={},{};swept={};schedule,ground,previous=nil,nil,nil;count=0;retry=0
+  if keepPreview~=true then previewRemaining=0 end
 end
+function M.preview()previewRemaining=3 end
 local function nativeBlur(debug)
   local fallback,fallbackName
   for _,n in ipairs({'PostFxMotionBlur','MotionBlurFX'})do
@@ -52,7 +56,7 @@ local function configure(native,name)
   assert(not isBin or bin~='','Motion blur render bin missing')
   local key=name..time..bin..priority
   if key==schedule then return end
-  M.clear()
+  M.clear(true)
   local state=create('GFXStateBlockData',prefix..'State')
   state.zDefined=true;state.zEnable=false;state.zWriteEnable=false;state.samplersDefined=true
   for _,i in ipairs({0,1,2,4})do state:setField('samplerStates',i,i>=2 and 'SamplerClampPoint'or'SamplerClampLinear')end
@@ -168,7 +172,10 @@ local function render(dt)
   if general and (general.enabled==false or general.motionBlurMask==false)then
     enable(false);previous=nil;swept={};count=0;return
   end
-  debugMask=preferences and preferences.debug.enabled and preferences.debug.mask==true or false
+  debugMask=(preferences and preferences.debug and preferences.debug.enabled and preferences.debug.mask==true)or previewRemaining>0
+  maskSize=general and tonumber(general.motionBlurMaskSize)or 1
+  if not maskSize or maskSize~=maskSize then maskSize=1 end
+  maskSize=clamp(maskSize,.05,2)
   local native,name=nativeBlur(debugMask)
   if not native or not core_camera or not getCameraProjMatrix then enable(false);previous=nil;return end
   local boxes,nextSwept={},{}
@@ -216,7 +223,7 @@ local function render(dt)
   -- The native blur footprint grows at higher render resolutions too.
   -- Keep a 42 px opaque guard, then fade into native blur.
   -- The fade stays outside the guard so fingers/road outlines remain clean.
-  feather=clamp(24*h/1080,16,48);expansion=clamp(66*h/1080,44,132)
+  feather=clamp(24*h/1080,16,48)*maskSize;expansion=clamp(66*h/1080,44,132)*maskSize
   local visible=0
   for _,box in ipairs(boxes)do
     if inView(box,cam,right,forward,up,c1.x,c1.y,c0.x,c2.y,w,h)then visible=visible+1;boxes[visible]=box end
@@ -268,12 +275,13 @@ local function render(dt)
   surface(union,cam,math.min(dt,.25));upload('HasTarget',1);enable(true)
 end
 function M.update(dt)
-  dt=dt or 0;retry=math.max(0,retry-dt);if retry>0 then return end
+  dt=math.max(0,dt or 0);previewRemaining=math.max(0,previewRemaining-dt)
+  retry=math.max(0,retry-dt);if retry>0 then return end
   local ok,err=pcall(render,dt)
   if not ok then
     enable(false);retry=1
     if lastError~=tostring(err)then lastError=tostring(err);log('E','hotw','Motion blur mask: '..lastError)end
   else lastError=nil end
 end
-function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil,overlay=debugMask,livePose=true,feather=feather,expansion=expansion,roadEdgeProtection=true}end
+function M.diagnostics()return {active=active,actors=count,schedule=schedule,error=lastError,ground=ground and ground.plane~=nil,overlay=debugMask,preview=previewRemaining>0,previewRemaining=previewRemaining,size=maskSize,livePose=true,feather=feather,expansion=expansion,roadEdgeProtection=true}end
 return M

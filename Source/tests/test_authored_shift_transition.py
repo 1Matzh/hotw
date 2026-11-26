@@ -13,7 +13,7 @@ def table(v):
     if isinstance(v,dict):return lua.table_from({k:table(x)for k,x in v.items()})
     if isinstance(v,list):return lua.table_from([table(x)for x in v])
     return v
-payload=json.loads((root/'mod/hotw/rigged/shift-transition.json').read_text())
+payload=json.loads((root/'mod/hotw/motion/shift-transition.json').read_text())
 source=root/'animations/HOTW_Shift_Transition/HOTW_Shift_Transition_Both_Hands.blend'
 assert payload['sourceHash']==hashlib.sha256(source.read_bytes()).hexdigest()
 for clip in payload['clips'].values():
@@ -21,14 +21,14 @@ for clip in payload['clips'].values():
     assert all(len(values)==61*16 for values in [clip['hand'],clip['elbow'],*clip['fingers'].values()])
 lua.globals().jsonReadFile=lambda p:table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8')
-lua.globals().source=(root/'mod/hotw/rigged/driver.dae').read_text()
+lua.globals().source=(root/'mod/hotw/motion/driver.dae').read_text()
 lua.globals().authored=table(payload['clips'])
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute('''
 package.loaded['hotw/calibrationFiles']={get=function()return {wheels={}}end}
 local rig=require('hotw/fullBodyRig');local shifts=require('hotw/shiftAnimation');local m=require('hotw/clipIK').rigMath
 local identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}
-local grips=jsonReadFile('/hotw/rigged/hand-closure.json').clips.lever
+local grips=jsonReadFile('/hotw/motion/hand-closure.json').clips.lever
 local function gripNeutral(expected,side,name,weight,size)
  local delta=m.sample({grips[side].fingers[name]},1,101,.5)
  local pair={unpack(identity)};for n=1,16 do pair[n+16]=delta[n]end
@@ -71,7 +71,7 @@ for _,side in ipairs({'L','R'})do
        local pair={unpack(correction)};for n=1,16 do pair[n+16]=identity[n]end
        local turn=m.rot(m.sample({pair},1,2,p))
        expected=m.matrix(m.mul(turn,m.rot(expected)),m.add(m.pos(expected),m.scale(m.sub(m.pos(live),m.pos(first)),1-p)))
-       if spec.nodes[spec.nodes[i].parent].name:find('DRIVER:HAND_',1,true)==1 then
+       if not spec.nodes[spec.nodes[i].parent].name:match('^motion%.hand%.') then
         local bind=m.pos(m.relative(spec.bind[spec.nodes[i].parent],spec.bind[i]))
         expected[4]=live[4]+(bind[1]-live[4])*p;expected[8]=live[8]+(bind[2]-live[8])*p;expected[12]=live[12]+(bind[3]-live[12])*p
        end
@@ -84,7 +84,7 @@ for _,side in ipairs({'L','R'})do
       for name,values in pairs(authored[side].fingers)do
        local i=spec.names[name];local actual=m.relative(pose[spec.nodes[i].parent],pose[i])
        local expected=m.sample({values},1,authored[side].frames,1)
-       if spec.nodes[spec.nodes[i].parent].name:find('DRIVER:HAND_',1,true)==1 then
+       if not spec.nodes[spec.nodes[i].parent].name:match('^motion%.hand%.') then
         local bind=m.pos(m.relative(spec.bind[spec.nodes[i].parent],spec.bind[i]));expected[4],expected[8],expected[12]=bind[1],bind[2],bind[3]
        end
        expected[4],expected[8],expected[12]=expected[4]*spec.handFactor,expected[8]*spec.handFactor,expected[12]*spec.handFactor
@@ -93,7 +93,7 @@ for _,side in ipairs({'L','R'})do
       end
      end
     end
-    assert(m.length(m.sub(m.pos(samples[.5][spec.names['DRIVER:RIG_HAND_'..side]]),m.pos(baseline[spec.names['DRIVER:RIG_HAND_'..side]])))>.01,'No authored reach')
+    assert(m.length(m.sub(m.pos(samples[.5][spec.names['motion.hand.'..side]]),m.pos(baseline[spec.names['motion.hand.'..side]])))>.01,'No authored reach')
     cases=cases+1
    end
   end
@@ -105,7 +105,7 @@ print('PASS: '..cases..' calibrated cases, both authored hands, 61 samples, reve
 -- Compare the actual wrist against the user's original release in wheel
 -- space, including tilted wheels and a saved lever far ahead of the demo.
 for _,side in ipairs({'R','L'})do
- local spec=rig.prepare(source);local h=spec.names['DRIVER:RIG_HAND_'..side]
+ local spec=rig.prepare(source);local h=spec.names['motion.hand.'..side]
  local clip=authored[side];local first=m.sample({clip.hand},1,clip.frames,0)
  for _,tilt in ipairs({0,.45,-.35})do
   local wheel=m.matrix(m.axisAngle({1,0,0},tilt),{.02,-.06,.04})
@@ -128,4 +128,36 @@ for _,side in ipairs({'R','L'})do
  end
 end
 print('PASS: authored wheel release direction survives both hands, tilted wheels and lever calibration; return follows the same path backwards.')
+
+-- A high or distant column lever must use the same arm lengths throughout
+-- the reach, including when a grip lies beyond the character's reach.
+for _,side in ipairs({'L','R'})do
+ local spec=rig.prepare(source)
+ local u,f,h=spec.names['motion.upper_arm.'..side],spec.names['motion.forearm.'..side],spec.names['motion.hand.'..side]
+ local p0=(spec.neutral-1)/(spec.frames-1)
+ local _,baseline=rig.pose(spec,p0,identity)
+ local function length(pose,a,b)return m.length(m.sub(m.pos(pose[a]),m.pos(pose[b])))end
+ local sign=side=='L' and 1 or -1
+ for _,distance in ipairs({0,.6})do
+  local point=m.add(m.pos(baseline[h]),{sign*.08,-.055-distance,.075})
+  local state={L={},R={},column=true,target=point,up={0,0,1}}
+  state[side]={clip='lever',transition=0,time=.5,duration=1}
+  local previous=baseline
+  for i=0,60 do
+   local p=i/60;state[side].transition=p
+   local _,pose=rig.pose(spec,p0,identity,nil,nil,0,nil,nil,nil,nil,state)
+   local t=p*p*(3-2*p)
+   for _,pair in ipairs({{u,f},{f,h}})do
+    local a,b=unpack(pair)
+    local expected=length(baseline,a,b)*(1-t)+length(spec.bind,a,b)*t
+    assert(math.abs(length(pose,a,b)-expected)<.00001,'Column shifter stretched a limb: '..side)
+   end
+   assert(length({pose[h],previous[h]},1,2)<.03,'Column wrist jumped: '..side)
+   previous=pose
+  end
+  if distance==0 then assert(state.contactError<.00001,'Reachable column grip was missed: '..side)
+  else assert(state.contactError>.05,'Distant column grip ignored anatomical reach: '..side) end
+ end
+end
+print('PASS: both column shifter hands reach nearby grips with stable arm lengths and limit distant grips.')
 ''')

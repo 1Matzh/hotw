@@ -18,7 +18,7 @@ lua.globals().readFile=lambda p:(mod/p.lstrip('/')).read_text(encoding='utf-8')
 lua.globals().jsonReadFile=lambda p:table(json.loads((mod/p.lstrip('/')).read_text(encoding='utf-8')))
 lua.execute("package.path=.....'/?.lua;'..package.path",str(mod/'lua/common').replace('\\','/'))
 rig=lua.eval("require('hotw/fullBodyRig')");eye=lua.eval("require('hotw/eyeLook')")
-clip=(mod/'hotw/rigged/driver.dae').read_text(encoding='utf-8');meta=json.loads((mod/'hotw/rigged/skeleton.json').read_text())
+clip=(mod/'hotw/motion/driver.dae').read_text(encoding='utf-8');meta=json.loads((mod/'hotw/motion/skeleton.json').read_text())
 assert len(meta['bones'])==57 and [b['id']for b in meta['bones']]==['joint_'+str(i)for i in range(57)]
 assert all(b['parent']==5 for b in meta['bones'][-2:])
 q=lambda t:'{http://www.collada.org/2005/11/COLLADASchema}'+t
@@ -29,9 +29,10 @@ def pose_copy(spec):return table([matrix(spec.rest[i]).ravel().tolist()for i in 
 for char in catalog:
     c=char['id'];doc=E.parse(mod/char['model'].lstrip('/')).getroot()
     ids={n.get('id'):n for n in doc.iter()if n.get('id')}
-    assert 'joint_55'in ids and 'joint_56'in ids
-    assert any(n.get('id')=='joint_55'for n in ids['joint_4'])and any(n.get('id')=='joint_56'for n in ids['joint_4'])
-    spec=rig.prepare(clip,char['feet'],None,c);head=spec.names['DRIVER:RIG_Head'];out=pose_copy(spec);h=matrix(out[head])
+    if not char.get('nativeReady'):
+        assert 'joint_55'in ids and 'joint_56'in ids
+        assert any(n.get('id')=='joint_55'for n in ids['joint_4'])and any(n.get('id')=='joint_56'for n in ids['joint_4'])
+    spec=rig.prepare(clip,char['feet'],None,c);head=spec.names['motion.head'];out=pose_copy(spec);h=matrix(out[head])
     if c=='senna':
         assert profiles[c]['enabled'] is False
         assert not any('eye_'in g.get('id','')for g in doc.iter(q('geometry')))
@@ -40,7 +41,7 @@ for char in catalog:
             names=controller.find('.//'+q('Name_array')).text.split()
             pairs=np.fromstring(vw.find(q('v')).text,sep=' ',dtype=int).reshape(-1,2)
             assert not any(names[int(i)]in {'joint_55','joint_56'}for i in pairs[:,0])
-    active=profiles[c]['enabled'];state=eye.new(2);before=[matrix(out[i])for i in range(1,56)]
+    active=profiles.get(c,{}).get('enabled');state=eye.new(2);before=[matrix(out[i])for i in range(1,56)]
     for k in range(180):state.apply(spec,out,table({'x':1.,'y':-1.,'z':1.}),None,True,1/60,123,1/60)
     for i,a in enumerate(before,1):np.testing.assert_array_equal(a,matrix(out[i]))
     for side in ('L','R'):
@@ -95,3 +96,13 @@ still=matrix(pa[spec.eyes.rows.L.index]).copy()
 for k in range(20):a.apply(spec,pa,None,None,False,0,9,0)
 np.testing.assert_array_equal(still,matrix(pa[spec.eyes.rows.L.index]))
 print('PASS: initial optical axes, camera convergence, fixed local translations, pause and independent passenger gaze.')
+results=[]
+for fps in (30,60,120):
+    state=eye.new(0);out=pose_copy(spec)
+    yaw=math.radians(15);direction=h[:3,:3]@np.array([math.sin(yaw),-math.cos(yaw),0])
+    for _ in range(round(fps/15)):
+        state.apply(spec,out,None,table(dict(zip(('x','y','z'),direction))),True,1/fps,1,1/fps)
+    results.append(state.diagnostics().L.yaw)
+    assert 14.7<results[-1]<15,('Slow gaze transition',fps,results[-1])
+np.testing.assert_allclose(results,results[0],atol=1e-8)
+print('PASS: rapid eye transitions settle within 67 ms at 30/60/120 fps; hold timing remains independent.')

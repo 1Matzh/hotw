@@ -145,7 +145,7 @@
     "miramar_shifter_column_LHD": [
       0.3019934,
       0.002464,
-      0.0532248
+      -0.0532248
     ],
     "moonhawk_columnshifter": [
       0.1919028,
@@ -274,6 +274,16 @@
     "wendover_shifter_auto_column": "vehicles/wendover/wendover.dae",
     "wendover_shifter_auto_console": "vehicles/wendover/wendover.dae",
     "acma45ken_shifter_A": "vehicles/acma45ken/acma45ken.dae (native decoded prop-local grip)"
+  },
+  "flexbodies": {
+    "bluebuck_columnshifter_M": {
+      "nodes": ["shc_l3", "shc_l1l", "shc_l2l"],
+      "position": [0.2520049, -0.3937909, 0.8780524]
+    },
+    "moonhawk_columnshifter_M": {
+      "nodes": ["shc_l3", "shc_l1l", "shc_l2l"],
+      "position": [0.1872322, -0.337116, 0.8839305]
+    }
   },
   "embedded": {
     "jagftype15kene_shifter_A": {

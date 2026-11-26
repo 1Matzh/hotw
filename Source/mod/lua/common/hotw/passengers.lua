@@ -135,7 +135,7 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
         if seat.legacy then
           -- Place the pelvis over the actual cushion, even when a mod's wheel
           -- reference is on the opposite side. Explicit Body offsets still apply.
-          local hips=actor.base[actor.spec.names['DRIVER:RIG_Hips']]
+          local hips=actor.base[actor.spec.names['motion.hips']]
           local lateral=rotation*vec3(1,0,0)
           local desired=position+(value.driverCalibration and rotation*value.driverCalibration or vec3())
           local pelvis=origin+bodyRotation*vec3(hips[4],hips[8],hips[12])

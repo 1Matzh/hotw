@@ -18,10 +18,10 @@ function M.prepare(spec,sizes)
   spec.rest={};spec.bind={};spec.handBones={};spec.sizeFactors={}
   for i,b in ipairs(spec.nodes)do
     local side=spec.sides[i]
-    local hand=side and spec.names['DRIVER:RIG_HAND_'..side]
+    local hand=side and spec.names['motion.hand.'..side]
     local isHand=hand and i>=hand
     spec.handBones[i]=isHand and side or nil
-    spec.sizeFactors[b.id]=isHand and s.hands or b.name:match('RIG_Hill_[LR]$')and s.feet or s.body
+    spec.sizeFactors[b.id]=isHand and s.hands or b.name:match('motion%.foot%.[LR]$')and s.feet or s.body
     for _,pair in ipairs({{originalRest,spec.rest},{originalBind,spec.bind}})do
       local input,output=pair[1],pair[2];local p=m.pos(input[i])
       if isHand then

@@ -7,15 +7,16 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 <template>
   <div v-if="state.available" class="hotw-options hotw-size">
     <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
-      <div class="hotw-setting-copy"><strong><HotwIcon :name="icon" />{{title}}</strong><span>{{description}}</span></div>
+      <div class="hotw-setting-copy"><strong><HotwIcon :name="icon" />{{t(title)}}</strong><span>{{t(description)}}</span></div>
       <div class="hotw-bend-controls">
-        <div class="hotw-range"><HotwSlider v-model.number="draft"  min="50" max="150" step="1" :disabled="disabled || busy" :aria-label="title" /><output>{{draft}}%</output></div>
-        <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || !pending" @click="apply">Apply</BngButton>
+        <div class="hotw-range"><HotwSlider v-model.number="draft"  min="50" max="150" step="1" :disabled="disabled || busy" :aria-label="title" /><output>{{t(draft)}}%</output></div>
+        <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || !pending" @click="apply">{{t("Apply")}}</BngButton>
       </div>
     </div>
   </div>
 </template>
 <script setup>
+import {t} from './i18n.js'
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import {BngButton,ACCENTS} from '@/common/components/base'
@@ -30,7 +31,7 @@ const pending=computed(()=>draft.value!==saved.value)
 let disposed=false,timer
 function lua(name,...args){const payload=JSON.stringify(args);let eq='=';while(payload.includes(']'+eq+']'))eq+='=';return new Promise((resolve,reject)=>{try{api.engineLua('(function() local a=jsonDecode(['+eq+'['+payload+']'+eq+']); return extensions.hotw.'+name+'(unpack(a)) end)()',resolve)}catch(e){reject(e)}})}
 function accept(data){if(!data||data.success===false)throw Error(data?.message||'Could not update size.');const changed=data.key!==state.value.key,wasPending=pending.value;state.value={...data,available:data.available&&(props.scope!=='hands'||data.handsAvailable)};if(data.values){saved.value=Math.round(data.values[props.scope]*100);if(changed||!wasPending)draft.value=saved.value}}
-function notify(message,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-size-status',type,title:'Hands on the Wheel: '+({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:message,config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
+function notify(message,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-size-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(message),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message||String(e),'error')}
 async function refresh(){if(disposed||!props.active||busy.value)return;try{const data=await lua('getSizeSettings');if(!disposed)accept(data)}catch(e){error(e)}}
 async function apply(){if(disposed||busy.value||props.disabled||!pending.value)return;busy.value=true;emit('busy',true);try{const data=await lua('applySizeSettings',props.scope,draft.value/100,state.value.key);if(!disposed){accept(data);draft.value=saved.value;notify(title.value+' applied.','success')}}catch(e){error(e)}finally{if(!disposed){busy.value=false;emit('busy',false)}}}

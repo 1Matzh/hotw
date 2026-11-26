@@ -11,14 +11,15 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <span class="hotw-color-dot" :style="dot" />
     </HotwStickSurface>
     <div class="hotw-color-lightness">
-      <label :for="id">Brightness</label>
+      <label :for="id">{{t("Brightness")}}</label>
       <HotwSlider :id="id"  min="-1" max="1" step=".01" :value="modelValue.lightness" :disabled="disabled" :aria-label="label+' brightness'" @input="update({lightness:Number($event.target.value)})" />
-      <output>{{Math.round(modelValue.lightness*100)}}%</output>
+      <output>{{t(Math.round(modelValue.lightness*100))}}%</output>
     </div>
-    <div class="hotw-color-readout"><span>Selected color</span><span class="hotw-color-swatch" :style="{background:swatch}" aria-hidden="true" /></div>
+    <div class="hotw-color-readout"><span>{{t("Selected color")}}</span><span class="hotw-color-swatch" :style="{background:swatch}" aria-hidden="true" /></div>
   </div>
 </template>
 <script setup>
+import {t} from './i18n.js'
 import HotwSlider from './HotwSlider.vue'
 import HotwStickSurface from './HotwStickSurface.vue'
 import {computed} from 'vue'

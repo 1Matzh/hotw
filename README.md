@@ -2,7 +2,7 @@
 
 Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, catálogo de personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
 
-**0.6.0 beta em desenvolvimento.** O pacote para teste local fica em `Dist/hotw-0.6.0.zip`.
+**Versão 1.0.0.** O pacote padrão fica em `Dist/hotw-1.0.0.zip`.
 
 ## Configuração no jogo
 
@@ -26,7 +26,9 @@ A máscara de motion blur protege o motorista sem alterar as opções gráficas 
 
 ## Catálogo de personagens
 
-O ZIP inclui o **Original Driver** e o **HOTW Hub** portátil para Windows. Em **Character → Download more characters**, selecione **Open folder** e abra **HOTW-Hub.exe**. No Linux ou Steam Deck, abra a versão Linux do Hub em modo desktop. O aplicativo gerencia os personagens em `hotw/characters/`, permite remover até os que já saíram do catálogo e avisa o jogo quando a lista muda. [HOTW Hub](https://github.com/1Matzh/hotw-hub)
+O ZIP padrão inclui somente o **HOTW Driver** e funciona de forma independente, sem cliente de catálogo, servidor local ou código de download de personagens. O **HOTW Hub** é um addon opcional separado. Todos os personagens compatíveis usam o esqueleto compartilhado `hotw-humanoid-v4`, com 74 ossos, incluindo suportes de rotação dos antebraços, extensão das panturrilhas e olhos. Motorista e passageiros usam a mesma estrutura; as calibrações pessoais continuam independentes do personagem.
+
+Sem o addon, o cartão de personagens explica como instalá-lo. Instale `hotw-hub-addon-1.0.0.zip` ao lado do ZIP padrão na pasta `mods` e reinicie o jogo para habilitar **Character → Download more characters**. O addon gerencia os personagens em `hotw/characters/`; pastas locais existentes continuam funcionando sem conexão. Novos personagens precisam estar convertidos para o esqueleto compartilhado. As animações anteriores foram preservadas em `Source/animations/`; os canais de movimento do pacote usam identificadores `motion.*`, separados dos ossos de deformação.
 
 ## Configurações e compatibilidade
 
@@ -39,28 +41,31 @@ As configurações pessoais ficam em `settings/hotw/` na pasta de usuário do jo
 
 Os padrões incluídos ficam em `Source/mod/hotw/bodyDefaults.json`, `handsDefaults.json` e `feetDefaults.json`. Ajustes pessoais têm prioridade. A migração de `wheels.json` e `pedals.json` de versões antigas continua disponível e mantém backups dos dados originais.
 
-Os oito personagens adicionais são modelos de taikoro3, com uso autorizado conforme informado por 1Matzh. Créditos em `Source/assets/ac_characters/info.txt` e no catálogo do mod.
+O catálogo inclui oito modelos de taikoro3 e o Takumi de Zenkay e Neitancrost. Os créditos de cada personagem aparecem no catálogo e na interface de seleção.
 
 ## Desenvolvimento
 
 - `Source/mod/`: código e recursos do mod.
-- `Source/assets/`: fontes editáveis dos personagens e materiais.
+- `Source/assets/`: fontes editáveis, incluindo o Blender atual do HOTW Driver com as texturas incorporadas. O projeto do Substance Painter e os rascunhos ficam no ambiente local.
 - `Source/tools/`: exportação, build, instalação e limpeza.
 - `Source/tests/`: testes locais e roteiros de validação no jogo.
 - `Source/docs/`: documentação técnica e histórico das correções.
-- `Source/experiments/`: relatórios e fontes de trabalho; capturas e logs são temporários.
-- `Dist/`: pacote normal atual.
+- `Source/experiments/`: arquivos de referência e resultados de validação locais.
+- `Dist/`: pacotes e demais saídas geradas localmente.
 - `Media/`: ZIP final das imagens e textos preparados para o vídeo.
 
 ```powershell
 # Preparar o pacote após modificar materiais ou texturas
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-0.6.0.zip (instale Source/tools/hub/requirements.txt)
+# Gerar Dist/hotw-1.0.0.zip independente, somente com o HOTW Driver
 & Source/tools/Build.ps1
 
+# Gerar o addon opcional, que fornece o catálogo e os downloads de personagens
+& Source/tools/Build-HubAddon.ps1
+
 # Gerar um pacote com todos os personagens para testes de desenvolvimento
-& Source/tools/Build.ps1 -ArchiveName hotw-0.6.0-bundled-test.zip -BundleCharacters
+& Source/tools/Build.ps1 -ArchiveName hotw-1.0.0-bundled-test.zip -BundleCharacters
 
 # Instalar com o jogo fechado; mantém uma única cópia do HOTW
 & Source/tools/Install.ps1 -UserFolder 'CAMINHO/BeamNG.drive/current'
@@ -89,3 +94,7 @@ Para acrescentar padrões do autor, use `export_body_defaults.py`, `export_wheel
 - [Temporários e cache](Source/docs/TEMPORARIOS-E-CACHE.md)
 
 Relatórios de suporte podem ser gravados explicitamente pelo console Lua GE com `extensions.hotw.writeRenderDiagnostics()`. O mod não grava esses relatórios periodicamente durante o jogo.
+
+## Pedidos de remoção de personagens
+
+Se você é proprietário de um personagem do catálogo e deseja sua remoção, entre em contato com [1Matzh no fórum do BeamNG.drive](https://www.beamng.com/members/1matzh.835029/).

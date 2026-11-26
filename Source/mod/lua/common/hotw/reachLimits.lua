@@ -22,12 +22,15 @@ local function solve(origin,joint,target,upper,lower,bend,fallback)
   local height=math.sqrt(math.max(0,upper*upper-along*along))
   return m.add(origin,m.add(m.scale(direction,along),m.scale(pole,height))),point,m.length(m.sub(point,target))
 end
+function M.solveArm(shoulder,pole,wrist,upper,lower,fallback)
+  return solve(shoulder,pole,wrist,upper,lower,math.rad(5),fallback)
+end
 local function prepare(spec)
   if spec.reachLimits then return spec.reachLimits end
   local result={arms={},report={enabled=true,arms={L={},R={}},legs={L={},R={}}}}
   for _,side in ipairs({'L','R'})do
-    local u=spec.names['DRIVER:RIG_Arm_'..side];local f=spec.names['DRIVER:RIG_ForeArm_'..side];local h=spec.names['DRIVER:RIG_HAND_'..side]
-    result.arms[side]={root=u,joint=f,tip=h,helper=spec.names['DRIVER:RIG_ForeArm_END_'..side],
+    local u=spec.names['motion.upper_arm.'..side];local f=spec.names['motion.forearm.'..side];local h=spec.names['motion.hand.'..side]
+    result.arms[side]={root=u,joint=f,tip=h,helper=spec.names['motion.forearm_end.'..side],
       upper=m.length(m.sub(m.pos(spec.bind[f]),m.pos(spec.bind[u]))),lower=m.length(m.sub(m.pos(spec.bind[h]),m.pos(spec.bind[f])))}
   end
   spec.reachLimits=result;return result
@@ -46,7 +49,7 @@ function M.apply(spec,out,feet,shift,extension)
   for _,side in ipairs({'L','R'})do
     local arm=cache.arms[side];local upper,fore,hand=out[arm.root],out[arm.joint],out[arm.tip]
     local s,e,w=m.pos(upper),m.pos(fore),m.pos(hand)
-    local elbow,wrist,error=solve(s,e,w,arm.upper,arm.lower,math.rad(5),m.pos(spec.rest[arm.tip]))
+    local elbow,wrist,error=M.solveArm(s,e,w,arm.upper,arm.lower,m.pos(spec.rest[arm.tip]))
     report(cache.report.arms[side],error,arm.upper,arm.lower)
     if changed(e,elbow)or changed(w,wrist)then
       local upperTurn=turn(m.sub(e,s),m.sub(elbow,s),m.sub(m.pos(spec.bind[arm.joint]),m.pos(spec.bind[arm.root])))

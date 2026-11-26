@@ -139,6 +139,9 @@ assert(p.min==0 and p.max==0 and p.multiplier==0 and p.rotation.x==0 and p.rotat
 local horn=vehicleData.props[3]
 assert(horn.hotwHornSignal==1 and horn.func=='horn'and horn.hidden and not horn.hotwReplaySignal,'Horn signal missing')
 assert(horn.rotation.x==0 and horn.rotation.y==0 and horn.rotation.z==0 and horn.multiplier==0,'Horn signal moves geometry')
-preview.inject(nil,42,vehicleData);assert(vehicleData.props[4]==nil,'Duplicate helper injection')
+local brake,held=vehicleData.props[4],vehicleData.props[5]
+assert(brake.hotwHandbrakeSignal==1 and brake.func=='parkingbrake' and brake.hidden,'Parking brake signal missing')
+assert(held.hotwHandbrakeSignal==2 and held.func=='hotwHandbrakeHeld' and held.hidden,'Handbrake button signal missing')
+preview.inject(nil,42,vehicleData);assert(vehicleData.props[6]==nil,'Duplicate helper injection')
 ''')
 print('PASS: replay lever/paddles, 6 powertrain paths, transaction codec, hold/release, pause/slow motion, seek/file/reset, live-event isolation, disabled gestures and legacy props')

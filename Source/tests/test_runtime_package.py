@@ -5,31 +5,24 @@
 """Validate the exact distribution graph, including editable-color sources."""
 from pathlib import Path
 from zipfile import ZipFile
-import argparse,hashlib,json,re,struct
+import argparse,hashlib,json,re
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
 version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['version']
 parser=argparse.ArgumentParser()
 parser.add_argument('--archive',type=Path,default=root.parent/'Dist'/('hotw-'+version+'.zip'))
-parser.add_argument('--bundle-characters',action='store_true')
+parser.add_argument('--bundle-characters',action='store_true',default=None)
 args=parser.parse_args()
 with ZipFile(args.archive)as z:
+    if args.bundle_characters is None:args.bundle_characters=len(json.loads(z.read('hotw/characters.json'))['characters'])>1
     names=set(z.namelist())
     expected=set(files)-set(layout['excluded'])
     if not args.bundle_characters:
         expected={name for name in expected if not name.startswith('hotw/characters/') and
                   (not name.startswith('ui/ui-vue/mods/hotw/assets/characters/') or name.endswith('/default.png'))}
-    helper='hotw/tools/HOTW-Hub.exe'
-    helper_manifest='hotw/tools/hub.json'
-    licenses={'hotw/tools/python-license.txt','hotw/tools/pyinstaller-license.txt'}
-    assert names==expected | {helper,helper_manifest} | licenses
-    assert all(z.getinfo(name).file_size>0 for name in licenses)
-    executable=z.read(helper)
-    assert json.loads(z.read(helper_manifest))=={'size':len(executable),'sha256':hashlib.sha256(executable).hexdigest()}
-    pe_offset=struct.unpack_from('<I',executable,0x3c)[0]
-    assert executable[:2]==b'MZ' and executable[pe_offset:pe_offset+4]==b'PE\0\0'
-    assert struct.unpack_from('<H',executable,pe_offset+24+68)[0]==2  # Windows GUI subsystem
+    assert names==expected
+    assert not any(n.endswith('.exe') for n in names)
     for name in expected:
         if not args.bundle_characters and name=='hotw/characters.json':
             expected_default=next(c for c in json.loads(files[name].read_bytes())['characters'] if c['id']=='default')
@@ -65,5 +58,8 @@ with ZipFile(args.archive)as z:
             assert entry['map'].lstrip('/')in names and entry['source'].lstrip('/')in names
             sources.add(entry['source'].lstrip('/'))
     assert {n for n in names if n.startswith('hotw/')and n.endswith('.png')}==sources
+    for name in ('index.html','hub.js','hub.css','web-library.js','game-files.js','languages.json','app_icon.png','InterVariable.woff2','LICENSE'):
+        assert 'hotw/hub/'+name not in names
+    assert not any(n.startswith('hotw/hub/')or n.endswith(('/hubBridge.lua','/hubValidation.lua','/hubAddon.lua'))for n in names)
     assert not any(n.endswith('.kn5')or '/testing/'in n for n in names)
 print('PASS: compact ZIP matches source/overrides; all render DDS and CPU color PNGs present; no unused/source-only PNGs or test harness.')

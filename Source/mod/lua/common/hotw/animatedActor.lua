@@ -7,7 +7,7 @@ local M={}
 local actor,definition,constructor
 local config,lastClip,hidden,editorConfig,editorPositions
 local previewPosition,frame
-local asset='/hotw/rigged/driver.dae'
+local asset='/hotw/motion/driver.dae'
 local counters={creates=0,poseUpdates=0,visibilityChanges=0}
 local partVisibility={hands=true,arms=true}
 local meshVisibilitySupported=true
@@ -62,9 +62,8 @@ end
 function M.create()
   if actor then return actor end
   local ok,result=pcall(function()
-    loadJsonMaterialsFile('/hotw/main.materials.json')
-    if asset=='/hotw/rigged/driver.dae' then
-      TorqueScriptLua.exec('/hotw/rigged/actor.cs')
+    if asset=='/hotw/motion/driver.dae' then
+      TorqueScriptLua.exec('/hotw/motion/actor.cs')
     else
       assert(require('hotw/rigCache').owned(asset),'Unexpected rig path')
       local shape=require('hotw/rigCache').nativeShape(asset)
@@ -125,7 +124,7 @@ function M.create()
         editorPositions[slot]=zero
       end
     end
-    config=jsonReadFile('/hotw/rigged/steering.json')
+    config=jsonReadFile('/hotw/motion/steering.json')
     assert(config and config.degrees_per_frame,'Missing clip calibration')
     return actor
   end)
@@ -167,7 +166,7 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
   if not visible then M.hide(); return end
   local obj
   if not M.fullBodyActive then obj=M.create() end
-  config=config or jsonReadFile('/hotw/rigged/steering.json')
+  config=config or jsonReadFile('/hotw/motion/steering.json')
   local preferences=require('hotw/uiSettings').get()
   M.setPartVisibility(preferences.visibility.hands,preferences.visibility.arms)
   -- Read the native node-bound reference, then set the dynamic actor transform.
@@ -229,7 +228,7 @@ function M.draw(vehicle,prop,wheelRotation,profile,visible,steering,alignment,sp
   return position,angle
 end
 function M.probe()
-  local result={asset='/hotw/rigged/driver.dae',backend='StaticShape'}
+  local result={asset='/hotw/motion/driver.dae',backend='StaticShape'}
   local ok,err=pcall(function()
     local obj=M.create()
     result.sequenceAccepted=true

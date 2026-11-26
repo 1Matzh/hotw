@@ -6,12 +6,13 @@ local M={}
 local m=require('hotw/clipIK').rigMath
 local owner,binding,signal,replayTime,replayFile,wasReplay
 local clip
+local settings=require('hotw/hornSettings')
 local state={phase=0,active=false,pressed=false}
 local function finite(v)return type(v)=='number'and v==v and math.abs(v)<math.huge end
 local function smooth(x)x=math.max(0,math.min(1,x));return x*x*(3-2*x)end
 local function load()
   if clip then return clip end
-  clip=assert(jsonReadFile('/hotw/rigged/horn.json'),'Missing horn animation')
+  clip=assert(jsonReadFile('/hotw/motion/horn.json'),'Missing horn animation')
   assert(clip.schema==1 and clip.frames>1 and clip.holdPhase>0 and clip.holdPhase<1,'Invalid horn animation')
   for _,key in ipairs({'hand','elbow','forearm','forearmEnd'})do clip[key]={clip[key]}end
   for name,track in pairs(clip.fingers)do clip.fingers[name]={track}end
@@ -19,12 +20,19 @@ local function load()
 end
 function M.reset()
   owner,binding,signal,replayTime,replayFile,wasReplay=nil,nil,nil,nil,nil,nil
-  state.phase=0;state.active=false;state.pressed=false;state.stage=nil
+  state.phase=0;state.active=false;state.pressed=false;state.stage=nil;state.preview=nil;settings.detach()
 end
 function M.step(vehicle,data,dt,editing,enabled)
   if owner~=vehicle:getID()or binding~=data then
     M.reset();owner=vehicle:getID();binding=data
     for _,p in pairs(data.props or{})do if p.hotwHornSignal==1 then signal=p.pid;break end end
+  end
+  local wheel=require('hotw/wheelSettings').currentKey()
+  settings.bind(wheel,owner)
+  if settings.editing()then
+    state.phase=load().holdPhase;state.stage='hold';state.active=true;state.preview=true;return state
+  elseif state.preview then
+    state.preview=nil;state.phase=0;state.stage=nil;state.active=false
   end
   local prop=signal~=nil and vehicle:getProp(signal)
   local raw=prop and tonumber(prop:getDataValue())
@@ -77,7 +85,7 @@ end
 local function prepare(spec,c)
   if spec.hornAnimation then return spec.hornAnimation end
   local cache={base={},result={},fingers={},scratch={a={},b={},next={},inverse={},delta={},axis={},turn={},rotation={}},pair={{}}}
-  cache.hand=spec.names['DRIVER:RIG_HAND_R'];cache.elbow=spec.names['DRIVER:RIG_ForeArm_R']
+  cache.hand=spec.names['motion.hand.R'];cache.elbow=spec.names['motion.forearm.R']
   cache.firstHand=sample(c,c.hand,0);cache.firstElbow=sample(c,c.elbow,0)
   for i,bone in ipairs(spec.nodes)do
     if spec.sides[i]=='R'then
@@ -97,7 +105,9 @@ function M.apply(spec,out,horn,wheel)
   local elbow=sample(c,c.elbow,p,cache.elbowSample,cache.scratch);cache.elbowSample=elbow
   local rotation=m.rot(wheel);local origin=m.pos(wheel)
   local function point(value,first,live)
-    return m.add(m.add(origin,m.apply(rotation,m.pos(value))),m.scale(m.sub(m.pos(live),m.add(origin,m.apply(rotation,m.pos(first)))),1-weight))
+    local offset=settings.current()
+    local position=m.add(m.add(origin,m.apply(rotation,m.pos(value))),m.scale(m.sub(m.pos(live),m.add(origin,m.apply(rotation,m.pos(first)))),1-weight))
+    return offset and m.add(position,m.scale(m.apply(rotation,offset.position),weight))or position
   end
   local live=cache.base[cache.hand]
   local correction=m.mul(m.rot(live),m.inverse(m.rot(cache.firstHand)))
@@ -107,6 +117,19 @@ function M.apply(spec,out,horn,wheel)
   local goal={wrist=point(hand,cache.firstHand,live),rotation=m.mul(m.rot(turn),m.rot(hand)),
     elbow=point(elbow,cache.firstElbow,cache.base[cache.elbow]),blend=weight,
     forearm=m.mul(m.rot(turn),m.rot(forearm)),helper=m.matrix(m.rot(helper),m.scale(m.pos(helper),spec.sizes.body))}
+  local adjustment=settings.current()
+  if adjustment then
+    local r=adjustment.gripRotation or adjustment.rotation
+    if r[1]~=0 or r[2]~=0 or r[3]~=0 then
+    local a,b,c=math.rad(r[1]),math.rad(r[2]),math.rad(r[3])
+    local sa,ca,sb,cb,sc,cc=math.sin(a),math.cos(a),math.sin(b),math.cos(b),math.sin(c),math.cos(c)
+    local localRotation={cc*cb,cc*sb*sa-sc*ca,cc*sb*ca+sc*sa,sc*cb,sc*sb*sa+cc*ca,sc*sb*ca-cc*sa,-sb,cb*sa,cb*ca}
+    local identity={1,0,0,0,1,0,0,0,1}
+    local offset=blend(cache,m.matrix(identity,{0,0,0}),m.matrix(m.mul(m.mul(rotation,localRotation),m.inverse(rotation)),{0,0,0}),weight)
+    goal.rotation=m.mul(m.rot(offset),goal.rotation)
+    goal.forearm=m.mul(m.rot(offset),goal.forearm)
+    end
+  end
   require('hotw/shiftAnimation').reach(spec,out,'R',nil,1,nil,nil,nil,goal)
   for i,bone in ipairs(spec.nodes)do
     local finger=cache.fingers[i]

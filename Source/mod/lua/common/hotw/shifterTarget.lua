@@ -4,8 +4,8 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Bind once; follow only a real lever's live nodes/prop during rendering.
 local M={}
-local bound,node,pid,offset,present,key,method,embedded
-local contacts,embeddedContacts
+local bound,node,pid,offset,present,key,method,embedded,column
+local contacts,embeddedContacts,flexContacts
 local function validPoint(v)
   return v and type(v.x)=='number'and type(v.y)=='number'and type(v.z)=='number'
     and v.x==v.x and v.y==v.y and v.z==v.z and math.abs(v.x)<100 and math.abs(v.y)<100 and math.abs(v.z)<100
@@ -16,6 +16,19 @@ local function basis(a,b,c)
   if x:squaredLength()<1e-8 or z:squaredLength()<1e-10 then return end
   x:normalize();z:normalize();return x,z:cross(x),z
 end
+local function bindNodeContact(data,entry,mesh,description)
+  local ids,rest={},{}
+  for _,n in pairs(data.nodes or{})do
+    for i,name in ipairs(entry.nodes)do if n.name==name then ids[i]=n.cid;rest[i]=n.pos end end
+  end
+  if not(ids[1]and ids[2]and ids[3])then return end
+  local x,y,z=basis(rest[1],rest[2],rest[3])
+  if not x then return end
+  local delta=vec3(entry.position)-rest[1]
+  embedded={nodes=ids,offset={delta:dot(x),delta:dot(y),delta:dot(z)}}
+  key,method=mesh,description
+  return true
+end
 local function bindEmbedded(data)
   for _,p in pairs(data.props or{})do
     local mesh=p.originalMesh or p.mesh;local entry=embeddedContacts[mesh]
@@ -24,20 +37,7 @@ local function bindEmbedded(data)
       for _,f in pairs(data.flexbodies or{})do
         if(f.originalMesh or f.mesh)==entry.mesh and not f.disabled and not f.hidden then container=true;break end
       end
-      if container then
-        local ids,rest={},{}
-        for _,n in pairs(data.nodes or{})do
-          for i,name in ipairs(entry.nodes)do if n.name==name then ids[i]=n.cid;rest[i]=n.pos end end
-        end
-        if ids[1]and ids[2]and ids[3]then
-          local x,y,z=basis(rest[1],rest[2],rest[3])
-          if x then
-            local delta=vec3(entry.position)-rest[1]
-            embedded={nodes=ids,offset={delta:dot(x),delta:dot(y),delta:dot(z)}}
-            key=mesh;method='embedded grip';return
-          end
-        end
-      end
+      if container and bindNodeContact(data,entry,mesh,'embedded grip') then return end
     end
   end
 end
@@ -57,6 +57,7 @@ end
 local function named(group)
   if type(group)~='string'then return false end
   local s=group:lower()
+  if s:match('_columnshift_[ma]$') then return true end
   return(s:find('shifter',1,true)or s:find('gear_lever',1,true)or s:find('gearlever',1,true)or s:find('shiftknob',1,true))and
     (s:find('knob',1,true)or s:find('stick',1,true)or s:find('lever',1,true)
       or s:match('shifter_[ma]$')or s:match('shifter$'))
@@ -96,7 +97,7 @@ function M.prepare(data)
     end
   end
 end
-function M.reset()bound,node,pid,offset,present,key,method,embedded=nil,nil,nil,nil,false,nil,nil,nil end
+function M.reset()bound,node,pid,offset,present,key,method,embedded,column=nil,nil,nil,nil,false,nil,nil,nil,false end
 function M.bind(data,vehicle)
   if bound==data then return end
   M.reset();bound=data
@@ -138,7 +139,7 @@ function M.bind(data,vehicle)
   end
   if not contacts then
     local catalog=jsonReadFile('/hotw/shifterContacts.json')or{}
-    contacts,embeddedContacts=catalog.props or{},catalog.embedded or{}
+    contacts,embeddedContacts,flexContacts=catalog.props or{},catalog.embedded or{},catalog.flexbodies or{}
   end
   for _,p in pairs(data.props or {})do
     local mesh=p.originalMesh or p.mesh or '';local name=mesh:lower();local func=p.func or ''
@@ -150,15 +151,24 @@ function M.bind(data,vehicle)
         rank=rank-(rangeSelector(name)and 80 or 0)
         if rank>score or(rank==score and mesh<(key or mesh..'~'))then
           node=nil;pid=p.pid;key=mesh;offset=contacts[mesh];score=rank;method=offset and'prop grip'or'prop origin'
+          column=func:match('^[cC]olumnAxis[XY]$')~=nil
         end
       end
     end
   end
-  if not node and not pid then bindEmbedded(data)end
+  if not pid then
+    for _,f in pairs(data.flexbodies or{})do
+      local mesh=f.originalMesh or f.mesh
+      if not f.disabled and not f.hidden and flexContacts[mesh] and bindNodeContact(data,flexContacts[mesh],mesh,'flexbody grip') then break end
+    end
+    if not node and not embedded then bindEmbedded(data)end
+  end
+  column=column or (key~=nil and key:lower():find('column',1,true)~=nil)
   present=node~=nil or pid~=nil or embedded~=nil
 end
 function M.isPresent()return present==true end
 function M.key()return key end
+function M.isColumn()return column==true end
 function M.position(vehicle)
   local point=node and vehicle:getNodePosition(node)or pid and propPoint(vehicle,pid,offset)
   if embedded then
@@ -168,5 +178,5 @@ function M.position(vehicle)
   end
   if validPoint(point)then return point+vehicle:getPosition()end
 end
-function M.diagnostics()return {node=node,prop=pid,offset=offset,present=present==true,method=method,key=key}end
+function M.diagnostics()return {node=embedded and embedded.nodes[1]or node,prop=pid,offset=offset,present=present==true,method=method,key=key,column=column}end
 return M

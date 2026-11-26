@@ -39,7 +39,7 @@ def grip(points,rotation,name):
         selected=points[distance>=distance.max()-.05]
     return (selected.min(0)+selected.max(0))*.5
 
-def extract(raw,wanted):
+def extract(raw,wanted,measure=grip):
     doc=E.fromstring(raw);geos={g.get('id'):g for g in doc.findall('.//'+Q('geometry'))}
     conversion=np.eye(4)
     if doc.findtext('.//'+Q('up_axis'))=='Y_UP':conversion[:3,:3]=[[1,0,0],[0,0,-1],[0,1,0]]
@@ -55,13 +55,13 @@ def extract(raw,wanted):
             rotation=transform[:3,:3]@np.diag(1/scales)
             # The live prop already contains its pivot/orientation; bake ONLY
             # scale, just as in the official pedal contact exporter.
-            result[name]=grip(points*scales,rotation,name).round(7).tolist()
+            result[name]=measure(points*scales,rotation,name).round(7).tolist()
         for child in node.findall(Q('node')):visit(child,transform)
     for scene in doc.findall('.//'+Q('visual_scene')):
         for node in scene.findall(Q('node')):visit(node,conversion)
     return result
 
-def extract_cached(raw,wanted):
+def extract_cached(raw,wanted,measure=grip):
     _,doc=read_cdae(raw);vectors=doc['vectors']
     def array(name,dtype):
         value=vectors[name]
@@ -81,7 +81,7 @@ def extract_cached(raw,wanted):
         mesh=doc['meshes'][obj[2]]
         if mesh['type'] not in (0,3):continue
         points=np.frombuffer(mesh['verts']['data'],dtype='<f4').reshape(-1,3)
-        result[name]=grip(points,world[obj[3]],name).round(7).tolist()
+        result[name]=measure(points,world[obj[3]],name).round(7).tolist()
     return result
 
 def main():

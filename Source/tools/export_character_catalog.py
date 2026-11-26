@@ -32,7 +32,8 @@ def export(destination):
             continue
         directory = destination / 'characters' / character_id
         directory.mkdir(parents=True, exist_ok=True)
-        metadata = {key: character[key] for key in ('id', 'name', 'author')}
+        credit_key='authors'if 'authors'in character else'author'
+        metadata = {key: character[key] for key in ('id', 'name', credit_key)}
         write_json(directory / 'character.json', metadata)
         write_json(directory / 'colors.json', colors.get(character_id, []))
         for field, filename in (('model', 'fullbody.xml'), ('meshes', 'fullbody.json'),
@@ -40,6 +41,8 @@ def export(destination):
                                 ('thumbnail', 'thumbnail.png')):
             path = character[field].lstrip('/')
             content = (mod / path).read_bytes()
+            if field == 'model':
+                assert b'name="bounds"' in content, 'Author seated culling bounds before publishing: '+character_id
             if path in overrides:
                 assert hashlib.sha256(content).hexdigest() == overrides[path]['sourceHash'], path
                 write_json(directory / filename, overrides[path]['content'])
