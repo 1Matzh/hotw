@@ -12,6 +12,10 @@ names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','
 sources={n:(ui/(n+'.vue')).read_text(encoding="utf-8")for n in names}
 templates={n:s.split('<template>',1)[1].split('<script setup>',1)[0].rsplit('</template>',1)[0]for n,s in sources.items()}
 scripts={n:re.sub(r'^import .*$', '',s.split('<script setup>',1)[1].split('</script>',1)[0],flags=re.M)for n,s in sources.items()}
+for name, source in sources.items():
+    imports=re.search(r"import\s*\{([^}]+)\}\s*from ['\"]vue['\"]",source)
+    if imports and 'inject' in {item.strip() for item in imports[1].split(',')}:
+        scripts[name]='const {inject}=Vue;\n'+scripts[name]
 bindings={n:sorted(set(re.findall(r'\b[A-Za-z_$][\w$]*\b',s))-{'name'})for n,s in sources.items()}
 css='\n'.join(m[1]for s in sources.values()for m in re.finditer(r'<style(?: scoped)?>(.*?)</style>',s,re.S))
 characters=json.loads((root/'mod/hotw/characters.json').read_text(encoding='utf-8'))['characters']

@@ -1,5 +1,0 @@
-{
-  "cases":{},
-  "error":"[string \"lua/ge/extensions/hotwPaddlePropsTest.lua\"]:31: Native travel is not 6 mm",
-  "success":false
-}

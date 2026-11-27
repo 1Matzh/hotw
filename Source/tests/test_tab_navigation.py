@@ -18,14 +18,22 @@ vm.createContext(vueContext);vm.runInContext(fs.readFileSync(VUE,'utf8'),vueCont
 const Vue=vueContext.Vue;
 function setup(name,exports,properties={}){
  const mounted=[],unmounted=[],emitted=[],requests=[],timers=new Map();let serial=0;
+ const call=(method,callback)=>{
+  requests.push({method,callback});
+  if(method==='getPedalSettings')callback({success:true,available:false});
+  if(method==='getPassengers')callback({success:true,seats:[],allowed:{},rows:0});
+ };
  const context={...Vue,console,Promise,JSON,Math,performance,
   BngBinding:{},BngButton:{},BngSwitch:{},ACCENTS:{},HotwIcon:{},HotwSelect:{},FeetCalibration:{},LeverCalibration:{},CharacterPanel:{},DebugValues:{},ScaleControl:{},CharacterColors:{},
   window:{getComputedStyle:host=>({visibility:host.hidden?'hidden':'visible'})},document:{activeElement:null},
-  onMounted:f=>mounted.push(f),onBeforeUnmount:f=>unmounted.push(f),
+  onMounted:f=>mounted.push(f),onBeforeUnmount:f=>unmounted.push(f),provide(){},
+  inject:key=>key==='hotwMenuPlayer'?Vue.ref(0):()=>method=>new Promise(resolve=>call(method,resolve)),
+  t:text=>text,useHotwLanguage:()=>Vue.ref({locale:'en-US'}),useUINavState:()=>({isControllerUsed:Vue.ref(false)}),
+  useScopedNav:()=>({isActiveScope:()=>false}),setHotwLanguage(){},
   defineProps:()=>Vue.reactive(properties),defineEmits:()=>(...args)=>emitted.push(args),defineExpose(){},
   setTimeout(f){timers.set(++serial,f);return serial},clearTimeout(id){timers.delete(id)},
   setInterval(){return 1},clearInterval(){},requestAnimationFrame:f=>{f();return 1},cancelAnimationFrame(){},
-  useBridge:()=>({api:{engineLua(source,callback){const method=source.match(/extensions\.hotw\.(\w+)/)[1];requests.push({method,callback});if(method==='getPedalSettings')callback({success:true,available:false})}},events:{emit(){}}})
+  useBridge:()=>({api:{engineLua(source,callback){call(source.match(/extensions\.hotw\.(\w+)/)[1],callback)}},events:{emit(){},on(){},off(){}}})
  };
  vm.createContext(context);
  const source=SCRIPTS[name].replace(/^import .*$/gm,'');
@@ -66,7 +74,7 @@ function key(value,ctrl=false){return {key:value,ctrlKey:ctrl,altKey:false,metaK
  // eventually expose Try again, rather than holding the parent's busy flag.
  const chars=setup('CharacterPanel','characters,selected,busy,failed,load,select',{disabled:false});
  chars.mounted.forEach(f=>f());assert.equal(chars.state.busy.value,true);assert(!chars.emitted.some(([name,value])=>name==='busy'&&value));
- assert.equal(chars.requests[0].method,'getCharacters');
+ assert.equal(chars.requests[0].method,'refreshCharacterDownloads');
  for(const timeout of [...chars.timers.values()])timeout();await settle();
  assert.equal(chars.state.failed.value,true);assert.equal(chars.state.busy.value,false);
  const retry=chars.state.load();chars.requests.at(-1).callback({success:true,characters:[{id:'default'}],selected:'default'});await retry;
@@ -94,5 +102,5 @@ assert "window.addEventListener('keydown',tabShortcut,true)"in main
 assert "window.removeEventListener('keydown',tabShortcut,true)"in main
 assert "events.on('HotwTabInput',nativeTabInput)"in main
 assert "events.off('HotwTabInput',nativeTabInput)"in main
-assert '<HotwIcon name="key-q"'in main and '<HotwIcon name="key-e"'in main
+assert 'name="key-q"'in main and 'name="key-e"'in main
 print('PASS: real Vue navigation, Q/E cycling without panel focus, text/modifier/repeat/hidden guards, catalog timeout/retry, immediate Colors heading, and owned lever busy state.')

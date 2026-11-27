@@ -6,7 +6,8 @@
 -- swap, its replacement. Profiles live elsewhere and are never touched here.
 local function newInstance(require,player)
 local M={}
-local base=player==0 and '/temp/hotw/' or '/temp/hotw/player-'..player..'/'
+local splitRoot='/temp/hotw/splitscreen/'
+local base=player==0 and '/temp/hotw/' or splitRoot..'player-'..player..'/'
 local root=base..'rig-cache/'
 local serial=0
 local groups={
@@ -24,19 +25,28 @@ local function canonical(path)
   if path:sub(1,1)~='/' then path='/'..path end
   return path:gsub('^/temp/settings/','/settings/'):gsub('^/temp/temp/','/temp/')
 end
-local function stem(path,group)
-  path=canonical(path)
-  local rule=groups[group]
-  local folder=rule.root
-  if player==0 and group=='rig' and path:sub(1,#'/settings/hotw/rig-cache/')=='/settings/hotw/rig-cache/' then folder='/settings/hotw/rig-cache/' end
+local function stemIn(path,rule,folder)
   if path:sub(1,#folder)~=folder then return end
   local name=path:sub(#folder+1)
   local base,suffix=name:match('^('..rule.prefix..'%-%d+%-%d+)(.+)$')
   if not base then return end
   for _,allowed in ipairs(rule.suffixes) do if suffix==allowed then return folder..base end end
 end
+local function stem(path,group)
+  path=canonical(path)
+  local rule=groups[group]
+  local folder=rule.root
+  if player==0 and group=='rig' and path:sub(1,#'/settings/hotw/rig-cache/')=='/settings/hotw/rig-cache/' then folder='/settings/hotw/rig-cache/' end
+  return stemIn(path,rule,folder)
+end
 local function prune(folder)
-  if type(FS.directoryRemove)=='function' and FS:directoryExists(folder) and #(FS:findFiles(folder,'*',-1,false,true) or {})==0 then FS:directoryRemove(folder) end
+  if type(FS.directoryRemove)=='function' and FS:directoryExists(folder) and #(FS:findFiles(folder,'*',0,true,true) or {})==0 then FS:directoryRemove(folder) end
+end
+local function pruneSplit()
+  if player==0 then return end
+  for _,mirror in ipairs({'','/temp'})do
+    prune(mirror..base);prune(mirror..splitRoot)
+  end
 end
 local function clean(group,keep,extra)
   local folder=groups[group].root
@@ -44,7 +54,7 @@ local function clean(group,keep,extra)
   if player==0 and group=='rig' then folders[#folders+1]='/settings/hotw/rig-cache/';folders[#folders+1]='/temp/settings/hotw/rig-cache/' end
   local kept,second=stem(keep,group),stem(extra,group)
   for _,folder in ipairs(folders) do
-    for _,path in ipairs(FS:findFiles(folder,'*',0,false,false) or {}) do
+    for _,path in ipairs(FS:findFiles(folder,'*',0,true,false) or {}) do
       local asset=stem(path,group)
       if asset and asset~=kept and asset~=second then FS:removeFile(path) end
     end
@@ -58,6 +68,40 @@ function M.cleanFullBody(keep,extra) clean('body',keep,extra) end
 function M.bodyDirectory()return groups.body.root end
 function M.cleanPedals(keep,extra) clean('pedals',keep,extra) end
 function M.cleanPassengers()clean('passengers')end
+function M.passengerDirectory()return groups.passengers.root end
+function M.pruneDirectories()
+  for _,rule in pairs(groups)do prune(rule.root);prune('/temp'..rule.root) end
+  pruneSplit()
+end
+function M.removePassenger(path)
+  local asset=stem(path..'.dae','passengers')
+  if not asset then return end
+  for _,mirror in ipairs({'','/temp'})do
+    for _,suffix in ipairs(groups.passengers.suffixes)do FS:removeFile(mirror..asset..suffix) end
+    prune(mirror..groups.passengers.root)
+  end
+  pruneSplit()
+end
+function M.cleanLegacySplit()
+  for _,root in ipairs({'/temp/hotw/','/temp/temp/hotw/'})do
+    for _,directory in ipairs(FS:findFiles(root,'player-*',0,false,true) or {})do
+      directory=directory:gsub('\\','/'):gsub('/$','')
+      if directory:sub(1,1)~='/' then directory='/'..directory end
+      if directory:sub(1,#root)==root and directory:sub(#root+1):match('^player%-%d+$') then
+        for _,rule in pairs(groups)do
+          local folder=directory..'/'..rule.root:match('([^/]+/)$')
+          for _,file in ipairs(FS:findFiles(folder,'*',0,true,false) or {})do
+            local path=file:gsub('\\','/')
+            if path:sub(1,1)~='/' then path='/'..path end
+            if stemIn(path,rule,folder) then FS:removeFile(path) end
+          end
+          prune(folder)
+        end
+        prune(directory..'/')
+      end
+    end
+  end
+end
 function M.nativeShape(asset)
   -- Loading a DAE makes the importer prepend /temp/ to its virtual path.
   -- Compile explicitly, then load the binary so all files share one folder.

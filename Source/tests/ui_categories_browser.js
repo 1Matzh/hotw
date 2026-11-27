@@ -13,7 +13,8 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.addScriptTag({path:'G:/SteamLibrary/steamapps/common/BeamNG.drive/ui/lib/ext/vue3/vue.global.js'});
  await page.addStyleTag({content:__CSS__});
  await page.evaluate(({templates,scripts,bindings,characters})=>{
-  Object.assign(window,Vue);window.defineExpose=()=>{};window.controller=ref(false);window.useUINavState=()=>({isControllerUsed:controller});
+  const {inject:vueInject,...globals}=Vue;
+  Object.assign(window,globals);window.defineExpose=()=>{};window.controller=ref(false);window.useUINavState=()=>({isControllerUsed:controller});
   window.languageData=__LANGUAGES__;window.currentLanguage=ref({selected:'auto',locale:'en-US',languages:languageData.languages,messages:{}});
   window.useHotwLanguage=()=>currentLanguage;window.setHotwLanguage=value=>{if(value?.messages)currentLanguage.value=value};
   window.formatAuthors=new Function('language',__AUTHORFORMAT__+';return formatAuthors')(currentLanguage);
@@ -384,6 +385,15 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await hotwDriver.click();
  await page.getByRole('img',{name:'Jogador 1, Rafa, Player 3',exact:true}).waitFor();
  assert.match(await checkmark(hotwDriver).evaluate(e=>getComputedStyle(e).backgroundImage),/33\.3333%.*66\.6667%/);
+ await page.getByRole('tab',{name:'Body',exact:true}).click();
+ await page.getByRole('button',{name:'Position',exact:true}).click();
+ await page.locator('[aria-label="Enable editing"]:visible').check();
+ await page.locator('.hotw-editor-footer').waitFor();
+ await page.evaluate(()=>{splitPlayers=splitPlayers.filter(player=>player.player!==1);triggerGameEvent('HotwSplitScreenChanged')});
+ await page.waitForFunction(()=>requests.some(r=>r.name==='closeHandEditor'&&r.player===1&&r.args[1]===false));
+ await page.locator('.hotw-editor-footer').waitFor({state:'hidden'});
+ assert.equal(await players.getByRole('button',{name:'Jogador 1'}).getAttribute('aria-pressed'),'true');
+ await page.getByRole('tab',{name:'Character',exact:true}).click();
  await page.evaluate(()=>{splitPlayers=[];triggerGameEvent('HotwSplitScreenChanged')});
  await players.waitFor({state:'detached'});
  assert.equal(await checkmark(hotwDriver).getAttribute('style'),null);

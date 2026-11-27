@@ -91,10 +91,12 @@ local function discard(context)
   context.camera.restoreOccupants(context.vehicle)
   for _,actor in pairs(context.actors)do renderer.remove(actor)end
 end
-local function context(vehicle,data,player,camera)
+local function context(vehicle,data,player)
   local id=vehicle:getID();local value=contexts[id]
   if value and (value.data~=data or value.player~=player) then discard(value);contexts[id]=nil;value=nil end
   if not value then
+    local camera=player==0 and cameraPolicy or require('hotw/splitScreenDrivers').module(player,'hotw/cameraPolicy')
+    if not camera then return end
     local seats,rows=bindings.discover(vehicle,data)
     value={vehicle=id,data=data,player=player,camera=camera,key=key(vehicle,data),seats=seats,rows=rows,actors={},cameraSeats={}}
     contexts[id]=value
@@ -110,8 +112,6 @@ local function context(vehicle,data,player,camera)
   return value
 end
 local function current(player)
-  local camera=player==0 and cameraPolicy or require('hotw/splitScreenDrivers').module(player,'hotw/cameraPolicy')
-  if not camera then return end
   -- Walking has its own player vehicle. Keep the last seated vehicle until
   -- the player enters another car, without transferring passengers to it.
   if gameplay_walk and gameplay_walk.isWalking(player)then
@@ -122,7 +122,7 @@ local function current(player)
   end
   local vehicle=be:getPlayerVehicle(player)
   local bundle=vehicle and core_vehicle_manager.getVehicleData(vehicle:getID())
-  if vehicle and bundle and bundle.vdata then owners[player]=vehicle:getID();return context(vehicle,bundle.vdata,player,camera),vehicle end
+  if vehicle and bundle and bundle.vdata then owners[player]=vehicle:getID();return context(vehicle,bundle.vdata,player),vehicle end
 end
 local function allowed(player)
   local saved=preferences(player)
@@ -156,7 +156,10 @@ local function reconcile(value,vehicle,visible,dt,dtReal)
     value.cameraSeats[seat.id]=seat.driver or seat.blocked or show
     if actor and (actor.character~=id or not character)then renderer.remove(actor);value.actors[seat.id]=nil;actor=nil end
     if show then
-      if not actor then actor=renderer.create(character,seat);value.actors[seat.id]=actor end
+      if not actor then
+        local cache=value.player~=0 and require('hotw/splitScreenDrivers').module(value.player,'hotw/rigCache')
+        actor=renderer.create(character,seat,cache);value.actors[seat.id]=actor
+      end
       local position,rotation=bindings.world(vehicle,seat)
       if position then
         local origin=position+rotation*value.driverOffset

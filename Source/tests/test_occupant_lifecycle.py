@@ -47,6 +47,8 @@ local function run(mode)
   local hotw,loader
   local invalidations,phases,reloads,unloads,registrations,scans=0,0,0,0,0,0
   local vehicles={}
+  local split,assignments,assignmentEditing=false,{[0]=1,[1]=2},false
+  local cameras={[0]={cam='driver'},[1]={cam='orbit'}}
   local visualReplies,visualSyncs={},{}
   local function stock(id)
     local data={props=id==3 and {} or {[0]={mesh='character_head',partPath='/seat/occupant_generic',cid=7}},
@@ -96,6 +98,8 @@ local function run(mode)
     require=function(name)
       if name=='hotw/uiSettings'then return settings end
       if name=='hotw/wheelSettings'then return wheels end
+      if name=='hotw/leverSettings'then return {handbrake=blank} end
+      if name=='hotw/splitScreenDrivers'then return {players=function()if split then return {0,1}end end,clear=function()end} end
       if name=='jbeam/loader'then return loader end
       return blank
     end,
@@ -113,7 +117,16 @@ local function run(mode)
     be={getObjectCount=function()scans=scans+1;return #vehicles end,
       getObject=function(_,i)return vehicles[i+1]end,
       getObjectByID=function(_,id)return vehicles[id]end,
-      getPlayerVehicle=function()return vehicles[1]end},
+      getPlayerVehicleID=function(_,p)return assignments[p]or -1 end,
+      enterVehicle=function(_,p,vehicle)assignments[p]=vehicle:getID()end,
+      getPlayerVehicle=function(_,p)return vehicles[assignments[p or 0]]end},
+    core_multiseat={getPlayers=function()if split or mode=='multiseatToggle'then return {0,1}end return {0}end,
+      beginConfigurationEdit=function()assignmentEditing=true end,
+      endConfigurationEdit=function()assignmentEditing=false end,
+      isConfigurationEditActive=function()return assignmentEditing end},
+    core_camera={getContextIdForPlayer=function(p)return p end,
+      getContextCameraState=function(p)return cameras[p]end,
+      setContextCameraState=function(p,value)cameras[p]=value end},
   },{__index=_G})
   env.extensions={unload=function(name)
     assert(name=='hotw');unloads=unloads+1;loaded=false;hotw.onExtensionUnloaded()
@@ -121,13 +134,14 @@ local function run(mode)
   local chunk=assert(loadstring(extension_source));setfenv(chunk,env);hotw=chunk()
   for id=1,3 do
     local vehicle={getID=function()return id end}
-    function vehicle:reload()
+    function vehicle:reload(external)
       assert(replay~='playback','Reload must not interrupt recorded state')
-      if self.bundle then
-        if self.bundle.activePlayer==nil then
-          assert(self.autoEnterVehicle=='false','Parked vehicle stole player control')
-        else
-          assert(self.autoEnterVehiclePlayer==tostring(self.bundle.activePlayer),'Wrong player on reload')
+      if self.bundle and not external then
+        assert(self.autoEnterVehicle=='false','Occupant reload allowed native auto-entry')
+        if split or mode=='multiseatToggle' then
+          assert(assignmentEditing,'Assignments were not protected during native reload')
+          assignments[0],assignments[1]=assignments[1],assignments[0]
+          cameras[0],cameras[1]={cam='free'},{cam='free'}
         end
       end
       reloads=reloads+1
@@ -163,10 +177,18 @@ local function run(mode)
     return
   end
   check(true)
-  if mode=='toggle'then
+  if mode=='splitToggle' or mode=='multiseatToggle'then
+    split=mode=='splitToggle'
+    for _,enabled in ipairs({false,true,false,true})do
+      hotw.setEnabled(enabled);pump(.01);check(enabled)
+      assert(assignments[0]==1 and assignments[1]==2,'Occupant reload switched player vehicles')
+      assert(not assignmentEditing,'Occupant reload left multiseat locked')
+      assert(cameras[0].cam=='driver' and cameras[1].cam=='orbit','Occupant reload switched player cameras')
+    end
+  elseif mode=='toggle'then
     hotw.setEnabled(false)
     -- Reproduce the cause with BeamNG's real cache: reload skips Phase 2.
-    local before=phases;vehicles[1].autoEnterVehiclePlayer='0';vehicles[1]:reload()
+    local before=phases;vehicles[1]:reload(true)
     assert(phases==before);check(true)
     pump(.01);check(false);assert(invalidations==1)
     local before=reloads;for i=1,20 do pump(.01)end
@@ -183,7 +205,7 @@ local function run(mode)
     assert(#visualReplies==3,'Forced unload lost pending native visual sync')
     for _,callback in ipairs(visualReplies)do callback()end
     for id=1,3 do assert(visualSyncs[id]==1,'Native bridge did not finish after unload')end
-    vehicles[1]:reload();check(false)
+    vehicles[1]:reload(true);check(false)
   else
     if mode=='replayToggle'or mode=='replayDisable'then replay='playback'end
     if mode=='replayToggle'then
@@ -212,13 +234,13 @@ local function run(mode)
       end
       assert(unloads==1,'Repository disable must finish unloading');check(false)
       -- Cache cannot retain the replacement after the extension disappears.
-      vehicles[1]:reload();check(false)
+      vehicles[1]:reload(true);check(false)
       mounted=true;loaded=true;hotw.onModActivated({modID='HANDSONTHEWHEEL'})
       pump(.01);check(true);assert(registrations==1)
     end
   end
 end
-for _,mode in ipairs({'startup','toggle','disable','replayToggle','replayDisable','unload','immediateUnload'})do run(mode)end
+for _,mode in ipairs({'startup','toggle','splitToggle','multiseatToggle','disable','replayToggle','replayDisable','unload','immediateUnload'})do run(mode)end
 ''')
 print('PASS: native spawn-cache reproduction; toggle off/on; all loaded vehicles; torso-only seats; '
       'repository unmount/re-activation; replay deferral; unload restoration; seat metadata preserved.')

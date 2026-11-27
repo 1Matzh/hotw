@@ -51,3 +51,43 @@ assert(deleted==60,'Cleanup did not release every partially created native objec
 assert(disk['/vehicles/test/test.cdae'],'Cleanup touched the source vehicle')
 ''')
 print('PASS: 20 failed native extractions release source copies, compiled mirrors, metadata and partial objects; source vehicle preserved.')
+lua.execute('''
+local old='/temp/hotw/player-1/full-body/body-123-1_native.cdae'
+local foreign='/temp/hotw/player-1/full-body/notes.txt'
+local dirs={['/temp/hotw/player-1/']=true,['/temp/hotw/player-1/full-body/']=true}
+local disk={[old]=true,[foreign]=true}
+FS={
+  directoryExists=function(_,path)return dirs[path]end,
+  findFiles=function(_,folder,_,_,files,directories)
+    local result={}
+    if files then
+      for path in pairs(disk)do
+        if path:sub(1,#folder)==folder and not path:sub(#folder+1):find('/') then result[#result+1]=path end
+      end
+    end
+    if directories then
+      for path in pairs(dirs)do
+        if path:sub(1,#folder)==folder and path:sub(#folder+1):match('^[^/]+/$') then result[#result+1]=path end
+      end
+    end
+    return result
+  end,
+  removeFile=function(_,path)disk[path]=nil end,
+  directoryRemove=function(_,path)dirs[path]=nil end,
+}
+local cache=require('hotw/rigCache')
+cache.cleanLegacySplit()
+assert(not disk[old] and disk[foreign] and dirs['/temp/hotw/player-1/'],'Legacy cleanup removed foreign contents')
+disk[foreign]=nil
+cache.cleanLegacySplit()
+assert(not next(dirs),'Empty legacy directories survived')
+local p1,p2=cache,cache.newInstance(require,1)
+assert(p1.bodyDirectory()=='/temp/hotw/full-body/')
+assert(p2.bodyDirectory()=='/temp/hotw/splitscreen/player-1/full-body/')
+local stem=p2.passengerDirectory()..'passenger-123-1'
+disk[stem..'_native.cdae']=true
+disk[p1.passengerDirectory()..'passenger-123-1_native.cdae']=true
+p2.removePassenger(stem)
+assert(not disk[stem..'_native.cdae'] and disk[p1.passengerDirectory()..'passenger-123-1_native.cdae'])
+''')
+print('PASS: split-screen caches use a dedicated directory; stale owned files and empty legacy directories are cleaned without touching shared or foreign files.')

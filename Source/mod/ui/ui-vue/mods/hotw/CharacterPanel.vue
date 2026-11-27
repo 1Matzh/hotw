@@ -90,7 +90,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
 <script setup>
 import {t,formatAuthors} from './i18n.js'
-import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {vBngOnUiNav} from '@/common/directives'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'

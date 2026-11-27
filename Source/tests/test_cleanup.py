@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory(prefix='cleanup-check-',dir=root/'Source/experi
             'Source/references/screenshot.png']
     keep=['Dist/hotw-0.4.0.zip','Media/final-images.zip','Source/backups/hotw-0.4.0-release.zip',
           'Source/experiments/run/result.json','Source/experiments/ac_driver/arms_animated.blend',
+          'Source/experiments/catalog/.git/HEAD','Source/experiments/catalog/characters/texture.png',
+          'Source/experiments/worktree/.git','Source/experiments/worktree/characters/texture.png',
           'Source/assets/character.png','Source/mod/hotw/texture.png','Source/references/report.json']
     for name in remove+keep:
         p=project/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(name.encode())
@@ -33,4 +35,4 @@ with tempfile.TemporaryDirectory(prefix='cleanup-check-',dir=root/'Source/experi
     assert result.returncode==0,result.stderr
     assert all(not(project/name).exists()for name in remove),'Generated file survived'
     assert all((project/name).read_bytes()==name.encode()for name in keep),'Source/report/media/release was removed'
-print('PASS: cleanup preview is read-only; generated captures/logs/test/video ZIPs and old backups removed; sources, JSON reports, release and final media preserved.')
+print('PASS: preview is read-only; cleanup removes generated files and keeps sources, reports, releases, final media and nested Git workspaces.')

@@ -173,8 +173,8 @@ local function visibility(preferences,interior,view)
   if key==visibilityKey then return end; visibilityKey=key
   -- StaticShape masks apply to the whole object. Share the posed shape and
   -- display only the pieces removed from the interior in its other views.
-  if not split then deleteExteriorHead()
-  elseif showExterior and not exteriorHead then createExteriorHead() end
+  if showExterior and not exteriorHead then createExteriorHead()
+  elseif not split and exteriorHead then deleteExteriorHead() end
   for _,mesh in ipairs(meshList) do
     local name=mesh.name; local show,exterior
     if name:find('rig_hotw_gloves_',1,true) then show=preferences.hands
@@ -269,9 +269,10 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local camera=not interior and inverse*(core_camera.getPosition(view)-origin) or nil
   local follow=headLook.followEnabled(interior,animation.headMovement,animation.headView)
   local direction=headLook.direction(interior,forward,camera,m.pos(spec.rest[spec.names['motion.head']]))
+  local straight=animation.headStraight==true and not (interior and follow)
   local headForward=inverse*vehicle:getDirectionVector()
-  local headUp=animation.headStraight and inverse*vehicle:getDirectionVectorUp() or nil
-  direction=headLook.select(direction,headForward,headUp,follow,animation.headStraight==true)
+  local headUp=straight and inverse*vehicle:getDirectionVectorUp() or nil
+  direction=headLook.select(direction,headForward,headUp,follow,straight)
   local look=headLook.update(direction,dtReal or dt,vehicle:getID(),headUp and 0 or animation.headTilt)
   look.up=headUp and {headUp.x,headUp.y,headUp.z} or nil
   look.tilt=headUp and math.rad(animation.headTilt or 0) or nil

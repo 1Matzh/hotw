@@ -11,6 +11,7 @@ from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common').replace('\\','/'))
 lua.execute(r'''
+function log(level,tag,message)if level=='E' then error(tag..': '..message)end end
 function deepcopy(t)if type(t)~='table'then return t end local c={}for k,v in pairs(t)do c[k]=deepcopy(v)end return c end
 local disk,objects={},{}
 local reads,writes,bakes,prepares,shapes,compiles,creates=0,0,0,0,0,0,0
@@ -48,7 +49,7 @@ end
 function jsonWriteFile()error('Vehicle switching must not save anything')end
 function readFile(path)
  reads=reads+1
- if path=='/hotw/rigged/driver.dae'then return 'immutable steering source'end
+ if path=='/hotw/motion/driver.dae'then return 'immutable steering source'end
  return disk[path]
 end
 function writeFile(path,value)
@@ -62,7 +63,7 @@ package.loaded['hotw/clipIK']={rigMath=poseMath,
  liveEditor=function(c,s,f)return{live=true,values=c,side=s,field=f,clips={},revision=0}end}
 local editorConfig
 local actor={fullBodyActive=true,setPreview=function()end,hide=function()end,clear=function()end,
- setAsset=function(path,edit)assert(path=='/hotw/rigged/driver.dae');editorConfig=edit end,
+ setAsset=function(path,edit)assert(path=='/hotw/motion/driver.dae');editorConfig=edit end,
  getFrame=function()return{steeringAngle=0}end,draw=function()return 49/99,0 end}
 package.loaded['hotw/animatedActor']=actor
 package.loaded['hotw/fullBodyRig']={prepare=function(source)
@@ -79,7 +80,7 @@ package.loaded['hotw/handGizmo']={hide=function()end}
 package.loaded['hotw/characterColors']={attach=function()colorsAttached=colorsAttached+1 end,detach=function()colorsDetached=colorsDetached+1 end}
 package.loaded['hotw/characters']={current=function()return{id='default',model='/model.dae',nativeReady=true,materials='/materials.json',meshes='/meshes.json'}end}
 package.loaded['hotw/wheelFrame']={rotation=function()return{}end}
-package.loaded['hotw/rigCache']={clean=function()end,cleanFullBody=function()
+package.loaded['hotw/rigCache']={clean=function()end,bodyDirectory=function()return '/temp/hotw/full-body/'end,cleanFullBody=function()
  for path in pairs(disk)do if path:find('/temp/hotw/full-body/',1,true)==1 then disk[path]=nil end end
 end,nativeShape=function(path)compiles=compiles+1;return path:gsub('%.dae$','_native.cdae')end}
 function hptimer()return{stopAndReset=function()end}end

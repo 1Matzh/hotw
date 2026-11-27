@@ -192,4 +192,33 @@ for body in (np.eye(3),body):
     assert lua.eval('rawequal')(look.select(d,f,u,True,False),d),'Free tracking lost vertical camera motion'
     straight=look.select(None,f,u,True,True)
     np.testing.assert_allclose([straight.x,straight.y,straight.z],car_forward,atol=1e-7)
-print('PASS: all four head option combinations; combined mode tracks yaw only, remains level through camera elevation/rotated Body, preserves tilt and rear-camera rest.')
+print('PASS: external camera combinations; straight mode tracks yaw only, remains level through camera elevation/rotated Body, preserves tilt and rear-camera rest.')
+
+# Run the driver's production look block to cover switches between camera modes.
+driver_block=renderer[renderer.index('  local follow=headLook.followEnabled'):renderer.index('  handbrake.bind')]
+driver_look=lua.execute('''
+local headLook=require('hotw/headLook').new()
+local function vector(x,y,z) return {x=x,y=y,z=z} end
+local inverse=setmetatable({}, {__mul=function(_,v) return v end})
+local vehicle={getDirectionVector=function()return vector(0,-1,0)end,
+    getDirectionVectorUp=function()return vector(0,0,1)end,getID=function()return 1 end}
+local spec={rest={{0,0,0}},names={['motion.head']=1}}
+local m={pos=function(head)return head end}
+return function(interior,forward,camera,animation)
+local dt=1/60
+'''+driver_block+'''
+return look
+end
+''')
+for interior,view,straight,expected_pitch in (
+    (True,True,True,30),(True,True,True,-22),(False,True,True,0),
+    (True,False,True,0),(True,False,False,0),(False,False,False,30),
+):
+    pitch=-22 if expected_pitch<0 else 30
+    target=direction(20,pitch)
+    options=table(dict(headView=view,headStraight=straight,headMovement=True,headTilt=0))
+    for _ in range(120):v=driver_look(interior,target,target,options)
+    _,pose=rig.pose(spec,.5,ident,None,None,0,None,None,v)
+    facing=matrix(pose[head])[:3,:3]@np.array([0,-1,0])
+    np.testing.assert_allclose(math.degrees(math.atan2(-facing[2],np.linalg.norm(facing[:2]))),expected_pitch,atol=.002)
+print('PASS: driver camera follows vertical look with both settings on and restores straight mode when leaving first person.')

@@ -50,7 +50,7 @@ O catálogo inclui oito modelos de taikoro3 e o Takumi de Zenkay e Neitancrost. 
 - `Source/tools/`: exportação, build, instalação e limpeza.
 - `Source/tests/`: testes locais e roteiros de validação no jogo.
 - `Source/docs/`: documentação técnica e histórico das correções.
-- `Source/experiments/`: arquivos de referência e resultados de validação locais.
+- `Source/experiments/`: insumos de testes e de autoria, além de saídas de validação locais. Relatórios históricos de execução podem ser consultados no histórico do Git.
 - `Dist/`: pacotes e demais saídas geradas localmente.
 - `Media/`: ZIP final das imagens e textos preparados para o vídeo.
 

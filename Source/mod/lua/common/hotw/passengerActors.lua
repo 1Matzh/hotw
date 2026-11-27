@@ -17,8 +17,8 @@ local function transform(a,matrix)
   local q=quat(matrix:toQuatF()):toTorqueQuat()
   return string.format('%.9g %.9g %.9g %.9g %.9g %.9g %.9g',a[4],a[8],a[12],q.x,q.y,q.z,math.rad(q.w))
 end
-local function stem()
-  serial=serial+1;return root..'passenger-'..os.time()..'-'..serial,serial
+local function stem(folder)
+  serial=serial+1;return (folder or root)..'passenger-'..os.time()..'-'..serial,serial
 end
 local function template(character)
   if templates[character.id]then return templates[character.id]end
@@ -31,9 +31,12 @@ local function template(character)
   local value={asset=asset,spec=spec,base=base,meshes=assert(jsonReadFile(character.meshes)).meshes}
   templates[character.id]=value;return value
 end
-function M.create(character,seat)
+function M.create(character,seat,cache)
   local value=template(character)
-  local path,number=stem()
+  cache=cache or require('hotw/rigCache')
+  local folder=cache.passengerDirectory()
+  FS:directoryCreate(folder,true)
+  local path,number=stem(folder)
   local suffix=os.time()..'_'..number
   local definition,constructor,name='hotwPassengerData_'..suffix,'hotwPassengerShape_'..suffix,'hotwPassenger_'..suffix
   local asset=path..'_native.cdae'
@@ -59,7 +62,7 @@ function M.create(character,seat)
   local actor={object=object,character=character.id,visible=false,definition=assert(scenetree.findObject(definition)),constructor=assert(scenetree.findObject(constructor)),
     template=value,spec=value.spec,base=value.base,out=deepcopy(value.base),locals={},previous={},matrix=MatrixF(true),worldMatrix=MatrixF(true),worldColumn=vec3(),worldTransform={},transformWrites=0,tick=false,
     physics=require('hotw/headPhysics').new(),look=require('hotw/headLook').new(),eyes=require('hotw/eyeLook').new(number),nodeWrites=0,updates=0,
-    poseScript=path..'_pose.cs',inspectScript=path..'_inspect.cs'}
+    poseScript=path..'_pose.cs',inspectScript=path..'_inspect.cs',cache=cache,path=path}
   actor.animation=require('hotw/passengerAnimation').new(value.spec,value.base,number)
   actor.aimSpec={names=value.spec.names,rest=value.base}
   actor.aimPose={};for i,a in ipairs(value.base)do actor.aimPose[i]=a end
@@ -193,7 +196,12 @@ function M.motionBounds(actor)
   return box
 end
 function M.hide(actor)if actor and actor.visible then actor.object:setHidden(true);actor.hidden=true;actor.visible=false;actor.physics.reset();actor.look.reset()end end
-function M.remove(actor)if actor and actors[actor]then actor.object:delete();actor.definition:delete();actor.constructor:delete();actors[actor]=nil end end
+function M.remove(actor)
+  if actor and actors[actor] then
+    actor.object:delete();actor.definition:delete();actor.constructor:delete();actors[actor]=nil
+    actor.cache.removePassenger(actor.path)
+  end
+end
 function M.hideAll()for actor in pairs(actors)do M.hide(actor)end end
 function M.clear()
   for actor in pairs(actors)do M.remove(actor)end

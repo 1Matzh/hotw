@@ -43,10 +43,11 @@ assert(meshes.clear()==0,'Cleanup is not idempotent')
 for _,folder in ipairs(roots)do for path in pairs(disk)do if path:sub(1,#folder)==folder then disk[path]=nil end end end
 meshes.clear();assert(not dirs[roots[1]]and not dirs[roots[2]],'Empty owned folders not pruned')
 ''')
-# Production hooks must not delete meshes on Tab/reset or an in-mission reload.
+# The game can reload cars when an imported mesh is deleted mid-mission.
 text=(root/'mod/lua/ge/extensions/hotw.lua').read_text(encoding='utf-8')
-assert "if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear()end"in text
-for event in ('M.onExtensionUnloaded','M.onClientEndMission'):
- line=next(line for line in text.splitlines()if line.startswith(event))
- assert "require('hotw/paddleMeshes').clear()"in line
-print('PASS: 100 cleanup cycles, both temp paths, exact names/extensions, unknown/backup/nested/traversal/vehicle/other-mod files protected, empty folders only, mission/unload hooks.')
+clear="require('hotw/paddleMeshes').clear()"
+assert f'if scenetree and not scenetree.MissionGroup then {clear} end' in text
+unload,mission_end=text.split('M.onExtensionUnloaded = function()',1)[1].split('M.onClientEndMission = function()',1)
+assert clear not in unload
+assert clear in mission_end.split('M.onPreRender =',1)[0]
+print('PASS: 100 cleanup cycles, both temp paths, exact names/extensions, foreign files protected, empty folders only, imported meshes kept until mission end.')

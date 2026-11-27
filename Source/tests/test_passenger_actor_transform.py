@@ -28,7 +28,9 @@ readFile=function(path)return cache[path]or realRead(path)or 'compiled' end
 writeFile=function(path,value)cache[path]=value;return true end
 FS={directoryCreate=function()end}
 loadJsonMaterialsFile=function()end
-package.loaded['hotw/rigCache']={nativeShape=function(path)return path..'.cdae'end}
+package.loaded['hotw/rigCache']={nativeShape=function(path)return path..'.cdae'end,
+ passengerDirectory=function()return '/temp/hotw/passengers/'end,
+ removePassenger=function(path)assert(path:match('^/temp/hotw/passengers/passenger%-%d+%-%d+$'))end}
 require('hotw/fullBodyRig').shape=function()return 'test shape'end
 function MatrixF()
  local rows={}

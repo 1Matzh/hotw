@@ -26,6 +26,9 @@ local occupantRefresh=false
 local occupantCacheDirty=false
 local occupantsReleased=false
 local occupantVisualRefresh={}
+local occupantReloadPlayers
+local startOccupantReload
+local occupantAssignmentLock
 local defaultProfile={center_m={0,0,0},radius_m=.19,lateral_axis={1,0,0},normal_axis={0,1,0}}
 local steeringState={}
 
@@ -177,6 +180,7 @@ local function diagnostics()
 end
 
 M.onExtensionLoaded = function()
+  require('hotw/rigCache').cleanLegacySplit()
   if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear() end
   loadProfiles()
   occupantCacheDirty=true
@@ -211,6 +215,10 @@ end
 
 function M.onModDeactivated(mod)
   if not ownMod(mod) or FS:fileExists('/scripts/hotw/modScript.lua') then return end
+  startOccupantReload()
+  if type(be.queueAllObjectLua)=='function' then
+    be:queueAllObjectLua("if extensions.hotw_shiftEvents then extensions.unload('hotw_shiftEvents') end")
+  end
   deactivating=true
   occupantCacheDirty=true
   occupantsReleased=false
@@ -241,6 +249,59 @@ local function occupantMeshesNeedRefresh(entries,stockMesh,needsEmpty)
     end
   end
   return false
+end
+
+local function reloadPlayers()
+  local players=splitDrivers.players() or (core_multiseat and core_multiseat.getPlayers())
+  return players and #players>0 and players or {0}
+end
+
+startOccupantReload=function()
+  if occupantReloadPlayers then return end
+  local players=reloadPlayers()
+  local snapshot={}
+  for _,player in ipairs(players)do
+    local id=be:getPlayerVehicleID(player)
+    local context=core_camera.getContextIdForPlayer(player)
+    if id and id>=0 then
+      snapshot[player]={id=id,camera=core_camera.getContextCameraState(context)}
+    end
+  end
+  occupantReloadPlayers=snapshot
+  -- Native vehicle loading asks multiseat to fill free assignments. Keep
+  -- the current devices assigned while the cars disappear and reappear.
+  local multiseat=core_multiseat
+  if #players>1 and multiseat and multiseat.beginConfigurationEdit
+    and multiseat.endConfigurationEdit and multiseat.isConfigurationEditActive
+    and not multiseat.isConfigurationEditActive() then
+    multiseat.beginConfigurationEdit()
+    occupantAssignmentLock=multiseat
+  end
+end
+
+local function releaseOccupantAssignments()
+  local multiseat=occupantAssignmentLock
+  occupantAssignmentLock=nil
+  if multiseat then multiseat.endConfigurationEdit() end
+end
+
+local function finishReloadPlayers()
+  if next(occupantVisualRefresh) or not occupantReloadPlayers then return end
+  local snapshot=occupantReloadPlayers
+  occupantReloadPlayers=nil
+  local ok,err=pcall(function()
+    for _,player in ipairs(reloadPlayers())do
+      local saved=snapshot[player]
+      local vehicle=saved and be:getObjectByID(saved.id)
+      if vehicle then
+        if be:getPlayerVehicleID(player)~=saved.id then be:enterVehicle(player,vehicle) end
+        local context=core_camera.getContextIdForPlayer(player)
+        if saved.camera and (context or player==0) then core_camera.setContextCameraState(context,saved.camera) end
+      end
+    end
+  end)
+  releaseOccupantAssignments()
+  if not ok then log('E','hotw','Could not restore player assignments: '..tostring(err)) end
 end
 
 local function refreshOccupants()
@@ -286,18 +347,16 @@ local function refreshOccupants()
     local data=bundle and bundle.vdata
     if vehicle and data and not occupantVisualRefresh[id] and (occupantMeshesNeedRefresh(data.props,'character_head',needsEmpty)
         or occupantMeshesNeedRefresh(data.flexbodies,'character_torso',needsEmpty)) then
-      -- Native respawn auto-enters player 0 unless explicitly told otherwise.
-      -- Parked/AI vehicles must not take control away from the current vehicle.
-      if bundle.activePlayer==nil then
-        vehicle.autoEnterVehicle='false'
-      else
-        vehicle.autoEnterVehiclePlayer=tostring(bundle.activePlayer)
-      end
+      -- Multiseat can reseat players while each car reloads. Keep the
+      -- roster's real assignments until all replacement bundles settle.
+      startOccupantReload()
+      vehicle.autoEnterVehicle='false'
       occupantVisualRefresh[id]={data=data,frames=0}
       vehicle:reload()
     end
   end
   if next(occupantVisualRefresh)then return false end
+  finishReloadPlayers()
   if deactivating then occupantsReleased=true end
   return true
 end
@@ -315,23 +374,33 @@ end
 local function finishOfficialOccupantsAfterUnload()
   -- The mod manager can unload Lua while a vehicle is still being rebuilt.
   -- A native bridge reply survives that unload and arrives after its VM is ready.
-  if not (core_vehicleBridge and core_vehicleBridge.requestValue)then return end
+  if not (core_vehicleBridge and core_vehicleBridge.requestValue)then
+    occupantVisualRefresh={}
+    finishReloadPlayers()
+    return
+  end
   for id in pairs(occupantVisualRefresh)do
     local vehicle=be:getObjectByID(id)
     if vehicle then
       core_vehicleBridge.requestValue(vehicle,function()
         if not deactivating then return end
+        occupantVisualRefresh[id]=nil
         local bundle=core_vehicle_manager.getVehicleData(id)
         local data=bundle and bundle.vdata
         local native=gameplay_seatOccupants
-        if not(data and native and be:getObjectByID(id))then return end
-        if occupantMeshesNeedRefresh(data.props,'character_head',false)
-          or occupantMeshesNeedRefresh(data.flexbodies,'character_torso',false)then return end
-        if native.onVehicleResetted then native.onVehicleResetted(id)end
-        if native.refreshOccupantMeshes then native.refreshOccupantMeshes(id)end
+        if data and native and be:getObjectByID(id)
+          and not occupantMeshesNeedRefresh(data.props,'character_head',false)
+          and not occupantMeshesNeedRefresh(data.flexbodies,'character_torso',false) then
+          if native.onVehicleResetted then native.onVehicleResetted(id)end
+          if native.refreshOccupantMeshes then native.refreshOccupantMeshes(id)end
+        end
+        finishReloadPlayers()
       end,'getCargoContainers')
+    else
+      occupantVisualRefresh[id]=nil
     end
   end
+  finishReloadPlayers()
 end
 
 M.onExtensionUnloaded = function()
@@ -342,10 +411,19 @@ M.onExtensionUnloaded = function()
     refreshOccupants()
   end
   if tabInput then tabInput.setEnabled(false) end
-  passengers.clear();splitDrivers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); uiSettings.clearSession(); motionBlurMask.clear()
+  -- Deleting an imported paddle mesh while the level is active can trigger
+  -- another native vehicle reload. Keep the cache until mission end or load.
+  passengers.clear();splitDrivers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();wheelSettings.clearSession();uiSettings.clearSession();motionBlurMask.clear()
   finishOfficialOccupantsAfterUnload()
 end
-M.onClientEndMission = function() if tabInput then tabInput.setEnabled(false) end; passengers.clear();passengersFailed=false;splitDrivers.clear();preview.clear();require('hotw/paddleMeshes').clear(); wheelSettings.clearSession(); require('hotw/uiSettings').clearSession(); motionBlurMask.clear() end
+M.onClientEndMission = function()
+  occupantVisualRefresh,occupantReloadPlayers={},nil
+  releaseOccupantAssignments()
+  if tabInput then tabInput.setEnabled(false) end
+  passengers.clear();passengersFailed=false;splitDrivers.clear();preview.clear()
+  require('hotw/paddleMeshes').clear();wheelSettings.clearSession();uiSettings.clearSession();motionBlurMask.clear()
+  require('hotw/rigCache').pruneDirectories()
+end
 M.onPreRender = onPreRender
 M.onReplayCoreEvent = cameraPolicy.invalidatePresence
 local characterDownloadsDirty=false

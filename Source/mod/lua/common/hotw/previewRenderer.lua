@@ -13,6 +13,7 @@ local owner,pid,anchorWheelPid
 local stats={backend='vehicle prop',pose='neutral'}
 local meshName='hotw_arms_prop'
 function M.hide()
+  stats.drawing=false
   actor.hide()
   fullBody.hide()
   if owner and pid then
@@ -140,7 +141,7 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
     if actorFailed then stats.backend='unavailable'; stats.pose='none' end
     prop:setVisible(false)
   end
-  stats.drawing=visible==true and prop~=nil
+  stats.drawing=visible==true and prop~=nil and not actorFailed
   stats.status=actorFailed and 'Static fallback: native animation failed' or 'Native steering clip active'
   return prop~=nil and not actorFailed
 end

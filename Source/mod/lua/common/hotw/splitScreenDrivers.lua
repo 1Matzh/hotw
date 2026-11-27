@@ -79,6 +79,7 @@ local function remove(player)
   if not state then return end
   state.preview.clear()
   state.wheels.clearSession()
+  state.module('hotw/rigCache').pruneDirectories()
   states[player]=nil
 end
 
@@ -106,17 +107,18 @@ function M.update(players,primary,draw,dt,dtReal)
           state.vehicleId,state.failed=id,false
         end
         if not state.failed then
-          local ok,drawn=pcall(draw,state.preview,vehicle,state.steering,dt,dtReal,player)
+          local ok,drawn=pcall(function()
+            if not draw(state.preview,vehicle,state.steering,dt,dtReal,player) then return false end
+            state.module('hotw/editorCamera').update()
+            state.module('hotw/handGizmo').draw()
+            state.module('hotw/debugRenderer').draw(state.wheels.currentValues())
+            return true
+          end)
           if not ok then
             log('E','hotw.splitScreen','Player '..(player+1)..': '..tostring(drawn))
             state.failed=true
           end
           if not ok or not drawn then state.preview.hide() end
-          if ok and drawn then
-            state.module('hotw/editorCamera').update()
-            state.module('hotw/handGizmo').draw()
-            state.module('hotw/debugRenderer').draw(state.wheels.currentValues())
-          end
         end
       end
     end

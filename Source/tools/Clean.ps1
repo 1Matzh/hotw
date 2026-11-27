@@ -16,8 +16,12 @@ function Add-Target([string]$Path, [string]$Root) {
   $ancestor = $item
   while ($ancestor -and $ancestor.FullName.StartsWith($boundary, [StringComparison]::OrdinalIgnoreCase)) {
     if ($ancestor.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked cleanup target: $resolved" }
-    $ancestor = if ($ancestor.PSIsContainer) { $ancestor.Parent } else { $ancestor.Directory }
+    if ($ancestor -is [IO.DirectoryInfo]) {
+      if (Test-Path -LiteralPath (Join-Path $ancestor.FullName '.git')) { return }
+      $ancestor = $ancestor.Parent
+    } else { $ancestor = $ancestor.Directory }
   }
+  if ($item.PSIsContainer -and (Get-ChildItem -LiteralPath $resolved -Recurse -Force -Filter '.git' | Select-Object -First 1)) { return }
   $files = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $resolved -Recurse -File -Force) } else { @($item) }
   if ($item.PSIsContainer -and (Get-ChildItem -LiteralPath $resolved -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })) { throw "Refusing directory containing links: $resolved" }
   $targets.Add([pscustomobject]@{Path=$resolved;Directory=$item.PSIsContainer;Files=$files.Count;Bytes=($files | Measure-Object Length -Sum).Sum})
