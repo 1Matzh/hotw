@@ -108,15 +108,10 @@ export function onLoad(){
    await jump('Current values');result.navigation.debug=true;result.navigation.matchTitles=true;result.navigation.preserveScroll=true;result.lever.debugStatus=true
    await until(()=>host.querySelectorAll('.hotw-value-group').length===7)
    const values=host.querySelector('.hotw-debug-values').textContent
-   for(const label of ['Body rotation','Left hand rotation','Right hand rotation','Grip pitch / twist / yaw','Pedals','Character','Head follows camera','Motion blur mask'])if(!values.includes(label))throw Error('Missing debug values: '+label)
+   for(const label of ['Rotation: Body','Rotation: Left hand','Rotation: Right hand','Grip pitch / twist / yaw','Pedals','Character','Head follows camera'])if(!values.includes(label))throw Error('Missing debug values: '+label)
    const debugSnapshot=await engine('extensions.hotw.getDebugValues()')
-   if(!debugSnapshot.success||!debugSnapshot.feet||!debugSnapshot.colors||!debugSnapshot.motionBlur)throw Error('Incomplete debug snapshot')
-   const overlay=host.querySelector('[aria-label="Show motion blur mask"]');if(!overlay)throw Error('Mask overlay switch missing')
-   binding.interfaceSettings.debug.enabled=true;binding.interfaceSettings.debug.mask=true
-   await binding.interfaceChanged();await sleep(400)
-   if(!(await engine("require('hotw/motionBlurMask').diagnostics()")).overlay)throw Error('Mask overlay not activated')
-   result.debugValues=true;result.maskOverlay=true
-   binding.interfaceSettings.debug.mask=false;await binding.interfaceChanged();await sleep(150)
+   if(!debugSnapshot.success||!debugSnapshot.feet||!debugSnapshot.colors)throw Error('Incomplete debug snapshot')
+   result.debugValues=true
    binding.tab='arms';await nextTick()
    binding.interfaceSettings.visibility.upperBody=false
    binding.interfaceSettings.visibility.lowerBody=false

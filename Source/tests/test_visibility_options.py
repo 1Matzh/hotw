@@ -11,8 +11,16 @@ from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime()
 lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
 lua.execute('''
+local file,writes=nil,0
+deepcopy=function(v)if type(v)~='table'then return v end;local o={};for k,x in pairs(v)do o[k]=deepcopy(x)end;return o end
+jsonReadFile=function(path)
+ if path=='/hotw/languages.json' then return {languages={},messages={}} end
+ return deepcopy(file)
+end
+jsonWriteFile=function(_,v)file=deepcopy(v);writes=writes+1 end
+FS={directoryCreate=function()end}
 local ui=require('hotw/uiSettings')
-assert(ui.validate({}).general.enabled and ui.validate({}).general.motionBlurMask,'Old preferences disabled the mod')
+assert(ui.validate({}).general.enabled,'Old preferences disabled the mod')
 assert(not ui.validate({}).general.limitLimbStretch,'Natural reach must default off')
 assert(ui.validate({}).animation.eyes,'Old preferences must retain eye animation')
 assert(ui.validate({}).animation.horn,'Old preferences must enable horn animation')
@@ -21,8 +29,8 @@ assert(ui.validate({animation={headMovement=false}}).animation.headView,'Camera 
 assert(ui.validate({animation={headView='invalid'}}).animation.headView,'Invalid first-person setting did not use default');assert(not ui.validate({animation={headView=false}}).animation.headView,'Explicit first-person opt-out was lost')
 assert(not ui.validate({animation={horn=false}}).animation.horn,'Horn opt-out ignored')
 assert(ui.validate({animation={eyes='false'}}).animation.eyes,'Invalid eye preference must use default')
-local off=ui.validate({general={enabled=false,motionBlurMask=false,limitLimbStretch=false}})
-assert(not off.general.enabled and not off.general.motionBlurMask,'General switches are not independent/persistent')
+local off=ui.validate({general={enabled=false,limitLimbStretch=false}})
+assert(not off.general.enabled,'Explicit mod opt-out was ignored')
 assert(not off.general.limitLimbStretch,'Natural reach opt-out was ignored')
 for _,old in ipairs({true,false}) do
  local s=ui.validate({visibility={body=old}})
@@ -42,11 +50,6 @@ for _,bad in ipairs({-math.huge,math.huge,0/0,'25',{},true})do
  assert(clean.headTilt==0,'Invalid animation number accepted')
 end
 assert(ui.validate({animation={legExtension=.8}}).animation.legExtension==nil,'Global leg extension remains active')
-local file,writes=nil,0
-deepcopy=function(v)if type(v)~='table'then return v end;local o={};for k,x in pairs(v)do o[k]=deepcopy(x)end;return o end
-jsonReadFile=function()return deepcopy(file)end
-jsonWriteFile=function(_,v)file=deepcopy(v);writes=writes+1 end
-FS={directoryCreate=function()end}
 local settings=ui.state();settings.animation.eyes=false;settings.animation.headView=true;assert(ui.apply(settings).success)
 ui.clearSession();assert(not ui.get().animation.eyes,'Eye animation opt-out was not retained')
 assert(ui.get().animation.headView and not ui.get().animation.headMovement,'Independent first-person choice did not persist')

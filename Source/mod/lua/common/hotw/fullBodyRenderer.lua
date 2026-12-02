@@ -44,31 +44,6 @@ end
 function M.reset() M.hide(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.detach() M.hide(); seat.detach(); pedals.reset(); headLook.reset();eyes.reset();headPhysics.reset(); shifts.reset();handbrake.reset();require('hotw/hornAnimation').reset();idleAnimation.reset();if spec then spec.stillFeet=nil end; bodyFrame,debugPose,currentPose,detailContext=nil,nil,nil,nil end
 function M.isDrawing() return diagnostics.drawing end
-local motionBox={}
-function M.getMotionBounds()
-  if not currentPose or not bodyFrame or not diagnostics.drawing then return end
-  -- Pose points, not the StaticShape's bind box: an IK hand can leave it at
-  -- a console shifter. Scalar quaternion math avoids per-bone userdata.
-  local q,o=bodyFrame.rotation,bodyFrame.origin
-  local x,y,z,w=q.x,q.y,q.z,q.w
-  local a,b,c=1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)
-  local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)
-  local g,h,j=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)
-  local loX,loY,loZ,hiX,hiY,hiZ=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
-  for i,node in ipairs(spec.skin.nodes)do
-    local name=node.name
-    if name:match('%.([LR])$')and not(name:match('^thigh')or name:match('^shin')or name:match('^foot')or name:match('^toe')or name:match('^eye'))then
-      local p=spec.skin.out[i];local px,py,pz=p[4],p[8],p[12]
-      local wx,wy,wz=o.x+a*px+b*py+c*pz,o.y+d*px+e*py+f*pz,o.z+g*px+h*py+j*pz
-      loX=math.min(loX,wx);loY=math.min(loY,wy);loZ=math.min(loZ,wz)
-      hiX=math.max(hiX,wx);hiY=math.max(hiY,wy);hiZ=math.max(hiZ,wz)
-    end
-  end
-  local margin=.055*math.max(spec.sizes.body,spec.handFactor)
-  motionBox[1],motionBox[2],motionBox[3]=loX-margin,loY-margin,loZ-margin
-  motionBox[4],motionBox[5],motionBox[6]=hiX+margin,hiY+margin,hiZ+margin
-  return motionBox
-end
 local function deleteExteriorHead()
   if exteriorHead then exteriorHead:delete();exteriorHead,exteriorHeadVisible=nil,nil end
 end

@@ -24,7 +24,7 @@ with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip',
         out.writestr(n.filename,data)
     test=(root/'Source/tests/game_passengers_validation.lua').read_text(encoding='utf-8')
     if '--appearance' in sys.argv:
-        test=(root/'Source/tests/game_passenger_mask_validation.lua').read_text(encoding='utf-8')
+        test=(root/'Source/tests/game_passenger_appearance_validation.lua').read_text(encoding='utf-8')
     if '--focus' in sys.argv:
         test=(root/'Source/tests/game_focus_clutch_validation.lua').read_text(encoding='utf-8')
     if '--performance' in sys.argv:

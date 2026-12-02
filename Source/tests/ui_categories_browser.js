@@ -403,12 +403,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.evaluate(()=>controller.value=false);
  assert.equal(await page.locator('.hotw-tab-hint .binding-wrapper').count(),0);
  await page.getByRole('tab',{name:'Settings',exact:true}).click();
- assert.deepEqual(await page.locator('[data-hotw-section="general"]+fieldset .hotw-setting-copy strong').allTextContents(),['Enable mod','Language','Motion blur mask','Mask size','Limit limb stretching']);
- const maskSize=page.getByLabel('Motion blur mask size',{exact:true});assert(await maskSize.isEnabled());
- await maskSize.evaluate(input=>{input.value='150';input.dispatchEvent(new Event('input',{bubbles:true}))});
- assert.equal(await maskSize.inputValue(),'150');
- assert.equal(await page.locator('.hotw-range-row').filter({has:maskSize}).locator('output').textContent(),'150%');
- await page.screenshot({path:__OUTPUT__+'/motion-mask-size.png'});
+ assert.deepEqual(await page.locator('[data-hotw-section="general"]+fieldset .hotw-setting-copy strong').allTextContents(),['Enable mod','Language','Limit limb stretching']);
  assert.equal(await page.getByLabel('Language',{exact:true}).locator('option').first().textContent(),'Automatic');
  await page.getByLabel('Language',{exact:true}).selectOption('pt_BR');
  await page.getByRole('tab',{name:'Configura\u00e7\u00f5es',exact:true}).waitFor();

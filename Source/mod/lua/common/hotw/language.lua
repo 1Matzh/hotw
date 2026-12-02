@@ -16,7 +16,7 @@ end
 function M.valid(value)
   if value=='auto'then return value end
   for _,language in ipairs(load().languages)do if value==language.value then return value end end
-  return 'auto'
+  return 'en-US'
 end
 function M.state(selected)
   local game=M.normalize(settings and settings.getValue and(settings.getValue('uiLanguage')or settings.getValue('userLanguage')))

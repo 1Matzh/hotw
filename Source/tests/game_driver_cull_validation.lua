@@ -78,7 +78,7 @@ local function capture()
  local entry={character=ids[character],index=sample,focus=positions[sample].focus,distance=positions[sample].distance,
   direction=xyz(positions[sample].direction),camera=xyz(core_camera.getPosition()),cameraQuat=tostring(core_camera.getQuat()),
   objectBox=box(actor:getObjBox()),worldBox=box(wb),frustumOutside=frustum:isBoxOutside(wb),
-  motionBounds=deepcopy(renderer.getMotionBounds()),nativeHead=raw,expectedHead=deepcopy(expected),
+  nativeHead=raw,expectedHead=deepcopy(expected),
   drawing=d.drawing,interior=d.interior,hidden=actor:isHidden(),visibleImage=photo('visible')}
  result.samples[#result.samples+1]=entry
  -- Screenshots are queued for rendering. Keep this visibility state across
@@ -98,7 +98,7 @@ function M.onUpdate(dt)
   elseif stage==1 and time-at>15 then core_vehicles.replaceVehicle('etk800',{});advance(2)
   elseif stage==2 and time-at>10 and vehicle then
    local ui=require('hotw/uiSettings');local values=ui.state()
-   values.general.enabled=true;values.general.motionBlurMask=false
+   values.general.enabled=true
    for _,k in ipairs({'head','upperBody','lowerBody','arms','hands'})do values.visibility[k]=true end
    for _,k in ipairs({'eyes','headPhysics','headMovement','steering','pedals','shifting','horn','relaxed'})do values.animation[k]=false end
    values.animation.headStraight=true;values.debug.enabled=false;assert(ui.apply(values).success)

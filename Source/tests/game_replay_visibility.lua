@@ -49,7 +49,7 @@ function M.onUpdate(dt)
   if stage==0 and time>4 then freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>10 then core_vehicles.replaceVehicle('etk800',{});advance(2)
   elseif stage==2 and time-at>9 then
-   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=false;ui.visibility.officialDriver=false;ui.visibility.head=true;assert(require('hotw/uiSettings').apply(ui).success)
+   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.visibility.officialDriver=false;ui.visibility.head=true;assert(require('hotw/uiSettings').apply(ui).success)
    assert(p.setOptionLink('visibility','officialDriver',true).success)
    for _,seat in ipairs(p.state().seats)do if not seat.driver then assert(p.setSeat(seat.id,true).success)end end
    settings.setValue('enableSeatOccupants',true);camera('orbit');advance(3)

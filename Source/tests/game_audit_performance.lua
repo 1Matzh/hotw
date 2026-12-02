@@ -5,7 +5,7 @@
 local M={dependencies={'hotw'}}
 local result={success=false,scenarios={},note='Fixed ETK800, Small Grid, identical free camera and graphics, native motion blur on, FPS caps off. Disabled is HOTW switched off, not uninstalled. Nested profiler costs overlap. Background/foreground counts are recorded.'}
 local time,at,stage,index=0,0,0,0
-local modes={'disabled','driver','driver_mask','passengers_mask','passengers'}
+local modes={'disabled','driver','passengers'}
 local groups,frames,heaps,focus,metrics={},{},{},{},{}
 local recording=false
 local wall=hptimer()
@@ -32,18 +32,18 @@ end
 local function prepare()
  index=index+1;if not modes[index]then finish();return end
  local mode=modes[index];local prefs=require('hotw/uiSettings').state()
- prefs.general.enabled=mode~='disabled';prefs.general.motionBlurMask=mode:find('mask',1,true)~=nil
+ prefs.general.enabled=mode~='disabled'
  prefs.debug.enabled=false;prefs.animation.headMovement=false
  assert(require('hotw/uiSettings').apply(prefs).success)
  if mode~='disabled'then
-  for _,s in ipairs(p.state().seats)do if not s.driver then assert(p.setSeat(s.id,(mode=='passengers'or mode=='passengers_mask')and(s.id=='FR'or s.id=='RL')).success)end end
+  for _,s in ipairs(p.state().seats)do if not s.driver then assert(p.setSeat(s.id,mode=='passengers'and(s.id=='FR'or s.id=='RL')).success)end end
  end
  recording=false;at=time;stage=3
 end
 function M.onExtensionLoaded()
  result.torqueApi={};for k,v in pairs(TorqueScriptLua)do result.torqueApi[k]=type(v)end
  for _,v in ipairs({{'hotw/fullBodyRig','pose','rig'},{'hotw/fullBodyRenderer','draw','driver'},{'hotw/pedalTargets','update','pedals'},
-  {'hotw/passengers','step','passengers'},{'hotw/passengerActors','draw','passengerDraw'},{'hotw/motionBlurMask','update','mask'},
+  {'hotw/passengers','step','passengers'},{'hotw/passengerActors','draw','passengerDraw'},
   {'hotw/shiftAnimation','apply','shift'},{'hotw/headPhysics','update','headPhysics'}})do wrap(require(v[1]),v[2],v[3])end
  wrap(extensions.hotw,'onPreRender','total');wrap(extensions.hotw,'onUpdate','update')
  wrap(TorqueScriptLua,'exec','nativeScript')
@@ -86,7 +86,7 @@ function M.onUpdate(dt)
    v:queueLuaCommand(string.format('input.event("steering",%.6f,1);input.event("throttle",%.6f,1);input.event("brake",%.6f,1)',math.sin(t)*.45,(math.sin(t*.7)+1)*.5,math.sin(t*.7)<-.5 and .7 or 0))
    if #heaps<math.floor(t)then heaps[#heaps+1]=collectgarbage('count')end
    if t>=14 then
-    recording=false;local r={frames=stats(frames),costs={},heapKiB=heaps,focus=focus,mask=require('hotw/motionBlurMask').diagnostics(),passengers=p.diagnostics()}
+    recording=false;local r={frames=stats(frames),costs={},heapKiB=heaps,focus=focus,passengers=p.diagnostics()}
     for label,g in pairs(groups)do r.costs[label]=stats(g)end
     if Engine.Debug and Engine.Debug.getLastPerformanceMetrics then table.clear(metrics);Engine.Debug.getLastPerformanceMetrics(metrics);r.engineMetrics=deepcopy(metrics)end
     r.fps=1000/r.frames.mean;result.scenarios[modes[index]]=r;prepare()

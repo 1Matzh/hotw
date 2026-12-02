@@ -160,8 +160,8 @@ def main():
         bone.hide = bone.hide_select = False
         assert not bone.use_connect
     scene.timeline_markers.clear()
-    for frame, label in ((1, 'VOLANTE - inicio'), (5, 'SOLTAR aro / abrir dedos'),
-                         (16, 'BUZINA - segurar no jogo'), (21, 'SOLTAR buzina'), (31, 'VOLANTE - retorno exato')):
+    for frame, label in ((1, 'WHEEL - start'), (5, 'RELEASE RIM - open fingers'),
+                         (16, 'HORN - hold in game'), (21, 'RELEASE HORN'), (31, 'WHEEL - match starting pose')):
         scene.timeline_markers.new(label, frame=frame)
     meta['sourceAuthoringActions'] = meta.get('actions')
     meta.update({'purpose': 'horn right hand reach hold return', 'actions': {'R': action.name},
@@ -176,57 +176,45 @@ def main():
     text = bpy.data.texts['HOTW • rig metadata (preserve)']
     text.clear()
     text.write(json.dumps(meta, indent=2))
-    guide = '''HOTW — BUZINA / MÃO DIREITA
+    guide = '''HOTW RIGHT-HAND HORN
 
-Action: HOTW - Horn - RIGHT - Reach Hold Return (30 fps, frames 1–31).
-1: pegada neutra no volante. 2–16: soltar o aro, abrir a mão e pressionar
-o centro. 16: contato/hold; o jogo congela esta pose enquanto a buzina
-estiver pressionada. 17–31: retorno separado. 31 deve ser idêntico ao 1.
-A primeira versão já contém um gesto utilizável. A mão fica aberta,
-com leve inclinação para alcançar o centro sem esticar o braço padrão.
+Action HOTW - Horn - RIGHT - Reach Hold Return uses frames 1–31 at 30 fps.
+Start on the wheel at frame 1, release the wheel and reach through frame 16.
+The game holds frame 16 while the horn is pressed. Return in frames 17–31
+and match frame 1 at the end.
 
-Pose Mode: CTRL_Hand.R → G / R para posição/orientação da mão.
-CTRL_Elbow.R → G para orientar o cotovelo; G / R estão desbloqueados.
-A rotação do pole não muda o IK; sua posição define o plano do braço.
-Fingers • RIGHT: 15 falanges, incluindo polegar; G / R desbloqueados.
-Grave Location e Rotation (I) após editar. Scale fica travado.
-O IK do braço direito está ativo, com chain_count=2 e sem stretch.
-A mão esquerda, corpo e pernas preservam a pose neutra de referência.
-O helper ForeArm_END acompanha o antebraço para preservar a luva.
+Use G and R on CTRL_Hand.R. Move CTRL_Elbow.R to orient the elbow pole.
+Fingers • RIGHT exposes all 15 finger bones. Key Location and Rotation.
+The right-arm IK chain has length 2 and stretch disabled. The left hand,
+body, and legs keep their reference pose. ForeArm_END follows the forearm.
 
-Rig, pesos, materiais, texturas empacotadas e volante são da mesma cena
-HOTW_Shift_Transition_Both_Hands.blend. Volante genérico: origem (0,0,0),
-plano XZ, eixo Y. O ponto de semente da buzina é (0,-0.025,0) metros;
-contact no JSON é calculado da palma no frame 16, com gripOffset do runtime.
-Não apague/renomeie os ossos, a Action ou o texto de metadados do rig.
-Preserve “HOTW • rig metadata (preserve)” e os frames de referência.
+The wheel is centered at (0, 0, 0) in the XZ plane with a Y axis.
+The horn contact starts at (0, -0.025, 0) meters. Export takes the palm at
+frame 16 and applies the runtime gripOffset. Preserve the action, bone names,
+reference frames, and HOTW • rig metadata (preserve). Textures are packed.
 
-Exportação (Blender background):
+Export and validate after editing.
   blender.exe --background --python-exit-code 1 --python Source/tools/export_horn_animation.py
-Validação (somente leitura do .blend):
   blender.exe --background --python-exit-code 1 --python Source/tests/validate_horn_authoring_blend.py
-Preparação inicial: Python 3.12 com numpy e Source/tools/vendor/lupa:
+
+To generate a new authoring file, prepare the inputs with Python 3.12,
+NumPy, and Source/tools/vendor/lupa, then run the Blender creator.
   python Source/tools/prepare_horn_authoring.py
   blender.exe --background --python-exit-code 1 --python Source/tools/create_horn_authoring_blend.py
-O criador recusa sobrescrever o .blend existente. Após editar e salvar,
-execute exportação e validação; não recrie o arquivo do usuário.
 
-Runtime: schema 1, 61 amostras a 60 fps, 1 segundo de autoria, side R,
-holdPhase=0.5 (amostra 31 / frame 16), referenceWheel identidade.
-As metades possuem curvas próprias. Durações de reprodução padrão:
-ida 0.24 s e volta 0.28 s, ajustáveis no runtime. O início é adaptado
-à mão calibrada e o contato ao centro do volante atual.
-hand/elbow/forearm: matrizes globais no espaço do armature, row-major.
-forearmEnd: matriz local relativa ao forearm; fingers: locais ao pai.
-Cada track contém 61×16 floats; referencePose guarda todas as poses
-globais por nome. Não são matrizes do objeto Blender nem eixos de seus ossos.
-Nenhum .blend anterior é salvo pelos scripts; hashes ficam no relatório.
+The schema 1 runtime uses 61 samples at 60 fps, side R, and a 0.5 hold phase.
+The default reach lasts 0.24 s and the return lasts 0.28 s. The calibrated
+hand anchors the start and the current wheel anchors the contact. The hand,
+elbow, and forearm tracks are row-major armature-space matrices. ForearmEnd
+is local to the forearm, and each finger is local to its parent. Each track
+contains 61 × 16 floats. referencePose stores the named armature-space poses.
 '''
-    text = bpy.data.texts.get('LEIA-ME • como animar') or bpy.data.texts.new('LEIA-ME • como animar')
+    text = (bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar')) or bpy.data.texts.new('HOTW • Animation guide')
+    text.name = 'HOTW • Animation guide'
     text.clear()
     text.write(guide)
     FOLDER.mkdir(parents=True, exist_ok=True)
-    (FOLDER / 'LEIA-ME.txt').write_text(guide, encoding='utf-8')
+    (FOLDER / 'README.txt').write_text(guide, encoding='utf-8')
     scene.frame_set(1)
     rig.show_in_front = True
     for screen in bpy.data.screens:

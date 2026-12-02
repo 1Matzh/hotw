@@ -167,8 +167,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <fieldset class="hotw-options">
         <SettingRow icon="body" :title="t(&quot;Enable mod&quot;)" :description="t(&quot;Show HOTW characters. Turning this off restores the game&#x27;s occupants. The current vehicle may reload.&quot;)" switch-row><BngSwitch :model-value="interfaceSettings.general.enabled" :aria-label="t(&quot;Enable mod&quot;)" @update:model-value="value=>generalChanged('enabled',value)" /></SettingRow>
         <SettingRow icon="settings" :title="t(&quot;Language&quot;)" :description="t(&quot;Use the game&#x27;s language or choose your own.&quot;)"><HotwSelect v-model="interfaceSettings.general.language" :options="languageOptions" :config="selectConfig" :disabled="locked" :aria-label="t(&quot;Language&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="layers" :title="t(&quot;Motion blur mask&quot;)" :description="t(&quot;Protect the character from motion blur.&quot;)" switch-row><BngSwitch :model-value="interfaceSettings.general.motionBlurMask" :aria-label="t(&quot;Enable motion blur mask&quot;)" @update:model-value="value=>generalChanged('motionBlurMask',value)" /></SettingRow>
-        <div class="hotw-setting hotw-range-row"><div class="hotw-setting-copy"><strong><HotwIcon name="layers" />{{t("Mask size")}}</strong><span>{{t("Adjust the protected margin. The mask appears for a few seconds.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((interfaceSettings.general.motionBlurMaskSize??1)*100)" min="5" max="200" step="1" :disabled="locked || editing || !interfaceSettings.general.enabled || !interfaceSettings.general.motionBlurMask" :aria-label="t(&quot;Motion blur mask size&quot;)" @update:model-value="value=>generalChanged('motionBlurMaskSize',Number(value)/100)" /><output>{{Math.round((interfaceSettings.general.motionBlurMaskSize??1)*100)}}%</output></div></div>
         <SettingRow icon="posture" :title="t(&quot;Limit limb stretching&quot;)" :description="t(&quot;Keep arms and legs within their natural reach.&quot;)" switch-row><BngSwitch :model-value="interfaceSettings.general.limitLimbStretch" :aria-label="t(&quot;Limit limb stretching&quot;)" @update:model-value="value=>generalChanged('limitLimbStretch',value)" /></SettingRow>
       </fieldset>
 
@@ -190,7 +188,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="target" :title="t(&quot;Hand targets&quot;)" :disabled="!interfaceSettings.debug.enabled" :description="t(&quot;Show contact points and wrist-to-target lines.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.debug.targets" :disabled="!interfaceSettings.debug.enabled" :aria-label="t(&quot;Show hand targets&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="code" :title="t(&quot;Technical values&quot;)" :disabled="!interfaceSettings.debug.enabled" :description="t(&quot;Show local coordinates beside each IK point.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.debug.values" :disabled="!interfaceSettings.debug.enabled" :aria-label="t(&quot;Show technical values&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="wheel" :title="t(&quot;Wheel reference&quot;)" :disabled="!interfaceSettings.debug.enabled" :description="t(&quot;Show wheel center, hand contacts and normal axis.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" :aria-label="t(&quot;Show wheel reference&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="target" :title="t(&quot;Motion blur mask&quot;)" :disabled="!interfaceSettings.debug.enabled" :description="t(&quot;Highlight the protected area and its edges.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.debug.mask" :disabled="!interfaceSettings.debug.enabled" :aria-label="t(&quot;Show motion blur mask&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
       <h3 v-if="state.available" class="hotw-section-title" data-hotw-section="values" tabindex="-1" data-hotw-icon="code"><HotwIcon name="code" /><span>{{t("Current values")}}</span></h3>
@@ -314,7 +311,7 @@ const pedalStatus=ref(null)
 async function refreshPedalStatus(){const player=menuPlayer.value;try{const data=check(await lua('getPedalSettings'));if(!disposed&&player===menuPlayer.value)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
-const defaultInterface=()=>({general:{enabled:true,motionBlurMask:true,motionBlurMaskSize:1,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false,mask:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'en-US'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function handClosureInput(value){if(!session.value||locked.value)return;draft.value[side.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];for(const hand of ['L','R'])result[hand].closure=Number(value?.[hand]?.closure??0);if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0);result.arms.legExtension=Number(value.arms.legExtension??0)}return result}
 
@@ -490,17 +487,17 @@ async function changeHandTarget(value){
 async function refresh(){const player=menuPlayer.value;try{const data=await lua('getWheelSettings');if(player===menuPlayer.value)accept(data)}catch(e){if(player===menuPlayer.value)error(e)}}
 async function loadInterface(){const player=menuPlayer.value;try{const data=check(await lua('getInterfaceSettings'));if(!disposed&&player===menuPlayer.value){setHotwLanguage(data.localization);interfaceSettings.value={general:{...defaultInterface().general,...data.general},visibility:{...defaultInterface().visibility,...data.visibility},animation:{...defaultInterface().animation,...data.animation},debug:{...defaultInterface().debug,...data.debug}}}}catch(e){error(e)}}
 async function gameLanguageChanged(){if(disposed||interfaceSettings.value.general.language!=='auto')return;try{const data=check(await lua('getInterfaceSettings'));if(!disposed&&interfaceSettings.value.general.language==='auto')setHotwLanguage(data.localization)}catch(e){error(e)}}
-let lastInterfaceWrite=0,interfaceWrite=Promise.resolve()
-function generalChanged(key,value){if(editing.value){warnEditing();return}interfaceSettings.value.general[key]=value;interfaceChanged(key==='motionBlurMaskSize'?80:0)}
+let interfaceWrite=Promise.resolve()
+function generalChanged(key,value){if(editing.value){warnEditing();return}interfaceSettings.value.general[key]=value;interfaceChanged()}
 function saveInterface(){
-  clearTimeout(interfaceTimer);interfaceTimer=null;lastInterfaceWrite=performance.now()
+  clearTimeout(interfaceTimer);interfaceTimer=null
   const player=menuPlayer.value,value=copy(interfaceSettings.value)
   interfaceWrite=interfaceWrite.then(async()=>{
     const result=check(await request(player,'applyInterfaceSettings',value))
     if(!disposed&&player===menuPlayer.value&&result.general?.language===interfaceSettings.value.general.language)setHotwLanguage(result.localization)
   }).catch(error)
 }
-function interfaceChanged(throttle=0){clearTimeout(interfaceTimer);const delay=typeof throttle==='number'?Math.max(0,throttle-(performance.now()-lastInterfaceWrite)):0;interfaceTimer=setTimeout(saveInterface,delay)}
+function interfaceChanged(){clearTimeout(interfaceTimer);interfaceTimer=setTimeout(saveInterface,0)}
 async function applyPosture(field,value){
   if(disposed||locked.value)return
   try{actionBusy.value=true;await flush();if(disposed)return

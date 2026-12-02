@@ -6,7 +6,6 @@ local M={}
 local p=require('hotw/passengers')
 local bindings=require('hotw/seatBindings')
 local renderer=require('hotw/passengerActors')
-local mask=require('hotw/motionBlurMask')
 local result={success=false,finished=false}
 local stage,time,at=0,0,0
 local function nextStage(value)stage=value;at=time end
@@ -32,7 +31,7 @@ local function checkHeight(v,height)
 end
 local function rearHeads()
  local result={}
- for actor in pairs(renderer.maskActors())do if actor.visible then
+ for actor in pairs(renderer.instances())do if actor.visible then
   local a=actor.out[actor.spec.names['DRIVER:RIG_Head']]
   local point=actor.position+actor.rotation*vec3(a[4],a[8],a[12])
   result[#result+1]={point=point,seat=actor.object:getName()}
@@ -63,7 +62,7 @@ function M.onUpdate(dt)
   elseif stage==1 and time-at>10 and scenetree.MissionGroup then core_vehicles.spawnNewVehicle('etk800',{autoEnterVehicle=true,pos=vec3(0,0,.6)});nextStage(2)
   elseif stage==2 and time-at>10 then
    local ui=require('hotw/uiSettings');local values=ui.state()
-   values.general.enabled=true;values.general.motionBlurMask=true;values.visibility.head=true
+   values.general.enabled=true;values.visibility.head=true
    values.animation.headStraight=true;values.animation.headPhysics=true;values.debug.enabled=false
    assert(ui.apply(values).success);p.clear();assert(p.setRearHeight(0).success)
    for _,c in ipairs(require('hotw/characters').state().characters)do assert(p.setAllowed(c.id,c.id=='default').success)end
@@ -79,29 +78,12 @@ function M.onUpdate(dt)
    result.heightLower=checkHeight(v,-.20)
    assert(p.diagnostics().models==result.before.models,'Height recompiled models')
    assert(p.setSeat('FR',false).success);assert(p.setSeat('RL',true).success);assert(p.setSeat('RR',true).success)
-   local ui=require('hotw/uiSettings');local values=ui.state();values.debug.enabled=true;values.debug.mask=true
-   assert(ui.apply(values).success)
-   settings.setValue('PostFXMotionBlurEnabled',true);settings.setValue('PostFXMotionBlurStrength',1.5);settings.setValue('PostFXMotionBlurPlayerVehicle',true)
-   simTimeAuthority.pause(false);nextStage(6)
-  elseif stage==6 and time-at>2 then
-   result.mask=mask.diagnostics();assert(result.mask.active and result.mask.actors>=2 and not result.mask.error,'Rear mask targets unavailable')
-   result.speed=v:getVelocity():length();assert(result.speed>5,'Mask vehicle did not move')
-   capture('rear_mask_overlay');nextStage(7)
-  elseif stage==7 and time-at>.5 then
-   local ui=require('hotw/uiSettings');local values=ui.state();values.debug.enabled=false;values.debug.mask=false
-   assert(ui.apply(values).success);nextStage(8)
-  elseif stage==8 and time-at>1 then capture('rear_mask_protected');nextStage(9)
-  elseif stage==9 and time-at>.5 then
-   local ui=require('hotw/uiSettings');local values=ui.state();values.general.motionBlurMask=false
-   assert(ui.apply(values).success);nextStage(10)
-  elseif stage==10 and time-at>1 then
-   assert(not mask.diagnostics().active,'Mask disable failed');capture('rear_mask_unprotected')
    core_vehicles.replaceVehicle('covet');nextStage(11)
   elseif stage==11 and time-at>9 then
    assert(math.abs(p.state().rearHeight+.20)<1e-6,'Rear height is not global across vehicles')
    result.globalHeight=p.state().rearHeight;finish()
   end
-  if time>170 and not result.finished then error('Passenger mask validation timed out')end
+  if time>170 and not result.finished then error('Passenger appearance validation timed out')end
  end)
  if not ok then finish(err)end
 end

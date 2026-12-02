@@ -33,7 +33,7 @@ local function check()
  assert(count==2,'Expected two rear passengers on current vehicle')
  assert(d.actors<=4,'Repeated switching leaked passenger actors')
  for _,s in ipairs(gameplay_seatOccupants.getSeats(id))do if not s.isDriver then assert(not s.occupied,'Native occupants created while official display is disabled') end end
- for a in pairs(actors.maskActors())do if a.visible then
+ for a in pairs(actors.instances())do if a.visible then
   local transform=a.object:getTransform()
   assert((transform:getColumn(3)-a.position):length()<.001,'Native passenger lost seat position')
   for i=0,2 do local axis=vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0)
@@ -103,7 +103,7 @@ function M.onUpdate(dt)
   elseif stage==1 and time-at>10 then core_vehicles.replaceVehicle('legran',{});advance(2)
   elseif stage==2 and time-at>8 then
    first=be:getPlayerVehicle(0):getID();local ui=require('hotw/uiSettings').state()
-   ui.general.enabled=true;ui.general.motionBlurMask=true;ui.visibility.head=true;ui.visibility.officialDriver=false
+   ui.general.enabled=true;ui.visibility.head=true;ui.visibility.officialDriver=false
    for _,key in ipairs({'head','upperBody','lowerBody','hands','arms'})do ui.visibility[key]=true;assert(p.setOptionLink('visibility',key,true).success)end
    for _,key in ipairs({'headPhysics','headMovement'})do assert(p.setOptionLink('animation',key,true).success)end
    ui.animation.headPhysics=true;ui.animation.headMovement=true;assert(require('hotw/uiSettings').apply(ui).success)
@@ -137,7 +137,7 @@ function M.onUpdate(dt)
   elseif stage==13 and time-at>5 then
    endWindow();paused={};simTimeAuthority.pause(true);advance(14)
   elseif stage==14 and time-at>.4 then
-   for a in pairs(actors.maskActors())do if a.visible then paused[a]=a.animation.diagnostics().phase end end
+   for a in pairs(actors.instances())do if a.visible then paused[a]=a.animation.diagnostics().phase end end
    advance(15)
   elseif stage==15 and time-at>.6 then
    for a,phase in pairs(paused)do assert(a.animation.diagnostics().phase==phase,'Passenger idle advanced while paused')end

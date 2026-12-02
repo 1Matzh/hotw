@@ -50,7 +50,7 @@ function M.onUpdate(dt)
   elseif stage==2 and time-at>10 then
    require('hotw/idleAnimation').head=function()end
    local tod=core_environment.getTimeOfDay();tod.time=.15;tod.play=false;core_environment.setTimeOfDay(tod)
-   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=false;ui.debug.enabled=false
+   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.debug.enabled=false
    ui.visibility.head=true;ui.visibility.officialDriver=false;ui.animation.headMovement=false;ui.animation.headPhysics=false;ui.animation.headStraight=true
    assert(require('hotw/uiSettings').apply(ui).success)
    local p=require('hotw/passengers');for _,s in ipairs(p.state().seats)do if not s.driver then assert(p.setSeat(s.id,false).success)end end

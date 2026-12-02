@@ -1,100 +1,52 @@
 # Hands on the Wheel
 
-Mod para BeamNG.drive com motorista completo, animações de volante, pedais e troca de marcha, catálogo de personagens com materiais PBR e ajustes no menu **Pausa → Mods → HOTW Settings**.
+Hands on the Wheel adds a configurable full-body driver to BeamNG.drive. The driver's hands and feet follow the steering wheel, pedals, shifter, handbrake, and horn. Open **Pause → Mods → HOTW Settings** to configure the mod.
 
-**Versão 1.0.0.** O pacote padrão fica em `Dist/hotw-1.0.0.zip`.
+**Version 1.0.0** is built as `Dist/hotw-1.0.0.zip`. Install the ZIP in the BeamNG user folder's `mods` directory. For the tested rendering setup, see [Motion blur by material](Source/docs/MOTION-BLUR-BY-MATERIAL.md).
 
-## Configuração no jogo
+## In-game settings
 
-- **Body:** posição, rotação e tamanho do corpo, além da postura dos braços.
-- **Hands:** posição e rotação de cada mão no volante ou na alavanca, com tamanho independente do corpo.
-- **Feet:** posição, rotação e tamanho dos pés, nos pedais ou em repouso.
-- **Character:** seleção dos personagens, passageiros por banco, visibilidade, animações e cores. A seleção dos passageiros é global e acompanha apenas o veículo atual; eles saem do carro anterior ao trocar de veículo. O ícone circular de passageiro ao lado de uma opção define se ela também pode ser ativada nos passageiros; o toggle principal desligado desativa a função para ambos e bloqueia o botão de passageiro, preservando sua seleção. Os passageiros mantêm a pose base das pernas, sem seguir os pedais. Bancos de veículos sem suporte ao Bob também podem ser detectados pelas malhas e pelos nós físicos dos assentos. A altura dos passageiros traseiros possui um ajuste global de −30 a +30 cm. A máscara de motion blur também protege os passageiros visíveis.
-- **Settings:** ativação do mod, máscara de motion blur, limite de alongamento e ferramentas de debug.
+- **Body** adjusts position, rotation, scale, and arm posture.
+- **Hands** adjusts each hand and its grip on supported controls.
+- **Feet** adjusts each foot at the pedals and in its resting pose.
+- **Character** controls the driver, passengers, appearance, visibility, and animation.
+- **Settings** enables the mod and provides language, reach limits, and debug controls.
 
-Ative **Editing mode** para usar a grade e seus controles de posição/rotação. As demais opções podem ser usadas sem iniciar a edição. Os sliders com **Apply** precisam ser aplicados antes de salvar. **Save** grava; **Cancel** descarta o preview. Em Hands, salvar preserva os ajustes pendentes do volante e da alavanca.
+Enable **Editing mode** to use the position and rotation grids. Use **Apply** where shown to preview a slider change. **Save** writes the calibration, **Cancel** restores the previous values, and **Reset** loads the applicable defaults. With the menu open, **Q** and **E** switch tabs. On the tab bar, the arrow keys and **Home** or **End** also work.
 
-Reset, Cancel e Save ficam em um rodapé fixo durante a edição. Salve ou cancele antes de trocar de aba ou fechar o menu; a interface avisa e mantém os ajustes pendentes. As abas principais usam apenas texto e os controles se reorganizam conforme a largura do painel.
+In split screen, use the player selector below the tabs to edit that player's driver or vehicle. Character badges use the player colors from BeamNG. Vehicle calibrations are shared through the same vehicle and part keys used in single-player. HOTW and the Hub start in English and support other languages through their settings.
 
-Com o menu visível, **Q** volta uma aba e **E** avança. Os indicadores de tecla nas extremidades da barra são apenas visuais. Com o foco nos botões das abas, use também as setas esquerda/direita, **Home** e **End**. Os atalhos não interferem na digitação em campos de texto. Operações de edição em andamento mantêm a navegação bloqueada até terminar.
+## Characters and HOTW Hub
 
-O corpo acompanha a cabine; mãos e pés acompanham as referências animadas do veículo. A troca de marcha suporta alavancas e paddles, incluindo seletores automáticos P/R/N/D e eventos em novas gravações de replay. A cabeça pode permanecer reta e acompanhar a câmera lateralmente; acompanhar a câmera vem desligado por padrão. As animações de volante, pedais e marcha têm controles independentes.
+The standard ZIP contains the **HOTW Driver** and runs independently. To add downloadable characters, install the separate `hotw-hub-addon-1.0.0.zip` next to the standard ZIP, restart BeamNG.drive, then open **Character → Download more characters**. The Hub manages character packages in `hotw/characters/`. Compatible local packages in that directory also work offline.
 
-Nos carros manuais com pedal de embreagem e alavanca, pressionar a embreagem antecipa a mão até o câmbio. Ela espera enquanto o pedal estiver pressionado e volta ao volante ao soltá-lo, mesmo sem trocar de marcha. A embreagem automática não inicia essa antecipação.
+Characters use the shared `hotw-humanoid-v4` skeleton with 74 runtime bones. The catalog includes eight models by taikoro3 and Takumi by Zenkay and Neitancrost. Individual credits are shown in the character selector.
 
-A máscara de motion blur protege o motorista sem alterar as opções gráficas do jogador. Desative **Enable mod** para restaurar os ocupantes oficiais do jogo. O veículo atual pode recarregar ao mudar essa opção. A câmera Enhanced Interior Camera usa as mesmas regras de visibilidade da câmera interna normal.
+## Development
 
-## Catálogo de personagens
-
-O ZIP padrão inclui somente o **HOTW Driver** e funciona de forma independente, sem cliente de catálogo, servidor local ou código de download de personagens. O **HOTW Hub** é um addon opcional separado. Todos os personagens compatíveis usam o esqueleto compartilhado `hotw-humanoid-v4`, com 74 ossos, incluindo suportes de rotação dos antebraços, extensão das panturrilhas e olhos. Motorista e passageiros usam a mesma estrutura; as calibrações pessoais continuam independentes do personagem.
-
-Sem o addon, o cartão de personagens explica como instalá-lo. Instale `hotw-hub-addon-1.0.0.zip` ao lado do ZIP padrão na pasta `mods` e reinicie o jogo para habilitar **Character → Download more characters**. O addon gerencia os personagens em `hotw/characters/`; pastas locais existentes continuam funcionando sem conexão. Novos personagens precisam estar convertidos para o esqueleto compartilhado. As animações anteriores foram preservadas em `Source/animations/`; os canais de movimento do pacote usam identificadores `motion.*`, separados dos ossos de deformação.
-
-## Configurações e compatibilidade
-
-As configurações pessoais ficam em `settings/hotw/` na pasta de usuário do jogo:
-
-- `body.json`: corpo por modelo de veículo.
-- `hands.json`: mãos por volante; pegadas de alavanca por malha e mão esquerda/direita.
-- `feet.json`: pés por pedal ou posição de repouso.
-- `character.json` e `interface.json`: personagem, cores e preferências.
-
-Os padrões incluídos ficam em `Source/mod/hotw/bodyDefaults.json`, `handsDefaults.json` e `feetDefaults.json`. Ajustes pessoais têm prioridade. A migração de `wheels.json` e `pedals.json` de versões antigas continua disponível e mantém backups dos dados originais.
-
-O catálogo inclui oito modelos de taikoro3 e o Takumi de Zenkay e Neitancrost. Os créditos de cada personagem aparecem no catálogo e na interface de seleção.
-
-## Desenvolvimento
-
-- `Source/mod/`: código e recursos do mod.
-- `Source/assets/`: fontes editáveis, incluindo o Blender atual do HOTW Driver com as texturas incorporadas. O projeto do Substance Painter e os rascunhos ficam no ambiente local.
-- `Source/tools/`: exportação, build, instalação e limpeza.
-- `Source/tests/`: testes locais e roteiros de validação no jogo.
-- `Source/docs/`: documentação técnica e histórico das correções.
-- `Source/experiments/`: insumos de testes e de autoria, além de saídas de validação locais. Relatórios históricos de execução podem ser consultados no histórico do Git.
-- `Dist/`: pacotes e demais saídas geradas localmente.
-- `Media/`: ZIP final das imagens e textos preparados para o vídeo.
+- `Source/mod/` contains the standalone runtime.
+- `Source/addons/hotw-hub/` contains the optional addon, whose interface is built from `Source/tools/hub/`.
+- `Source/assets/` and `Source/animations/` contain editable sources and authoring inputs.
+- `Source/tests/` contains automated checks and BeamNG validation runners.
 
 ```powershell
-# Preparar o pacote após modificar materiais ou texturas
+# Refresh the package layout after editing material or texture references
 python Source/tools/prepare_runtime_package.py
 
-# Gerar Dist/hotw-1.0.0.zip independente, somente com o HOTW Driver
+# Build the standalone mod and the optional addon
 & Source/tools/Build.ps1
-
-# Gerar o addon opcional, que fornece o catálogo e os downloads de personagens
 & Source/tools/Build-HubAddon.ps1
 
-# Gerar um pacote com todos os personagens para testes de desenvolvimento
-& Source/tools/Build.ps1 -ArchiveName hotw-1.0.0-bundled-test.zip -BundleCharacters
+# Install the standalone ZIP with BeamNG.drive closed
+& Source/tools/Install.ps1 -UserFolder 'PATH/TO/BeamNG.drive/current'
 
-# Instalar com o jogo fechado; mantém uma única cópia do HOTW
-& Source/tools/Install.ps1 -UserFolder 'CAMINHO/BeamNG.drive/current'
-
-# Conferir e remover temporários gerados
+# Preview or apply generated-file cleanup
 & Source/tools/Clean.ps1
 & Source/tools/Clean.ps1 -Apply
 ```
 
-A limpeza preserva fontes, calibrações, relatórios JSON, mídia final e backups identificados como `*-release.zip`. Para limpar também os caches privados do mod no jogo, use `Clean.ps1 -UserFolder CAMINHO -Apply`, com o jogo fechado. As configurações pessoais não são apagadas.
+See [Calibration and controls](Source/docs/CALIBRATION.md), [Characters and materials](Source/docs/CHARACTERS-AND-MATERIALS.md), [Runtime and packaging](Source/docs/RUNTIME-AND-PACKAGING.md), [Wheel catalog](Source/docs/WHEEL-CATALOG.md), and [Release validation](Source/docs/VALIDATION.md). To obtain a support report, run `extensions.hotw.writeRenderDiagnostics()` in the BeamNG GE Lua console.
 
-Para acrescentar padrões do autor, use `export_body_defaults.py`, `export_wheel_defaults.py` e `export_pedal_calibrations.py` com os respectivos arquivos de configuração. Depois gere novamente o ZIP. Não edite o pacote diretamente.
+## Character removal requests
 
-## Documentação
-
-- [Antecipação pela embreagem — 0.4.1](Source/docs/EMBREAGEM-0.4.1.md)
-- [Atalhos das abas](Source/docs/ATALHOS-ABAS.md)
-- [Animações, postura e salvamento](Source/docs/ANIMACAO-E-AJUSTES-0.4.0.md)
-- [Materiais PBR](Source/docs/MATERIAIS-PBR.md)
-- [Troca de marcha](Source/docs/TROCA-DE-MARCHA-0.4.0.md)
-- [Alvos das alavancas](Source/docs/SHIFT-TARGETS.md)
-- [Pés e pedais](Source/docs/PES-E-PEDAIS.md)
-- [Tamanho e pés sem pedais](Source/docs/TAMANHO-E-PES-SEM-PEDAIS.md)
-- [Cores dos personagens](Source/docs/CORES-DE-PERSONAGENS.md)
-- [Motion blur](Source/docs/MOTION-BLUR-MASK.md)
-- [Temporários e cache](Source/docs/TEMPORARIOS-E-CACHE.md)
-
-Relatórios de suporte podem ser gravados explicitamente pelo console Lua GE com `extensions.hotw.writeRenderDiagnostics()`. O mod não grava esses relatórios periodicamente durante o jogo.
-
-## Pedidos de remoção de personagens
-
-Se você é proprietário de um personagem do catálogo e deseja sua remoção, entre em contato com [1Matzh no fórum do BeamNG.drive](https://www.beamng.com/members/1matzh.835029/).
+If you own a character included in the catalog and would like it removed, please contact [1Matzh on the BeamNG.drive forum](https://www.beamng.com/members/1matzh.835029/).

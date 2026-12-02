@@ -8,7 +8,7 @@ local stage,time,at=0,0,0
 local result={success=false,cases={}};local file;local startPosition;local first,second
 local function advance(n)stage=n;at=time end
 local function interface(enabled,official)
- local ui=require('hotw/uiSettings').state();ui.general.enabled=enabled;ui.general.motionBlurMask=false
+ local ui=require('hotw/uiSettings').state();ui.general.enabled=enabled
  ui.visibility.head=true;ui.visibility.officialDriver=official;ui.animation.headPhysics=true
  assert(require('hotw/uiSettings').apply(ui).success);assert(p.setOptionLink('visibility','officialDriver',true).success)
 end

@@ -27,7 +27,7 @@ function M.onUpdate(dt)
   if stage==0 and time>4 then freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>10 and scenetree.MissionGroup then core_vehicles.replaceVehicle('etk800',{});advance(2)
   elseif stage==2 and time-at>10 then
-   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=false
+   local ui=require('hotw/uiSettings').state();ui.general.enabled=true
    ui.visibility.head=true;ui.visibility.officialDriver=false;ui.animation.headMovement=true;ui.animation.headPhysics=false;ui.animation.headStraight=true
    assert(require('hotw/uiSettings').apply(ui).success)
    for _,c in ipairs(require('hotw/characters').state().characters)do assert(p.setAllowed(c.id,c.id=='default').success)end
@@ -35,7 +35,7 @@ function M.onUpdate(dt)
    for _,seat in ipairs(p.state().seats)do if not seat.driver then assert(p.setSeat(seat.id,seat.id=='FR').success)end end
    core_camera.setByName(0,'free',false);advance(3)
   elseif stage==3 and time-at>2 then
-   for a in pairs(require('hotw/passengerActors').maskActors())do if a.visible then actor=a;break end end
+   for a in pairs(require('hotw/passengerActors').instances())do if a.visible then actor=a;break end end
    assert(actor,'Missing passenger')
    local update=actor.look.update
    actor.look.update=function(...)local look=update(...);observed=math.deg(look.yaw);return look end

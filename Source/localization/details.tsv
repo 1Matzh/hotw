@@ -33,20 +33,12 @@ Show the complete driver skeleton, including finger bones.|Vollständiges Fahrer
 Show contact points and wrist-to-target lines.|Kontaktpunkte und Linien vom Handgelenk zum Ziel anzeigen.|Muestra puntos de contacto y líneas desde la muñeca al objetivo.|Afficher les points de contact et les lignes du poignet vers la cible.|接触点と手首からターゲットへの線を表示します。|접촉점과 손목에서 목표점까지의 선을 표시합니다.|Pokaż punkty styku i linie od nadgarstka do celu.|Mostre pontos de contato e linhas do pulso até o alvo.|Показать точки контакта и линии от запястья к цели.|显示接触点和手腕至目标的连线。|顯示接觸點與手腕至目標的連線。
 Show local coordinates beside each IK point.|Lokale Koordinaten neben jedem IK-Punkt anzeigen.|Muestra coordenadas locales junto a cada punto IK.|Afficher les coordonnées locales de chaque point IK.|各IKポイントのローカル座標を表示します。|각 IK 점 옆에 로컬 좌표를 표시합니다.|Pokaż lokalne współrzędne przy każdym punkcie IK.|Mostre coordenadas locais ao lado de cada ponto IK.|Показать локальные координаты рядом с точками IK.|在每个 IK 点旁显示局部坐标。|在每個 IK 點旁顯示區域座標。
 Show wheel center, hand contacts and normal axis.|Lenkradmitte, Handkontakte und Normalenachse anzeigen.|Muestra centro del volante, contactos de manos y eje normal.|Afficher le centre du volant, les contacts et l'axe normal.|ハンドルの中心、手の接触点、法線軸を表示します。|운전대 중심, 손 접촉점과 법선 축을 표시합니다.|Pokaż środek kierownicy, styki dłoni i oś normalną.|Mostre o centro do volante, contatos das mãos e eixo normal.|Показать центр руля, контакты рук и ось нормали.|显示方向盘中心、手部接触点和法线轴。|顯示方向盤中心、手部接觸點和法線軸。
-Highlight the protected area and its edges.|Geschützten Bereich und dessen Ränder hervorheben.|Resalta la zona protegida y sus bordes.|Mettre en évidence la zone protégée et ses bords.|保護領域と輪郭を強調表示します。|보호 영역과 가장자리를 강조합니다.|Wyróżnij chroniony obszar i jego krawędzie.|Destaque a área protegida e suas bordas.|Выделить защищённую область и её края.|突出显示受保护区域及其边缘。|突顯受保護區域及其邊緣。
 On|Ein|Activado|Activé|オン|켜짐|Włączone|Ativo|Вкл.|开启|開啟
 Off|Aus|Desactivado|Désactivé|オフ|꺼짐|Wyłączone|Desativado|Выкл.|关闭|關閉
-None|Keine|Ninguno|Aucun|なし|없음|Brak|Nenhum|Нет|无|無
 Vehicle|Fahrzeug|Vehículo|Véhicule|車両|차량|Pojazd|Veículo|Автомобиль|车辆|車輛
 Size|Größe|Tamaño|Taille|サイズ|크기|Rozmiar|Tamanho|Размер|尺寸|尺寸
 Grip|Griff|Agarre|Prise|握り|쥐기|Chwyt|Pegada|Хват|握持|握持
 Options|Optionen|Opciones|Options|オプション|옵션|Opcje|Opções|Параметры|选项|選項
-Active|Aktiv|Activo|Actif|有効|활성|Aktywne|Ativo|Активно|已启用|已啟用
-Actors|Darsteller|Actores|Acteurs|アクター|액터|Aktorzy|Atores|Объекты|角色对象|角色物件
-Live pose bounds|Grenzen der aktuellen Pose|Límites de pose actual|Limites de la pose actuelle|現在のポーズ範囲|현재 포즈 경계|Granice bieżącej pozy|Limites da pose atual|Границы текущей позы|实时姿态边界|即時姿態邊界
-Ground cutoff|Bodenausschnitt|Recorte del suelo|Découpe du sol|地面の切り抜き|지면 잘라내기|Odcięcie podłoża|Recorte do chão|Отсечение земли|地面裁剪|地面裁切
-Edge feather|Randweichheit|Suavizado de bordes|Adoucissement des bords|輪郭のぼかし|가장자리 부드럽게|Zmiękczenie krawędzi|Suavização das bordas|Сглаживание краёв|边缘羽化|邊緣羽化
-Edge expansion|Randerweiterung|Expansión de bordes|Extension des bords|輪郭の拡張|가장자리 확장|Rozszerzenie krawędzi|Expansão das bordas|Расширение краёв|边缘扩展|邊緣擴展
 Contact weight|Kontaktgewicht|Peso de contacto|Poids de contact|接触の重み|접촉 가중치|Waga kontaktu|Peso do contato|Вес контакта|接触权重|接觸權重
 Position: {label}|Position: {label}|Posición: {label}|Position : {label}|{label}の位置|{label} 위치|Pozycja: {label}|Posição: {label}|Положение: {label}|位置：{label}|位置：{label}
 Rotation: {label}|Drehung: {label}|Rotación: {label}|Rotation : {label}|{label}の回転|{label} 회전|Obrót: {label}|Rotação: {label}|Поворот: {label}|旋转：{label}|旋轉：{label}

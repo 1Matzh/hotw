@@ -104,11 +104,11 @@ def main():
     (ROOT/'mod/hotw/wheelCatalog.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2)+'\n',encoding='utf-8')
     regular = [w for w in payload['wheels'] if w['vehicles']!=['simple_traffic']]
     traffic = [w for w in payload['wheels'] if w['vehicles']==['simple_traffic']]
-    lines = ['# Lista de volantes oficiais', '', f'{len(regular)} perfis de volante nos veículos completos do jogo. Gerada dos JBeams instalados. Perfis são compartilhados pela malha; variantes de acabamento/paddles com a mesma malha usam a mesma calibração. O menu Debug indica se o volante equipado tem ou não uma configuração salva.', '', '| Malha / perfil | Nome | Veículos |', '| --- | --- | --- |']
+    lines = ['# Official steering wheel catalog', '', f'{len(regular)} steering wheel profiles for full vehicles, generated from the installed JBeam files. Trims and paddles that share a steering wheel mesh use the same calibration. Debug displays the equipped wheel and its saved calibration status.', '', '| Mesh / profile | Name | Vehicles |', '| --- | --- | --- |']
     for entry in regular: lines.append(f"| `{entry['key']}` | {entry['name'].replace('|', '/')} | {', '.join(entry['vehicles'])} |")
-    lines += ['', '## Modelos simplificados de tráfego', '', f'{len(traffic)} malhas adicionais, usadas pelos veículos simplificados de tráfego:', '', '| Malha / perfil | Nome |', '| --- | --- |']
+    lines += ['', '## Simplified traffic vehicles', '', f'{len(traffic)} additional meshes used by simplified traffic vehicles.', '', '| Mesh / profile | Name |', '| --- | --- |']
     for entry in traffic: lines.append(f"| `{entry['key']}` | {entry['name'].replace('|', '/')} |")
-    (ROOT/'docs/VOLANTES.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
+    (ROOT/'docs/WHEEL-CATALOG.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print(f"Catalog: {len(wheels)} wheel profiles, {len(definitions)} parts, {len(auxiliaries - wheels.keys())} auxiliary meshes.")
 
 if __name__ == '__main__': main()

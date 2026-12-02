@@ -8,7 +8,7 @@ Download the addon from [GitHub Releases](https://github.com/1Matzh/hotw-hub/rel
 
 Use a modern browser on Windows or Linux (Steam Deck: Desktop Mode). If the browser does not open automatically, use **Copy connection link** in the game and paste it into your browser. The connection link belongs to your current game session; keep it private.
 
-The Hub uses the game's language by default. A language chosen in Hub settings is saved separately in `hotw/hub-preferences.json`.
+The Hub defaults to English. Choose Automatic to follow the game's language when connected. Hub language preferences are stored separately in `hotw/hub-preferences.json`.
 
 ## Local character
 

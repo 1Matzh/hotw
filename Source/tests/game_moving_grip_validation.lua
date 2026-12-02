@@ -6,8 +6,6 @@
 local M={};M.dependencies={'hotw'}
 local request,stage,elapsed,at=nil,0,0,0
 local result={finished=false,success=false}
-local mask=require('hotw/motionBlurMask')
-local update=mask.update
 local lease
 local applyShift,cameraState,pickupPose
 local events,activeBefore,entries,contactAt,returned
@@ -27,37 +25,12 @@ function M.onUpdate(dt)
     elseif stage==1 and elapsed-at>20 and vehicle then core_vehicles.replaceVehicle('scintilla',{});nextStage(2)
     elseif stage==2 and elapsed-at>15 then
       assert(require('hotw/fullBodyRenderer').isDrawing(),'Driver missing')
-      assert(not extensions.pmDepthMask,'Standalone mask must be isolated for this regression')
-      settings.setValue('PostFXMotionBlurEnabled',true);settings.setValue('PostFXMotionBlurStrength',1.5);settings.setValue('PostFXMotionBlurPlayerVehicle',true)
-      vehicle:queueLuaCommand("electrics.setIgnitionLevel(0);input.event('parkingbrake',0,1);input.event('throttle',0,1)")
-      mask.clear();mask.update=function()end;nextStage(3)
-    elseif stage==3 and elapsed-at>2 then
-      local v=vehicle:getDirectionVector()*35;vehicle:applyClusterVelocityScaleAdd(vehicle:getRefNodeId(),0,v.x,v.y,v.z);nextStage(4)
-    elseif stage==4 and elapsed-at>1 then
-      capture('mask_unprotected');result.speed=vehicle:getVelocity():length();nextStage(5)
-    elseif stage==5 and elapsed-at>1 then mask.update=update;nextStage(6)
-    elseif stage==6 and elapsed-at>1 then
-      result.mask=mask.diagnostics();assert(result.mask.active and not result.mask.error,'Mask failed: '..jsonEncode(result.mask))
-      capture('mask_protected');nextStage(7)
-    elseif stage==7 and elapsed-at>1 then settings.setValue('PostFXMotionBlurEnabled',false);nextStage(8)
-    elseif stage==8 and elapsed-at>1 then
-      assert(not mask.diagnostics().active,'Mask must disable with native blur');capture('mask_reference');nextStage(9)
-    elseif stage==9 and elapsed-at>2 then
       core_vehicles.replaceVehicle('etkc',{config=jsonReadFile('/hotw/testing/etk-sequential.pc')});nextStage(10)
     elseif stage==10 and elapsed-at>12 then
       local settings=require('hotw/leverSettings');lease=settings.open().session;assert(lease,'No lever editor')
       assert(settings.preview(lease,{lever={position={0,0,0},rotation={0,0,0},gripRotation={0,0,0}}}).success);nextStage(11)
     elseif stage==11 and elapsed-at>1 then
-      capture('lever_zero');nextStage(110)
-    elseif stage==110 and elapsed-at>.75 then
-      local p=require('hotw/uiSettings').state();p.debug.enabled=true;p.debug.mask=true;p.debug.skeleton=false;p.debug.targets=false;p.debug.wheel=false
-      require('hotw/uiSettings').apply(p);nextStage(111)
-    elseif stage==111 and elapsed-at>1 then
-      local bounds=require('hotw/fullBodyRenderer').getMotionBounds();assert(bounds and bounds[4]>bounds[1],'Missing live arm bounds')
-      assert(mask.diagnostics().active and mask.diagnostics().overlay and not mask.diagnostics().error,'Mask overlay unavailable with blur off')
-      capture('lever_mask_overlay');nextStage(112)
-    elseif stage==112 and elapsed-at>.75 then
-      local p=require('hotw/uiSettings').state();p.debug.enabled=false;p.debug.mask=false;require('hotw/uiSettings').apply(p);nextStage(12)
+      capture('lever_zero');nextStage(12)
     elseif stage==12 and elapsed-at>1 then
       require('hotw/leverSettings').preview(lease,{lever={position={0,0,0},rotation={0,0,0},gripRotation={0,-120,0}}});nextStage(13)
     elseif stage==13 and elapsed-at>1 then
@@ -84,8 +57,7 @@ function M.onUpdate(dt)
       if not active and activeBefore then returned=true end
       activeBefore=active
       if d.weight and d.weight>=.999 and not contactAt then
-        contactAt=elapsed-at;capture('lever_shift_protected')
-        assert(mask.diagnostics().active and not mask.diagnostics().error,'Moving-shift mask failed')
+        contactAt=elapsed-at;capture('lever_shift')
       end
       if elapsed-at>2 then
         assert(d.events==events+1,'Gear completion replayed animation: '..jsonEncode(d))
@@ -134,13 +106,13 @@ function M.onUpdate(dt)
     elseif stage==17 and result.ui then
       assert(result.ui.success,jsonEncode(result.ui));result.finished=true;result.success=true
     elseif stage==17 and elapsed-at>65 then error('Interface test timed out')end
-    assert(elapsed<210,'Mask regression timed out')
+    assert(elapsed<210,'Moving grip regression timed out')
   end)
   if not ok then result.finished=true;result.error=tostring(err);result.stage=stage end
   if result.finished then
-    mask.update=update;if applyShift then require('hotw/shiftAnimation').apply=applyShift end
+    if applyShift then require('hotw/shiftAnimation').apply=applyShift end
     jsonWriteFile('/settings/hotw_hand_anchor_result.json',result,true)
   end
 end
-function M.onExtensionUnloaded()mask.update=update;if applyShift then require('hotw/shiftAnimation').apply=applyShift end end
+function M.onExtensionUnloaded()if applyShift then require('hotw/shiftAnimation').apply=applyShift end end
 return M

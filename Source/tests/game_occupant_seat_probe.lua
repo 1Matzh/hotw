@@ -9,7 +9,7 @@ local validating=false;local distanceStart;local minimumSteer,maximumSteer=0,0
 local function advance(n)stage=n;at=time end
 local function finish(err)result.success=not err;result.error=err and tostring(err);result.finished=true;jsonWriteFile('/settings/hotw_tab_navigation_result.json',result,true)end
 local function interface(show)
- local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=false;ui.visibility.head=true;ui.visibility.officialDriver=show;ui.animation.headPhysics=true
+ local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.visibility.head=true;ui.visibility.officialDriver=show;ui.animation.headPhysics=true
  assert(require('hotw/uiSettings').apply(ui).success);assert(p.setOptionLink('visibility','officialDriver',true).success);assert(p.setOptionLink('animation','headPhysics',true).success)
 end
 local function snapshot(name)
@@ -33,7 +33,7 @@ local function snapshot(name)
  row.bindings={};for _,s in ipairs(require('hotw/seatBindings').discover(v,data))do row.bindings[#row.bindings+1]={id=s.id,driver=s.driver,position=s.position:toTable(),reference=s.reference,partPath=s.partPath,seatPartPath=s.seatPartPath}end
  row.driverInterior=require('hotw/fullBodyRenderer').diagnostics().interior
  row.cameraName=core_camera.getActiveCamName(0);row.pelvis={};local actorSeats={}
- for actor in pairs(require('hotw/passengerActors').maskActors())do if actor.visible then
+ for actor in pairs(require('hotw/passengerActors').instances())do if actor.visible then
   local hip=actor.base[actor.spec.names['DRIVER:RIG_Hips']]
   local world=actor.position+actor.rotation*vec3(hip[4],hip[8],hip[12])
   local inverse=quatFromDir(v:getDirectionVector(),v:getDirectionVectorUp()):inversed()
@@ -77,7 +77,7 @@ local function snapshot(name)
    local driver;for _,seat in ipairs(row.bindings)do if seat.driver then driver=seat end end
    assert(driver and driver.position[1]<0,'RHD driver side is incorrect: '..name)
    assert(row.passengers.visible==#row.bindings-1,'Missing physical-seat passenger: '..name)
-   for actor in pairs(require('hotw/passengerActors').maskActors())do if actor.visible then
+   for actor in pairs(require('hotw/passengerActors').instances())do if actor.visible then
     local physical;for _,seat in ipairs(require('hotw/seatBindings').discover(v,data))do if seat.id==actorSeats[actor] then physical=seat;break end end
     assert(physical,'Physical seat disappeared')
     local position,rotation=require('hotw/seatBindings').world(v,physical)

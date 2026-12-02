@@ -85,35 +85,25 @@ meta.update({'purpose':'alternative wheel and lever finger poses','frames':[1,1]
              'poseIds':{'wheel':'closed','lever_R':'column','lever_L':'column'},
              'exportNote':'Export hand/finger local position and rotation corrections; preserve the arm/body references.'})
 text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(meta,indent=2))
-guide='''HOTW — POSES ALTERNATIVAS DAS MÃOS
+guide='''HOTW HAND POSES
 
-Três Actions, todas no frame 1:
+All three actions use frame 1.
   HOTW - Hand pose - WHEEL - BOTH HANDS
   HOTW - Hand pose - LEVER - RIGHT
   HOTW - Hand pose - LEVER - LEFT
 
-As Actions começam nas poses atuais do mod. Crie a pegada alternativa nelas:
-dedos mais fechados no volante; pegada para alavanca na coluna nas outras.
-No volante, ajuste as duas mãos na mesma Action. Na alavanca, ajuste a mão
-indicada no nome da Action. Atualize os keyframes de Location e Rotation no frame 1
-antes de trocar de Action e salve o .blend ao terminar.
+Use the current grips as starting poses. Close both hands further around the
+wheel in the wheel action. Pose the named hand for a column shifter in each
+lever action. Update Location and Rotation keys at frame 1 before switching
+actions, then save the Blend file.
 
-Todos os 15 ossos de dedos por mão estão visíveis e selecionáveis.
-Use as coleções Fingers • RIGHT / LEFT; o restante do rig é referência.
-São poses estáticas: não é necessário criar uma animação ou novos frames.
-As referências de braço e corpo vêm do rig atual do jogo; a pose da
-alavanca já inclui o último frame da transição criada anteriormente.
-
-As novas poses serão opções adicionais. A pose atual continuará disponível.
-A escolha do volante ficará salva por volante. A escolha da alavanca ficará
-salva por alavanca e por mão, junto aos ajustes existentes em hands.json.
-A posição e o ângulo do pulso continuarão sendo ajustados pelo jogo.
-
-As texturas estão empacotadas. Preserve o texto de metadados do rig para a
-exportação. Este arquivo é separado da idle, transição e paddle shift.
+All 15 finger bones per hand are available in Fingers • RIGHT and LEFT.
+The arm and body are reference poses. The lever pose includes the final frame
+of the transition. The game applies the calibrated wrist angle and position.
+The included textures are packed. Keep the rig metadata for export.
 '''
-text=bpy.data.texts.get('LEIA-ME • como animar');text.clear();text.write(guide)
-folder.mkdir(parents=True,exist_ok=True);(folder/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+text=(bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar'));text.name='HOTW • Animation guide';text.clear();text.write(guide)
+folder.mkdir(parents=True,exist_ok=True);(folder/'README.txt').write_text(guide,encoding='utf-8')
 rig.animation_data.action=bpy.data.actions[actions['wheel']];scene.frame_set(1)
 for screen in bpy.data.screens:
     for area in screen.areas:

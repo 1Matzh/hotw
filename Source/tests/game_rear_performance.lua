@@ -5,7 +5,7 @@
 local M={dependencies={'hotw'}}
 local variant='baseline'
 local models={'legran','autobello'}
-local modes={'driver_orbit','front_orbit','rear_orbit','rear_free','rear_no_mask','rear_static','rear_no_bob','rear_no_collision','rear_default'}
+local modes={'driver_orbit','front_orbit','rear_orbit','rear_free','rear_static','rear_no_bob','rear_no_collision','rear_default'}
 local p=require('hotw/passengers');local actors=require('hotw/passengerActors')
 local hasNativeVisibility, occupants=pcall(require,'hotw/passengerOccupants')
 if not hasNativeVisibility then
@@ -44,7 +44,7 @@ local function prepare()
   index=0;core_vehicles.replaceVehicle(models[car],{});nextStage(2);return
  end
  local mode=modes[index];local ui=require('hotw/uiSettings').state()
- ui.general.enabled=true;ui.general.motionBlurMask=mode~='rear_no_mask'
+ ui.general.enabled=true
  ui.visibility.head=true;ui.visibility.officialDriver=false;ui.debug.enabled=false
  ui.animation.headMovement=false;ui.animation.headPhysics=mode~='rear_static'and mode~='rear_no_bob';ui.animation.headStraight=true
  assert(require('hotw/uiSettings').apply(ui).success)
@@ -63,7 +63,7 @@ local function prepare()
  nextStage(3)
 end
 function M.onExtensionLoaded()
- wrap(require('hotw/fullBodyRenderer'),'draw','driver');wrap(p,'step','passengers');wrap(actors,'draw','passengerDraw');wrap(require('hotw/motionBlurMask'),'update','mask')
+ wrap(require('hotw/fullBodyRenderer'),'draw','driver');wrap(p,'step','passengers');wrap(actors,'draw','passengerDraw')
  wrap(TorqueScript,'eval','nativeEval')
  local original=castRayStatic;local timer=hptimer();groups.raycast={}
  castRayStatic=function(...)
@@ -93,7 +93,7 @@ function M.onUpdate(dt)
    assert(require('hotw/characters').select('default').success);prepare()
   elseif stage==3 and time-at>2.5 then
    local mode=modes[index];local fields={};local count=0
-   for actor in pairs(actors.maskActors())do if actor.visible then
+   for actor in pairs(actors.instances())do if actor.visible then
     count=count+1
     fields[#fields+1]={class=actor.object:getClassName(),collisionType=actor.object:getField('collisionType',0),fields={},character=actor.character,transformWrites=actor.transformWrites}
     local ok,data=pcall(function()return actor.object:getFields()end)
@@ -117,12 +117,12 @@ function M.onUpdate(dt)
    recording=false;local row=result.current;row.frames=stats(frames);row.fps=1000/row.frames.mean;row.costs={};row.metrics={}
    for key,v in pairs(groups)do row.costs[key]=stats(v)end
    for key,v in pairs(values)do row.metrics[key]=stats(v)end
-   for actor in pairs(actors.maskActors())do if actor.visible then assert((actor.object:getPosition()-actor.position):length()<.001,'Native actor position differs from seat');end end
+   for actor in pairs(actors.instances())do if actor.visible then assert((actor.object:getPosition()-actor.position):length()<.001,'Native actor position differs from seat');end end
    row.velocity=be:getPlayerVehicle(0):getVelocity():length();if modes[index]=='rear_driving'then assert(row.velocity>.5,'Driving profile remained parked')end
    if modes[index]=='rear_orbit'or modes[index]=='rear_collision'or modes[index]=='rear_no_collision'then screenshot.doScreenshot(nil,nil,'/settings/hotw_ui_grip_rear_'..variant..'_'..models[car]..'_'..modes[index],'png')end
    row.nativePassengers=0;for _,s in ipairs(gameplay_seatOccupants.getSeats(be:getPlayerVehicle(0):getID()))do if not s.isDriver and s.occupied then row.nativePassengers=row.nativePassengers+1 end end
    if variant~='baseline'then for _,seat in ipairs(p.diagnostics().seats)do if seat.visible then assert(seat.physics.source=='inertia','Native Bob physics replaced HOTW inertia')end end end
-   row.passengers=p.diagnostics();row.mask=require('hotw/motionBlurMask').diagnostics();result.cases[#result.cases+1]=row;result.current=nil
+   row.passengers=p.diagnostics();result.cases[#result.cases+1]=row;result.current=nil
    jsonWriteFile('/settings/hotw_rear_perf_partial.json',result,true);prepare()
   end
   assert(time<310,'Rear passenger profile timed out')

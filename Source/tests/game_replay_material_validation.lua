@@ -9,7 +9,7 @@ local file
 local cases={{name='playing'},{name='paused',paused=true},{name='resumed'},{name='seek',seek=.6},
  {name='driver_camera',camera='occupant.FL'},{name='passenger_camera',camera='occupant.FR'},{name='rear_camera',camera='occupant.RL'},
  {name='seat_menu_paused',menu=true,paused=true},{name='seat_menu_resumed',menu=true},{name='after_seat_menu'},
- {name='slow',speed=.5},{name='fast',speed=2},{name='mask_disabled',mask=false},{name='mod_disabled',disabled=true}}
+ {name='slow',speed=.5},{name='fast',speed=2},{name='mod_disabled',disabled=true}}
 local function advance(n)stage=n;at=time end
 local function finish(err)
  result.success=not err;result.error=err and tostring(err);result.finished=true;stage=99
@@ -20,7 +20,7 @@ local function finish(err)
 end
 local function configure()
  local c=cases[index];vehicle=assert(be:getPlayerVehicle(0));core_replay.pause(true);core_replay.seek(c.seek or .1);core_replay.setSpeed(c.speed or 1)
- local settings=ui.state();settings.general.enabled=not c.disabled;settings.general.motionBlurMask=c.mask~=false;assert(ui.apply(settings).success)
+ local settings=ui.state();settings.general.enabled=not c.disabled;assert(ui.apply(settings).success)
  if c.menu then extensions.load('ui_pause_vehicleConfigurationOccupants');ui_pause_vehicleConfigurationOccupants.beginSession(false);ui_pause_vehicleConfigurationOccupants.setOccupantTabActive(true)
  elseif ui_pause_vehicleConfigurationOccupants then ui_pause_vehicleConfigurationOccupants.endSession()end
  freeView=not c.camera

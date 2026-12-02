@@ -2466,7 +2466,7 @@
       }
     },
     "hotw/humanoid/materials.json": {
-      "sourceHash": "ce14e7dbcea2794f9dde37945bcf5219db73189494325fc4d59ff1a5eeb8670b",
+      "sourceHash": "51f27b2d2457d4245f66805c84cd437ab186df3722ce540ce8f6a3c8d8f142b3",
       "content": {
         "hotw_driver_body": {
           "class": "Material",
@@ -2489,11 +2489,14 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_body_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_body_roughness.data.dds",
-              "roughnessFactor": 1,
-              "metallicFactor": 0.0
+              "roughnessFactor": 0.9921568627450981,
+              "metallicFactor": 0.0,
+              "opacityFactor": 1
             }
-          ]
+          ],
+          "translucent": false,
+          "translucentBlendOp": "None",
+          "translucentZWrite": false
         },
         "hotw_driver_gloves": {
           "class": "Material",
@@ -2516,11 +2519,14 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_gloves_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_gloves_roughness.data.dds",
-              "roughnessFactor": 1,
-              "metallicFactor": 0.0
+              "roughnessFactor": 0.9921568627450981,
+              "metallicFactor": 0.0,
+              "opacityFactor": 1
             }
-          ]
+          ],
+          "translucent": false,
+          "translucentBlendOp": "None",
+          "translucentZWrite": false
         },
         "hotw_driver_shoes": {
           "class": "Material",
@@ -2543,13 +2549,16 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_shoes_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_shoes_roughness.data.dds",
-              "roughnessFactor": 1,
+              "roughnessFactor": 0.9921568627450981,
               "metallicFactor": 0.0,
               "clearCoatFactor": 0.02500000037252903,
-              "clearCoatRoughnessFactor": 0.3499999940395355
+              "clearCoatRoughnessFactor": 1,
+              "opacityFactor": 1
             }
-          ]
+          ],
+          "translucent": false,
+          "translucentBlendOp": "None",
+          "translucentZWrite": false
         },
         "hotw_driver_helmetextra": {
           "class": "Material",
@@ -2572,11 +2581,14 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_helmetextra_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_helmetextra_roughness.data.dds",
-              "roughnessFactor": 1,
-              "metallicFactor": 1.0
+              "roughnessFactor": 0.9921568627450981,
+              "metallicFactor": 1.0,
+              "opacityFactor": 1
             }
-          ]
+          ],
+          "translucent": false,
+          "translucentBlendOp": "None",
+          "translucentZWrite": false
         },
         "hotw_driver_helmetbody": {
           "class": "Material",
@@ -2599,13 +2611,16 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_helmetbody_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_helmetbody_roughness.data.dds",
-              "roughnessFactor": 1,
+              "roughnessFactor": 0.9921568627450981,
               "metallicFactor": 0.0,
               "clearCoatFactor": 0.11999999731779099,
-              "clearCoatRoughnessFactor": 0.23999999463558197
+              "clearCoatRoughnessFactor": 1,
+              "opacityFactor": 1
             }
-          ]
+          ],
+          "translucent": false,
+          "translucentBlendOp": "None",
+          "translucentZWrite": false
         },
         "hotw_driver_helmetglass": {
           "class": "Material",
@@ -2628,11 +2643,10 @@
               ],
               "normalMap": "/hotw/humanoid/textures/driver_helmetglass_normal.normal.dds",
               "normalMapStrength": 1,
-              "roughnessMap": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds",
               "roughnessFactor": 1,
               "metallicFactor": 1.0,
               "clearCoatFactor": 0.11999999731779099,
-              "clearCoatRoughnessFactor": 0.07999999821186066,
+              "clearCoatRoughnessFactor": 1,
               "opacityFactor": 0.5960784554481506
             }
           ],
@@ -3336,17 +3350,11 @@
     "hotw/characters/takumi/textures/6.normal.png",
     "hotw/characters/takumi/thumbnail.png",
     "hotw/humanoid/textures/driver_body_normal.normal.png",
-    "hotw/humanoid/textures/driver_body_roughness.data.png",
     "hotw/humanoid/textures/driver_gloves_normal.normal.png",
-    "hotw/humanoid/textures/driver_gloves_roughness.data.png",
     "hotw/humanoid/textures/driver_helmetbody_normal.normal.png",
-    "hotw/humanoid/textures/driver_helmetbody_roughness.data.png",
     "hotw/humanoid/textures/driver_helmetextra_normal.normal.png",
-    "hotw/humanoid/textures/driver_helmetextra_roughness.data.png",
     "hotw/humanoid/textures/driver_helmetglass_basecolor.color.png",
     "hotw/humanoid/textures/driver_helmetglass_normal.normal.png",
-    "hotw/humanoid/textures/driver_helmetglass_roughness.data.png",
-    "hotw/humanoid/textures/driver_shoes_normal.normal.png",
-    "hotw/humanoid/textures/driver_shoes_roughness.data.png"
+    "hotw/humanoid/textures/driver_shoes_normal.normal.png"
   ]
 }

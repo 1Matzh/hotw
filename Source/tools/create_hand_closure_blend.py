@@ -67,31 +67,23 @@ def main():
  scene.use_preview_range=True;scene.frame_preview_start,scene.frame_preview_end=1,101
  scene.tool_settings.use_keyframe_insert_auto=False
  scene.timeline_markers.clear()
- for f,label in ((1,'ABERTA / OPEN -100%'),(51,'ORIGINAL / BASE 0%'),(101,'FECHADA / CLOSED +100%')):scene.timeline_markers.new(label,frame=f)
- guide='''HOTW - AJUSTE DO FECHAMENTO DAS MAOS
+ for f,label in ((1,'OPEN -100%'),(51,'BASE 0%'),(101,'CLOSED +100%')):scene.timeline_markers.new(label,frame=f)
+ guide='''HOTW HAND CLOSURE
 
-Actions no Dope Sheet / Action Editor:
-  HOTW - Hand closure - WHEEL: ambas as maos no volante.
-  HOTW - Hand closure - LEVER RIGHT: pegada da alavanca direita.
-  HOTW - Hand closure - LEVER LEFT: pegada da alavanca esquerda.
+Use the wheel, right lever, or left lever action in the Action Editor.
+The three runtime endpoints are open at frame 1 (-100%), the base pose at
+frame 51 (0%), and closed at frame 101 (+100%). Blender interpolates between
+them for preview. The file opens at frame 101.
 
-Frame 1 = aberta (-100%). Frame 51 = pose original (0%).
-Frame 101 = fechada (+100%). O arquivo abre no frame 101.
-Os tres extremos foram extraidos da versao atual do jogo; entre eles,
-o Blender interpola as poses para voce poder revisar o movimento.
-
-Pose Mode: selecione os ossos dos dedos/polegares e use R ou G.
-Apos ajustar, grave Location e Rotation (I) no frame desejado e salve.
-Para corrigir apenas o polegar fechado, edite os Thumb no frame 101.
-O corpo e os pulsos ficam como referencia fixa. Nao altere o rig,
-os pesos, os nomes das Actions ou o texto de metadados.
-Os materiais/texturas estao empacotados. Nenhum blend anterior foi alterado.
-
-Depois de salvar, avise para reimportarmos as poses no mod.
+Select a finger or thumb in Pose Mode and use G or R. Key Location and
+Rotation at the edited frame. To change only the closed thumb pose, edit
+the thumb at frame 101. Use the body and wrists as fixed references.
+Preserve the rig, weights, action names, and rig metadata. Textures are
+packed. Save the file before re-exporting the endpoints.
 '''
  for text in list(bpy.data.texts):
-  if text.name.startswith('LEIA-ME'):bpy.data.texts.remove(text)
- bpy.data.texts.new('LEIA-ME - Hand closure').write(guide)
+  if text.name.startswith(('LEIA-ME','HOTW • Animation guide')):bpy.data.texts.remove(text)
+ bpy.data.texts.new('HOTW • Animation guide').write(guide)
  meta.update({'purpose':'hand closure endpoints','actions':actions,'frames':data['frames'],'fingerBones':fingers,
               'referencePoses':{k:v['samples']['51']for k,v in data['actions'].items()},
               'sourceBlend':data['sourceBlend'],'sourceBlendHash':data['sourceHash'],'editableTransforms':['location','rotation']})
@@ -112,7 +104,7 @@ Depois de salvar, avise para reimportarmos as poses no mod.
   if hasattr(rig.pose.bones[bone.name],'select'):rig.pose.bones[bone.name].select=True
   else:bone.select=True
  rig.data.bones.active=rig.data.bones['DRIVER:HAND_R_Thumb1']
- FOLDER.mkdir(parents=True,exist_ok=True);(FOLDER/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+ FOLDER.mkdir(parents=True,exist_ok=True);(FOLDER/'README.txt').write_text(guide,encoding='utf-8')
  bpy.ops.file.pack_all();bpy.context.preferences.filepaths.save_version=0
  bpy.ops.wm.save_as_mainfile(filepath=str(TARGET),compress=True)
  for name,sha in data['originalBlends'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==sha,name

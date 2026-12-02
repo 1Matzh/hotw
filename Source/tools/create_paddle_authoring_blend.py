@@ -112,31 +112,25 @@ metadata.update({'purpose':'paddle shift finger authoring','frames':[1,31],'fps'
                  'paddleSourceHash':data['sourceHash'],'referencePose':data['base'],
                  'fingerBones':finger_names,'sourceBlendHash':source_hash})
 text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(metadata,indent=2))
-guide='''HOTW — PADDLE SHIFT / DUAS MÃOS
+guide='''HOTW PADDLE SHIFTS
 
-Actions:
-  HOTW - Paddle - RIGHT - UPSHIFT: mão direita, sobe marcha.
-  HOTW - Paddle - LEFT - DOWNSHIFT: mão esquerda, reduz marcha.
+Actions
+  HOTW - Paddle - RIGHT - UPSHIFT
+  HOTW - Paddle - LEFT - DOWNSHIFT
 
-Os frames 1–31 já contêm a animação atual do jogo, com o retorno ao volante.
-A prévia foi desacelerada para 1 segundo para facilitar o trabalho; no jogo
-a duração atual é 0,24 segundo. Podemos ajustar a duração na integração.
-Mantenha os frames 1 e 31 como a pegada inicial no volante.
+Frames 1–31 contain the current animation, including the return to the wheel.
+The authoring preview lasts one second. The runtime duration is 0.24 s.
+Keep frames 1 and 31 on the starting grip.
 
-As coleções Fingers • RIGHT / LEFT estão visíveis e selecionáveis.
-Todos os 15 ossos dos dedos de cada mão estão disponíveis, incluindo polegar
-e as três falanges de cada dedo. Há chaves de rotação nas duas mãos em cada
-Action, para alternar sem deixar resíduos da outra animação.
-
-O corpo, braços e pulsos ficam na pose de referência. Os constraints de IK
-herdados estão silenciados neste arquivo: a animação de paddle altera os
-dedos e será aplicada sobre o volante/IK do jogo. Os paddles são genéricos.
-As texturas estão empacotadas. Preserve o texto de metadados do rig.
-Salve este .blend quando terminar; suas duas Actions serão reimportadas.
+Fingers • RIGHT and LEFT expose all 15 finger bones per hand. Both hands
+have rotation keys in each action, so switching actions resets unused fingers.
+The body, arms, and wrists stay in their reference pose. The runtime applies
+the finger motion over the wheel pose and arm IK. Use the generic paddles as
+reference and preserve the rig metadata. The Blend file includes textures.
 '''
-text=bpy.data.texts.get('LEIA-ME • como animar');text.clear();text.write(guide)
+text=(bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar'));text.name='HOTW • Animation guide';text.clear();text.write(guide)
 folder.mkdir(parents=True,exist_ok=True)
-(folder/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+(folder/'README.txt').write_text(guide,encoding='utf-8')
 rig.animation_data.action=bpy.data.actions[actions['R']];scene.frame_set(1)
 for screen in bpy.data.screens:
     for area in screen.areas:

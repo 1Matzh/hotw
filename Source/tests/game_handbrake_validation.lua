@@ -77,7 +77,7 @@ function M.onUpdate(dt)
       advance(1)
     elseif stage==1 and wait>10 then
       local ui=require('hotw/uiSettings');local options=ui.state()
-      options.general.enabled=true;options.general.motionBlurMask=false;options.general.limitLimbStretch=false
+      options.general.enabled=true;options.general.limitLimbStretch=false
       options.animation.handbrake=true;options.animation.relaxed=false;options.animation.horn=false
       options.visibility.hands=true;options.visibility.arms=true
       assert(ui.apply(options).success)

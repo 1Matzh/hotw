@@ -69,13 +69,10 @@ for path in paths:
     meta['editableTransforms']=['location','rotation']
     meta['editableHandBones']=editable
     text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(meta,indent=2))
-    guide=bpy.data.texts.get('LEIA-ME • como animar')
+    guide=bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar')
     text=guide.as_string()
-    text=text.replace('O corpo, os braços e os pulsos são referências fixas.', 'O corpo e os braços são referências. Os pulsos também podem ser movidos.')
-    text=text.replace('Ajuste as rotações\ndos dedos;', 'Ajuste a posição e a rotação\ndos dedos e das mãos;')
-    text=text.replace('Atualize os keyframes de Rotation no frame 1','Atualize os keyframes de Location e Rotation no frame 1')
-    text+='''\nMOVIMENTAÇÃO E ROTAÇÃO LIBERADAS\n\nUse G para mover e R para rotacionar os ossos em Pose Mode.\nOs dedos e os pulsos das duas mãos aceitam Location e Rotation.\nA coleção Hands • Wrists (move / rotate) mostra os ossos das mãos/pulsos.\nAo gravar as alterações, inclua Location e Rotation nos keyframes.\nOs demais ossos podem ser acessados pelas coleções do esqueleto.\n'''
-    guide.clear();guide.write(text);(path.parent/'LEIA-ME.txt').write_text(text,encoding='utf-8')
+    text+='''\nHAND AND WRIST CONTROLS\n\nUse G and R to move or rotate finger and wrist bones in Pose Mode.\nThe Hands • Wrists (move / rotate) collection exposes the wrists.\nKey Location and Rotation after editing.\n'''
+    guide.clear();guide.write(text);(path.parent/'README.txt').write_text(text,encoding='utf-8')
     rig.animation_data.action=bpy.data.actions[active];scene.frame_set(frame)
     assert hashlib.sha256(path.read_bytes()).hexdigest()==source_hash,'Source changed while being unlocked'
     bpy.context.preferences.filepaths.save_version=0

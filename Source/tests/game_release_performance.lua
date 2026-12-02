@@ -7,13 +7,12 @@
 local M={};M.dependencies={'hotw'}
 local request,stage,elapsed,at=nil,0,0,0
 local recording=false
-local modes={'no_blur','blur','blur_no_mask'}
+local modes={'no_blur','blur'}
 local modeIndex=1
 local groups,frames,phases,heap,slow={},{},{},{},{}
 local allocations={}
 local wallTimer=hptimer()
 local metrics={}
-local mask,maskUpdate
 local inputTick,heapTick,shiftTick=0,0,0
 local fixedView,anchorPosition
 local focusSamples=0
@@ -56,11 +55,9 @@ local function scenario()
 end
 local function prepare()
  recording=false
- if mask then mask.update=maskUpdate;mask.clear()end
  settings.setValue('PostFXMotionBlurEnabled',scenario()~='no_blur')
  settings.setValue('PostFXMotionBlurStrength',1)
  settings.setValue('PostFXMotionBlurPlayerVehicle',true)
- if mask and scenario()=='blur_no_mask'then mask.update=function()end end
  core_camera.setByName(0,'free',false)
  stage=3;at=elapsed
  progress('settling')
@@ -75,7 +72,6 @@ local function finishScenario()
  for name,values in pairs(phases)do report.phases[name]=stats(values)end
  local renderer=require('hotw/fullBodyRenderer');report.body=deepcopy(renderer.diagnostics())
  assert(report.body.drawing and report.body.actorCount==1,'HOTW driver vanished during measurement')
- report.mask=mask and mask.diagnostics()or {available=false}
  report.camera=core_camera.getActiveCamName(0)
  report.cameraPosition=core_camera.getPosition():toTable()
  report.cameraLocal=deepcopy(fixedView.position:toTable())
@@ -88,8 +84,6 @@ local function finishScenario()
  assert(report.focused and focusSamples==report.frames.samples,'Mixed foreground/background measurement')
  assert(report.camera=='free','Benchmark camera was replaced')
  assert((be:getPlayerVehicle(0):getPosition()-anchorPosition):length()<.25,'Benchmark vehicle moved')
- if mask and scenario()=='blur'then assert(report.mask.active and not report.mask.error,'Mask was not active')end
- if mask and scenario()~='blur'then assert(not report.mask.active,'Mask bypass did not disable effects')end
  result.scenarios[scenario()]=report
  screenshot.doScreenshot(nil,nil,'/settings/hotw_perf_'..scenario(),'png')
  log('I','hotwReleasePerformance',scenario()..': '..string.format('%.2f FPS, %.3f ms HOTW',report.fps,report.costs.totalRender.mean))
@@ -98,7 +92,6 @@ end
 local function advance()
  modeIndex=modeIndex+1
  if modeIndex>#modes then
-  if mask then mask.update=maskUpdate;mask.clear()end
   result.finished=true;result.success=true;progress('finished')
   jsonWriteFile('/settings/hotw_perf_result.json',result,true)
  else prepare()end
@@ -107,15 +100,13 @@ function M.onExtensionLoaded()
  request=jsonReadFile('/settings/hotw_perf_request.json');FS:removeFile('/settings/hotw_perf_request.json')
  if not request or request.expires<os.time()then request=nil;return end
  result.variant=request.variant;result.level=request.level
- result.note='Same game, map, parked vehicle, original driver, pedal/steering inputs and graphics; fixed wheel-relative cabin camera at 60 degrees, hidden head, locked transmission, no vsync/FPS cap. Timings are milliseconds. Nested Lua timings/allocation deltas overlap. Samples exclude loading and warmup. Disabling the mask is a diagnostic comparison, not a clean installation without HOTW.'
+ result.note='Same game, map, parked vehicle, original driver, pedal/steering inputs and graphics; fixed wheel-relative cabin camera at 60 degrees, hidden head, locked transmission, no vsync/FPS cap. Timings are milliseconds. Nested Lua timings/allocation deltas overlap. Samples exclude loading and warmup.'
  result.settings={}
  for _,key in ipairs({'GraphicDisplayResolutions','GraphicAntialiasType','GraphicUpscalingQuality','GraphicGPU','GraphicTextureQuality','GraphicLightingQuality','GraphicShadowsQuality'})do result.settings[key]=settings.getValue(key)end
  result.duration=request.duration or 30
- local ok,value=pcall(require,'hotw/motionBlurMask');if ok then mask=value end
  for _,item in ipairs({{'hotw/pedalTargets','update','pedals'},{'hotw/fullBodyRig','pose','pose'},{'hotw/fullBodyRenderer','draw','body'}})do
   measure(require(item[1]),item[2],item[3])
  end
- if mask then measure(mask,'update','motionMask');maskUpdate=mask.update end
  local shiftOk,shift=pcall(require,'hotw/shiftAnimation');if shiftOk then measure(shift,'apply','shiftIK')end
  measure(extensions.hotw,'onPreRender','totalRender');measure(extensions.hotw,'onUpdate','totalUpdate')
 end
@@ -186,7 +177,6 @@ function M.onUpdate(dt)
  end)
  if not ok then
   recording=false;result.error=tostring(err);result.stage=stage;result.finished=true
-  if mask then mask.update=maskUpdate;mask.clear()end
   jsonWriteFile('/settings/hotw_perf_result.json',result,true)
  end
 end

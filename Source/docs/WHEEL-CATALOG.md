@@ -1,8 +1,8 @@
-# Lista de volantes oficiais
+# Official steering wheel catalog
 
-63 perfis de volante nos veículos completos do jogo. Gerada dos JBeams instalados. Perfis são compartilhados pela malha; variantes de acabamento/paddles com a mesma malha usam a mesma calibração. O menu Debug indica se o volante equipado tem ou não uma configuração salva.
+This list is generated from the installed BeamNG vehicle JBeam files. Vehicles and trims that use the same steering wheel mesh share its calibration.
 
-| Malha / perfil | Nome | Veículos |
+| Mesh / profile | Name | Vehicles |
 | --- | --- | --- |
 | `ardente_steeringwheel` | Ardente Steering Wheel | vivace |
 | `ardente_steeringwheel_b` | Ardente Steering Wheel with Paddles | vivace |
@@ -68,11 +68,11 @@
 | `wendover_steeringwheel_rim_cut` | Cut Steering Wheel | wendover |
 | `wigeon_steering_wheel` | Steering Wheel | wigeon |
 
-## Modelos simplificados de tráfego
+## Simplified traffic vehicles
 
-18 malhas adicionais, usadas pelos veículos simplificados de tráfego:
+18 additional meshes used by simplified traffic vehicles.
 
-| Malha / perfil | Nome |
+| Mesh / profile | Name |
 | --- | --- |
 | `traffic_ardente_steer` | Cherrier Ardente |
 | `traffic_bastion_steer` | Bruckell Bastion |

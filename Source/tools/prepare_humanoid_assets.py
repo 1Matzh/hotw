@@ -258,11 +258,7 @@ def collada(raw):
 
 
 def encode_dds(path, image, kind):
-    """DDS with a complete mip chain and typed DX10 BC3/BC4/BC5 headers.
-
-    Pillow's native C BC5 codec is also the BC4 encoder: retain the red 8-byte
-    block of each 16-byte BC5 block for single-channel linear textures.
-    """
+    """DDS with a complete mip chain and typed DX10 BC3 or BC5 headers."""
     payloads = []
     sizes = []
     level = image
@@ -281,8 +277,6 @@ def encode_dds(path, image, kind):
         else:
             padded.convert('RGB').save(buffer, format='DDS', pixel_format='BC5')
             payload = buffer.getvalue()[148:]
-            if kind == 'scalar':
-                payload = np.frombuffer(payload, dtype=np.uint8).reshape(-1,16)[:,:8].tobytes()
         payloads.append(payload)
         sizes.append(size)
         if size == (1,1):
@@ -296,14 +290,12 @@ def encode_dds(path, image, kind):
                                for i in range(3)], axis=-1)
             rgb = np.where(linear <= .0031308, linear*12.92, 1.055*np.maximum(linear,0)**(1/2.4)-.055)
             level = Image.fromarray(np.uint8(np.clip(np.rint(rgb*255),0,255)))
-        elif kind == 'normal':
+        else:
             level = level.resize(next_size, Image.Resampling.BOX)
             normal = np.asarray(level, dtype=np.float32)/127.5-1
             normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
             level = Image.fromarray(np.uint8(np.clip(np.rint((normal+1)*127.5),0,255)))
-        else:
-            level = level.resize(next_size, Image.Resampling.BOX)
-    dxgi = {'color':78, 'normal':83, 'scalar':80}[kind]  # BC3 sRGB, BC5/BC4 UNORM
+    dxgi = {'color':78, 'normal':83}[kind]  # BC3 sRGB, BC5 UNORM
     header = bytearray(148)
     header[:4] = b'DDS '
     struct.pack_into('<7I', header, 4, 124, 0xA1007, image.height, image.width,
@@ -327,7 +319,7 @@ def encode_dds(path, image, kind):
         if kind == 'normal':
             original, actual = original[:,:,:2], actual[:,:,:2]
         error = float(np.mean(np.abs(actual-original)))
-    return {'dxgiFormat': dxgi, 'compression': {'color':'BC3_SRGB','normal':'BC5_UNORM','scalar':'BC4_UNORM'}[kind],
+    return {'dxgiFormat': dxgi, 'compression': {'color':'BC3_SRGB','normal':'BC5_UNORM'}[kind],
             'mipLevels': len(payloads), 'bytes': path.stat().st_size, 'decodedMeanAbsoluteError8bit': error}
 
 
@@ -341,7 +333,7 @@ def painter_textures_and_materials(raw):
         slot = material['name'].removeprefix('HOTW_')
         name = 'hotw_driver_'+slot.lower()
         maps = {}
-        for role, kind, suffix in [('BaseColor','color','color'),('Normal','normal','normal'),('Roughness','scalar','data')]:
+        for role, kind, suffix in [('BaseColor','color','color'),('Normal','normal','normal')]:
             original = Path(source['maps'][role])
             with Image.open(original) as master:
                 assert max(master.size) <= 1024, (original,master.size)
@@ -351,8 +343,6 @@ def painter_textures_and_materials(raw):
                 vectors[:,:,1] *= -1
                 vectors /= np.maximum(np.linalg.norm(vectors,axis=-1,keepdims=True),1e-8)
                 image = Image.fromarray(np.uint8(np.clip(np.rint((vectors+1)*127.5),0,255)))
-            if kind == 'scalar':
-                image = image.convert('L')
             stem = 'driver_'+slot.lower()+'_'+role.lower()+'.'+suffix
             image.save(folder/(stem+'.png'),optimize=True)
             path = '/hotw/humanoid/textures/'+stem+'.dds'
@@ -361,9 +351,11 @@ def painter_textures_and_materials(raw):
             if role == 'BaseColor' and slot != 'HelmetGlass':
                 editable.append({'material':name,'group':'clothing','map':path,'source':path[:-4]+'.png','field':'baseColorMap'})
         constants = source['constants']
-        stage = {'baseColorMap':maps['BaseColor'],'baseColorFactor':[1,1,1,1],'normalMap':maps['Normal'],'normalMapStrength':1,'roughnessMap':maps['Roughness'],'roughnessFactor':1,'metallicFactor':constants['Metallic']}
+        # The opaque driver tag must match materialBlurMatteRenamed.cs.hlsl.
+        stage = {'baseColorMap':maps['BaseColor'],'baseColorFactor':[1,1,1,1],'normalMap':maps['Normal'],'normalMapStrength':1,
+                 'roughnessFactor':1 if slot == 'HelmetGlass' else 253/255,'metallicFactor':constants['Metallic']}
         if constants['Coat Weight']:
-            stage.update(clearCoatFactor=constants['Coat Weight'],clearCoatRoughnessFactor=constants['Coat Roughness'])
+            stage.update(clearCoatFactor=constants['Coat Weight'],clearCoatRoughnessFactor=1)
         mat = {'class':'Material','name':name,'mapTo':name,'version':1.5,'doubleSided':False,'alphaTest':False,'castShadows':True,'dynamicCubemap':slot.startswith('Helmet'),'materialTag0':'hotw','Stages':[stage]}
         if slot == 'HelmetGlass' and constants['Alpha'] < 1:
             stage['opacityFactor'] = constants['Alpha']

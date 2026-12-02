@@ -98,7 +98,7 @@ function M.update(vehicle,data,origin,rotation,alignment)
   out:setColumn(3,world)
   local offset=MatrixF(true); offset:setFromEuler(vec3(math.rad(rot[1]),math.rad(rot[2]),math.rad(rot[3])))
   out=out:mul(offset); out:setColumn(3,world)
-  return out,binding.reference and 'seat nodes' or 'rigid cabin',cabin
+  return out,binding.reference and 'seat nodes' or 'rigid cabin',cabin,binding.reference
 end
 -- Physical cabin axes for free foot adjustments. The character's imported
 -- axes and its body rotation are not the UI's horizontal/up/depth frame.

@@ -175,26 +175,6 @@ function M.draw(actor,position,rotation,vehicle,data,seat,options,dt,dtReal,came
   if actor.hidden~=not actor.visible then actor.object:setHidden(not actor.visible);actor.hidden=not actor.visible end
   actor.position=position;actor.rotation=rotation
 end
--- Read-only actor set for the mask; removed/hidden seats are never targets.
-function M.maskActors()return actors end
-function M.motionBounds(actor)
-  if not actor.visible or not actor.position then return end
-  local q,o=actor.rotation,actor.position
-  local x,y,z,w=q.x,q.y,q.z,q.w
-  local a,b,c=1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)
-  local d,e,f=2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)
-  local g,h,j=2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)
-  local lx,ly,lz,hx,hy,hz=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
-  for _,p in ipairs(actor.spec.skin.out)do
-    local px,py,pz=p[4],p[8],p[12]
-    local wx,wy,wz=o.x+a*px+b*py+c*pz,o.y+d*px+e*py+f*pz,o.z+g*px+h*py+j*pz
-    lx,ly,lz=math.min(lx,wx),math.min(ly,wy),math.min(lz,wz)
-    hx,hy,hz=math.max(hx,wx),math.max(hy,wy),math.max(hz,wz)
-  end
-  local box=actor.motionBox or {};actor.motionBox=box
-  box[1],box[2],box[3],box[4],box[5],box[6]=lx-.12,ly-.12,lz-.12,hx+.12,hy+.12,hz+.12
-  return box
-end
 function M.hide(actor)if actor and actor.visible then actor.object:setHidden(true);actor.hidden=true;actor.visible=false;actor.physics.reset();actor.look.reset()end end
 function M.remove(actor)
   if actor and actors[actor] then
@@ -202,6 +182,7 @@ function M.remove(actor)
     actor.cache.removePassenger(actor.path)
   end
 end
+function M.instances()return actors end
 function M.hideAll()for actor in pairs(actors)do M.hide(actor)end end
 function M.clear()
   for actor in pairs(actors)do M.remove(actor)end

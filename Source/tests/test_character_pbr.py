@@ -11,10 +11,37 @@ import numpy as np
 from PIL import Image
 root=Path(__file__).resolve().parents[1];mod=root/'mod'
 catalog=json.loads((mod/'hotw/characters.json').read_text())['characters']
-assert len(catalog)==9
-skin={'default':{5},'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
+assert {char['id'] for char in catalog}=={'default','ada','brian','dummy_robot','james_bond','rinoa','t-800','senna','robocop','takumi'}
+skin={'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
+
+def validate_maps(stage):
+ for field,path in stage.items():
+  if field.endswith('Map') and path:
+   texture=mod/path.lstrip('/')
+   assert texture.is_file(),path
+   data=texture.with_suffix('.dds').read_bytes()
+   assert data[:4]==b'DDS ',path
+   height,width=struct.unpack_from('<II',data,12)
+   assert 16<=width<=2048 and 16<=height<=2048 and not width&(width-1) and not height&(height-1),path
+   if texture.suffix != '.dds':
+    with Image.open(texture) as image:
+     assert image.size==(width,height),path
+
 for char in catalog:
  mats=json.loads((mod/char['materials'].lstrip('/')).read_text())
+ if char['id'] in {'default','takumi'}:
+  for name,mat in mats.items():
+   assert mat['version'] in (1,1.5) and mat['mapTo']==name
+   stage=mat['Stages'][0]
+   assert ('baseColorMap' if mat['version']==1.5 else 'diffuseMap') in stage
+   validate_maps(stage)
+   if char['id']=='default':
+    visor=name.endswith('_helmetglass')
+    assert mat['version']==1.5 and mat['translucent']==visor and 'roughnessMap' not in stage
+    assert stage['roughnessFactor']==(1 if visor else 253/255)
+    if 'clearCoatFactor' in stage:
+     assert stage['clearCoatRoughnessFactor']==1
+  continue
  legacy=json.loads((root/'assets/character_materials_legacy'/(char['id']+'.json')).read_text())
  assert mats.keys()==legacy.keys()
  for name,mat in mats.items():
@@ -32,13 +59,7 @@ for char in catalog:
    entry=next(e for e in entries if e['material']==name)
    assert entry['field']=='diffuseMap'and entry['map']==stage['diffuseMap'],'Skin color reset switched to PBR'
   else:assert 0<=stage['metallicFactor']<=1 and 0<=stage['roughnessFactor']<=1
-  for field,path in stage.items():
-   if field.endswith('Map'):
-    texture=mod/path.lstrip('/');assert texture.is_file(),path
-    width,height=Image.open(texture).size
-    assert width>=16 and height>=16 and not width&(width-1)and not height&(height-1),path
-    data=texture.with_suffix('.dds').read_bytes();assert data[:4]==b'DDS ',path
-    assert struct.unpack_from('<II',data,12)==(height,width),path
+  validate_maps(stage)
   pixels=Image.open(mod/stage[color].lstrip('/')).convert('RGBA')
   if mat.get('alphaTest')and 'opacityMap'in stage:
    np.testing.assert_array_equal(np.array(Image.open(mod/stage['opacityMap'].lstrip('/'))),np.array(pixels)[:,:,3])
@@ -67,4 +88,4 @@ for char in catalog:
    assert mat['alphaTest']and stage['opacityFactor']==0,'Transparent mouth overlay became opaque'
 with ZipFile(root.parent/'Dist'/('hotw-'+json.loads((root/'mod/mod_info/handsonthewheel/info.json').read_text())['version']+'.zip'))as z:
  assert not any('/video/'in n or 'hotwVideo'in n for n in z.namelist())
-print('PASS: 9 characters with classic skin/PBR surfaces, actual maps/alpha, Terminator metal/eye mask, protected skin, source mappings and normal release package.')
+print('PASS: current character materials, textures up to 2K, and the default driver motion-blur tag.')

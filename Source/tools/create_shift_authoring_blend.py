@@ -265,31 +265,22 @@ cam.location=(-1.25,-1.6,.85);focus=Vector((0,.3,-.3));cam.rotation_euler=(focus
 scene.render.engine='CYCLES';scene.cycles.samples=24;scene.render.resolution_x=1200;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'
 
-guide='''HOTW — TRANSIÇÃO VOLANTE / ALAVANCA
+guide='''HOTW WHEEL-TO-LEVER TRANSITION
 
-Frame 1: pose no volante. Frame 31: pose na alavanca.
-Os frames 2–30 ficam para você criar a transição (30 fps).
+Frame 1 is the wheel grip. Frame 31 is the lever grip. Animate the reach
+through frames 2–30 at 30 fps. Use the HOTW • Wheel to lever • RIGHT or LEFT
+action. The lever reference follows the active side.
 
-G / R nos controles CTRL_Hand.R e CTRL_Hand.L: posição e rotação da mão.
-G nos controles CTRL_Elbow.R / .L: direção do cotovelo (pole do IK).
-Os controles CTRL_Foot e CTRL_Knee mantêm as pernas em IK.
-CTRL_Body move o conjunto; os alvos acompanham o corpo.
+Use G and R on CTRL_Hand.R and CTRL_Hand.L for hand placement. Move
+CTRL_Elbow.R or .L to orient the arm pole. CTRL_Foot and CTRL_Knee keep the
+legs in IK. CTRL_Body moves the rig with its targets. Use Fingers • RIGHT
+or LEFT for finger rotation keys. The wrists use quaternion rotation.
 
-Para animar os dedos, abra a coleção de ossos Fingers • RIGHT ou LEFT.
-Selecione as falanges e use R; insira keyframes de Rotation.
-As mãos usam controles de rotação quaternion; não há trava de Euler no twist.
-
-Há duas Actions: HOTW • Wheel to lever • RIGHT / LEFT.
-Escolha a action no Action Editor. A referência da alavanca troca de lado.
-O esqueleto de deformação está oculto; ative sua coleção apenas se precisar.
-Os controles não deformam a malha. O personagem usa as malhas, UVs e pesos
-do mod e todas as texturas estão empacotadas neste arquivo.
-
-A alavanca e o volante são referências genéricas de autoria, não um carro.
-As poses de origem foram calculadas pela mesma implementação de IK do mod.
-Salve sua animação em uma cópia do .blend; o jogo não é alterado por este arquivo.
+The deformation rig is hidden. The reference wheel and lever are generic.
+The character uses the runtime meshes, UVs, and weights, with packed
+textures. Save the finished animation in a copy of the Blend file.
 '''
-bpy.data.texts.new('LEIA-ME • como animar').write(guide)
+bpy.data.texts.new('HOTW • Animation guide').write(guide)
 metadata={'schema':1,'source':'HOTW 0.4.1 beta','runtimeBoneNames':names,'runtimeBind':DATA['bind'],
     'blenderRest':{name:[v for row in rest[name]for v in row]for name in names},'frames':[1,31],'fps':30,
     'note':'Runtime global pose = Blender deform pose @ inverse(bind correction). Bake constraints before exporting.'}
@@ -308,6 +299,6 @@ if hasattr(selected,'select'):selected.select=True
 elif hasattr(arm.bones['CTRL_Hand.R'],'select'):arm.bones['CTRL_Hand.R'].select=True
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'HOTW_Shift_Transition.blend'))
-(OUT/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+(OUT/'README.txt').write_text(guide,encoding='utf-8')
 (ROOT/'experiments/shift-authoring/build-report.json').write_text(json.dumps({'blender':bpy.app.version_string,'meshes':len(mesh_objects),'actions':[a.name for a in actions.values()],'hands':checks,'file':str(OUT/'HOTW_Shift_Transition.blend')},indent=2))
 print('HOTW_AUTHORING_READY',json.dumps(checks))

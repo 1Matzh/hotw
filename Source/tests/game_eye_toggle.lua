@@ -30,7 +30,7 @@ function M.onUpdate(dt)
   if stage==0 and time>4 then freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>10 then core_vehicles.replaceVehicle('etk800',{});advance(2)
   elseif stage==2 and time-at>10 then
-   local settings=ui.state();settings.general.enabled=true;settings.general.motionBlurMask=true;settings.visibility.head=true;settings.visibility.officialDriver=false
+   local settings=ui.state();settings.general.enabled=true;settings.visibility.head=true;settings.visibility.officialDriver=false
    settings.animation.headPhysics=true;assert(ui.apply(settings).success)
    assert(require('hotw/characters').select('ada').success)
    for _,s in ipairs(p.state().seats)do if not s.driver then assert(p.setSeat(s.id,false).success)end end

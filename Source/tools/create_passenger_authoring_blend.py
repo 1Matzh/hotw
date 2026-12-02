@@ -113,35 +113,23 @@ for group in rig.data.collections_all:
     if group.is_visible:
         for bone in group.bones:bone.hide=False;bone.hide_select=False
 rig.show_in_front=True
-guide='''HOTW — PASSAGEIROS / POSE E IDLE
+guide='''HOTW PASSENGER POSE AND IDLE
 
-Arquivo independente. O motorista, sua idle, transição e paddle shifts foram preservados.
-O rig e as texturas são do personagem padrão do HOTW, com as texturas empacotadas.
+Use HOTW - Passenger - Pose and Idle at 30 fps. Set the resting pose at
+frame 1, including Location and Rotation keys. Copy that pose to frame 300.
+Animate a smooth loop between frames 2 and 299.
 
-Action: HOTW - Passenger - Pose and Idle (300 frames)
-Timeline: frames 1–300, 30 FPS. Início e fim têm a mesma pose provisória.
+CTRL_Hand.R and .L orient the hands. CTRL_Elbow.R and .L orient the elbows.
+CTRL_Foot.R and .L position the feet. CTRL_Knee.R and .L aim the knees.
+CTRL_Body moves the rig with scale locked. The four IK chains have stretch
+disabled. Use Fingers, Head & neck, and Passenger body for the remaining
+bones. The limb controls drive their corresponding deformation bones.
 
-POSE
-Ajuste a pose no frame 1 e atualize os keyframes de Location e Rotation.
-Copie as chaves da pose para o frame 300 para manter os extremos iguais.
-Depois anime o movimento suave entre os frames 2–299.
-
-CTRL_Hand.R / .L: mover e girar as mãos, livremente; não há volante/alavanca.
-CTRL_Elbow.R / .L: posicionar a direção dos cotovelos.
-CTRL_Foot.R / .L: mover e girar os pés; não há pedais.
-CTRL_Knee.R / .L: direcionar os joelhos.
-CTRL_Body: mover o conjunto. A escala permanece travada.
-As quatro cadeias IK não esticam os membros.
-
-As duas coleções Fingers permitem mover/rotacionar os dedos.
-Head & neck e Passenger body permitem ajustar cabeça, pescoço, tronco e ombros.
-Os canais dos ossos que são controlados por IK não precisam ser animados diretamente.
-
-Esta pose usa o mesmo espaço de referência do motorista no jogo.
-Preserve os nomes dos ossos e o texto HOTW • rig metadata (preserve).
-Salve este .blend quando terminar para importarmos a pose e a idle dos passageiros.
+The passenger uses the same reference space as the HOTW Driver. Textures
+are packed. Keep the bone names and HOTW • rig metadata (preserve), then
+save the Blend file for exporting the passenger pose and idle.
 '''
-text=bpy.data.texts.get('LEIA-ME • como animar')or bpy.data.texts.new('LEIA-ME • como animar');text.clear();text.write(guide)
+text=(bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar'))or bpy.data.texts.new('HOTW • Animation guide');text.name='HOTW • Animation guide';text.clear();text.write(guide)
 meta.update({'purpose':'passenger pose and idle','frames':[1,300],'fps':30,'modelSpace':'driver calibrated reference','sourceBlendHash':source_hash,'poseReferenceHash':hashlib.sha256((root/'experiments/passengers/authoring-reference.json').read_bytes()).hexdigest()})
 text=bpy.data.texts['HOTW • rig metadata (preserve)'];text.clear();text.write(json.dumps(meta,indent=2))
 scene.frame_set(1);bpy.context.view_layer.update()
@@ -162,7 +150,7 @@ bpy.ops.file.pack_all();folder.mkdir(parents=True,exist_ok=True)
 scene.frame_set(1);bpy.context.view_layer.update()
 baseline={pb.name:pb.matrix.copy()for pb in rig.pose.bones}
 bpy.ops.wm.save_as_mainfile(filepath=str(target))
-(folder/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+(folder/'README.txt').write_text(guide,encoding='utf-8')
 bpy.ops.wm.open_mainfile(filepath=str(target))
 rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE');scene=bpy.context.scene
 maximum=0

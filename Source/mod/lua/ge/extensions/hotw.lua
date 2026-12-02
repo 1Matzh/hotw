@@ -7,7 +7,6 @@ local M = {dependencies={'core_camera','gameplay_seatOccupants'}}
 local preview = require('hotw/previewRenderer')
 local splitDrivers = require('hotw/splitScreenDrivers')
 local wheelSettings = require('hotw/wheelSettings')
-local motionBlurMask = require('hotw/motionBlurMask')
 local cameraPolicy = require('hotw/cameraPolicy')
 local passengers=require('hotw/passengers')
 local passengersFailed=false
@@ -20,6 +19,7 @@ local lastStatus = ''
 local version = '1.0.0'
 local tabInput
 local uiSettings=require('hotw/uiSettings')
+local materialMotionBlur=require('hotw/materialMotionBlur')
 local characterHub=require('hotw/characterHub')
 local deactivating=false
 local occupantRefresh=false
@@ -159,7 +159,6 @@ local function onPreRender(dtReal,dtSim)
     local passengerOk,passengerError=pcall(passengers.step,dtSim or dtReal or 0,dtReal)
     if not passengerOk then passengersFailed=true;passengers.clear();log('E','hotw.passengers',tostring(passengerError))end
   end
-  motionBlurMask.update(dtReal)
 end
 
 local function diagnostics()
@@ -220,13 +219,13 @@ function M.onModDeactivated(mod)
     be:queueAllObjectLua("if extensions.hotw_shiftEvents then extensions.unload('hotw_shiftEvents') end")
   end
   deactivating=true
+  materialMotionBlur.stop()
   occupantCacheDirty=true
   occupantsReleased=false
   if tabInput then tabInput.setEnabled(false) end
   passengers.clear()
   splitDrivers.clear()
   preview.hide()
-  motionBlurMask.clear()
   wheelSettings.unregister()
 end
 
@@ -365,6 +364,7 @@ local function applyInterfaceSettings(value,player)
   local wasEnabled=uiSettings.get().general.enabled
   local result=uiSettings.apply(value,player,splitDrivers.players())
   if result.success and wasEnabled~=result.general.enabled then
+    if not result.general.enabled then materialMotionBlur.stop() end
     occupantRefresh=true
     occupantCacheDirty=true
   end
@@ -404,6 +404,7 @@ local function finishOfficialOccupantsAfterUnload()
 end
 
 M.onExtensionUnloaded = function()
+  materialMotionBlur.clear()
   characterHub.stop()
   if not occupantsReleased then
     deactivating=true
@@ -413,15 +414,16 @@ M.onExtensionUnloaded = function()
   if tabInput then tabInput.setEnabled(false) end
   -- Deleting an imported paddle mesh while the level is active can trigger
   -- another native vehicle reload. Keep the cache until mission end or load.
-  passengers.clear();splitDrivers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();wheelSettings.clearSession();uiSettings.clearSession();motionBlurMask.clear()
+  passengers.clear();splitDrivers.clear();wheelSettings.unregister(); preview.clear();require('hotw/characters').clearSession();wheelSettings.clearSession();uiSettings.clearSession()
   finishOfficialOccupantsAfterUnload()
 end
 M.onClientEndMission = function()
+  materialMotionBlur.stop()
   occupantVisualRefresh,occupantReloadPlayers={},nil
   releaseOccupantAssignments()
   if tabInput then tabInput.setEnabled(false) end
   passengers.clear();passengersFailed=false;splitDrivers.clear();preview.clear()
-  require('hotw/paddleMeshes').clear();wheelSettings.clearSession();uiSettings.clearSession();motionBlurMask.clear()
+  require('hotw/paddleMeshes').clear();wheelSettings.clearSession();uiSettings.clearSession()
   require('hotw/rigCache').pruneDirectories()
 end
 M.onPreRender = onPreRender
@@ -451,6 +453,7 @@ M.onUpdate = function(dt)
     if refreshOccupants() then extensions.unload('hotw') end
     return
   end
+  if uiSettings.get().general.enabled then materialMotionBlur.update(dt) end
   if occupantRefresh and refreshOccupants() then
     occupantRefresh=false
   end
@@ -561,7 +564,7 @@ M.getDebugValues = function(player)
     lever=scoped('leverSettings').state(),handbrake=scoped('leverSettings').handbrake.state(),interface=uiSettings.state(player),
     character={id=character.id,name=character.name,author=character.author},
     colors=require('hotw/characterColors').state(player).values,
-    sizes=scoped('sizeSettings').state(),motionBlur=motionBlurMask.diagnostics(),shift=scoped('shiftAnimation').diagnostics(),
+    sizes=scoped('sizeSettings').state(),shift=scoped('shiftAnimation').diagnostics(),
     handbrakeGesture=scoped('handbrakeAnimation').diagnostics()}
 end
 M.applyWheelSettings = wheelSettings.apply

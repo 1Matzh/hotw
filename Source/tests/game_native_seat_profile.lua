@@ -13,7 +13,7 @@ local function stats(a)
  return{mean=total/#a,p50=a[math.ceil(#a*.5)],p95=a[math.ceil(#a*.95)],samples=#a}
 end
 local function configure()
- local mode=modes[index];local ui=require('hotw/uiSettings').state();ui.general.enabled=mode~='disabled';ui.general.motionBlurMask=true;ui.visibility.officialDriver=false;ui.visibility.head=true
+ local mode=modes[index];local ui=require('hotw/uiSettings').state();ui.general.enabled=mode~='disabled';ui.visibility.officialDriver=false;ui.visibility.head=true
  ui.animation.headPhysics=true;ui.animation.headMovement=false
  assert(require('hotw/uiSettings').apply(ui).success)
  for _,s in ipairs(p.state().seats)do if not s.driver then assert(p.setSeat(s.id,mode=='passengers').success)end end
@@ -58,7 +58,7 @@ function M.onUpdate(dt)
   elseif stage==6 and core_replay.getState()=='playback'and time-at>5 then
    core_replay.pause(true);core_replay.seek(.3);advance(7)
   elseif stage==7 and time-at>1 then
-   for actor in pairs(require('hotw/passengerActors').maskActors())do if actor.visible then
+   for actor in pairs(require('hotw/passengerActors').instances())do if actor.visible then
     local head=actor.out[actor.spec.names['DRIVER:RIG_Head']]
     local target=actor.position+actor.rotation*vec3(head[4],head[8],head[12])
     local forward=actor.rotation*vec3(0,-1,0);local up=be:getPlayerVehicle(0):getDirectionVectorUp()

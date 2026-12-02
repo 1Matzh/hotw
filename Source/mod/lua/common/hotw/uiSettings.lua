@@ -8,10 +8,10 @@ local current,players,views
 
 local function defaults()
   return {
-    general={enabled=true,motionBlurMask=true,motionBlurMaskSize=1,limitLimbStretch=false,language='auto'},
+    general={enabled=true,limitLimbStretch=false,language='en-US'},
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true},
     animation={eyes=true,headPhysics=true,headMovement=false,headView=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
-    debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false,mask=false}
+    debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
   }
 end
 
@@ -32,7 +32,7 @@ local function validate(value)
   local general=type(value.general)=='table' and value.general or {}
   local oldBody=boolean(visibility.body,true)
   return {
-    general={enabled=boolean(general.enabled,true),motionBlurMask=boolean(general.motionBlurMask,true),motionBlurMaskSize=number(general.motionBlurMaskSize,.05,2,1),limitLimbStretch=boolean(general.limitLimbStretch,false),language=require('hotw/language').valid(general.language)},
+    general={enabled=boolean(general.enabled,true),limitLimbStretch=boolean(general.limitLimbStretch,false),language=require('hotw/language').valid(general.language)},
     visibility={
       hands=boolean(visibility.hands,base.visibility.hands),
       arms=boolean(visibility.arms,base.visibility.arms),
@@ -49,8 +49,7 @@ local function validate(value)
       values=boolean(debug.values,base.debug.values),
       targets=boolean(debug.targets,base.debug.targets),
       skeleton=boolean(debug.skeleton,base.debug.skeleton),
-      wheel=boolean(debug.wheel,base.debug.wheel),
-      mask=boolean(debug.mask,false)
+      wheel=boolean(debug.wheel,base.debug.wheel)
     }
   }
 end
@@ -87,7 +86,6 @@ end
 
 function M.apply(value,player,roster)
   load()
-  local previousSize=current.general.motionBlurMaskSize
   local ok,result=pcall(function()
     local edited=validate(value)
     local main,others=edited,deepcopy(players)
@@ -112,10 +110,6 @@ function M.apply(value,player,roster)
     current,players,views=nil,nil,nil
     return M.state(player)
   end)
-  if ok and current.general.motionBlurMaskSize~=previousSize then
-    local mask=package.loaded['hotw/motionBlurMask']
-    if mask and mask.preview then mask.preview()end
-  end
   return ok and result or {success=false,message=tostring(result)}
 end
 

@@ -40,7 +40,7 @@ function M.onUpdate(dt)
    freeroam_freeroam.startFreeroam('/levels/smallgrid/main.level.json',nil,nil,false);advance(1)
   elseif stage==1 and time-at>10 then core_vehicles.replaceVehicle(cars[car].model,{config='/vehicles/'..cars[car].model..'/'..cars[car].config..'.pc'});advance(2)
   elseif stage==2 and time-at>9 then
-   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.general.motionBlurMask=true;ui.animation.shifting=true;ui.visibility.officialDriver=false;assert(require('hotw/uiSettings').apply(ui).success)
+   local ui=require('hotw/uiSettings').state();ui.general.enabled=true;ui.animation.shifting=true;ui.visibility.officialDriver=false;assert(require('hotw/uiSettings').apply(ui).success)
    if car==1 then for _,c in ipairs(require('hotw/characters').state().characters)do assert(p.setAllowed(c.id,c.id=='default').success)end end
    assert(require('hotw/fullBodyRenderer').isDrawing(),'Driver missing')
    assert(shifts.diagnostics().target.present,'Physical selector not detected')

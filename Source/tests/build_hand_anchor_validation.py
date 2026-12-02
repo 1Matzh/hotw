@@ -15,9 +15,7 @@ parser.add_argument('--replay-shifts',action='store_true',help='Record and repla
 parser.add_argument('--cvt-shifts',action='store_true',help='Test real Aurata CVT selector events and continuous ratio changes')
 parser.add_argument('--cvt-vehicles',type=Path,help='Additional CVT model/config pairs, with optional observer-only checks')
 parser.add_argument('--interface',action='store_true',help='Test 0.4.0 section navigation and calibration UI (use with --shifts)')
-parser.add_argument('--motion-mask',action='store_true',help='Native blur restoration, +/-120 degree grips and editor regression')
-parser.add_argument('--mask-overlay',action='store_true',help='Focused native coverage overlay with blur on/off')
-parser.add_argument('--mask-edges-baseline',type=Path,help='Compare mask edges against an earlier release ZIP')
+parser.add_argument('--moving-grip',action='store_true',help='+/-120 degree grips and editor regression')
 parser.add_argument('--shifter-targets',action='store_true',help='Inspect official node, floor and column shifter references')
 parser.add_argument('--shifter-columns',action='store_true',help='Focus shifter target regression on column selectors')
 parser.add_argument('--shifter-cases',type=Path,help='Explicit model/config pairs for focused target validation')
@@ -47,19 +45,7 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     if args.shifts: script='game_shift_validation.lua'
     if args.replay_shifts: script='game_replay_shift_validation.lua'
     if args.interface: script='game_interface_validation.lua'
-    if args.motion_mask: script='game_motion_mask_validation.lua'
-    if args.mask_overlay: script='game_mask_overlay_validation.lua'
-    if args.mask_edges_baseline:
-        script='game_mask_edges_validation.lua'
-        with zipfile.ZipFile(args.mask_edges_baseline) as baseline:
-            old_path='shaders/common/postFx/hotw/'
-            test_path=old_path+'testing/edges-baseline/'
-            module=baseline.read('lua/common/hotw/motionBlurMask.lua').decode()
-            module=module.replace("local prefix='HOTWMotionBlur'","local prefix='HOTWEdgeBaseline'").replace(old_path,test_path)
-            out.writestr('hotw/testing/mask-baseline.lua',module)
-            for name in baseline.namelist():
-                if name.startswith(old_path)and name.endswith('.hlsl'):
-                    out.writestr(name.replace(old_path,test_path),baseline.read(name).replace(old_path.encode(),test_path.encode()))
+    if args.moving_grip: script='game_moving_grip_validation.lua'
     if args.shifter_targets: script='game_shifter_targets_validation.lua'
     if args.cvt_shifts: script='game_cvt_shift_validation.lua'
     if args.sizes:
@@ -72,11 +58,11 @@ with zipfile.ZipFile(args.archive) as source, zipfile.ZipFile(target,'w',zipfile
     elif args.shifter_cases:
         out.writestr('hotw/testing/shifter-cases.json',args.shifter_cases.read_bytes())
     out.writestr(f'lua/ge/extensions/{extension}.lua',(root/'Source/tests'/script).read_bytes())
-    if args.motion_mask:
+    if args.moving_grip:
         import subprocess
         previous=subprocess.run(['git','show','HEAD:Source/mod/lua/common/hotw/shiftAnimation.lua'],cwd=root,capture_output=True,check=True).stdout
         out.writestr('hotw/testing/previous_shift.lua',previous)
-    if args.shifts:
+    if args.shifts or args.moving_grip:
         import json
         with zipfile.ZipFile('G:/SteamLibrary/steamapps/common/BeamNG.drive/content/vehicles/etkc.zip') as vehicles:
             config=json.loads(vehicles.read('vehicles/etkc/race_DCT.pc'))

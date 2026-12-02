@@ -3,7 +3,7 @@
 // Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 // Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 import {ref} from 'vue'
-const language=ref({selected:'auto',locale:'en-US',languages:[],messages:{}})
+const language=ref({selected:'en-US',locale:'en-US',languages:[],messages:{}})
 export function setHotwLanguage(value){if(value?.messages)language.value=value}
 export function t(value,parameters){
   if(typeof value!=='string')return value

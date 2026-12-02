@@ -13,9 +13,15 @@ lua.execute('''
 local function noop() end
 local function stub(name,t) package.loaded['hotw/'..name]=t end
 stub('previewRenderer',{diagnostics=function() return {} end})
+stub('splitScreenDrivers',{module=function(_,name)return require(name)end})
+stub('passengers',{})
+stub('cameraPolicy',{})
+stub('characterHub',{step=noop})
+stub('hornSettings',{})
+stub('handbrakeAnimation',{diagnostics=function()return {}end})
 stub('wheelSettings',{})
 stub('pedalSettings',{})
-stub('leverSettings',{})
+stub('leverSettings',{handbrake={state=function()return {}end}})
 stub('uiSettings',{})
 stub('sizeSettings',{state=function()return {}end})
 stub('handGizmo',{})
@@ -26,7 +32,6 @@ stub('animatedActor',{isDrawing=function() return true end,diagnostics=function(
 stub('fullBodyRenderer',{isDrawing=function() return true end,diagnostics=function() error('Detailed report in ordinary update') end})
 steps,writes=0,0
 stub('pedalGeometry',{step=function() steps=steps+1 end})
-stub('motionBlurMask',{update=function()end,clear=function()end})
 function jsonWriteFile() writes=writes+1 end
 ''')
 lua.globals().mod=lua.execute((root/'mod/lua/ge/extensions/hotw.lua').read_text(encoding='utf-8'))
@@ -45,12 +50,11 @@ end
 package.loaded['hotw/characters'].current=function()return {id='test',name='Test',author='Tester'}end
 package.loaded['hotw/characterColors'].state=function()return {values={clothing={},skin={}}}end
 package.loaded['hotw/characterColors'].step=function()end
-package.loaded['hotw/motionBlurMask'].diagnostics=function()return {active=true}end
 package.loaded['hotw/shiftAnimation']={diagnostics=function()return {stage='hold'}end}
 for i=1,100 do mod.onUpdate(.01)end
 assert(snapshots==0,'Expanded values ran outside a Debug request')
 local values=mod.getDebugValues()
-assert(snapshots==4 and values.character.author=='Tester'and values.colors.clothing and values.shift.stage=='hold'and values.motionBlur.active,'Incomplete current-values snapshot')
+assert(snapshots==4 and values.character.author=='Tester'and values.colors.clothing and values.shift.stage=='hold','Incomplete current-values snapshot')
 assert(writes==1,'Debug snapshot wrote reports to disk')
 ''')
 print('PASS: 120 simulated seconds with no periodic report writes or detailed pose reporting; explicit capture works.')

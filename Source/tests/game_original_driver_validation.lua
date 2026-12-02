@@ -65,7 +65,7 @@ function M.onUpdate(dt)
    advance(6)
   elseif stage==6 and time-at>5 then
    inspect();local actors=require('hotw/passengerActors');local count=0
-   for actor in pairs(actors.maskActors())do
+   for actor in pairs(actors.instances())do
     if actor.visible then
      assert(actor.spec.original and #actor.spec.original.nodes==nativeBones,'Passenger uses old driver rig')
      local i=actor.spec.original.names.head;local raw=actors.inspect(actor,actor.spec.original.nodes[i].id);local values={};for n in raw:gmatch('%S+')do values[#values+1]=tonumber(n)end

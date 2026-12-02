@@ -31,19 +31,6 @@
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 1.3913145065307617
     },
-    "hotw_driver_body_Roughness": {
-      "sourceSha256": "7c2bfb5c56de28d38d2fe588aa3a645aa138f32ab03acc240b66035e0859de21",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_body_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 1.0272150039672852
-    },
     "hotw_driver_gloves_BaseColor": {
       "sourceSha256": "5c728194fa3f51283fe13799364568f12ac40cf88d39359084a156e7115a2260",
       "size": [
@@ -69,19 +56,6 @@
       "mipLevels": 11,
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 2.1300034523010254
-    },
-    "hotw_driver_gloves_Roughness": {
-      "sourceSha256": "8e732acce9920a542555c0451a8e432dc1b26f16c2fad477fb8d9b18fc30bbdc",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_gloves_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 0.9836339950561523
     },
     "hotw_driver_shoes_BaseColor": {
       "sourceSha256": "870acc228b6718732fa99971a2f713996bb1faec054f08aeaafb50d07cdf2048",
@@ -109,19 +83,6 @@
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 0.9402098655700684
     },
-    "hotw_driver_shoes_Roughness": {
-      "sourceSha256": "4eabeee7b21bab273e9c6ffb1344f06d4d250a4916408881c20ea5fcf70cdd8c",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_shoes_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 1.4595298767089844
-    },
     "hotw_driver_helmetextra_BaseColor": {
       "sourceSha256": "c93d53f467e2e2864e2cedadd2ba171b97bed2e65708f9d5b435380053adb71e",
       "size": [
@@ -147,19 +108,6 @@
       "mipLevels": 11,
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 0.2470722198486328
-    },
-    "hotw_driver_helmetextra_Roughness": {
-      "sourceSha256": "531f10f7d5da9a6a2e4fa1806ee6e29e9d59e1bbb25dba2900a59792f097a4ad",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_helmetextra_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 0.551910400390625
     },
     "hotw_driver_helmetbody_BaseColor": {
       "sourceSha256": "99d6baf7d9adc0d28100679118f82b1b566301f9ab461cbcb8ef7ee5108a4c74",
@@ -187,19 +135,6 @@
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 0.36652469635009766
     },
-    "hotw_driver_helmetbody_Roughness": {
-      "sourceSha256": "cfad3231231460e0c24be0d62a1a683fbc25f7f677cd9955111dd10081909673",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_helmetbody_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 1.591094970703125
-    },
     "hotw_driver_helmetglass_BaseColor": {
       "sourceSha256": "b4139d648cb5aa206b5d68b188efe50147a3aaf2c5f1dec8ee3fd2a36124b9a6",
       "size": [
@@ -225,19 +160,6 @@
       "mipLevels": 11,
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 0.003555774688720703
-    },
-    "hotw_driver_helmetglass_Roughness": {
-      "sourceSha256": "e7faf422e040bc4feeb85993094c7f883527a7409e16f2eab4fc2cf72cb12450",
-      "size": [
-        1024,
-        1024
-      ],
-      "path": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds",
-      "dxgiFormat": 80,
-      "compression": "BC4_UNORM",
-      "mipLevels": 11,
-      "bytes": 699212,
-      "decodedMeanAbsoluteError8bit": 0.08265304565429688
     }
   }
 }

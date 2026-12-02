@@ -54,7 +54,7 @@ function M.onUpdate(dt)
    advance(7)
   elseif stage==7 and time-at>5 then
    inspect();local actors=require('hotw/passengerActors');local count=0
-   for actor in pairs(actors.maskActors())do if actor.visible then assert(actor.spec.skin and #actor.spec.skin.nodes==74,'Passenger skeleton mismatch');count=count+1 end end
+   for actor in pairs(actors.instances())do if actor.visible then assert(actor.spec.skin and #actor.spec.skin.nodes==74,'Passenger skeleton mismatch');count=count+1 end end
    assert(count>0,'No passenger rendered');report.passengers=count;photograph('passenger')
    report.hubAvailable=require('hotw/characterHub').available()
    if report.hubAvailable then jsonWriteFile('/settings/hotw_hub_session.json',require('hotw/hubBridge').start(),true)end

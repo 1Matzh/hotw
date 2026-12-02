@@ -77,43 +77,23 @@ scene.timeline_markers.clear()
 scene.timeline_markers.new('LOOP START • keep this pose',frame=1)
 scene.timeline_markers.new('LOOP END • same pose as frame 1',frame=300)
 
-guide='''HOTW — IDLE EM LOOP / 300 FRAMES
+guide='''HOTW LOOPING IDLE
 
-Action: HOTW • Idle • 300 frames • LOOP
-Intervalo: frames 1–300, a 30 fps.
-Frames 1 e 300: mesma pose no volante, já com keyframes.
-Anime somente os frames 2–299; mantenha os extremos iguais.
-O arquivo começa estático: os movimentos intermediários serão criados por você.
+Use HOTW • Idle • 300 frames • LOOP at 30 fps. Frames 1 and 300 share the
+same keyed grip on the wheel. Animate frames 2–299 and keep the endpoints
+identical. Preview the loop with Space. The curves already use Cycles/Repeat.
 
-CABEÇA E PESCOÇO
-A coleção Head & neck • rotate these está visível.
-DRIVER:RIG_Head: cabeça. DRIVER:RIG_Nek: pescoço.
-Em Pose Mode, selecione o osso e use R para girar; insira Rotation.
-Os dois usam rotações XYZ. A posição e a escala ficam travadas.
+Use Head & neck • rotate these for DRIVER:RIG_Head and DRIVER:RIG_Nek.
+Key XYZ Rotation in Pose Mode. Location and Scale remain locked. Use
+Fingers • RIGHT and LEFT for small rotation changes that retain the grip.
 
-DEDOS DAS DUAS MÃOS
-Fingers • RIGHT e Fingers • LEFT estão visíveis desde o início.
-Selecione as falanges e use R; insira keyframes de Rotation.
-Use movimentos pequenos para manter a pegada no volante.
-
-IK
-CTRL_Hand.R / .L: posição e orientação das mãos (G / R).
-CTRL_Elbow.R / .L: direção dos cotovelos (G).
-CTRL_Foot e CTRL_Knee mantêm as pernas em IK.
-CTRL_Body move o conjunto.
-
-LOOP
-A timeline está limitada a 1–300. Use Space para visualizar em loop.
-As curvas já têm Cycles/Repeat. Ao criar seus keyframes, mantenha também
-uma transição suave perto do início/fim para não haver uma parada perceptível.
-O esqueleto de deformação restante fica oculto; cabeça, pescoço e dedos
-estão nas coleções visíveis. As texturas estão empacotadas no .blend.
-
-Este é um arquivo separado. A animação de troca de marcha foi preservada.
-Quando terminar, salve o .blend para que a idle possa ser integrada ao jogo.
+CTRL_Hand.R and .L set hand position and orientation. CTRL_Elbow.R and .L
+set elbow direction. CTRL_Foot and CTRL_Knee keep the legs in IK.
+CTRL_Body moves the entire rig. The deformation rig is hidden.
+Textures are packed. Save this file after editing the idle action.
 '''
-text=bpy.data.texts.get('LEIA-ME • como animar')or bpy.data.texts.new('LEIA-ME • como animar')
-text.clear();text.write(guide)
+text=(bpy.data.texts.get('HOTW • Animation guide') or bpy.data.texts.get('LEIA-ME • como animar'))or bpy.data.texts.new('HOTW • Animation guide')
+text.name='HOTW • Animation guide';text.clear();text.write(guide)
 metadata_text=bpy.data.texts['HOTW • rig metadata (preserve)']
 metadata=json.loads(metadata_text.as_string())
 metadata.update({'frames':[1,300],'fps':30,'purpose':'looped idle authoring','sourceHash':source_hash})
@@ -130,7 +110,7 @@ if hasattr(pb,'select'):pb.select=True
 else:arm.bones['DRIVER:RIG_Head'].select=True
 scene.frame_set(1);bpy.context.view_layer.update();bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(target))
-(folder/'LEIA-ME.txt').write_text(guide,encoding='utf-8')
+(folder/'README.txt').write_text(guide,encoding='utf-8')
 
 # Reopen the delivered file and verify the endpoints and all visible controls.
 bpy.ops.wm.open_mainfile(filepath=str(target))

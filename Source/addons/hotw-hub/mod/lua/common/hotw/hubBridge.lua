@@ -226,7 +226,7 @@ local function headers(c)
  end
  if endpoint=='/preferences'and method=='GET'then
   local saved=jsonReadFile('/hotw/hub-preferences.json')
-  respond(c,'200 OK',{language=type(saved)=='table'and type(saved.language)=='string'and saved.language or'auto',gameLanguage=require('hotw/language').state('auto').locale});return
+  respond(c,'200 OK',{language=type(saved)=='table'and type(saved.language)=='string'and saved.language or'en-US',gameLanguage=require('hotw/language').state('auto').locale});return
  end
  if endpoint=='/preferences'and method=='PUT'then path='hub-preferences.json';c.preference=true end
  if endpoint=='/inventory'and method=='GET'then respond(c,'200 OK',inventory());return end
