@@ -361,7 +361,7 @@ def painter_textures_and_materials(raw):
             if role == 'BaseColor' and slot != 'HelmetGlass':
                 editable.append({'material':name,'group':'clothing','map':path,'source':path[:-4]+'.png','field':'baseColorMap'})
         constants = source['constants']
-        # The opaque driver tag must match materialBlurMatteRenamed.cs.hlsl.
+        # The opaque driver tag must match depthWeightedMaterialMotionBlur.cs.hlsl.
         stage = {'baseColorMap':maps['BaseColor'],'baseColorFactor':[1,1,1,1],'normalMap':maps['Normal'],'normalMapStrength':1,
                  'roughnessFactor':1 if slot == 'HelmetGlass' else 253/255,'metallicFactor':constants['Metallic']}
         if slot == 'HelmetGlass':
@@ -372,7 +372,8 @@ def painter_textures_and_materials(raw):
         mat = {'class':'Material','name':name,'mapTo':name,'version':1.5,'doubleSided':False,'alphaTest':False,'castShadows':True,'dynamicCubemap':slot.startswith('Helmet'),'materialTag0':'hotw','Stages':[stage]}
         if slot == 'HelmetGlass' and constants['Alpha'] < 1:
             stage['opacityFactor'] = constants['Alpha']
-            mat.update(translucent=True,translucentBlendOp='Lerp',translucentZWrite=False,castShadows=False)
+            mat.update(translucent=True,translucentBlendOp='Lerp',translucentZWrite=False,castShadows=False,
+                       subSurface=True,subSurfaceIntensity=3/255)
         mats[name] = mat
     assert len(mats) == 6 and len(editable) == 5
     dump(OUTPUT/'materials.json',mats)

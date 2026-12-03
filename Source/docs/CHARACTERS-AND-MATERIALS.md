@@ -18,4 +18,4 @@ Use **Clothing & accessories** and **Skin & hair** in the Character tab to apply
 
 ## Texture packaging
 
-Use PBR materials with textures no larger than 2048 pixels per side. Keep original artwork in the editable assets. Runtime material maps reference cooked DDS copies, while the recoloring code also needs PNG sources for the affected base colors. `prepare_runtime_package.py` records those exact dependencies for the package. See [Motion blur by material](MOTION-BLUR-BY-MATERIAL.md) for the default driver's reserved roughness value.
+Use PBR materials with textures no larger than 2048 pixels per side. Keep original artwork in the editable assets. Runtime material maps reference cooked DDS copies, while the recoloring code also needs PNG sources for the affected base colors. `prepare_runtime_package.py` records those exact dependencies for the package. See [Motion blur by material](MOTION-BLUR-BY-MATERIAL.md) for the tag that lets character materials keep their authored roughness.

@@ -433,7 +433,7 @@ lua/vehicle/extensions/hotw/shiftEvents.lua
 mod_info/handsonthewheel/icon.jpg
 mod_info/handsonthewheel/info.json
 scripts/hotw/modScript.lua
-shaders/common/postFx/hotw/materialBlurMatteRenamed.cs.hlsl
+shaders/common/postFx/hotw/depthWeightedMaterialMotionBlur.cs.hlsl
 ui/ui-vue/mods/hotw/CalibrationMain.vue
 ui/ui-vue/mods/hotw/CharacterColors.vue
 ui/ui-vue/mods/hotw/CharacterPanel.vue

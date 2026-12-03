@@ -163,6 +163,8 @@
     "castShadows": false,
     "dynamicCubemap": true,
     "materialTag0": "hotw",
+    "subSurface": true,
+    "subSurfaceIntensity": 0.011764705882352941,
     "Stages": [
       {
         "baseColorMap": "/hotw/humanoid/textures/driver_helmetglass_basecolor.color.dds",

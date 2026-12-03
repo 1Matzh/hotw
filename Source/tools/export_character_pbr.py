@@ -17,7 +17,7 @@ LEGACY=ROOT/'assets/character_materials_legacy'
 SKIN={'ada':{4,6,8,9},'brian':{1,3,4,5},'james_bond':{1,3},
       'rinoa':{0,3,4,8,9,10,11,12,18},'senna':{7,8},'robocop':{14,20}}
 HAIR={'ada':{8},'rinoa':{4,8,9,10,11,12},'senna':{8}}
-EYES={'ada':{7},'brian':{2},'james_bond':{2},'rinoa':{5},'robocop':{20}}
+EYES={'ada':{7},'brian':{2},'james_bond':{2},'rinoa':{5},'robocop':{20},'t-800':{3}}
 CLASSIC={'senna':{8}}
 DERMIS={'default':{5},'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},
         'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
@@ -36,11 +36,11 @@ def save_texture(path,image):
     image.save(path,optimize=True)
 
 def glove_albedo(image):
-    # The glove atlas includes near-black baked colored reflections. Use its
-    # luminance for panel detail, with a neutral steel reflectance range.
+    # Keep the panel detail while matching the black under the helmet.
+    # Using luminance removes the old baked colored reflections.
     pixels=np.asarray(image.convert('RGB'),dtype=np.float32)/255
     luminance=pixels@np.array([.2126,.7152,.0722])
-    value=np.clip(.34+.28*np.sqrt(luminance),0,1)
+    value=.008+.11*np.sqrt(luminance)
     return Image.fromarray(np.round(np.repeat(value[:,:,None],3,axis=2)*255).astype('uint8'))
 
 
@@ -115,13 +115,13 @@ def convert_all():
                 # The classic shader exposes skin specular independently of its
                 # diffuse response, unlike the fixed dielectric response in PBR.
                 skin_stage={'diffuseMap':stage['diffuseMap'],'diffuseColor':[1,1,1,1],
-                            'specular':[.03,.03,.03,1],'specularPower':16}
+                            'specular':[.03,.03,.03,1],'specularPower':2**(3+13*(2/255)**2)}
                 if stage.get('normalMap'):
                     skin_stage.update(normalMap=stage['normalMap'],normalMapStrength=.15)
                 mat={k:v for k,v in old.items()if k!='Stages'}
                 mat.update(version=1,dynamicCubemap=False,castShadows=True,materialTag0='hotw',Stages=[skin_stage])
                 output[name]=mat
-                summary.append({'material':name,'version':1,'metallic':0,'roughness':None,
+                summary.append({'material':name,'version':1,'metallic':0,'roughness':253/255,
                                 'maps':[k for k in skin_stage if k.endswith('Map')]})
                 continue
             cutout=source['alphaTested']
@@ -182,7 +182,7 @@ def convert_all():
                 pbr.update(roughnessFactor=.9,normalMapStrength=.12,metallicFactor=0)
             if cid=='robocop'and index in {0,1}:
                 pbr.update(baseColorMap=data_map('glove-albedo.color.png',glove_albedo(original_image(source['mappings']['txDiffuse']))),
-                           baseColorFactor=[3,3,3,1],metallicFactor=.8,roughnessFactor=.5,normalMapStrength=.15)
+                           metallicFactor=1.,roughnessFactor=.28,normalMapStrength=.15)
             mat={k:v for k,v in old.items()if k!='Stages'}
             # In AC an opaque material's albedo alpha may carry unrelated data.
             # Preserve alpha cuts only where the source material requests them.
@@ -197,6 +197,12 @@ def convert_all():
                 if 'roughnessMap'not in pbr:pbr['roughnessFactor']=max(.88,pbr['roughnessFactor'])
                 pbr['normalMapStrength']=min(.15,pbr.get('normalMapStrength',1))
             mat.update(version=1.5,dynamicCubemap=reflective,materialTag0='hotw',Stages=[pbr])
+            if cid!='default':
+                if index in EYES.get(cid,set()):
+                    pbr.pop('roughnessMap',None)
+                    pbr['roughnessFactor']=253/255
+                else:
+                    mat.update(subSurface=True,subSurfaceIntensity=3/255)
             output[name]=mat;summary.append({'material':name,'version':1.5,'metallic':pbr['metallicFactor'],'roughness':pbr['roughnessFactor'],'maps':[k for k in pbr if k.endswith('Map')]})
         dump(baseline,legacy);dump(path,output);report[cid]=summary
         for name,mat in output.items():

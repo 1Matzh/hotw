@@ -428,7 +428,7 @@ M.onExtensionUnloaded = function()
 end
 M.onClientEndMission = function()
   targetPicker.clear()
-  materialMotionBlur.stop()
+  materialMotionBlur.clear()
   occupantVisualRefresh,occupantReloadPlayers={},nil
   releaseOccupantAssignments()
   if tabInput then tabInput.setEnabled(false) end

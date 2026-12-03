@@ -27,7 +27,7 @@ end
 
 local function create()
   shader = assert(createObject("ShaderData"))
-  shader.DXComputShaderName = "shaders/common/postFx/hotw/materialBlurMatteRenamed.cs.hlsl"
+  shader.DXComputShaderName = "shaders/common/postFx/hotw/depthWeightedMaterialMotionBlur.cs.hlsl"
   shader.pixVersion = 5.0
   shader:registerObject("HotwMaterialMotionBlurShader")
 
@@ -41,6 +41,7 @@ local function create()
   effect:setField("texture", 0, "$backBuffer")
   effect:setField("texture", 1, "#VelocityBuffer")
   effect:setField("texture", 2, "#prepass[RT0]")
+  effect:setField("texture", 3, "#prepass[Depth]")
   effect:setField("target", 0, "$backBuffer")
   effect:registerObject("HotwMaterialMotionBlur")
 end

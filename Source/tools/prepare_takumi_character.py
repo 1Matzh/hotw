@@ -61,12 +61,13 @@ def prepare():
             # materials. The source face atlas also contains the right eye.
             mat['version']=1
             mat['Stages']=[{'diffuseMap':ref,'diffuseColor':[1,1,1,1],
-                            'specular':[.03,.03,.03,1],'specularPower':16}]
+                            'specular':[.03,.03,.03,1],'specularPower':2**(3+13*(2/255)**2)}]
             field='diffuseMap'
         else:
             mat['version']=1.5
             stage={'baseColorMap':ref,'baseColorFactor':[1,1,1,1],
                    'metallicFactor':0,'roughnessFactor':.9 if index==1 else .88}
+            mat.update(subSurface=True,subSurfaceIntensity=3/255)
             if old.get('normalMap'):stage.update(normalMap=old['normalMap'],normalMapStrength=.15)
             mat['Stages']=[stage];field='baseColorMap'
         if index in (3,4,5):colors.append({'material':name,'group':'skin'if index==3 else'clothing','map':ref,'source':ref,'field':field})

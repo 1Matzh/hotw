@@ -18,6 +18,10 @@ with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/'Dist/hotw-hub-addo
             assert 'github.com/1Matzh/hotw-hub'not in text and 'openHubAddonReleases'not in text,path
             assert "require('socket')"not in text and 'new XMLHttpRequest'not in text,path
     assert {'hotw/hub/addon.json','lua/common/hotw/hubBridge.lua','lua/common/hotw/hubValidation.lua','lua/common/hotw/hubAddon.lua'}<=optional
+    info_dir='mod_info/hotw-hub/'
+    info=json.loads(addon.read(info_dir+'info.json'))
+    assert info['icon']=='icon.jpg'
+    assert addon.read(info_dir+info['icon'])==(ROOT/'Source/addons/hotw-hub/mod'/info_dir/info['icon']).read_bytes()
     html=addon.read('hotw/hub/index.html').decode()
     assert re.search(r'id="support"[^>]+buymeacoffee',html)
     assert 'data-icon="heart"'in html

@@ -13,6 +13,18 @@ root=Path(__file__).resolve().parents[1];mod=root/'mod'
 catalog=json.loads((mod/'hotw/characters.json').read_text())['characters']
 assert {char['id'] for char in catalog}=={'default','ada','brian','dummy_robot','james_bond','rinoa','t-800','senna','robocop','takumi'}
 skin={'ada':{4,9},'brian':{1,3,4,5},'james_bond':{1,3},'rinoa':{0,3,18},'senna':{7},'robocop':{14}}
+eyes={'ada':{7},'brian':{2},'james_bond':{2},'rinoa':{5},'robocop':{20},'t-800':{3}}
+matte_roughness=253/255
+
+def assert_matte(mat,stage):
+ if mat['version']==1:
+  power=2**(3+13*(1-matte_roughness)**2)
+  assert abs(stage['specularPower']-power)<1e-6
+ else:
+  assert stage['roughnessFactor']==matte_roughness and 'roughnessMap' not in stage
+
+def assert_subsurface_marker(mat):
+ assert mat['subSurface'] is True and mat['subSurfaceIntensity']==3/255
 
 def validate_maps(stage):
  for field,path in stage.items():
@@ -39,13 +51,23 @@ for char in catalog:
     visor=name.endswith('_helmetglass')
     assert mat['version']==1.5 and mat['translucent']==visor
     assert ('roughnessMap' in stage)==visor and stage['roughnessFactor']==(1 if visor else 253/255)
+    if visor:
+     assert_subsurface_marker(mat)
+     assert mat['translucentBlendOp']=='Lerp' and mat['translucentZWrite'] is False
+     assert 0<stage['opacityFactor']<1 and 'clearCoatRoughnessFactor' in stage
     if not visor and 'clearCoatFactor' in stage:
      assert stage['clearCoatRoughnessFactor']==1
+   elif mat['version']==1:
+    assert_matte(mat,stage)
+   else:
+    assert_subsurface_marker(mat)
+    assert stage['roughnessFactor']==(.9 if name.endswith('_1') else .88)
   continue
  legacy=json.loads((root/'assets/character_materials_legacy'/(char['id']+'.json')).read_text())
  assert mats.keys()==legacy.keys()
  for name,mat in mats.items():
-  is_skin=int(name.rsplit('_',1)[-1])in skin.get(char['id'],set())
+  index=int(name.rsplit('_',1)[-1])
+  is_skin=index in skin.get(char['id'],set())
   is_classic=is_skin or(char['id']=='senna'and name.endswith('_8'))
   assert mat['version']==(1 if is_classic else 1.5)and mat['mapTo']==name
   stage=mat['Stages'][0];color='diffuseMap'if is_classic else'baseColorMap'
@@ -63,18 +85,28 @@ for char in catalog:
   pixels=Image.open(mod/stage[color].lstrip('/')).convert('RGBA')
   if mat.get('alphaTest')and 'opacityMap'in stage:
    np.testing.assert_array_equal(np.array(Image.open(mod/stage['opacityMap'].lstrip('/'))),np.array(pixels)[:,:,3])
+  if is_classic or index in eyes.get(char['id'],set()):
+   assert_matte(mat,stage)
+  else:
+   assert_subsurface_marker(mat)
   if char['id']=='t-800':
-   index=int(name.rsplit('_',1)[-1]);assert stage['roughnessFactor']==.2
-   if index!=3:assert stage['metallicFactor']==1 and 'ambientOcclusionMap'in stage
+   if index!=3:
+    assert stage['metallicFactor']==1 and stage['roughnessFactor']==.2 and 'ambientOcclusionMap'in stage
+    assert 'roughnessMap' not in stage
    else:
+    assert stage['roughnessFactor']==matte_roughness
     emission=np.array(Image.open(mod/stage['emissiveMap'].lstrip('/')))
     assert 0<np.count_nonzero(emission[:,:,0])/emission.shape[0]/emission.shape[1]<.1
     assert not emission[:,:,1:].any()and stage['emissiveIntensityNits']>0
+  if char['id']=='ada' and index in {0,1,3}:
+   assert stage['roughnessFactor']==1 and 'roughnessMap' in stage
   if char['id']=='robocop'and name.endswith('_20'):assert stage['metallicFactor']==0
   if char['id']=='robocop'and int(name.rsplit('_',1)[-1])in {0,1}:
-   assert stage['metallicFactor']==.8 and stage['roughnessFactor']==.5 and stage['baseColorFactor']==[3,3,3,1]
+   helmet=mats['hotw_character_robocop_15']['Stages'][0]
+   for field in ('metallicFactor','roughnessFactor','baseColorFactor'):
+    assert stage[field]==helmet[field]
    glove=np.asarray(Image.open(mod/stage['baseColorMap'].lstrip('/')).convert('RGB'))
-   assert glove.min()>=86 and glove.max()<=159,'Glove atlas regained near-black baked reflections'
+   assert glove.max()<=25 and glove.max()-glove.min()>=5,'Glove atlas must stay black with panel detail'
    assert np.array_equal(glove[:,:,0],glove[:,:,1])and np.array_equal(glove[:,:,1],glove[:,:,2]),'Colored highlights were baked back into the glove'
    entries=json.loads((mod/'hotw/characterColors.json').read_text())['characters']['robocop']
    entry=next(e for e in entries if e['material']==name)
@@ -88,4 +120,4 @@ for char in catalog:
    assert mat['alphaTest']and stage['opacityFactor']==0,'Transparent mouth overlay became opaque'
 with ZipFile(root.parent/'Dist'/('hotw-'+json.loads((root/'mod/mod_info/handsonthewheel/info.json').read_text())['version']+'.zip'))as z:
  assert not any('/video/'in n or 'hotwVideo'in n for n in z.namelist())
-print('PASS: current character materials, textures up to 2K, and the default driver motion-blur tag.')
+print('PASS: character material tags, preserved chrome and cutouts, and cooked textures up to 2K.')
