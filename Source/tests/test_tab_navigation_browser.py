@@ -8,7 +8,7 @@ import base64
 import json,re,subprocess
 root=Path(__file__).resolve().parents[1]
 ui=root/'mod/ui/ui-vue/mods/hotw'
-names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','HotwSelect','ScaleControl','ColorWheel','CharacterColors','CharacterPanel','LeverCalibration','CalibrationMain')
+names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','HotwSelect','ScaleControl','ColorWheel','CharacterColors','CharacterPanel','LeverCalibration','TargetPicker','FeetCalibration','CalibrationMain')
 sources={n:(ui/(n+'.vue')).read_text(encoding="utf-8")for n in names}
 templates={n:s.split('<template>',1)[1].split('<script setup>',1)[0].rsplit('</template>',1)[0]for n,s in sources.items()}
 scripts={n:re.sub(r'^import .*$', '',s.split('<script setup>',1)[1].split('</script>',1)[0],flags=re.M)for n,s in sources.items()}

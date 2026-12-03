@@ -30,7 +30,7 @@ let updatingAddon=false,restartRequired=false,checkingAddonState=false
 
 
 let activeLocale = 'en-US'
-let selectedLanguage = 'en-US'
+let selectedLanguage = 'auto'
 const staticCopy = []
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: node =>
   node.parentElement?.closest('script,style,svg') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT})

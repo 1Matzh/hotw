@@ -347,6 +347,8 @@ hotw/humanoid/textures/driver_helmetglass_basecolor.color.dds
 hotw/humanoid/textures/driver_helmetglass_basecolor.color.png
 hotw/humanoid/textures/driver_helmetglass_normal.normal.dds
 hotw/humanoid/textures/driver_helmetglass_normal.normal.png
+hotw/humanoid/textures/driver_helmetglass_roughness.data.dds
+hotw/humanoid/textures/driver_helmetglass_roughness.data.png
 hotw/humanoid/textures/driver_shoes_basecolor.color.dds
 hotw/humanoid/textures/driver_shoes_basecolor.color.png
 hotw/humanoid/textures/driver_shoes_normal.normal.dds
@@ -421,6 +423,7 @@ lua/common/hotw/sizeSettings.lua
 lua/common/hotw/splitScreenDrivers.lua
 lua/common/hotw/supportLink.lua
 lua/common/hotw/tabInput.lua
+lua/common/hotw/targetPicker.lua
 lua/common/hotw/uiSettings.lua
 lua/common/hotw/wheelFrame.lua
 lua/common/hotw/wheelSelector.lua
@@ -457,4 +460,5 @@ ui/ui-vue/mods/hotw/assets/characters/senna.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
 ui/ui-vue/mods/hotw/assets/characters/takumi.png
 ui/ui-vue/mods/hotw/i18n.js
+ui/ui-vue/mods/hotw/TargetPicker.vue
 vehicles/common/passengers/hotw_native_occupant_empty.dae

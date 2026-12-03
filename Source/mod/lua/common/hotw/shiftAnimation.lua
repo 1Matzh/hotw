@@ -23,6 +23,8 @@ function M.hasPaddles() return hasPaddles end
 local hasClutch=false
 local eventCount=0
 local target=require('hotw/shifterTarget')
+local picker=require('hotw/targetPicker')
+local manualTarget,manualSide
 local leverSettings=require('hotw/leverSettings')
 local previewActive=false
 local animationEnabled=true
@@ -111,8 +113,10 @@ end
 local function replayEvent(kind,direction,token,phase)event(vehicleId,kind,direction,token,phase)end
 function M.bind(vehicle,data,wheelOrigin,clutch,handbrake)
   local id=vehicle:getID()
-  if vehicleId~=id or binding~=data then
+  local manual,assignedSide=picker.get(data,'lever')
+  if vehicleId~=id or binding~=data or manualTarget~=manual or manualSide~=assignedSide then
     M.reset();vehicleId=id;binding=data;leaseTime=0
+    manualTarget,manualSide=manual,assignedSide
     local right=vehicle:getDirectionVector():cross(vehicle:getDirectionVectorUp())
     local best,score
     sequentialLever=false
@@ -140,10 +144,10 @@ function M.bind(vehicle,data,wheelOrigin,clutch,handbrake)
     -- If a mod supplies no lever prop, infer the centre-console side from
     -- the driver's wheel position. It is a fallback, not an IK target.
     local offset=(best or vehicle:getPosition())-wheelOrigin
-    target.bind(data,vehicle)
+    target.bind(data,vehicle,manual)
     local contact=target.position(vehicle)
     if contact then offset=contact-wheelOrigin end
-    leverSide=offset:dot(right)<0 and 'L' or 'R'
+    leverSide=assignedSide or (offset:dot(right)<0 and 'L' or 'R')
     leverSettings.bind(target.key(),id,leverSide)
     replay.bind(vehicle,data)
   end
@@ -179,8 +183,10 @@ function M.updateTarget(vehicle,origin,inverse,cabin)
   channels.target=nil
   local debug=require('hotw/uiSettings').get().debug.enabled
   if channels.L.clip~='lever' and channels.R.clip~='lever' and not debug then return end
-  M.setLeverContact(channels,target.position(vehicle),origin,inverse,cabin,leverSettings.current())
-  channels.column=target.isColumn()
+  local preview=leverSettings.editing() and picker.pending(binding,'lever',player)
+  local point=preview and picker.position(vehicle,preview) or target.position(vehicle)
+  M.setLeverContact(channels,point,origin,inverse,cabin,leverSettings.current())
+  channels.column=not preview and target.isColumn()
 end
 function M.step(dt,editing,enabled,relaxed,hornActive)
   if enabled~=nil then animationEnabled=enabled~=false end

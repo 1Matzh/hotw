@@ -38,16 +38,26 @@ local function load()
     bodyDefaults=type(body)=='table' and body.vehicles or {}
   end
 end
+function M.reference(vehicle,data)
+  local candidate=require('hotw/wheelSelector').select(data and data.props,true)
+  local picker=require('hotw/targetPicker')
+  local selected=data and picker.get(data,'wheel')
+  if not selected and not candidate and data then selected=picker.get(data,'wheelL') or picker.get(data,'wheelR') end
+  local point=selected and picker.position(vehicle,selected)
+  if not point then return candidate end
+  if selected.kind=='prop' and selected.definition.func=='steering' then candidate=selected.definition end
+  return candidate,selected,picker.key(data,selected),point
+end
 function M.resolve()
   if gameplay_walk and gameplay_walk.isWalking(player) then return nil,'Enter a vehicle to adjust your hands.' end
   local v=be:getPlayerVehicle(player); if not v then return nil,'Enter a vehicle to adjust your hands.' end
   local bundle=core_vehicle_manager.getVehicleData(v:getID())
   local data=bundle and bundle.vdata
-  local found=require('hotw/wheelSelector').select(data and data.props,true)
-  if not found then return nil,'No steering wheel found.' end
-  local mesh=found.hotwPaddleSource or found.originalMesh or found.mesh
+  local found,selected,key=M.reference(v,data)
+  if not found and not selected then return nil,'No steering wheel found.' end
+  local mesh=selected and selected.label or found.hotwPaddleSource or found.originalMesh or found.mesh
   if type(mesh)~='string' then return nil,'This steering wheel is not supported.' end
-  return {key=M.keyFor(found),mesh=mesh,part=found.partOrigin,vehicleId=v:getID(),vehicleKey=tostring(data.vehicleDirectory or '')},found,data,v
+  return {key=key or M.keyFor(found),mesh=mesh,part=found and found.partOrigin,vehicleId=v:getID(),vehicleKey=tostring(data.vehicleDirectory or '')},found,data,v
 end
 local function validate(value)
   assert(type(value)=='table','Invalid settings.')
@@ -211,6 +221,8 @@ function M.apply(key,value,save,scope)
       else
         local next=deepcopy(files.get('hands',true));next.schema=1;next.wheels=next.wheels or {}
         next.wheels[key]={L=deepcopy(clean.L),R=deepcopy(clean.R)}
+        local picker=require('hotw/targetPicker')
+        if editor then picker.apply(next,player,'wheel',editor.id) end
         saved=files.save('hands',next).wheels
       end
     end
@@ -280,7 +292,10 @@ end
 function M.openEditor(scope)
   local state=M.state()
   if not state.available then return state end
-  if editor then M.finishEditing(editor.key) end
+  if editor then
+    require('hotw/targetPicker').finish(player,'wheel',editor.id)
+    M.finishEditing(editor.key)
+  end
   M.activate(state.key,state.vehicleKey,state.vehicleId)
   local values=validate(M.state().values)
   local asset,r,edit=prepareEditor(values,'L','position')
@@ -394,19 +409,22 @@ function M.resetArmEditor(id)
   value.arms=deepcopy(bodyDefaults[editor.vehicleKey] or zero().arms)
   return M.previewArmEditor(id,value)
 end
+function M.ownsEditor(id)return validEditor(id) and editor.scope=='hands' end
 function M.closeEditor(id,save)
   if not editor or editor.id~=id then return {success=true} end
-  if not validEditor(id) then editor=nil;return {success=false,message='Vehicle changed. Reopen the editor.'} end
+  local picker=require('hotw/targetPicker')
+  if not validEditor(id) then picker.finish(player,'wheel',id);editor=nil;return {success=false,message='Vehicle changed. Reopen the editor.'} end
   require('hotw/editorCamera').stop(true)
   local key,scope=editor.key,editor.scope
   if save then
     local result=M.apply(key,applied,true,scope)
-    if result.success then editor=nil end
+    if result.success then picker.finish(player,'wheel',id);editor=nil end
     return result
   end
   -- Restoration is synchronous; keep the lease just long enough to reuse its
   -- original asset, then invalidate it before any later UI callback can run.
   local result=M.finishEditing(key)
+  picker.finish(player,'wheel',id)
   editor=nil
   return result
 end
@@ -425,6 +443,7 @@ function M.unregister()
 end
 function M.clearSession()
   require('hotw/editorCamera').stop(true)
+  if editor then require('hotw/targetPicker').finish(player,'wheel',editor.id) end
   activeKey,activeAsset,applied,drag,report,poseConfig=nil,nil,nil,nil,nil,nil
   activeVehicleKey,activeVehicleId=nil,nil
   editor=nil; previewOnly=false

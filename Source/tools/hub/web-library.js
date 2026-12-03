@@ -248,7 +248,7 @@ async function preference(key,value,connection){
   })
 }
 export class Hub{
-  constructor(languages){this.languages=languages;this.language='en-US';this.library=null;this.remembered=null}
+  constructor(languages){this.languages=languages;this.language='auto';this.library=null;this.remembered=null}
   locale(){
     const raw=this.language==='auto'?(this.gameLanguage||navigator.language):this.language,value=raw.replaceAll('_','-').toLowerCase()
     const exact=this.languages.find(l=>[l.value.replaceAll('_','-').toLowerCase(),l.locale.toLowerCase()].includes(value))
@@ -261,8 +261,8 @@ export class Hub{
   }
   async initialize(){
     this.connection=launchConnection()
-    if(this.connection){const saved=await this.connection.json('preferences');this.language=saved.language||'en-US';this.gameLanguage=saved.gameLanguage}
-    else this.language=await preference('language')||'en-US'
+    if(this.connection){const saved=await this.connection.json('preferences');this.language=saved.language||'auto';this.gameLanguage=saved.gameLanguage}
+    else this.language=await preference('language')||'auto'
     if(this.connection)await this.connectGame()
     return this.snapshot()
   }

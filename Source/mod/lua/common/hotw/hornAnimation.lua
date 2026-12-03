@@ -5,6 +5,7 @@
 local function newInstance(require,player)
 local M={}
 local m=require('hotw/clipIK').rigMath
+local picker=require('hotw/targetPicker')
 local owner,binding,signal,replayTime,replayFile,wasReplay
 local clip
 local settings=require('hotw/hornSettings')
@@ -23,13 +24,24 @@ function M.reset()
   owner,binding,signal,replayTime,replayFile,wasReplay=nil,nil,nil,nil,nil,nil
   state.phase=0;state.active=false;state.pressed=false;state.stage=nil;state.preview=nil;settings.detach()
 end
-function M.step(vehicle,data,dt,editing,enabled)
+function M.step(vehicle,data,dt,editing,enabled,origin,inverse)
   if owner~=vehicle:getID()or binding~=data then
     M.reset();owner=vehicle:getID();binding=data
     for _,p in pairs(data.props or{})do if p.hotwHornSignal==1 then signal=p.pid;break end end
   end
   local wheel=require('hotw/wheelSettings').currentKey()
-  settings.bind(wheel,owner)
+  local key,selected=settings.targetKey(wheel,data)
+  settings.bind(key,owner)
+  if settings.editing()then
+    local pending,changed=picker.pending(data,'horn',player)
+    if changed then selected=pending end
+  end
+  local point=selected and picker.position(vehicle,selected)
+  state.contact=nil
+  if point and origin and inverse then
+    point=inverse*(point-origin)
+    state.contact={point.x,point.y,point.z}
+  end
   if settings.editing()then
     state.phase=load().holdPhase;state.stage='hold';state.active=true;state.preview=true;return state
   elseif state.preview then
@@ -105,9 +117,11 @@ function M.apply(spec,out,horn,wheel)
   local hand=sample(c,c.hand,p,cache.handSample,cache.scratch);cache.handSample=hand
   local elbow=sample(c,c.elbow,p,cache.elbowSample,cache.scratch);cache.elbowSample=elbow
   local rotation=m.rot(wheel);local origin=m.pos(wheel)
+  local targetDelta=horn.contact and m.sub(horn.contact,m.add(origin,m.apply(rotation,c.contact)))
   local function point(value,first,live)
     local offset=settings.current()
     local position=m.add(m.add(origin,m.apply(rotation,m.pos(value))),m.scale(m.sub(m.pos(live),m.add(origin,m.apply(rotation,m.pos(first)))),1-weight))
+    if targetDelta then position=m.add(position,m.scale(targetDelta,weight)) end
     return offset and m.add(position,m.scale(m.apply(rotation,offset.position),weight))or position
   end
   local live=cache.base[cache.hand]

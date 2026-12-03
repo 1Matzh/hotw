@@ -40,20 +40,20 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div :key="menuPlayer" class="hotw-player-content" :inert="playerLoading">
     <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character' && !(tab==='hands' && handTarget!=='wheel')" class="hotw-empty">{{t( message || 'Enter a vehicle to adjust the driver.' )}}</p>
 
-    <LeverCalibration ref="leverEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy || finishingHands" @busy="leverBusy=$event" @status="leverStatus=$event">
+    <LeverCalibration ref="leverEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.lever)" @edit-target="beginTargetOnly('lever')" @busy="leverBusy=$event" @status="leverStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='lever'" :disabled="locked || leverBusy" @busy="sizeBusy=$event" /></template>
     </LeverCalibration>
-    <LeverCalibration kind="handbrake" ref="handbrakeEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='handbrake'" :disabled="actionBusy || sizeBusy || finishingHands" @busy="handbrakeBusy=$event" @status="handbrakeStatus=$event">
+    <LeverCalibration kind="handbrake" ref="handbrakeEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='handbrake'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.handbrake)" @edit-target="beginTargetOnly('handbrake')" @busy="handbrakeBusy=$event" @status="handbrakeStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='handbrake'" :disabled="locked || handbrakeBusy" @busy="sizeBusy=$event" /></template>
     </LeverCalibration>
-    <LeverCalibration kind="horn" ref="hornEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='horn'" :disabled="actionBusy || sizeBusy || finishingHands" @busy="hornBusy=$event" @status="hornStatus=$event">
+    <LeverCalibration kind="horn" ref="hornEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='horn'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.horn)" @edit-target="beginTargetOnly('horn')" @busy="hornBusy=$event" @status="hornStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='horn'" :disabled="locked || hornBusy" @busy="sizeBusy=$event" /></template>
     </LeverCalibration>
     <div v-show="tab==='hands' && handTarget==='wheel'" class="hotw-body">
       <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{t(activeMode==='position'?'Position':'Rotation')}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
-          <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the hand position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
+          <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the hand position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session || targetOnly.wheel)" :disabled="locked || !interfaceSettings.general.enabled" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
         </div>
         <div class="hotw-setting-copy" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((activeMode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
         <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}">
@@ -65,8 +65,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
       <div class="hotw-options"><PlacementRow /></div>
       <ScaleControl scope="hands" :active="tab==='hands' && handTarget==='wheel'" :disabled="locked" @busy="sizeBusy=$event" />
-      <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
-        <SettingRow icon="hand" :title="t(&quot;Editing hand&quot;)" :description="t(&quot;Select the hand you want to place.&quot;)"><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Editing hand&quot;)" /></SettingRow>
+      <fieldset class="hotw-options" :disabled="locked || !(session || targetOnly.wheel)" :class="{'hotw-disabled':locked || !(session || targetOnly.wheel)}">
+        <SettingRow icon="hand" :title="t(&quot;Editing hand&quot;)" :description="t(&quot;Select the hand you want to place.&quot;)"><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !(session || targetOnly.wheel)" :aria-label="t(&quot;Editing hand&quot;)" /></SettingRow>
         <div class="hotw-setting hotw-range-row"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the selected hand.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" :aria-label="t(&quot;Wheel hand closure&quot;)" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{t(Math.round((draft[side].closure||0)*100))}}%</output></div></div>
         <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move the hand or adjust its angle.&quot;)"><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Edit mode&quot;)" /></SettingRow>
         <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Reduce movement for precision.&quot;)" switch-row><BngSwitch v-model="fine" :disabled="locked || !session" :aria-label="t(&quot;Fine adjustment&quot;)" /></SettingRow>
@@ -213,6 +213,9 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </div>
     <aside v-show="editing" class="hotw-editor-footer" :aria-label="t(&quot;Editing actions&quot;)">
       <div ref="editorActions">
+        <TargetPicker v-if="handEditing" :key="menuPlayer" :kind="handTarget" :side="handTarget==='wheel' ? side : undefined"
+          :editor="activeHandEditor" :disabled="locked || contactBusy || !interfaceSettings.general.enabled"
+          @busy="targetBusy=$event" @opened="activeHandEditor===0 && beginTargetOnly(handTarget)" @error="error" />
         <div v-if="handEditing || (tab==='arms' && session)" class="hotw-actions">
           <BngButton class="hotw-reset" :accent="ACCENTS.outlined" @click="resetEditing" :disabled="locked || contactBusy || !canResetEditing"><HotwIcon name="reset" /> {{resetEditingLabel}}</BngButton>
           <footer class="hotw-footer">
@@ -243,6 +246,7 @@ import HotwSelect from './HotwSelect.vue'
 import {BngButton,BngSwitch,BngBinding,BngIcon,icons,ACCENTS} from '@/common/components/base'
 import FeetCalibration from './FeetCalibration.vue'
 import LeverCalibration from './LeverCalibration.vue'
+import TargetPicker from './TargetPicker.vue'
 import CharacterPanel from './CharacterPanel.vue'
 import PassengerToggle from './PassengerToggle.vue'
 import DebugValues from './DebugValues.vue'
@@ -292,7 +296,7 @@ const leverConfigurations=computed(()=>[
 const handTargetOptions=[{label:'Steering wheel',value:'wheel'},{label:'Gear lever',value:'lever'},{label:'Handbrake',value:'handbrake'},{label:'Horn',value:'horn'}]
 const PlacementRow=defineComponent({setup(){return()=>h(SettingRow,{class:'hotw-placement-target',icon:handTarget.value==='lever'?'shifter':handTarget.value,title:'Editing target',description:'Choose the steering wheel, gear lever, handbrake or horn.'},{default:()=>h(HotwSelect,{modelValue:handTarget.value,options:handTargetOptions,config:selectConfig,disabled:locked.value||contactBusy.value,'aria-label':t('Hand placement target'),'onUpdate:modelValue':changeHandTarget})})}})
 const tabs=[{label:'Body',value:'arms',icon:'body'},{label:'Hands',value:'hands',icon:'hand'},{label:'Feet',value:'feet',icon:'feet'},{label:'Character',value:'character',icon:'character'},{label:'Settings',value:'debug',icon:'settings'}]
-const characterBusy=ref(false),footEditing=ref(false),editorActions=ref(null),confirming=ref(false)
+const characterBusy=ref(false),footEditing=ref(false),targetBusy=ref(false),targetOnly=ref({}),editorActions=ref(null),confirming=ref(false)
 let confirmation=null
 async function confirmReset(target){
   if(disposed||confirming.value)return false
@@ -311,14 +315,15 @@ const pedalStatus=ref(null)
 async function refreshPedalStatus(){const player=menuPlayer.value;try{const data=check(await lua('getPedalSettings'));if(!disposed&&player===menuPlayer.value)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
-const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'en-US'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function handClosureInput(value){if(!session.value||locked.value)return;draft.value[side.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];for(const hand of ['L','R'])result[hand].closure=Number(value?.[hand]?.closure??0);if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0);result.arms.legExtension=Number(value.arms.legExtension??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
 const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),wheelGrid=ref(null),bodyGrid=ref(null),panel=ref(null),content=ref(null),tabList=ref(null)
 const selectedContact=computed(()=>tab.value==='hands'?contactEditors[handTarget.value]:undefined)
-const handEditing=computed(()=>tab.value==='hands'&&(Boolean(session.value)||Object.values(contactEditors).some(item=>item.editor.value?.session)))
+const activeHandEditor=computed(()=>handTarget.value==='wheel' ? session.value ?? 0 : selectedContact.value?.editor.value?.session ?? 0)
+const handEditing=computed(()=>tab.value==='hands'&&(Boolean(session.value)||Object.keys(targetOnly.value).length>0||Object.values(contactEditors).some(item=>item.editor.value?.session)))
 const editing=computed(()=>Boolean(session.value)||handEditing.value||footEditing.value)
 const canResetEditing=computed(()=>selectedContact.value?Boolean(selectedContact.value.editor.value?.session):Boolean(session.value&&state.value.available))
 const resetEditingLabel=computed(()=>selectedContact.value?t(selectedContact.value.reset):`${t('Reset')} ${t(tab.value==='arms'?'body':'hands')}`)
@@ -375,7 +380,7 @@ function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}
 function goToSection(id){const element=sectionElements().find(e=>e.dataset.hotwSection===id),area=content.value;if(!element||!area)return;sectionJump=id;area.scrollTo({top:area.scrollTop+element.getBoundingClientRect().top-area.getBoundingClientRect().top-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});element.focus({preventScroll:true});activeSection.value=id}
 const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false),extensionDraft=ref(0),extensionPending=ref(false)
 const sizeBusy=ref(false)
-const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>playerLoading.value||confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||finishingHands.value||sizeBusy.value)
+const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>playerLoading.value||confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||finishingHands.value||sizeBusy.value||targetBusy.value)
 // Only an active panel's operation may hold navigation. Hidden editors can
 // finish background reads without trapping the player on the Body tab.
 const navigationBusy=computed(()=>locked.value || (tab.value==='feet'&&feetBusy.value) || (tab.value==='character'&&characterBusy.value) || Boolean(selectedContact.value?.busy.value))
@@ -447,6 +452,7 @@ async function chooseMenuPlayer(player,removed=false){
     if(disposed||menuPlayer.value!==old)return
     const id=session.value
     if(id)request(old,'closeHandEditor',id,false).catch(()=>{})
+    discardTargetOnly(old)
     session.value=null;footEditing.value=false
     bendPending.value=false;widthPending.value=false;extensionPending.value=false
     state.value={available:false}
@@ -459,7 +465,17 @@ async function chooseMenuPlayer(player,removed=false){
 function check(data){if(!data||data.success===false)throw Error(data?.message||'Please try again.');return data}function accept(data){check(data);if(disposed)return;state.value=data;if(data.values){draft.value=normalize(data.values);if(!bendPending.value)bendDraft.value=draft.value.arms.bend;if(!widthPending.value)widthDraft.value=draft.value.arms.elbowWidth;if(!extensionPending.value)extensionDraft.value=draft.value.arms.legExtension;}message.value=data.message||''}function notify(text,type='info',persistent=false){if(disposed)return;events.emit('toastrMsg',{label:'hotw-editor-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(text),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}function error(e){if(!disposed){errorSerial++;message.value=e.message||String(e);notify(message.value,'error')}}
 async function paintBusy(text='Loading, please wait...'){actionBusy.value=true;notify(text,'info',true);await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
 async function open(){if(disposed||actionBusy.value)return;actionBusy.value=true;try{if(disposed)return;const data=check(await lua('openHandEditor',activeScope.value));if(disposed){if(data.session)await lua('closeHandEditor',data.session,false);return}if(!data.session)throw Error(data.message||'Could not start editing.');bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);session.value=data.session;notify('Editing mode is ready.');if(session.value&&activeScope.value==='hands'&&(side.value!=='L'||mode.value!=='position'))schedule('hands')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
-function setEditing(enabled){if(enabled)open();else if(session.value)warnEditing()}
+function beginTargetOnly(kind){if(interfaceSettings.value.general.enabled)targetOnly.value[kind]=true}
+function discardTargetOnly(player){
+  for(const kind of Object.keys(targetOnly.value))request(player,'finishTargetOnly',kind,false).catch(()=>{})
+  targetOnly.value={}
+}
+function setEditing(enabled){
+  if(enabled){
+    if(tab.value==='hands'&&!state.value.available)beginTargetOnly('wheel')
+    else open()
+  }else if(editing.value)warnEditing()
+}
 async function changeHandTarget(value){
   if(value===handTarget.value||locked.value||contactBusy.value)return
   const keepEditing=handEditing.value
@@ -538,7 +554,13 @@ async function finishEditing(save){
       const editor=item.editor.value
       if(editor?.session&&!await editor.close(save,true))return
     }
-  }finally{finishingHands.value=false}
+    const targetKinds=Object.keys(targetOnly.value)
+    for(const kind of targetKinds){
+      check(await lua('finishTargetOnly',kind,save))
+      delete targetOnly.value[kind]
+    }
+    if(save&&targetKinds.length){await refresh();notify('Vehicle target saved.','success')}
+  }catch(e){error(e)}finally{finishingHands.value=false}
 }
 async function resetEditing(){
   if(locked.value||contactBusy.value||!canResetEditing.value)return
@@ -549,12 +571,13 @@ async function reset(){if(locked.value||!session.value)return;const id=session.v
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
 watch(tab,async value=>{cancelSectionJump();if(value==='debug')refreshPedalStatus();await nextTick();collectSections();content.value?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
+watch(()=>state.value.vehicleId,(id,previous)=>{if(previous!=null&&id!==previous&&!finishingHands.value)discardTargetOnly(menuPlayer.value)})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
 onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('SettingsChanged',gameLanguageChanged);events.on('HotwSplitScreenChanged',refreshMenuPlayers);refreshMenuPlayers();events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
 onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('SettingsChanged',gameLanguageChanged);events.off('HotwSplitScreenChanged',refreshMenuPlayers);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
 onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||playerLoading.value||updating.value||pending||gesture)return;const player=menuPlayer.value;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await request(player,'getWheelSettings'));if(disposed||player!==menuPlayer.value)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
-onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value,player=menuPlayer.value;if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>request(player,'closeHandEditor',id,false)).catch(()=>{})})
+onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value,player=menuPlayer.value;discardTargetOnly(player);if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>request(player,'closeHandEditor',id,false)).catch(()=>{})})
 </script>
 
 <style>

@@ -6,6 +6,7 @@
 local function newInstance(require,player)
 local M={}
 local files=require('hotw/calibrationFiles')
+local picker=require('hotw/targetPicker')
 local owner,key,editor,pose
 local serial=0
 local function zero()return {position={0,0,0},rotation={0,0,0},gripRotation={0,0,0}}end
@@ -28,7 +29,10 @@ local function saved()
   if value then local ok,result=pcall(validate,value);if ok then return result,true end end
   return zero(),false
 end
-function M.detach()owner,key,editor,pose=nil,nil,nil,nil end
+function M.detach()
+  if editor then picker.finish(player,'horn',editor.id) end
+  owner,key,editor,pose=nil,nil,nil,nil
+end
 local appliedDocument
 function M.bind(mesh,id)
   local document=files.get('hands')
@@ -40,9 +44,13 @@ function M.bind(mesh,id)
   appliedDocument=document
   M.detach();key,owner=mesh,id;if key then pose=saved()end
 end
+function M.targetKey(wheel,data)
+  local selected=data and picker.get(data,'horn')
+  return selected and picker.key(data,selected) or wheel,selected
+end
 local function ready()
-  local current=require('hotw/wheelSettings').resolve()
-  if current then M.bind(current.key,current.vehicleId)else M.detach()end
+  local current,_,data=require('hotw/wheelSettings').resolve()
+  if current then M.bind(M.targetKey(current.key,data),current.vehicleId)else M.detach()end
   return key~=nil
 end
 function M.current()return pose end
@@ -70,9 +78,10 @@ function M.close(id,save)
     check(id)
     if save then
       local doc=deepcopy(files.get('hands',true));doc.schema=1;doc.horns=type(doc.horns)=='table'and doc.horns or{}
-      doc.horns[key]=validate(pose);files.save('hands',doc)
+      local chosen=picker.apply(doc,player,'horn',id)
+      doc.horns[chosen and chosen.horn or key]=validate(pose);files.save('hands',doc)
     else pose=editor.original end
-    editor=nil;return M.state()
+    picker.finish(player,'horn',id);editor=nil;return M.state()
   end)
 end
 M.validate=validate

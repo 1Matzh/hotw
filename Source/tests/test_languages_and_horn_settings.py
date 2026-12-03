@@ -43,12 +43,12 @@ function jsonWriteFile(path,value)if fail then return false end;writes=writes+1;
 FS={directoryCreate=function()end,removeFile=function(_,p)files[p]=nil end}
 settings={getValue=function(key)if key=='uiLanguage'then return 'ja_JP'end end}
 local interface=require('hotw/uiSettings')
-assert(interface.state().localization.locale=='en-US'and writes==0,'The initial language must be English and must not write preferences')
-assert(require('hotw/language').state('auto').locale=='ja_JP','Automatic language did not follow the game')
+local language=interface.state().localization
+assert(language.selected=='auto'and language.locale=='ja_JP'and writes==0,'Automatic language must follow the game without writing preferences')
 local ui=interface.state();ui.general.language='pt_BR';ui.animation.relaxed=true
 assert(interface.apply(ui).success)
 interface.clearSession();assert(interface.state().localization.locale=='pt_BR'and interface.get().animation.relaxed,'Mod language/rest pose did not persist')
-assert(interface.validate({general={language='invalid'}}).general.language=='en-US')
+assert(interface.validate({general={language='invalid'}}).general.language=='auto')
 local wheel={key='wheel-A',vehicleId=7}
 package.loaded['hotw/wheelSettings']={resolve=function()return wheel end,currentKey=function()return wheel and wheel.key end}
 local horn=require('hotw/hornSettings')

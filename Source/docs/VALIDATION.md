@@ -12,11 +12,11 @@ Use a separate BeamNG profile for in-game testing. Keep the stock game configura
 | Area | Checks |
 | --- | --- |
 | Character | Spawn, reset, switch cars and cameras, change character, toggle the mod, and check official occupant visibility |
-| Calibration | Preview, cancel, reset, save, and reopen body, hand, and foot targets, including cars missing a target |
+| Calibration | Preview, cancel, reset, save, and reopen body, hand, and foot targets, including cars missing a target. Change only the right wheel hand and verify that the left hand keeps its reference. Repeat for brake and accelerator. |
 | Controls | Steer left and right, shift with lever and paddles, use pedals, hold and release the handbrake, and check the horn reach |
 | Split screen | Verify each local driver's camera and character, shared vehicle calibration, and separate live selection |
-| Rendering | Check the cockpit and near the shoulders, hands, and torso with motion blur enabled and disabled |
+| Rendering | Check the cockpit and near the shoulders, hands, and torso with motion blur enabled and disabled. Follow a moving player vehicle from the outside with player-vehicle motion blur disabled and confirm that its wheels stay sharp. |
 | Hub | Check the standalone installation and again with the optional addon installed |
-| Language | Check the English default, a saved translation choice, and Automatic mode |
+| Language | Check automatic language selection and verify that an explicit language choice persists across sessions |
 
 The `Source/tests/` directory contains focused builders and runners. Test builds belong in the local build or test area. The release package validator checks that the archive contains no test harness.

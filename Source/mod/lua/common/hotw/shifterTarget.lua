@@ -98,10 +98,17 @@ function M.prepare(data)
     end
   end
 end
-function M.reset()bound,node,pid,offset,present,key,method,embedded,column=nil,nil,nil,nil,false,nil,nil,nil,false end
-function M.bind(data,vehicle)
-  if bound==data then return end
+local manual
+function M.reset()bound,node,pid,offset,present,key,method,embedded,column,manual=nil,nil,nil,nil,false,nil,nil,nil,false,nil end
+function M.bind(data,vehicle,selected)
+  if bound==data and manual==selected then return end
   M.reset();bound=data
+  if selected then
+    manual=selected;present=true;key=require('hotw/targetPicker').key(data,selected);method='manual target'
+    local func=selected.definition.func or ''
+    column=func:lower():find('columnaxis',1,true)~=nil or selected.label:lower():find('column',1,true)~=nil
+    return
+  end
   local score,height=-1,-math.huge
   local groups={}
   for name,id in pairs(data.groups or {})do if named(name)then groups[id]=true end end
@@ -171,6 +178,7 @@ function M.isPresent()return present==true end
 function M.key()return key end
 function M.isColumn()return column==true end
 function M.position(vehicle)
+  if manual then return require('hotw/targetPicker').position(vehicle,manual) end
   local point=node and vehicle:getNodePosition(node)or pid and propPoint(vehicle,pid,offset)
   if embedded then
     local ids=embedded.nodes;local a=vehicle:getNodePosition(ids[1])

@@ -160,6 +160,19 @@
       "mipLevels": 11,
       "bytes": 1398276,
       "decodedMeanAbsoluteError8bit": 0.003555774688720703
+    },
+    "hotw_driver_helmetglass_Roughness": {
+      "sourceSha256": "e7faf422e040bc4feeb85993094c7f883527a7409e16f2eab4fc2cf72cb12450",
+      "size": [
+        1024,
+        1024
+      ],
+      "path": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds",
+      "dxgiFormat": 80,
+      "compression": "BC4_UNORM",
+      "mipLevels": 11,
+      "bytes": 699212,
+      "decodedMeanAbsoluteError8bit": 0.08265304565429688
     }
   }
 }

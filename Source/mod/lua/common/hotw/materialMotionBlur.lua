@@ -3,9 +3,10 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local M = {}
-local effect, shader, owned
+local effect, shader, owned, originalBin
 local elapsed = 0
 local appliedStrength
+local velocityOnlyBin = "HotwVelocityOnly"
 
 local function stockEffect()
   return scenetree.findObject("PostFxMotionBlur")
@@ -14,9 +15,13 @@ end
 local function restore()
   if effect then effect:disable() end
   if owned then
-    local stock = stockEffect()
-    if stock and settings.getValue("PostFXMotionBlurEnabled") then stock:enable() end
-    owned = false
+    local stock=stockEffect()
+    if stock==owned then
+      stock:disable()
+      stock:setField("renderBin", 0, originalBin)
+      if settings.getValue("PostFXMotionBlurEnabled") then stock:enable() end
+    end
+    owned,originalBin=nil,nil
   end
 end
 
@@ -55,11 +60,20 @@ local function refresh()
     effect:setShaderConst("$blurStrength", strength)
     appliedStrength = strength
   end
-  if not owned then
+  if owned~=stock then
+    if owned then restore() end
+    originalBin=stock:getField("renderBin", 0)
     effect:enable()
-    owned = true
+    owned=stock
   end
-  if stock:isEnabled() then stock:disable() end
+  -- PostEffectMotionBlur still draws with the generic skip flags. Bind its
+  -- color pass to a bin the renderer never draws. Keeping the effect enabled
+  -- preserves the vehicle velocity repaint and the player vehicle preference.
+  if stock:getField("renderBin", 0)~=velocityOnlyBin then
+    stock:disable()
+    stock:setField("renderBin", 0, velocityOnlyBin)
+  end
+  if not stock:isEnabled() then stock:enable() end
 end
 
 function M.update(dt)

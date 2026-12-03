@@ -4,9 +4,11 @@
 local function newInstance(require,player)
 local M={}
 local shifts=require('hotw/shiftAnimation')
+local picker=require('hotw/targetPicker')
 local settings=require('hotw/leverSettings').handbrake
 local timing=shifts.leverTiming
 local owner,binding,lever,signal,heldSignal,side,contacts,pedalProps
+local manualTarget,manualSide
 local lastInput,wasHeld,stage,phase,hold
 local replayTime,replayFile
 local pose={L={},R={}}
@@ -39,6 +41,7 @@ end
 
 function M.reset()
   owner,binding,lever,signal,heldSignal,side,lastInput,wasHeld=nil,nil,nil,nil,nil,nil,nil,nil
+  manualTarget,manualSide=nil,nil
   replayTime,replayFile=nil,nil
   clearGesture()
   settings.detach()
@@ -46,9 +49,10 @@ end
 
 function M.bind(vehicle,data,wheelOrigin)
   local id=vehicle:getID()
-  if owner==id and binding==data then return end
+  local manual,assignedSide=picker.get(data,'handbrake')
+  if owner==id and binding==data and manualTarget==manual and manualSide==assignedSide and (not manual or lever) then return end
   M.reset()
-  owner,binding=id,data
+  owner,binding,manualTarget,manualSide=id,data,manual,assignedSide
   if not contacts then
     local catalog=jsonReadFile('/hotw/handbrakeContacts.json') or {}
     contacts,pedalProps=catalog.props or {},catalog.pedals or {}
@@ -61,7 +65,7 @@ function M.bind(vehicle,data,wheelOrigin)
       signal=prop.pid
     elseif prop.hotwHandbrakeSignal==2 then
       heldSignal=prop.pid
-    elseif prop.pid~=nil and not prop.disabled and not prop.hidden then
+    elseif not manual and prop.pid~=nil and not prop.disabled and not prop.hidden then
       local name=mesh:lower()
       local usesBrake=prop.func=='parkingbrake' or prop.func=='parkingbrake_input'
       if usesBrake and not pedalProps[name] and (contacts[mesh] or mechanical(name)) then
@@ -80,9 +84,13 @@ function M.bind(vehicle,data,wheelOrigin)
       end
     end
   end
+  if manual then
+    contact=picker.position(vehicle,manual)
+    if contact then lever=manual.definition;bestName=picker.key(data,manual) end
+  end
   if lever then
     local right=vehicle:getDirectionVector():cross(vehicle:getDirectionVectorUp())
-    side=(contact-wheelOrigin):dot(right)<0 and 'L' or 'R'
+    side=assignedSide or ((contact-wheelOrigin):dot(right)<0 and 'L' or 'R')
     settings.bind(bestName,id,side)
   end
 end
@@ -152,7 +160,10 @@ function M.step(vehicle,dt,editing,enabled,origin,inverse,cabin,showTarget)
     end
   end
   if not stage and not showTarget then pose.target=nil;return end
-  local contact=point(vehicle,lever)
+  local contact
+  local preview=settings.editing() and picker.pending(binding,'handbrake',player)
+  if preview or manualTarget then contact=picker.position(vehicle,preview or manualTarget)
+  else contact=point(vehicle,lever)end
   if not contact then clearGesture();return end
   pose.contactError=nil
   shifts.setLeverContact(pose,contact,origin,inverse,cabin,settings.current())

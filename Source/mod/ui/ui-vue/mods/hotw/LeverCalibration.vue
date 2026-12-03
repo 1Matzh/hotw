@@ -7,6 +7,10 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 <template>
   <div class="hotw-body hotw-lever" :aria-busy="busy || updating">
     <p v-if="ready && !state.available" class="hotw-empty">{{t(state.message || 'No gear lever found in this vehicle.')}}</p>
+    <div v-if="ready && !state.available" class="hotw-setting hotw-setting-switch">
+      <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t('Editing mode')}}</strong><span>{{t('Choose a different vehicle point for this control.')}}</span></div>
+      <BngSwitch :model-value="targetOnly" :disabled="locked" :aria-label="t('Enable hand editing')" @update:model-value="value=>value ? emit('edit-target') : setEditing(false)" />
+    </div>
     <template v-if="!ready || state.available">
       <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{t(mode==='position'?'Position':'Rotation')}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
@@ -50,8 +54,8 @@ import HotwSelect from './HotwSelect.vue'
 import HotwSlider from './HotwSlider.vue'
 import {BngSwitch} from '@/common/components/base'
 
-const emit=defineEmits(['busy','status'])
-const props=defineProps({kind:{type:String,default:'lever'},disabled:Boolean,confirmReset:Function})
+const emit=defineEmits(['busy','status','edit-target'])
+const props=defineProps({kind:{type:String,default:'lever'},disabled:Boolean,confirmReset:Function,targetOnly:Boolean})
 const {events}=useBridge()
 const variants={
   lever:{api:'Lever',name:'gear lever',restored:'Default lever grip restored. Save to keep this change.'},

@@ -17,7 +17,8 @@ lua.execute("package.path=.....'/?.lua;'..package.path",str(root/'mod/lua/common
 reads={}
 def load(p):
  reads[p]=reads.get(p,0)+1
- return table(json.loads((root/'mod'/p.lstrip('/')).read_text(encoding='utf-8-sig')))
+ path=root/'mod'/p.lstrip('/')
+ return table(json.loads(path.read_text(encoding='utf-8-sig'))) if path.is_file() else None
 lua.globals().jsonReadFile=load
 lua.globals().hornHold=json.loads((root/'mod/hotw/motion/horn.json').read_text())['holdPhase']
 lua.globals().readFile=lambda p:(root/'mod'/p.lstrip('/')).read_text(encoding='utf-8-sig')
@@ -109,6 +110,13 @@ for body,hands in ((1,1),(.8,1.1),(1.2,.9)):
    if previous is not None:assert np.linalg.norm(wrist[:3,3]-previous)<.04,'Horn wrist path snapped'
    previous=wrist[:3,3].copy();cases+=1
 print(f'PASS: {cases} horn poses, body/hand sizes, tilted wheels, exact native contact/return, unchanged left arm/body, finite rigid transforms and continuous wrist path.')
+# A different physical horn reference translates the authored contact at hold.
+spec=rig.prepare(source,None,table({'body':1,'hands':1,'feet':1}))
+offset=np.array([.03,.01,.015])
+target=(np.array(clip['contact'])+offset).tolist()
+state=table({'L':{},'R':{},'horn':{'active':True,'phase':clip['holdPhase'],'contact':target}})
+_,poses=rig.pose(spec,phase,table(np.eye(4).ravel().tolist()),None,None,0,None,None,None,None,state)
+np.testing.assert_allclose(mat(poses[spec.names['motion.hand.R']])[:3,3],reference[:3,3]+offset,atol=5e-6)
 # The wheel frame is X left, Y toward the driver, Z up. Positive UI twist
 # must therefore turn clockwise (-Y), while the horn grid uses -X / +Z.
 settings=lua.eval("require('hotw/hornSettings')")

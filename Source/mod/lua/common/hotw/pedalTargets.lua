@@ -8,6 +8,7 @@ local M={}
 local contacts,overrides,binding,soleLength,defaults
 local m=require('hotw/clipIK').rigMath
 local settings=require('hotw/pedalSettings')
+local picker=require('hotw/targetPicker')
 local signals={throttle='throttle',throttle_input='throttle',brake='brake',brake_input='brake',clutch='clutch',clutch_input='clutch'}
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
 local function unit(v)
@@ -82,7 +83,7 @@ local function candidate(p)
   for _,word in ipairs({'shaft','rod','_arm','needle','gauge','light','lamp','disc','handbrake'}) do if lower:find(word,1,true) then return end end
   return name,signals[p.func]
 end
-local function select(vehicle,data)
+local function select(vehicle,data,throttle,brake,clutch)
   load()
   -- Bundled contacts and manual calibrations are optional. An animated prop
   -- is enough to create an editable reference, without a geometry search.
@@ -103,14 +104,33 @@ local function select(vehicle,data)
       end
     end
   end
+  if throttle or brake or clutch then
+    local inputs={}
+    for _,p in pairs(data.props or {})do
+      local signal=signals[p.func]
+      if signal and p.pid~=nil and not p.disabled and (inputs[signal]==nil or p.hotwControlSignal) then inputs[signal]=p.pid end
+    end
+    for signal,point in pairs({throttle=throttle,brake=brake,clutch=clutch})do
+      local automatic=selected[signal]
+      selected[signal]={target=point,mesh=point.label,signal=signal,key=settings.keyFor(data,picker.key(data,point),signal),
+        inputPid=automatic and automatic.pid or inputs[signal]}
+    end
+  end
   -- Start unknown contacts at the real prop pivot, facing the driver. Both
   -- driving and editing use this same frame, even without readable geometry.
   local cabin=quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
   for _,p in pairs(selected) do
     p.poseContact,p.hasDefault=M.defaultContact(p.contact,p.signal)
-    local obj=vehicle:getProp(p.pid)
-    if obj then
-      local inverse=quat(obj:getLiveTransformWorld():toQuatF()):inversed()
+    local rotation
+    if p.target then
+      local _
+      _,rotation=picker.frame(vehicle,p.target)
+    else
+      local obj=vehicle:getProp(p.pid)
+      if obj then rotation=quat(obj:getLiveTransformWorld():toQuatF())end
+    end
+    if rotation then
+      local inverse=rotation:inversed()
       local normal,forward=inverse*(cabin*vec3(0,1,0)),inverse*(cabin*vec3(0,0,1))
       p.fallback={position={0,0,0},normal={normal.x,normal.y,normal.z},forward={forward.x,forward.y,forward.z}}
       if not valid(p.contact) then p.contact=p.fallback;p.propReference=true end
@@ -118,7 +138,7 @@ local function select(vehicle,data)
       -- orientation. Stored offsets still use the original contact frame.
       local axes={}
       for i=0,2 do
-        local v=cabin:inversed()*(quat(obj:getLiveTransformWorld():toQuatF())*vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0))
+        local v=cabin:inversed()*(rotation*vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0))
         axes[i+1]={v.x,v.y,v.z}
       end
       p.cabinAxes={axes[1][1],axes[2][1],axes[3][1],axes[1][2],axes[2][2],axes[3][2],axes[1][3],axes[2][3],axes[3][3]}
@@ -140,10 +160,15 @@ end
 local function current(vehicle,data)
   local ready=false
   if binding and binding.waiting then
-    for _,p in pairs(binding.props) do if p.waiting and vehicle:getProp(p.pid) then ready=true;break end end
+    for _,p in pairs(binding.props) do
+      if p.waiting and (p.target and picker.frame(vehicle,p.target) or p.pid~=nil and vehicle:getProp(p.pid)) then ready=true;break end
+    end
   end
-  if not binding or ready or binding.owner~=vehicle:getID() or binding.data[1]~=data then
-    binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data)}
+  local throttle,brake,clutch=picker.get(data,'throttle'),picker.get(data,'brake'),picker.get(data,'clutch')
+  if not binding or ready or binding.owner~=vehicle:getID() or binding.data[1]~=data
+    or binding.throttle~=throttle or binding.brake~=brake or binding.clutch~=clutch then
+    binding={owner=vehicle:getID(),data=setmetatable({data},{__mode='v'}),props=select(vehicle,data,throttle,brake,clutch),
+      throttle=throttle,brake=brake,clutch=clutch}
     binding.signature=settings.signature(vehicle,binding.props)
     binding.hasClutch=binding.props.clutch~=nil and not binding.props.clutch.resting
     for _,p in pairs(binding.props) do if p.waiting then binding.waiting=true end end
@@ -189,7 +214,7 @@ local function sameContact(a,b)
   return true
 end
 local function calibration(p,dt)
-  local goal=settings.calibration(p.key)
+  local goal=settings.calibration(p.key,p.preview and p.signal)
   local contact=goal and valid(goal.contact) and goal.contact or p.poseContact or p.contact
   if not valid(contact) then p.smooth=nil;return goal end
   local requested=goal or p.zero
@@ -247,12 +272,19 @@ local function target(vehicle,p,origin,inverse,dt,motionDt)
   local contact=calibration and valid(calibration.contact) and calibration.contact or p.contact
   if not valid(contact) then return end
   -- Resolve fresh native handles; a reset may reuse the ID with a new prop.
-  local obj=vehicle:getProp(p.pid)
-  if not obj then return end
-  local live=obj:getLiveTransformWorld()
-  local pivot=live:getColumn(3)
-  if pivot:squaredLength()<.0001 then return end -- replay/spawn placeholder
-  local rotation=quat(live:toQuatF())
+  local pivot,rotation,obj
+  if p.target then
+    pivot,rotation=picker.frame(vehicle,p.target)
+    if not pivot then return end
+    if p.inputPid~=nil then obj=vehicle:getProp(p.inputPid) end
+  else
+    obj=vehicle:getProp(p.pid)
+    if not obj then return end
+    local live=obj:getLiveTransformWorld()
+    pivot=live:getColumn(3)
+    if pivot:squaredLength()<.0001 then return end -- replay/spawn placeholder
+    rotation=quat(live:toQuatF())
+  end
   local position=pivot+rotation*vec3(contact.position)
   local normal,forward=rotation*vec3(contact.normal),rotation*vec3(contact.forward)
   if p.signal=='clutch' then
@@ -266,7 +298,7 @@ local function target(vehicle,p,origin,inverse,dt,motionDt)
   -- Broken/missing vehicle meshes can expose invalid live transforms. Keep
   -- that foot resting rather than passing NaNs into the shared character.
   if not vector(point) or not facing or not along or math.abs(dot(facing,along))>.95 then return end
-  local value=tonumber(obj:getDataValue()) or 0
+  local value=obj and tonumber(obj:getDataValue()) or 0
   local pad=M.adjust({position=point,
     normal=facing,forward=along,
     value=math.max(0,math.min(1,value)),mesh=p.mesh},calibration)
@@ -335,6 +367,26 @@ local function blend(a,b,t)
 end
 function M.update(vehicle,data,origin,inverse,dt,dtReal)
   current(vehicle,data)
+  local editing=settings.selected()
+  local props=binding.props
+  if editing then
+    local point,changed=picker.pending(data,editing,player)
+    if changed then
+      local pending=binding.preview
+      if not pending or pending.signal~=editing or pending.point~=point then
+        local throttle,brake,clutch=binding.throttle,binding.brake,binding.clutch
+        if editing=='throttle' then throttle=point
+        elseif editing=='brake' then brake=point
+        else clutch=point end
+        local p=select(vehicle,data,throttle,brake,clutch)[editing]
+        if p then p.preview=true end
+        pending={signal=editing,point=point,prop=p}
+        binding.preview=pending
+      end
+      props={throttle=props.throttle,brake=props.brake,clutch=props.clutch}
+      props[editing]=pending.prop
+    end
+  else binding.preview=nil end
   local replay=core_replay and core_replay.state
   if replay and replay.state=='playback' then
     local time=replay.framePositionSeconds or replay.positionSeconds
@@ -350,13 +402,13 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   dt=math.max(0,math.min(.25,dt or 0))
   dtReal=math.max(0,math.min(.25,dtReal or dt))
   local pads,automatic={},{}
-  for signal,p in pairs(binding.props) do pads[signal],automatic[signal]=target(vehicle,p,origin,inverse,dtReal,dt) end
-  if automatic.throttle and automatic.brake and not (binding.props.throttle.hasDefault or binding.props.brake.hasDefault) then
+  for signal,p in pairs(props) do pads[signal],automatic[signal]=target(vehicle,p,origin,inverse,dtReal,dt) end
+  if automatic.throttle and automatic.brake and not (props.throttle.hasDefault or props.brake.hasDefault) then
     local up=inverse*vehicle:getDirectionVectorUp();local front=inverse*vehicle:getDirectionVector()
     M.pivot(automatic.throttle,automatic.brake,{up.x,up.y,up.z},{front.x,front.y,front.z},soleLength)
   end
   for signal,pad in pairs(automatic) do
-    local p=binding.props[signal]
+    local p=props[signal]
     if not p.hasDefault then
       local inverseRotation=m.inverse(p.bodyRotation)
       p.poseContact={position={unpack(p.contact.position)},normal=m.apply(inverseRotation,pad.normal),forward=m.apply(inverseRotation,pad.forward)}
@@ -371,7 +423,6 @@ function M.update(vehicle,data,origin,inverse,dt,dtReal)
   binding.braking=desired
   -- Selecting a pedal uses the same transfer as driving; leaving the editor
   -- also returns smoothly to the pedal selected by the vehicle's input.
-  local editing=settings.selected()
   local goal=(editing=='throttle' or editing=='brake') and (editing=='brake' and 1 or 0) or (desired and 1 or 0)
   if binding.mix==nil then binding.mix=goal end
   if not binding.transfer or binding.transfer.goal~=goal then

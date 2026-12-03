@@ -16,8 +16,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable foot editing&quot;)" @update:model-value="setEditing" />
           </div>
         </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy || sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((mode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
-        <div class="hotw-editor" :class="{'hotw-disabled':!session || busy || sizeBusy}">
+        <div class="hotw-setting-copy" :class="{'hotw-disabled':!canAdjust || locked}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((mode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
+        <div class="hotw-editor" :class="{'hotw-disabled':!canAdjust || locked}" :inert="!canAdjust">
           <div class="hotw-grid-wrap">
             <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy || sizeBusy ? -1 : 0" :aria-disabled="!session || busy || sizeBusy" role="group" :aria-label="t(&quot;Foot placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
             <div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(vector[axes[0]]*directions[0]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(vector[axes[1]]*directions[1]))}}</b></span></div>
@@ -36,7 +36,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       </fieldset>
 
     <Teleport v-if="session" :to="footerTarget" :disabled="!footerTarget"><div v-show="active" class="hotw-actions">
-        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked" @click="reset"><HotwIcon name="reset" /> {{t("Reset this foot")}}</BngButton>
+        <TargetPicker v-if="active" :kind="pedal" :editor="session" :disabled="locked" @busy="targetBusy=$event" @error="error" />
+        <BngButton class="hotw-reset" :accent="ACCENTS.outlined" :disabled="locked || !canAdjust" @click="reset"><HotwIcon name="reset" /> {{t("Reset this foot")}}</BngButton>
         <footer class="hotw-footer"><BngButton :accent="ACCENTS.secondary" :disabled="locked" @click="close(false)"><HotwIcon name="close" /> {{t("Cancel")}}</BngButton><BngButton :accent="ACCENTS.main" :disabled="locked" @click="close(true)"><HotwIcon name="check" /> {{t("Save")}}</BngButton></footer>
       </div></Teleport>
     </template>
@@ -52,6 +53,7 @@ import HotwAxes from './HotwAxes.vue'
 import HotwStickSurface from './HotwStickSurface.vue'
 import HotwSelect from './HotwSelect.vue'
 import ScaleControl from './ScaleControl.vue'
+import TargetPicker from './TargetPicker.vue'
 import {BngButton,BngSwitch,ACCENTS} from '@/common/components/base'
 
 const emit=defineEmits(['busy','selection','editing'])
@@ -62,9 +64,12 @@ const ready=ref(false)
 const side=ref('L'),rightPedal=ref('throttle'),mode=ref('position'),fine=ref(false),grid=ref(null)
 const pedal=computed({get:()=>side.value==='L'?'clutch':rightPedal.value,set:value=>{if(value==='clutch')side.value='L';else{side.value='R';rightPedal.value=value}}})
 const footOptions=[{label:'Left foot',value:'L'},{label:'Right foot',value:'R'}]
-const pedalOptions=computed(()=>{const options=state.value.pedals?.filter(p=>side.value==='L'?p.value==='clutch':p.value!=='clutch');return options?.length?options:[{label:side.value==='L'?'Clutch':'Accelerator',value:side.value==='L'?'clutch':'throttle'}]})
-const busy=ref(false),updating=ref(false),dragging=ref(false),sizeBusy=ref(false)
-const locked=computed(()=>busy.value || dragging.value || sizeBusy.value)
+const missingLabels={clutch:'Clutch',throttle:'Accelerator',brake:'Brake'}
+const pedalOptions=computed(()=>(side.value==='L'?['clutch']:['throttle','brake']).map(value=>
+  state.value.pedals?.find(p=>p.value===value) || {value,label:missingLabels[value]}))
+const canAdjust=computed(()=>Boolean(session.value && draft.value[pedal.value]))
+const busy=ref(false),updating=ref(false),dragging=ref(false),sizeBusy=ref(false),targetBusy=ref(false)
+const locked=computed(()=>busy.value || dragging.value || sizeBusy.value || targetBusy.value)
 const selectConfig={label:p=>p?.label || '',value:p=>p?.value}
 const modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 // Display cabin axes for every pedal; preserve the saved prop-local values.
@@ -90,8 +95,8 @@ const lua=inject('hotwMenuRequest')()
 function check(data){if(!data || data.success===false)throw Error(data?.message || 'Please try again.');return data}
 function notify(text,type='info'){if(!disposed)events.emit('toastrMsg',{label:'hotw-feet-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(text),config:{timeOut:type==='error'?10000:3000,closeButton:true}})}
 function error(e){notify(e.message || String(e),'error')}
-function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;if(data.values)draft.value=copy(data.values);if(!data.pedals?.some(p=>p.value===pedal.value))pedal.value=data.pedals?.[0]?.value || 'throttle'}
-function setVector(values,selected=pedal.value,field=mode.value,frame=editorBasis.value){draft.value[selected][field]=changeFrame(values,field,transpose(frame)).map(n=>clamp(n,field==='position'?.5:180));schedule()}
+function accept(data){check(data);if(disposed)return;ready.value=true;state.value=data;if(data.values)draft.value=copy(data.values)}
+function setVector(values,selected=pedal.value,field=mode.value,frame=editorBasis.value){if(!draft.value[selected])return;draft.value[selected][field]=changeFrame(values,field,transpose(frame)).map(n=>clamp(n,field==='position'?.5:180));schedule()}
 watch(locked,value=>emit('busy',value))
 watch(session,value=>emit('editing',Boolean(value)))
 async function open(){if(disposed || locked.value)return;busy.value=true;try{const data=check(await lua('openFootEditor'));if(disposed){if(data.session)await lua('closeFootEditor',data.session,false);return}if(!data.session)throw Error(data.message || 'Could not start foot editing.');accept(data);session.value=data.session;previewError=null;if(pedal.value!==data.selected)schedule();notify('Foot editing is ready.')}catch(e){error(e)}finally{if(!disposed)busy.value=false}}

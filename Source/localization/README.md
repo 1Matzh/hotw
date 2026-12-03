@@ -4,4 +4,4 @@ Each `.tsv` file uses `|` as the separator. Columns are English, German, Spanish
 
 Run `python Source/tools/build_localizations.py` from the project root after editing. It generates the offline catalogs for the mod and Hub.
 
-The mod and the Hub default to English. The automatic option follows BeamNG's language when connected. The standalone Hub uses the browser language for automatic selection. Each stores its language preference independently.
+Automatic is the default. HOTW and the connected Hub follow BeamNG's language. The standalone Hub follows the browser's language. Each stores its language preference independently.

@@ -10,6 +10,12 @@ Open **Pause → Mods → HOTW Settings** and select the active vehicle. In spli
 
 **Feet** calibrates pedal targets and each foot's resting pose. The left foot can rest on vehicles without a clutch. The right foot can move between accelerator and brake. The default pedal setup for the HOTW Driver was calibrated on the Hirochi SBR4 RWD Base manual and is applied through each vehicle's own pedal transforms.
 
+## Changing the vehicle point
+
+Turn on **Editing mode** in **Hands** or **Feet**, select the control, and use **Change target** in the editor footer. On the steering wheel, **Editing hand** selects which hand's wheel reference changes. The other hand keeps its own reference. For foot editing, the selected pedal identifies the reference to change. The list and markers show the origins of animated props while the picker is open. The active selection is highlighted, and the vehicle keeps its normal appearance. A previously saved node binding remains active and appears as **Saved** until another reference is chosen.
+
+The editor's **Save** commits the reference along with the other edits for the vehicle. **Cancel** discards pending references and pose adjustments. Choose **Automatic** and save to return to automatic detection. Gear lever, handbrake, horn, and pedal offsets are stored by reference. The control's input remains the same, so a brake binding can use the movement of a different prop while still responding to the brake input. A saved reference that is absent from the loaded parts falls back to automatic detection.
+
 ## Saving and presets
 
 **Save** commits the current edit. **Cancel** restores the previous values. **Reset** restores the included value or the default for the current target. Navigation and editor history apply to the current session.

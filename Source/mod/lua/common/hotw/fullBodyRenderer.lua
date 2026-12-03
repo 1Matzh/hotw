@@ -14,6 +14,7 @@ local headPhysics=require('hotw/headPhysics')
 local cameraPolicy=require('hotw/cameraPolicy')
 local shifts=require('hotw/shiftAnimation')
 local handbrake=require('hotw/handbrakeAnimation')
+local picker=require('hotw/targetPicker')
 local leverSettings=require('hotw/leverSettings')
 local idleAnimation=require('hotw/idleAnimation')
 local obj,definition,constructor,spec,sourceAsset,bodyFrame,debugPose
@@ -262,7 +263,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   look.eyeEnabled=animation.eyes~=false
   poseWorkspace=poseWorkspace or rig.workspace()
   shifts.bind(vehicle,data,frame.origin,feet.hasClutch,handbrake.hasLever())
-  local horn=require('hotw/hornAnimation').step(vehicle,data,dt,bodyEditing,animation.horn)
+  local horn=require('hotw/hornAnimation').step(vehicle,data,dt,bodyEditing,animation.horn,origin,inverse)
   local shift=shifts.step(dt,edit~=nil or hornEditing or handbrakeEditing,animation.shifting,animation.relaxed,horn.active)
   shift.handbrake=handbrake.step(vehicle,dt,otherEditing or leverSettings.editing() or hornEditing,animation.handbrake,origin,inverse,cabin,interface.debug.enabled)
   shift.horn=horn
@@ -276,7 +277,17 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local idle=idleAnimation.step(dt,vehicle:getID(),bodyEditing or hornEditing)
   local wheelSettings=require('hotw/wheelSettings')
   local calibration=edit or(wheelSettings.currentPoseConfig and wheelSettings.currentPoseConfig())
-  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment)
+  local left=picker.wheelPoint(vehicle,data,'L',player)
+  local right=picker.wheelPoint(vehicle,data,'R',player)
+  local wheelTargets
+  if left or right then
+    local function reference(point)
+      local value=point and inverse*(point-origin)
+      return value and m.matrix(m.rot(wheelM),{value.x,value.y,value.z}) or wheelM
+    end
+    wheelTargets={L=reference(left),R=reference(right)}
+  end
+  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment,wheelTargets)
   local renderNodes=spec.nodes
   if spec.skin then locals=require('hotw/humanoidSkin').pose(spec,pose);renderNodes=spec.skin.nodes end
   local changed=false

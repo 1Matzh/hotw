@@ -37,9 +37,9 @@ for char in catalog:
    validate_maps(stage)
    if char['id']=='default':
     visor=name.endswith('_helmetglass')
-    assert mat['version']==1.5 and mat['translucent']==visor and 'roughnessMap' not in stage
-    assert stage['roughnessFactor']==(1 if visor else 253/255)
-    if 'clearCoatFactor' in stage:
+    assert mat['version']==1.5 and mat['translucent']==visor
+    assert ('roughnessMap' in stage)==visor and stage['roughnessFactor']==(1 if visor else 253/255)
+    if not visor and 'clearCoatFactor' in stage:
      assert stage['clearCoatRoughnessFactor']==1
   continue
  legacy=json.loads((root/'assets/character_materials_legacy'/(char['id']+'.json')).read_text())

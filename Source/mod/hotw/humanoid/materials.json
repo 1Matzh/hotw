@@ -177,8 +177,9 @@
         "roughnessFactor": 1,
         "metallicFactor": 1.0,
         "clearCoatFactor": 0.11999999731779099,
-        "clearCoatRoughnessFactor": 1,
-        "opacityFactor": 0.5960784554481506
+        "clearCoatRoughnessFactor": 0.07999999821186066,
+        "opacityFactor": 0.5960784554481506,
+        "roughnessMap": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds"
       }
     ],
     "translucent": true,

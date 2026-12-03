@@ -37,7 +37,9 @@ function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
   require('hotw/shifterTarget').prepare(vehicle)
   require('hotw/legacySeats').prepare(vehicle)
-  if not vehicle.props then return end
+  local refs=vehicle.refNodes and vehicle.refNodes[0]
+  if not vehicle.props and not refs then return end
+  vehicle.props=vehicle.props or {}
   local splitPaddles=require('hotw/paddleMeshes').prepare(vehicle)
   local nextId=0
   for key,p in pairs(vehicle.props) do
@@ -45,12 +47,12 @@ function M.inject(_,objID,vehicle)
     if type(key)=='number' then nextId=math.max(nextId,key+1) end
   end
   local wheel=require('hotw/wheelSelector').select(vehicle.props,false)
-  if not wheel then return end
-  local p=deepcopy(wheel)
+  if not wheel and not (refs and refs.ref and refs.left and refs.back) then return end
+  local p=wheel and deepcopy(wheel) or {idRef=refs.ref,idX=refs.left,idY=refs.back,translation={x=0,y=0,z=0}}
   -- This anchor has no static driver mesh that could reappear after exit.
   -- Retain the wheel's neutral transform and spin axis. The animated driver
   -- builds an upright wheel frame from these, independent of mesh conventions.
-  p.hotwSteeringAxis=deepcopy(wheel.rotation or {x=0,y=1,z=0})
+  p.hotwSteeringAxis=wheel and deepcopy(wheel.rotation or {x=0,y=1,z=0})
   p.mesh=meshName; p.originalMesh=nil; p.pid=nil; p.slotID=nil; p.cid=nextId
   p.func='hotw_neutral'; p.rotation={x=0,y=0,z=0}
   p.min=0; p.max=0; p.offset=0; p.multiplier=0
@@ -71,6 +73,19 @@ function M.inject(_,objID,vehicle)
   brakeInput.hotwHandbrakeSignal=2;brakeInput.cid=nextId+4
   brakeInput.func='hotwHandbrakeHeld'
   vehicle.props[nextId+4]=brakeInput
+  local present={}
+  for _,prop in pairs(vehicle.props)do
+    if prop.func and not prop.disabled then present[prop.func:gsub('_input$','')]=true end
+  end
+  for _,kind in ipairs({'steering','throttle','brake','clutch'})do
+    if not present[kind] then
+      local input=deepcopy(horn)
+      nextId=nextId+1
+      input.cid=nextId+4;input.func=kind;input.hotwHornSignal=nil;input.hotwControlSignal=kind
+      if kind=='steering' then input.min=-1000;input.max=1000 end
+      vehicle.props[input.cid]=input
+    end
+  end
   -- Use a private mesh-directory list; the loader's list also belongs to
   -- the JBeam cache and must contain only preloaded JBeam directories.
   local meshDirectories={}
@@ -84,14 +99,14 @@ function M.inject(_,objID,vehicle)
   vehicle.directoriesLoaded=meshDirectories
   loadJsonMaterialsFile('/hotw/anchor.materials.json')
 end
-function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
+function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal,manualPoint,manualWheel)
   local current=vehicle:getID()
   if current~=owner then M.hide(); fullBody.detach(); pid,anchorWheelPid=nil,nil; actorFailed=false end
   owner=current
   pid=nil
   local binding
   for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal then pid=p.pid; binding=p; break end
+    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal and not p.hotwControlSignal then pid=p.pid; binding=p; break end
   end
   if not pid then
     fullBody.hide()
@@ -128,9 +143,33 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal)
         end
         local values=require('hotw/wheelSettings').currentValues()
         actor.fullBodyActive=true
-        local phase,angle=actor.draw(vehicle,prop,rotation,profile,visible,steering,values and values.arms,binding.hotwSteeringAxis,binding)
+        local reference=prop
+        local axis=binding.hotwSteeringAxis
+        local wheelUp=binding.hotwWheelUpLocal
+        local referenceBinding=binding
+        if manualPoint then
+          referenceBinding=nil
+          -- Use the chosen pivot. When it belongs to a steering prop, recover
+          -- its wheel plane from its spin axis instead of inheriting its roll.
+          local selected=manualWheel and vehicle:getProp(manualWheel.pid)
+          local live=selected and selected:getLiveTransformWorld()
+          if live then
+            axis=manualWheel.rotation or axis
+            wheelUp=nil
+          else
+            live=prop:getLiveTransformWorld()
+            if not axis then
+              live=MatrixF(true)
+              for i=0,2 do live:setColumn(i,rotation*vec3(i==0 and 1 or 0,i==1 and 1 or 0,i==2 and 1 or 0)) end
+            end
+          end
+          live:setColumn(3,manualPoint-vehicle:getPosition())
+          reference={getLiveTransformWorld=function()return live end}
+        end
+        local phase,angle=actor.draw(vehicle,reference,rotation,profile,visible,steering,values and values.arms,axis,referenceBinding)
         if active and visible and phase then
-          fullBody.draw(vehicle,data,prop,binding.hotwSteeringAxis,active,values and values.arms,phase,editing,dt,dtReal,binding.hotwWheelUpLocal)
+          if not manualPoint then wheelUp=binding.hotwWheelUpLocal end
+          fullBody.draw(vehicle,data,reference,axis,active,values and values.arms,phase,editing,dt,dtReal,wheelUp)
         end
         return phase,angle
       end)

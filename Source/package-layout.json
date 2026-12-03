@@ -2466,7 +2466,7 @@
       }
     },
     "hotw/humanoid/materials.json": {
-      "sourceHash": "51f27b2d2457d4245f66805c84cd437ab186df3722ce540ce8f6a3c8d8f142b3",
+      "sourceHash": "f67bb20fdfcbcb6d8c9590611a7cddf4df6f1fdc147fbddf47b1415b5973fe45",
       "content": {
         "hotw_driver_body": {
           "class": "Material",
@@ -2646,8 +2646,9 @@
               "roughnessFactor": 1,
               "metallicFactor": 1.0,
               "clearCoatFactor": 0.11999999731779099,
-              "clearCoatRoughnessFactor": 1,
-              "opacityFactor": 0.5960784554481506
+              "clearCoatRoughnessFactor": 0.07999999821186066,
+              "opacityFactor": 0.5960784554481506,
+              "roughnessMap": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds"
             }
           ],
           "translucent": true,
@@ -3355,6 +3356,7 @@
     "hotw/humanoid/textures/driver_helmetextra_normal.normal.png",
     "hotw/humanoid/textures/driver_helmetglass_basecolor.color.png",
     "hotw/humanoid/textures/driver_helmetglass_normal.normal.png",
+    "hotw/humanoid/textures/driver_helmetglass_roughness.data.png",
     "hotw/humanoid/textures/driver_shoes_normal.normal.png"
   ]
 }

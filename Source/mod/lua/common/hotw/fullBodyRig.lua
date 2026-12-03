@@ -278,7 +278,7 @@ function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={},
     editor={out={},position={},sample={},a={},b={},inverse={},delta={},axis={},turn={},rotation={}}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch,body)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch,body,wheelTargets)
   local extension=tonumber(body and body.legExtension or edit and edit.values and edit.values.arms and edit.values.arms.legExtension)or 0
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
@@ -341,6 +341,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   local matrices=workspace and workspace.matrices
   local elbows={}
   for _,side in ipairs({'L','R'}) do
+    local wheel=wheelTargets and wheelTargets[side] or wheel
     local u=spec.names['motion.upper_arm.'..side]
     local f=spec.names['motion.forearm.'..side]
     local h=spec.names['motion.hand.'..side]
@@ -363,6 +364,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   end
   for i,b in ipairs(meta.bones) do
     local side=spec.sides[i]
+    local wheel=wheelTargets and wheelTargets[side] or wheel
     if side and matrices and not matrices[i] then matrices[i]={} end
     local destination=matrices and matrices[i]
     if not side then out[i]=spec.rest[i]

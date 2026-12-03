@@ -42,6 +42,12 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
    if(name==='menuCommand'){player=args.shift();name=args.shift();}
    calls.push(name);requests.push({name,args,player});
    if(name==='getMenuPlayers')return cb(splitPlayers.map(({character,...entry})=>entry));
+   if(name==='openTargetPicker')return cb({success:true,session:12,selected:'',options:[{value:'',label:'Automatic'},{value:'p1',label:'brake handle'},{value:'p2',label:'shifter'}]});
+   if(['previewTargetPicker','closeTargetPicker','finishTargetOnly'].includes(name))return cb({success:true});
+   if(['getPedalSettings','openFootEditor','previewFootEditor','closeFootEditor'].includes(name)){
+    const pedals=[{value:'throttle',label:'Accelerator'},{value:'brake',label:'Brake'},{value:'clutch',label:'Clutch'}];
+    return cb({success:true,available:true,key:'pedals',selected:args[2]||'clutch',session:name==='openFootEditor'?'feet-editing':undefined,pedals,values:Object.fromEntries(pedals.map(({value})=>[value,{position:[0,0,0],rotation:[0,0,0]}]))});
+   }
    if(name==='previewHandEditor')wheelValues=args[1];
    if(name==='applyBodyPosture'){
     wheelValues.arms={position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0,...wheelValues.arms};wheelValues.arms[args[1]]=args[2];
@@ -83,10 +89,13 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.BngSlider={props:['modelValue','min','max','step','disabled'],emits:['update:modelValue'],template:'<input class="bng-slider-container" type="range" :value="modelValue" :min="min" :max="max" :step="step" :disabled="disabled" @input="$emit(\'update:modelValue\',Number($event.target.value))">'};
   window.HotwSelect={props:['modelValue','options','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\',$event.target.value)"><option v-for="o in options" :value="o.value">{{o.label}}</option></select>'};
   window.BngSelect={props:['modelValue','options','config','disabled'],emits:['update:modelValue'],template:'<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\',$event.target.value)"><option v-for="o in options" :value="o.value">{{config.label(o)}}</option></select>'};
-  for(const n of ['FeetCalibration','DebugValues'])window[n]={template:'<div/>'};
+  window.DebugValues={template:'<div/>'};
   const props={HotwIcon:['name'],PassengerToggle:['modelValue','disabled','busy','label'],HotwStickSurface:['disabled'],HotwSlider:['modelValue','value','min','max','step','disabled'],HotwAxes:['vector','axes','directions','extent','step','rotation','disabled','format','label'],ScaleControl:['scope','active','disabled'],ColorWheel:['modelValue','disabled','label','id'],CharacterColors:['character','disabled'],CharacterPanel:['disabled'],LeverCalibration:['disabled','confirmReset']};
   props.HotwSelect=['modelValue','options','config','disabled'];
-  const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,BngSelect,HotwSelect,FeetCalibration,DebugValues};
+  props.TargetPicker={kind:String,side:String,editor:[Number,String],disabled:Boolean};
+  props.FeetCalibration={active:Boolean,footerTarget:Object,confirmReset:Function};
+  props.LeverCalibration.push('targetOnly');
+  const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,BngSelect,HotwSelect,DebugValues};
   for(const name of Object.keys(templates)){
    const setup=new Function('properties','context','const defineProps=()=>properties,defineEmits=()=>context.emit,defineExpose=context.expose;'+scripts[name]+';const exposed={};for(const n of '+JSON.stringify(bindings[name])+'){try{exposed[n]=eval(n)}catch{}}return exposed');
    built[name]={template:templates[name],props:name==='LeverCalibration'?{...Object.fromEntries(props[name].map(key=>[key,{}])),kind:{type:String,default:'lever'}}:props[name]||[],components:{...built},directives:{bngOnUiNav:vBngOnUiNav,bngScopedNav:vBngScopedNav,bngUiNavScroll:vBngUiNavScroll},setup(p,c){const value=setup(p,c);const type=getCurrentInstance().type;for(const n of ['SettingRow','PlacementRow'])if(value[n])type.components[n]=value[n];return value}};
@@ -225,6 +234,40 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   },[before,action==='Save']);
   await editingTarget.locator('xpath=self::*[not(@disabled)]').waitFor();
  }
+ assert.equal(await page.getByRole('button',{name:'Change target',exact:true}).filter({visible:true}).count(),0);
+ await page.locator('.hotw-lever:visible').getByLabel('Enable hand editing',{exact:true}).check();
+ const targetButton=actionFooter.getByRole('button',{name:'Change target',exact:true});
+ assert(await targetButton.evaluate(button=>Math.abs(button.getBoundingClientRect().width-button.parentElement.getBoundingClientRect().width)<1));
+ await targetButton.click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openTargetPicker'&&r.args[0]==='handbrake'&&r.args[1]===0));
+ const vehiclePoint=page.getByLabel('Vehicle point',{exact:true});
+ assert.deepEqual(await vehiclePoint.locator('option').allTextContents(),['Automatic','brake handle','shifter']);
+ assert.equal(await actionFooter.locator('.target-picker input').count(),0);
+ assert.equal(await actionFooter.locator('.target-picker button').filter({hasText:'Show points'}).count(),0);
+ await vehiclePoint.selectOption('p1');
+ await page.waitForFunction(()=>requests.some(r=>r.name==='previewTargetPicker'&&r.args[1]==='p1'));
+ await actionFooter.getByRole('button',{name:'Save',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='finishTargetOnly'&&r.args[0]==='handbrake'&&r.args[1]===true));
+ await actionFooter.waitFor({state:'hidden'});
+ await editingTarget.selectOption('wheel');
+ await page.getByLabel('Enable editing',{exact:true}).filter({visible:true}).check();
+ await page.getByLabel('Editing hand',{exact:true}).selectOption('R');
+ await actionFooter.getByRole('button',{name:'Change target',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openTargetPicker'&&r.args.join(',')==='wheel,editing,R'));
+ await page.getByLabel('Editing hand',{exact:true}).selectOption('L');
+ await vehiclePoint.waitFor({state:'hidden'});
+ await actionFooter.getByRole('button',{name:'Change target',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openTargetPicker'&&r.args.join(',')==='wheel,editing,L'));
+ await actionFooter.getByRole('button',{name:'Cancel',exact:true}).click();
+ await actionFooter.waitFor({state:'hidden'});
+ await page.getByRole('tab',{name:'Feet',exact:true}).click();
+ await page.getByLabel('Enable foot editing',{exact:true}).check();
+ await page.getByLabel('Editing foot',{exact:true}).selectOption('R');
+ await page.getByLabel('Editing pedal',{exact:true}).selectOption('brake');
+ await actionFooter.getByRole('button',{name:'Change target',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openTargetPicker'&&r.args.join(',')==='brake,feet-editing'));
+ await actionFooter.getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='closeFootEditor'&&r.args[1]===false));
  await page.getByRole('tab',{name:'Settings',exact:true}).click();
  const handbrakeStatus=page.locator('.hotw-lever-status').filter({hasText:'Handbrake'});
  assert.equal(await handbrakeStatus.locator('.hotw-config-badge').innerText(),'Not found');
@@ -375,6 +418,14 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert(await players.getByRole('button',{name:'Jogador 1'}).isDisabled());
  await page.locator('.hotw-editor-footer').getByRole('button',{name:'Save',exact:true}).click();
  await page.waitForFunction(()=>requests.some(r=>r.name==='closeHandEditor'&&r.player===1&&r.args[1]===true));
+ await page.getByRole('tab',{name:'Hands',exact:true}).click();
+ await editingTarget.selectOption('wheel');
+ await page.getByLabel('Enable editing',{exact:true}).filter({visible:true}).check();
+ await page.getByLabel('Editing hand',{exact:true}).selectOption('R');
+ await actionFooter.getByRole('button',{name:'Change target',exact:true}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='openTargetPicker'&&r.player===1&&r.args.join(',')==='wheel,editing,R'));
+ await actionFooter.getByRole('button',{name:'Cancel',exact:true}).click();
+ await actionFooter.waitFor({state:'hidden'});
  await page.getByRole('tab',{name:'Character',exact:true}).click();
  await players.getByRole('button',{name:'Player 3'}).click();
  await checkmark(hotwDriver).waitFor();

@@ -77,6 +77,7 @@ end
 local function remove(player)
   local state=states[player]
   if not state then return end
+  require('hotw/targetPicker').clearPlayer(player)
   state.preview.clear()
   state.wheels.clearSession()
   state.module('hotw/rigCache').pruneDirectories()

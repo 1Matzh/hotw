@@ -14,7 +14,7 @@ Hands on the Wheel adds a configurable full-body driver to BeamNG.drive. The dri
 
 Enable **Editing mode** to use the position and rotation grids. Use **Apply** where shown to preview a slider change. **Save** writes the calibration, **Cancel** restores the previous values, and **Reset** loads the applicable defaults. With the menu open, **Q** and **E** switch tabs. On the tab bar, the arrow keys and **Home** or **End** also work.
 
-In split screen, use the player selector below the tabs to edit that player's driver or vehicle. Character badges use the player colors from BeamNG. Vehicle calibrations are shared through the same vehicle and part keys used in single-player. HOTW and the Hub start in English and support other languages through their settings.
+In split screen, use the player selector below the tabs to edit that player's driver or vehicle. Character badges use the player colors from BeamNG. Vehicle calibrations are shared through the same vehicle and part keys used in single-player. HOTW and the connected Hub follow BeamNG's language by default. You can also choose a language in their respective settings.
 
 ## Characters and HOTW Hub
 

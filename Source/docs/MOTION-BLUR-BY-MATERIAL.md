@@ -4,13 +4,15 @@ HOTW 1.0.0 addresses a velocity mismatch in BeamNG.drive 0.40.6. The HOTW Driver
 
 ## Material tag
 
-The suit, gloves, shoes, helmet shell, and opaque helmet hardware use PBR v1.5 materials. Their `roughnessFactor` is `253/255` (about `0.992157`). The stage uses this constant without a roughness texture, so the value is uniform across each marked surface. The base color and normal maps remain in use. The visor keeps its translucent material with roughness 1. Clear coat roughness is also 1 where clear coat is used. [BeamNG Materials v1.5](https://documentation.beamng.com/modding/materials/materials_1.5/)
+The suit, gloves, shoes, helmet shell, and opaque helmet hardware use PBR v1.5 materials. Their `roughnessFactor` is `253/255` (about `0.992157`). The stage uses this constant without a roughness texture, so the value is uniform across each marked surface. The base color and normal maps remain in use. Opaque surfaces that use clear coat keep its roughness at 1. The translucent visor uses its own roughness map and clear coat settings. [BeamNG Materials v1.5](https://documentation.beamng.com/modding/materials/materials_1.5/)
 
 The opaque prepass already resolves which surface is visible at each pixel. Crossing fingers, sleeves in front of the torso, and parts of the cabin in front of the driver therefore use the same depth relationships as ordinary opaque meshes. Experiments with translucent clothing and Z-write disabled showed incorrect layering when those surfaces overlapped.
 
 ## Post-processing
 
 [materialMotionBlur.lua](../mod/lua/common/hotw/materialMotionBlur.lua) registers a compute `PostEffect` before `OverlayRender`. It takes over from `PostFxMotionBlur` with HOTW enabled, motion blur enabled, a loaded player vehicle, Direct3D 12, and lighting quality above `Lowest`. It uses the game's `PostFXMotionBlurStrength` setting. Disabling HOTW, leaving the level, or unloading the extension returns control to the native effect according to the current graphics preference. [BeamNG Post Process Effects](https://documentation.beamng.com/modding/postfx/)
+
+HOTW keeps `PostFxMotionBlur` enabled so BeamNG still prepares the vehicle velocity buffer using the game's player-vehicle motion blur setting. It moves the native color pass from `OverlayRender` to `HotwVelocityOnly`, a bin name that the renderer never dispatches. In BeamNG 0.40.6, the native motion blur effect still draws with the generic `skip` or `skipDraw` flag set, allowing it to blur the driver independently of the HOTW pass. Disabling the effect entirely also removes its vehicle velocity preparation and can smear rotating wheels. HOTW restores the original render bin when it releases the effect. [BeamNG vehicle motion and post-processing](https://documentation.beamng.com/modding/postfx/#postfx-and-upscaling)
 
 The [compute shader](../mod/shaders/common/postFx/hotw/materialBlurMatteRenamed.cs.hlsl) reads scene color from `$backBuffer`, motion vectors from `#VelocityBuffer`, and material data from `#prepass[RT0]`. It writes each viewport's output back to the scene buffer.
 

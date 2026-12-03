@@ -5,6 +5,7 @@
 -- Lever hand contacts share hands.json, keyed by mesh and anatomical hand.
 local function newInstance(require,player)
 local files=require('hotw/calibrationFiles')
+local picker=require('hotw/targetPicker')
 local zero={position={0,0,0},rotation={0,0,0},closure=0}
 local function validate(value)
   assert(type(value)=='table','Invalid gear lever settings.')
@@ -56,7 +57,10 @@ local function create(kind,section,label,unavailable,inactive)
     end
     return result
   end
-  function M.detach()owner,key,side,editor=nil,nil,nil,nil;pose=zero end
+  function M.detach()
+    if editor then picker.finish(player,kind,editor.id) end
+    owner,key,side,editor=nil,nil,nil,nil;pose=zero
+  end
   local appliedDocument
   function M.bind(mesh,id,hand)
     local document=files.get('hands')
@@ -118,16 +122,18 @@ local function create(kind,section,label,unavailable,inactive)
       if save then
         local doc=deepcopy(files.get('hands',true));doc.schema=1
         doc[section]=type(doc[section])=='table' and doc[section] or {}
-        local entry=type(doc[section][key])=='table' and doc[section][key] or {}
+        local chosen=picker.apply(doc,player,kind,id)
+        local saveKey=chosen and chosen[kind] or key
+        local entry=type(doc[section][saveKey])=='table' and doc[section][saveKey] or {}
         local ok,legacy=pcall(validate,entry)
         if ok then
           local original=entry.side=='L' and 'L' or 'R'
           entry[original]=entry[original] or legacy
           entry.position,entry.rotation,entry.gripRotation,entry.side=nil,nil,nil,nil
         end
-        entry[side]=validate(pose);doc[section][key]=entry;files.save('hands',doc)
+        entry[side]=validate(pose);doc[section][saveKey]=entry;files.save('hands',doc)
       else pose=editor.original end
-      editor=nil;return M.state()
+      picker.finish(player,kind,id);editor=nil;return M.state()
     end)
   end
   M.validate=validate

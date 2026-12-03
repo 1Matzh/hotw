@@ -7,6 +7,7 @@ local M = {dependencies={'core_camera','gameplay_seatOccupants'}}
 local preview = require('hotw/previewRenderer')
 local splitDrivers = require('hotw/splitScreenDrivers')
 local wheelSettings = require('hotw/wheelSettings')
+local targetPicker = require('hotw/targetPicker')
 local cameraPolicy = require('hotw/cameraPolicy')
 local passengers=require('hotw/passengers')
 local passengersFailed=false
@@ -41,6 +42,7 @@ end
 
 local function loadProfiles()
   passengersFailed=false
+  targetPicker.clear()
   profiles = jsonReadFile('/hotw/profiles.json') or {}
   failed = false
   splitDrivers.clear()
@@ -55,25 +57,33 @@ local function resolveWheel(vehicle)
   local bundle=core_vehicle_manager.getVehicleData(vehicle:getID())
   local data=bundle and bundle.vdata
   if not data or not data.props then return nil,'Waiting for vehicle props.' end
-  local candidate=require('hotw/wheelSelector').select(data.props,true)
-  if not candidate then return nil,'No steering wheel found.' end
-  if candidate.disabled or candidate.hidden then return nil,'Steering prop hidden or disabled.' end
-  local prop=vehicle:getProp(candidate.pid)
-  if not prop then return nil,'Steering prop not available.' end
-  return data,candidate,prop
+  local candidate,selected,key,point=wheelSettings.reference(vehicle,data)
+  local prop=candidate and not candidate.hidden and not candidate.disabled and vehicle:getProp(candidate.pid)
+  if not prop and not point then return nil,'No steering wheel found.' end
+  local manualWheel=selected and selected.kind=='prop' and selected.definition==candidate and candidate or nil
+  return data,{candidate=candidate,prop=prop,point=point,key=key,manualWheel=manualWheel}
 end
 
-local function renderDriver(renderer,steering,vehicle,data,candidate,prop,dt,dtReal)
-  local key=wheelSettings.keyFor(candidate)
-  local profile=profiles[key] or defaultProfile
-  local matrix=prop:getLiveTransformWorld()
-  local rotation=quat(matrix:toQuatF())
-  local origin=matrix:getColumn(3)+vehicle:getPosition()
-  local center=origin+rotation*vec3(profile.center_m)
-  steering.value=prop:getDataValue()
+local function renderDriver(renderer,steering,vehicle,data,wheel,dt,dtReal)
+  local candidate,prop=wheel.candidate,wheel.prop
+  local autoKey=candidate and wheelSettings.keyFor(candidate)
+  local profile=profiles[autoKey] or defaultProfile
+  local matrix=prop and prop:getLiveTransformWorld()
+  local rotation=matrix and quat(matrix:toQuatF()) or quatFromDir(-vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
+  local center=wheel.point or matrix:getColumn(3)+vehicle:getPosition()+rotation*vec3(profile.center_m)
+  local signal=prop
+  if not signal then
+    for _,p in pairs(data.props)do
+      if p.func=='steering' and p.pid~=nil and not p.disabled then
+        signal=vehicle:getProp(p.pid)
+        if signal then break end
+      end
+    end
+  end
+  steering.value=signal and signal:getDataValue() or 0
   steering.lock=(data.input and data.input.steeringWheelLock) or 450
-  steering.wheelKey=key
-  local drawn=renderer.draw(vehicle,data,rotation,center,profile,armsEnabled,steering,dt,dtReal)
+  steering.wheelKey=wheel.key or autoKey
+  local drawn=renderer.draw(vehicle,data,rotation,center,profile,armsEnabled,steering,dt,dtReal,wheel.point,wheel.manualWheel)
   return center,rotation,profile,drawn
 end
 
@@ -89,9 +99,9 @@ local function drawWheelReference(center,rotation,profile)
 end
 
 local function drawSecondary(renderer,vehicle,steering,dt,dtReal,player)
-  local data,candidate,prop=resolveWheel(vehicle)
+  local data,wheel=resolveWheel(vehicle)
   if not data then return false end
-  local center,rotation,profile,drawn=renderDriver(renderer,steering,vehicle,data,candidate,prop,dt,dtReal)
+  local center,rotation,profile,drawn=renderDriver(renderer,steering,vehicle,data,wheel,dt,dtReal)
   local debug=uiSettings.get(player).debug
   if debug.enabled and debug.wheel then drawWheelReference(center,rotation,profile) end
   return drawn
@@ -109,12 +119,12 @@ local function drawMarkers(dt,dtReal)
     status('Steering wheel is hidden in game settings.')
     return
   end
-  local data,candidate,prop=resolveWheel(vehicle)
-  if not data then status(candidate);return end
+  local data,wheel=resolveWheel(vehicle)
+  if not data then status(wheel);return end
   local center,rotation,profile
   if not armsFailed then
     local ok,result
-    ok,result,rotation,profile=pcall(renderDriver,preview,steeringState,vehicle,data,candidate,prop,dt,dtReal)
+    ok,result,rotation,profile=pcall(renderDriver,preview,steeringState,vehicle,data,wheel,dt,dtReal)
     if not ok then
       armsFailed = true
       log('E','hotw','Driver preview stopped: '..tostring(result))
@@ -127,19 +137,15 @@ local function drawMarkers(dt,dtReal)
   if not markersEnabled and not (interface.debug.enabled and interface.debug.wheel) then status('Hands active.'); return true end
 
   -- Depth testing is enabled so dashboard occlusion remains visible during QA.
-  if not center then
-    profile=profiles[wheelSettings.keyFor(candidate)] or defaultProfile
-    local matrix=prop:getLiveTransformWorld()
-    rotation=quat(matrix:toQuatF())
-    center=matrix:getColumn(3)+vehicle:getPosition()+rotation*vec3(profile.center_m)
-  end
-  drawWheelReference(center,rotation,profile)
-  status('Drawing markers: ' .. tostring(candidate.originalMesh or candidate.mesh) .. ' (experimental calibration).')
+  if center then drawWheelReference(center,rotation,profile) end
+  status('Drawing wheel markers.')
   return true
 end
 
 local function onPreRender(dtReal,dtSim)
   if deactivating then return end
+  targetPicker.update()
+  targetPicker.draw()
   local dt=dtSim or dtReal or 0
   local players=splitDrivers.players()
   local enabled=uiSettings.get().general.enabled
@@ -214,6 +220,7 @@ end
 
 function M.onModDeactivated(mod)
   if not ownMod(mod) or FS:fileExists('/scripts/hotw/modScript.lua') then return end
+  targetPicker.clear()
   startOccupantReload()
   if type(be.queueAllObjectLua)=='function' then
     be:queueAllObjectLua("if extensions.hotw_shiftEvents then extensions.unload('hotw_shiftEvents') end")
@@ -364,6 +371,7 @@ local function applyInterfaceSettings(value,player)
   local wasEnabled=uiSettings.get().general.enabled
   local result=uiSettings.apply(value,player,splitDrivers.players())
   if result.success and wasEnabled~=result.general.enabled then
+    if not result.general.enabled then targetPicker.clear() end
     if not result.general.enabled then materialMotionBlur.stop() end
     occupantRefresh=true
     occupantCacheDirty=true
@@ -404,6 +412,7 @@ local function finishOfficialOccupantsAfterUnload()
 end
 
 M.onExtensionUnloaded = function()
+  targetPicker.clear()
   materialMotionBlur.clear()
   characterHub.stop()
   if not occupantsReleased then
@@ -418,6 +427,7 @@ M.onExtensionUnloaded = function()
   finishOfficialOccupantsAfterUnload()
 end
 M.onClientEndMission = function()
+  targetPicker.clear()
   materialMotionBlur.stop()
   occupantVisualRefresh,occupantReloadPlayers={},nil
   releaseOccupantAssignments()
@@ -474,13 +484,14 @@ M.writeRenderDiagnostics = function()
     },true)
   end
 end
-M.onVehicleResetted = function(id)passengers.reset(id);preview.reset(id);splitDrivers.reset(id)end
-M.onVehicleDestroyed = function(id)passengers.reset(id);splitDrivers.reset(id)end
+M.onVehicleResetted = function(id)targetPicker.clear(id);passengers.reset(id);preview.reset(id);splitDrivers.reset(id)end
+M.onVehicleDestroyed = function(id)targetPicker.clear(id);passengers.reset(id);splitDrivers.reset(id)end
 M.onShiftEvent = function(id,kind,direction,token,phase)
   require('hotw/shiftAnimation').event(id,kind,direction,token,phase)
   splitDrivers.shiftEvent(id,kind,direction,token,phase)
 end
 M.onVehicleSwitched = function(oldId,newId,player)
+  if oldId and oldId~=newId then targetPicker.clear(oldId) end
   preview.vehicleSwitched(oldId,newId,player)
   splitDrivers.switched(oldId,newId,player)
   if player==nil or player==0 then occupantRefresh=true end
@@ -491,7 +502,7 @@ M.onPlayerVehiclePresenceChanged = function(player)
   splitDrivers.presenceChanged(player)
 end
 function M.onSplitScreenChanged(enabled)
-  if not enabled then splitDrivers.clear() end
+  if not enabled then targetPicker.clear();splitDrivers.clear() end
   guihooks.trigger('HotwSplitScreenChanged')
 end
 function M.onSplitScreenLayoutChanged() guihooks.trigger('HotwSplitScreenChanged') end
@@ -602,6 +613,32 @@ for _,contact in ipairs({{'Lever','leverSettings'},{'Horn','hornSettings'},{'Han
   end
 end
 local playerCommands={
+  openTargetPicker=function(player,kind,id,side)
+    if not uiSettings.get().general.enabled then return {success=false,message='Enable the mod to change its targets.'} end
+    if id~=0 then
+      local function scoped(name)return splitDrivers.module(player,'hotw/'..name)end
+      local valid
+      if kind=='wheel' then
+        valid=scoped('wheelSettings').ownsEditor(id)
+      else
+        local editor
+        if kind=='lever' then editor=scoped('leverSettings')
+        elseif kind=='handbrake' then editor=scoped('leverSettings').handbrake
+        elseif kind=='horn' then editor=scoped('hornSettings')
+        elseif kind=='throttle' or kind=='brake' or kind=='clutch' then editor=scoped('pedalSettings')end
+        if editor then
+          local state=editor.state()
+          valid=id~=nil and state.session==id
+          side=state.side
+        end
+      end
+      if not valid then return {success=false,message='Enter editing mode to change the target.'} end
+    elseif kind=='horn' then side='R' end
+    return targetPicker.open(player,kind,id,side)
+  end,
+  previewTargetPicker=targetPicker.preview,
+  closeTargetPicker=targetPicker.close,
+  finishTargetOnly=targetPicker.finishOnly,
   getInterfaceSettings=function(player)return uiSettings.state(player)end,
   applyInterfaceSettings=function(player,value)return applyInterfaceSettings(value,player)end,
   selectCharacter=function(player,id)return M.selectCharacter(id,player)end,
@@ -615,6 +652,10 @@ local playerCommands={
   setRearPassengerHeight=function(player,value)return passengers.setRearHeight(value,player)end,
   getDebugValues=M.getDebugValues,
 }
+for _,name in ipairs({'openTargetPicker','previewTargetPicker','closeTargetPicker','finishTargetOnly'})do
+  local command=playerCommands[name]
+  M[name]=function(...)return command(0,...)end
+end
 local sharedCommands={getCharacters=true,refreshCharacterDownloads=true,openCharacterHub=true,copyCharacterHubLink=true,copySupportLink=true,setTabInput=true}
 function M.getMenuPlayers()return splitDrivers.participants() or {} end
 function M.menuCommand(player,name,...)
