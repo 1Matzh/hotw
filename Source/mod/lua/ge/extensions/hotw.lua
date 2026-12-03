@@ -556,6 +556,8 @@ M.selectCharacter = require('hotw/characters').select
 M.refreshCharacterDownloads = require('hotw/characters').refreshDownloads
 M.openCharacterHub = characterHub.open
 M.copyCharacterHubLink = characterHub.copyLink
+M.getCharacterHubInfo = characterHub.connectionInfo
+M.openCharacterFolder = characterHub.openFolder
 M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
 M.setPassengerCharacterAllowed=passengers.setAllowed
@@ -656,7 +658,7 @@ for _,name in ipairs({'openTargetPicker','previewTargetPicker','closeTargetPicke
   local command=playerCommands[name]
   M[name]=function(...)return command(0,...)end
 end
-local sharedCommands={getCharacters=true,refreshCharacterDownloads=true,openCharacterHub=true,copyCharacterHubLink=true,copySupportLink=true,setTabInput=true}
+local sharedCommands={getCharacters=true,refreshCharacterDownloads=true,openCharacterHub=true,copyCharacterHubLink=true,getCharacterHubInfo=true,openCharacterFolder=true,copySupportLink=true,setTabInput=true}
 function M.getMenuPlayers()return splitDrivers.participants() or {} end
 function M.menuCommand(player,name,...)
   if sharedCommands[name] then return M[name](...) end

@@ -90,7 +90,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
 <script setup>
 import {t,formatAuthors} from './i18n.js'
-import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick,h} from 'vue'
 import {vBngOnUiNav} from '@/common/directives'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
@@ -132,7 +132,7 @@ const colorBusy=ref(false)
 const passengers=ref({seats:[],rows:0,allowed:{},frontHeight:0,rearHeight:0}),frontHeight=ref(0),rearHeight=ref(0)
 let frontHeightLoaded=false,rearHeightLoaded=false
 let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,passengerRevision=0
-let hubDialog=null
+let hubDialog=null,hubOpening=false
 let charactersPending=false
 const lua=inject('hotwMenuRequest')()
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(msg),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
@@ -164,23 +164,34 @@ async function changePage(direction){
   if(button?.$el)setFocus(button.$el,true,false)
 }
 async function openHub(){
-  if(hubDialog||!hubAvailable.value)return
+  if(hubOpening||!hubAvailable.value)return
+  hubOpening=true
   try{
-    const result=await lua('openCharacterHub')
-    if(result?.success===false)throw Error(result.message)
-    if(result?.opened)return
-    const localUrl=/^http:\/\/127\.0\.0\.1:\d{4,5}\/hub\/$/.test(result?.url||'')?result.url:''
-    const message='<p>'+t('The HOTW Hub addon manages additional characters through a temporary connection to the game.')+'</p>'
-      +'<p>'+t('Local address')+'<br><strong>'+localUrl+'</strong></p>'
-      +'<p>'+t('If your browser did not open, copy the connection link and paste it into your browser.')+'</p>'
-      +'<p>'+t('HOTW Hub uses a temporary connection to this game. Keep BeamNG.drive open while managing characters.')+'</p>'
-      +'<p>'+t('Characters are saved in hotw/characters in your BeamNG user folder. This connection only manages HOTW character files.')+'</p>'
-      +'<p>'+t('Changes made in the Hub appear in the mod automatically.')+'</p>'
-    hubDialog=openConfirmation(t('Open HOTW Hub'),message,confirmCancelButtons({confirmLabel:t('Copy connection link'),cancelLabel:t('Close')}),'',false)
+    const info=await lua('getCharacterHubInfo')
+    if(disposed)return
+    if(info?.success!==true)throw Error(info?.message||'Could not connect HOTW Hub to BeamNG.drive.')
+    const [close,copy]=confirmCancelButtons({confirmLabel:t('Copy connection link'),cancelLabel:t('Close')})
+    const buttons=[
+      close,
+      {label:t('Open characters folder'),value:'folder',extras:{accent:ACCENTS.secondary}},
+      copy,
+    ]
+    const message={component:{render:()=>h('div',[
+      h('p',t('The HOTW Hub addon manages additional characters through a temporary connection to the game.')),
+      info.url?h('p',[t('Local address'),h('br'),h('strong',info.url)]):null,
+      h('p',t('Copy the connection link, open your browser, and paste the link into the address bar.')),
+      h('p',t('HOTW Hub uses a temporary connection to this game. Keep BeamNG.drive open while managing characters.')),
+      h('p',t('Characters are saved in hotw/characters in your BeamNG user folder. This connection only manages HOTW character files.')),
+      h('p',[h('strong',t('Download destination')),h('br'),h('code',{style:{overflowWrap:'anywhere'}},info.path)]),
+      h('p',t('Changes made in the Hub appear in the mod automatically.')),
+    ])}}
+    hubDialog=openConfirmation(t('Open HOTW Hub'),message,buttons,'',false)
     const choice=await hubDialog
-    if((choice===true||choice==='copy')&&!disposed){const copied=await lua('copyCharacterHubLink');if(copied?.success===false)throw Error(copied.message)}
+    if(disposed||!choice)return
+    const result=await lua(choice==='folder'?'openCharacterFolder':'copyCharacterHubLink')
+    if(result?.success!==true)throw Error(result?.message||'Could not connect HOTW Hub to BeamNG.drive.')
   }catch(e){notify(e.message||String(e),'error')}
-  finally{hubDialog=null}
+  finally{hubDialog=null;hubOpening=false}
 }
 
 function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value);applyCharacterNotification()}

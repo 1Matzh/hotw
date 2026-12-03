@@ -68,6 +68,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
     else splitPlayers.find(entry=>entry.player===player).character=args[0];
    }
    if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,hubAvailable:hubAddonInstalled,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver,players:splitPlayers.length?splitPlayers.map(player=>({...player,character:player.player===0?driver:player.character})):undefined});
+   if(name==='getCharacterHubInfo')return cb({success:true,url:'http://127.0.0.1:8080/hub/',path:'C:\\BeamNG.drive\\current\\hotw\\characters'});
    if(name==='openCharacterHub')return cb({success:true,opened:false,url:'http://127.0.0.1:8080/hub/'});
    if(name==='setFrontPassengerHeight'||name==='setRearPassengerHeight'){
     const value=JSON.parse(source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/)[2])[0];
@@ -82,7 +83,11 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.icons={peopleOutline:'peopleOutline',seatVArrowIn:'seatVArrowIn',carTop:'carTop'};
   window.BngIcon={props:['type','color'],template:'<span class="icon-base">{{type}}</span>'};
   window.setFocus=e=>{e.focus();e.classList.add('focus-visible')};
-  window.openConfirmation=(title,message,buttons)=>{window.popup={title,message,buttons};return Promise.resolve(window.popupChoice||false)};window.confirmCancelButtons=()=>[];
+  window.openConfirmation=(title,message,buttons)=>{
+   window.popup={title,message,buttons};
+   return Promise.resolve(window.popupChoices?.shift()??window.popupChoice??false)
+  };
+  window.confirmCancelButtons=options=>[{label:options.cancelLabel,value:false},{label:options.confirmLabel,value:true}];
   window.BngButton={props:['disabled'],template:'<button class="bng-button" :disabled="disabled"><slot/></button>'};
   window.BngSwitch={props:['modelValue','disabled'],emits:['update:modelValue'],template:'<input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\',$event.target.checked)">'};
   window.BngBinding={props:['uiEvent'],template:'<span class="binding-wrapper">{{uiEvent}}</span>'};
@@ -376,13 +381,26 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.equal(await grid.getByRole('button',{name:/download more characters|addon required/i}).count(),0);
  assert.equal(await addonNotice.locator('a,button,[tabindex]').count(),0);
  assert(!await page.evaluate(()=>calls.includes('openCharacterHub')||calls.includes('openHubAddonReleases')));
- await page.evaluate(()=>{hubAddonInstalled=true;triggerGameEvent('HotwCharactersChanged');window.popupChoice=true});
+ await page.evaluate(()=>{hubAddonInstalled=true;triggerGameEvent('HotwCharactersChanged');window.popupChoices=['folder']});
  await page.getByRole('button',{name:'Download more characters'}).click();
- await page.waitForFunction(()=>calls.includes('openCharacterHub'));
- assert(await page.evaluate(()=>popup.message.includes('temporary connection')&&popup.message.includes('127.0.0.1:8080/hub/')&&popup.message.includes('hotw/characters')));
- await page.evaluate(()=>window.popupChoice='copy');
+ await page.waitForFunction(()=>calls.includes('openCharacterFolder'));
+ assert(await page.evaluate(()=>{
+  const content=popup.message.component.render().children;
+  return content[1].children[2].children==='http://127.0.0.1:8080/hub/'&&
+   content[5].children[2].children==='C:\\BeamNG.drive\\current\\hotw\\characters'&&
+   popup.buttons.some(button=>button.value==='folder'&&button.label==='Open characters folder')&&
+   content[0].children.includes('temporary connection')&&
+   content[2].children.includes('paste the link into the address bar')&&
+   content[3].children.includes('Keep BeamNG.drive open')&&
+   content[4].children.includes('only manages HOTW character files')&&
+   content[6].children.includes('appear in the mod automatically');
+ }));
+ await page.evaluate(()=>window.popupChoices=[true]);
  await page.getByRole('button',{name:'Download more characters'}).click();
  await page.waitForFunction(()=>calls.includes('copyCharacterHubLink'));
+ assert(await page.evaluate(()=>!calls.includes('openCharacterHub')&&
+  popup.buttons.some(button=>button.value===true&&button.label==='Copy connection link')&&
+  !popup.buttons.some(button=>button.label==='Open HOTW Hub')));
  const reads=await page.evaluate(()=>calls.filter(name=>name==='refreshCharacterDownloads').length);
  assert.equal(await page.getByRole('button',{name:'Refresh installed characters'}).count(),0);
  assert.equal(await page.locator('.hotw-character-remove').count(),0);

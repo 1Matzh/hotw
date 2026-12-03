@@ -3,6 +3,6 @@
   "id": "hotw-hub",
   "protocol": 1,
   "skeleton": "hotw-humanoid-v4",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimumHotwVersion": "1.0.0"
 }

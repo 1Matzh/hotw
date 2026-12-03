@@ -8,6 +8,7 @@ local M={}
 local validation=require('hotw/hubValidation')
 local credits=require('hotw/characterCredits')
 local updater=require('hotw/hubUpdater')
+local characterHub=require('hotw/characterHub')
 local listener,token,port,lastRequest,socket
 local clients={}
 local created={}
@@ -188,7 +189,18 @@ local function headers(c)
  assert(h.authorization=='Bearer '..token,'Session rejected.')
  lastRequest=socket.gettime()
  local path=queryValue(uri,'path')
- if endpoint=='/session'and method=='GET'then respond(c,'200 OK',{success=true,name='BeamNG.drive',protocol=1,capabilities={inventory=true,copy=true,addonUpdate=true}});return end
+ if endpoint=='/session'and method=='GET'then
+  local downloadLocation=characterHub.downloadLocation and characterHub.downloadLocation()
+  respond(c,'200 OK',{success=true,name='BeamNG.drive',protocol=1,downloadLocation=downloadLocation,
+   capabilities={inventory=true,copy=true,addonUpdate=true,openCharacterFolder=characterHub.openFolder~=nil}})
+  return
+ end
+ if endpoint=='/open-characters-folder'then
+  assert(method=='POST'and(uri==endpoint or uri==endpoint..'?path=')and
+   not h['transfer-encoding']and tonumber(h['content-length']or'0')==0,'Invalid folder request.')
+  respond(c,'200 OK',characterHub.openFolder and characterHub.openFolder()or {success=false})
+  return
+ end
  if endpoint=='/addon-update'then
   assert(path==''and(method=='GET'or method=='POST'),'Invalid addon update request')
   assert(not h['transfer-encoding']and tonumber(h['content-length']or'0')==0,'Addon updates accept no browser-supplied data')
