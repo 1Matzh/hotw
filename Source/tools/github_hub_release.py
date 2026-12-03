@@ -57,7 +57,7 @@ def commit_files(branch,files,message,managed=()):
     print('COMMITTED',branch,commit['sha'],len(entries),'files',flush=True)
     return commit['sha']
 
-def publish(replace_assets=False,addon_only=False,characters_only=False):
+def publish(replace_assets=False,addon_only=False,characters_only=False,release_notes=None):
     assert not(addon_only and characters_only)
     assert TOKEN,'No existing GitHub credential is available'
     assert request('')['permissions']['push'],'GitHub credential cannot update this repository'
@@ -111,11 +111,16 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
           '- Creators can submit drivers through the [character contribution guide](https://github.com/1Matzh/hotw-hub/blob/characters/README.md), which covers the rig, textures, and materials.\n\n'
           '## Installation\n\n'
           'Install `'+archive.name+'` alongside the current Hands on the Wheel 1.0.0 ZIP in your BeamNG mods folder. Restart the game, open **Characters → Download more characters**, and keep BeamNG.drive open while using the Hub.')
+    if release_notes is not None:body=release_notes.read_text(encoding='utf-8-sig').strip()
     try:release=request('/releases/tags/'+tag)
     except RuntimeError as error:
         if 'returned 404'not in str(error):raise
-        release=request('/releases','POST',{'tag_name':tag,'target_commitish':main_commit,'name':'HOTW Hub Addon '+version,'draft':True,'prerelease':False,'body':body})
-    if release.get('body')!=body:release=request('/releases/'+str(release['id']),'PATCH',{'body':body})
+        release=next((entry for entry in request('/releases?per_page=100')if entry['draft']and entry['tag_name']==tag),None)
+        if release is None:release=request('/releases','POST',{'tag_name':tag,'target_commitish':main_commit,'name':'HOTW Hub Addon '+version,'draft':True,'prerelease':False,'body':body})
+    changes={}
+    if release.get('body')!=body:changes['body']=body
+    if release['draft']and release['target_commitish']!=main_commit:changes['target_commitish']=main_commit
+    if changes:release=request('/releases/'+str(release['id']),'PATCH',changes)
     assets={a['name']:a for a in release['assets']}
     for path in(archive,checksum):
         data=path.read_bytes();sha='sha256:'+hashlib.sha256(data).hexdigest()
@@ -126,7 +131,7 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
             url=release['upload_url'].split('{')[0]+'?name='+urllib.parse.quote(path.name)
             result=request(url,'POST',data,raw=True);assert result.get('digest')==sha,'Uploaded release hash mismatch'
     if release['draft'] or request('/releases/latest')['tag_name']!=tag:
-        release=request('/releases/'+str(release['id']),'PATCH',{'draft':False,'make_latest':'true'})
+        release=request('/releases/'+str(release['id']),'PATCH',{'tag_name':tag,'draft':False,'make_latest':'true'})
     latest=request('/releases/latest');assert latest['tag_name']==tag
     asset=next(a for a in latest['assets']if a['name']==archive.name);assert asset['digest']=='sha256:'+digest
     assert request('/git/ref/heads/characters')['object']['sha']==characters_commit
@@ -135,8 +140,8 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
     (evidence/'github-publication.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2),flush=True)
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['inspect','publish']);parser.add_argument('--replace-release-assets',action='store_true');parser.add_argument('--addon-only',action='store_true');parser.add_argument('--characters-only',action='store_true');args=parser.parse_args()
-    if args.action=='publish':publish(args.replace_release_assets,args.addon_only,args.characters_only);raise SystemExit(0)
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['inspect','publish']);parser.add_argument('--replace-release-assets',action='store_true');parser.add_argument('--addon-only',action='store_true');parser.add_argument('--characters-only',action='store_true');parser.add_argument('--release-notes',type=Path);args=parser.parse_args()
+    if args.action=='publish':publish(args.replace_release_assets,args.addon_only,args.characters_only,args.release_notes);raise SystemExit(0)
     repo=request('');branches=request('/branches');releases=request('/releases?per_page=5')
     tree=request('/git/trees/'+repo['default_branch']+'?recursive=1')
     work=ROOT/'temp/release-1.0';work.mkdir(parents=True,exist_ok=True)

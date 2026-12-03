@@ -1,8 +1,8 @@
 {
   "release": "https://github.com/1Matzh/hotw-hub/releases/tag/v1.0.0",
   "addonDownload": "https://github.com/1Matzh/hotw-hub/releases/download/v1.0.0/hotw-hub-addon-1.0.0.zip",
-  "addonSha256": "42cbbf21f8c09ebd323c85e4c4f3dd9c0f77e97de55617a58bedfc1e3c4ce24c",
-  "mainCommit": "9d762f0461aa1e3b33cebf698b3ad5207979259a",
+  "addonSha256": "22e4e429edf19e67e84f4ba7175f2987adbb0138739cb70bf0624716bace572b",
+  "mainCommit": "540d2b1f7aa9b919abdeaba94d37ca2d62436070",
   "charactersCommit": "e0acb3ba984dbea95d25e92f07029fb28ecdf2d6",
   "characterIds": [
     "ada",

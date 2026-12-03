@@ -111,8 +111,6 @@ local function inventory()
  end
  return {characters=entries}
 end
-local materialFields={Stages=true,alphaRef=true,alphaTest=true,castShadows=true,class=true,doubleSided=true,dynamicCubemap=true,mapTo=true,materialTag0=true,name=true,version=true}
-local stageFields={ambientOcclusionMap=true,baseColorFactor=true,baseColorMap=true,diffuseColor=true,diffuseMap=true,emissiveFactor=true,emissiveIntensityNits=true,emissiveMap=true,metallicFactor=true,metallicMap=true,normalMap=true,normalMapStrength=true,opacityFactor=true,opacityMap=true,roughnessFactor=true,roughnessMap=true,specular=true,specularPower=true}
 local function validateUpload(c)
  if c.preference then
   local data=jsonReadFile(c.temp);assert(type(data)=='table'and type(data.language)=='string','Invalid Hub preferences.')
@@ -123,25 +121,11 @@ local function validateUpload(c)
  end
  local id,name=c.path:match('^/hotw/characters/([^/]+)/(.+)$')
  if not id then return end
- local prefix='/hotw/characters/'..id..'/'
  if name=='character.json'then
   local data=jsonReadFile(c.temp);assert(type(data)=='table'and data.id==id,'Invalid character metadata.')
   assert(type(data.name)=='string'and#data.name>0 and#data.name<=100 and credits.authors(data),'Invalid character credit.')
  elseif name=='materials.json'then
-  local materials=jsonReadFile(c.temp);assert(type(materials)=='table'and next(materials),'Invalid character materials.')
-  local count=0;local namespace='^hotw_character_'..id:gsub('%-','_')..'_[a-zA-Z0-9_]+$'
-  for key,mat in pairs(materials)do
-   count=count+1;assert(count<=128 and type(key)=='string'and key:match(namespace)and type(mat)=='table'and mat.class=='Material'and mat.name==key and mat.mapTo==key,'Invalid character material class or namespace.')
-   for field in pairs(mat)do assert(materialFields[field],'Unsupported character material field.')end
-   assert(type(mat.Stages)=='table'and#mat.Stages>0 and#mat.Stages<=4,'Invalid material stages.')
-   for _,stage in ipairs(mat.Stages)do
-    assert(type(stage)=='table','Invalid material stage.')
-    for field,value in pairs(stage)do
-     assert(stageFields[field],'Unsupported material stage field.')
-     if field:sub(-3)=='Map'then assert(type(value)=='string'and value:sub(1,#prefix)==prefix and validation.texture(value:sub(#prefix+1)),'External material texture rejected.')end
-    end
-   end
-  end
+  validation.materials(jsonReadFile(c.temp),id)
  elseif name=='fullbody.xml'then
   local f=assert(io.open(c.temp,'rb'));local model=f:read('*all');f:close()
   validation.model(model,id)

@@ -30,14 +30,25 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   assert.equal(await page.locator('#support svg').getAttribute('data-icon'),'heart')
   assert(await page.locator('#main-view').isHidden())
   const verified=await page.evaluate(async()=>{
-   const {parseCatalog,download,asset,verifyAssets}=await import('./web-library.js')
-   const catalog=parseCatalog(JSON.parse(new TextDecoder().decode(await download('catalog.json',4*1024*1024))))
-   const entry=[...catalog.values()].sort((a,b)=>a.sizeBytes-b.sizeBytes)[0]
-   if(!entry)throw Error('The public catalog is empty')
-   const assets=new Map(),queue=[...entry.files]
-   await Promise.all(Array.from({length:4},async()=>{while(queue.length){const file=queue.shift();assets.set(file.path,await asset(entry.id,file))}}))
-   verifyAssets(entry,assets)
-   return{catalogCharacters:catalog.size,verifiedCharacter:entry.id,files:entry.files.length,bytes:entry.sizeBytes}
+   const {Library}=await import('./web-library.js')
+   const storage=await navigator.storage.getDirectory()
+   const name='hub-catalog-test-'+crypto.randomUUID()
+   const root=await storage.getDirectoryHandle(name,{create:true})
+   try{
+    await root.getDirectoryHandle('settings',{create:true})
+    await root.getDirectoryHandle('mods',{create:true})
+    const library=await new Library(root).connect()
+    await library.refresh()
+    if(!library.catalog.size)throw Error('The public catalog is empty')
+    for(const id of library.catalog.keys())await library.change(id,'download')
+    const installed=await library.installed()
+    if(installed.length!==library.catalog.size||installed.some(entry=>entry.local||entry.updateAvailable)){
+     throw Error('Downloaded characters were not registered as current catalog installs.')
+    }
+    return{catalogCharacters:library.catalog.size,verifiedCharacters:installed.map(entry=>entry.id)}
+   }finally{
+    await storage.removeEntry(name,{recursive:true})
+   }
   })
   const output=path.resolve('Source/experiments/hub-web');fs.mkdirSync(output,{recursive:true})
   await page.screenshot({path:path.join(output,'outside-game.png')})
@@ -66,6 +77,6 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   assert(paints.length>0,'No translated startup frame was captured')
   assert(paints.every(frame=>!frame.connect&&frame.title==='Abra o HOTW Hub pelo BeamNG.drive'),'Startup displayed untranslated text or an obsolete connection button')
   console.log('PASS: saved Portuguese is applied before the first startup screen, including with a delayed language download.')
-  console.log('PASS: published website blocks direct access; live catalog and real character assets pass browser CORS, size, SHA-256 and content verification.',verified)
+  console.log('PASS: website blocks direct access; all catalog characters downloaded, verified and installed in an isolated browser library.',verified)
  }finally{await browser.close()}
 })().catch(error=>{console.error(String(error));process.exitCode=1})
