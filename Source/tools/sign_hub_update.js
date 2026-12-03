@@ -12,8 +12,8 @@ if(!fs.existsSync(privateFile)){
 const key=crypto.createPrivateKey(fs.readFileSync(privateFile)),publicKey=crypto.createPublicKey(key),jwk=publicKey.export({format:'jwk'})
 fs.writeFileSync(publicFile,JSON.stringify({algorithm:'RS256',modulus:Buffer.from(jwk.n,'base64url').toString('hex'),exponent:65537},null,2)+'\n')
 if(process.argv[2]==='sign'){
- const input=path.resolve(process.argv[3]||path.join(root,'Dist/hotw-hub-addon-1.0.0.zip')),output=path.resolve(process.argv[4]||path.join(root,'Dist/hotw-hub-signed-update'))
  const version=process.argv[5]||JSON.parse(fs.readFileSync(path.join(__dirname,'hub/addon-version.json'))).version
+ const input=path.resolve(process.argv[3]||path.join(root,'Dist','hotw-hub-addon-'+version+'.zip')),output=path.resolve(process.argv[4]||path.join(root,'Dist/hotw-hub-signed-update'))
  const bytes=fs.readFileSync(input),name='hotw-hub-addon-'+version+'.zip'
  const manifest=JSON.stringify({schema:1,repository:'1Matzh/hotw-hub',version,name,size:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),url:'https://raw.githubusercontent.com/1Matzh/hotw-hub/main/addon-updates/'+name})
  const signature=crypto.sign('sha256',Buffer.from(manifest),{key,padding:crypto.constants.RSA_PKCS1_PADDING}).toString('hex')

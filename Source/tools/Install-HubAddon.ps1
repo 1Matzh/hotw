@@ -5,9 +5,11 @@ param([Parameter(Mandatory=$true)][string]$UserFolder)
 $ErrorActionPreference='Stop'
 if(Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue){throw 'Close BeamNG.drive before installing the addon.'}
 $projectRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$source=Join-Path $projectRoot 'Dist/hotw-hub-addon-1.0.0.zip'
+$version=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'hub/addon-version.json') -Raw | ConvertFrom-Json).version
+$archiveName='hotw-hub-addon-'+$version+'.zip'
+$source=Join-Path $projectRoot ('Dist/'+$archiveName)
 $modsRoot=(Resolve-Path -LiteralPath (Join-Path $UserFolder 'mods')).Path
-$destination=Join-Path $modsRoot 'hotw-hub-addon-1.0.0.zip'
+$destination=Join-Path $modsRoot $archiveName
 $legacy=@(Get-ChildItem -LiteralPath $modsRoot -File | Where-Object { $_.Name -match '^hotw-hub-addon-\d+\.\d+\.\d+\.zip$' -and $_.FullName -ne $destination })
 foreach($file in $legacy){
   if($file.DirectoryName-ne[IO.Path]::GetFullPath($modsRoot)){throw 'Unexpected addon archive path'}

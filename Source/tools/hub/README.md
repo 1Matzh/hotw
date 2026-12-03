@@ -4,7 +4,7 @@ Character catalog for Hands on the Wheel for BeamNG.drive.
 
 ## Getting started
 
-Download the addon from [GitHub Releases](https://github.com/1Matzh/hotw-hub/releases/latest). Install `hotw-hub-addon-1.0.0.zip` alongside the standard HOTW ZIP in the BeamNG mods folder and restart the game. Then open **Characters → Download more characters**. Keep BeamNG.drive open while using the Hub.
+Download the addon ZIP from [GitHub Releases](https://github.com/1Matzh/hotw-hub/releases/latest). Install it alongside the standard HOTW ZIP in the BeamNG mods folder and restart the game. Then open **Characters → Download more characters**. Keep BeamNG.drive open while using the Hub.
 
 Use a modern browser on Windows or Linux (Steam Deck: Desktop Mode). If the browser does not open automatically, use **Copy connection link** in the game and paste it into your browser. The connection link belongs to your current game session; keep it private.
 

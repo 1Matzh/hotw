@@ -25,7 +25,9 @@ function request(method,body){return new Promise((resolve,reject)=>{
    const name=new URL(route.request().url()).pathname.split('/').at(-1)
    assert(['latest.json',manifest.name].includes(name));return route.fulfill({contentType:name.endsWith('.json')?'application/json':'application/zip',body:fs.readFileSync(path.join(stage,name))})
   })
-  await page.route('https://api.github.com/repos/1Matzh/hotw-hub/releases/latest',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({tag_name:'v1.0.0',html_url:'https://github.com/1Matzh/hotw-hub/releases/tag/v1.0.0',assets:[{name:manifest.name,state:'uploaded',size:manifest.size,browser_download_url:'https://github.com/1Matzh/hotw-hub/releases/download/v1.0.0/'+manifest.name}]})}))
+  const releaseRoot='https://github.com/1Matzh/hotw-hub/releases'
+  const tag='v'+manifest.version
+  await page.route('https://api.github.com/repos/1Matzh/hotw-hub/releases/latest',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({tag_name:tag,html_url:releaseRoot+'/tag/'+tag,assets:[{name:manifest.name,state:'uploaded',size:manifest.size,browser_download_url:releaseRoot+'/download/'+tag+'/'+manifest.name}]})}))
   await page.route('https://raw.githubusercontent.com/1Matzh/hotw-hub/characters/**',route=>{
    const name=new URL(route.request().url()).pathname.split('/characters/').slice(1).join('/characters/')
    const file=path.join(root,'Dist/hotw-character-catalog',name)

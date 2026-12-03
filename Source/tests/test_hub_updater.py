@@ -11,11 +11,12 @@ ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'Source/tool
 from lupa.luajit21 import LuaRuntime
 SCRIPT=(ROOT/'Source/addons/hotw-hub/mod/lua/common/hotw/hubUpdater.lua').read_bytes()
 TARGET='/mods/hotw-hub-addon-1.0.0.zip'
-def payload(version='1.1.0',extra=None):
+def payload(version='1.1.0',extra=None,with_icon=True):
     output=BytesIO()
     with ZipFile(output,'w',ZIP_DEFLATED)as z:
         z.writestr('hotw/hub/addon.json',json.dumps({'id':'hotw-hub','schema':1,'protocol':1,'skeleton':'hotw-humanoid-v4','version':version,'minimumHotwVersion':'1.0.0'}))
-        z.writestr('mod_info/hotw-hub/info.json',json.dumps({'version':version}))
+        z.writestr('mod_info/hotwhub/info.json',json.dumps({'version':version,'icon':'icon.jpg'}))
+        if with_icon:z.writestr('mod_info/hotwhub/icon.jpg',b'test icon')
         for path in('lua/common/hotw/hubAddon.lua','lua/common/hotw/hubBridge.lua','hotw/hub/index.html'):z.writestr(path,'test')
         if extra:z.writestr(extra,'untrusted')
     return output.getvalue()
@@ -96,6 +97,8 @@ with TemporaryDirectory()as directory:
     for name,extra in [('core-file','lua/ge/extensions/hotw.lua'),('traversal','hotw/hub/../../evil.lua')]:
         bad=payload(extra=extra);r=instance(name);r.updater[b'start']();r.metadata(release(bad));r.complete(bad)
         assert r.state()==b'error'and r.path(TARGET).read_bytes()==b'old-addon'
+    bad=payload(with_icon=False);r=instance('missing-icon');r.updater[b'start']();r.metadata(release(bad));r.complete(bad)
+    assert r.state()==b'error'and r.path(TARGET).read_bytes()==b'old-addon'
     invalid=[('url',release(data,change={'url':'https://example.invalid/update.zip'})),('hash',release(data,change={'sha256':'x'})),('signature',{**envelope,'signature':'0'*512}),('message',{**envelope,'manifest':envelope['manifest'].replace('1.1.0','2.0.0')})]
     for name,bad in invalid:
         r=instance(name);r.updater[b'start']()

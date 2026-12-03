@@ -6,7 +6,8 @@ from pathlib import Path
 from zipfile import ZipFile
 import json,re
 ROOT=Path(__file__).resolve().parents[2]
-with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/'Dist/hotw-hub-addon-1.0.0.zip')as addon:
+version=json.loads((ROOT/'Source/tools/hub/addon-version.json').read_bytes())['version']
+with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/f'Dist/hotw-hub-addon-{version}.zip')as addon:
     core,optional=set(base.namelist()),set(addon.namelist())
     assert not core.intersection(optional),'Addon replaces standalone files'
     assert [c['id']for c in json.loads(base.read('hotw/characters.json'))['characters']]==['default']
@@ -18,8 +19,9 @@ with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/'Dist/hotw-hub-addo
             assert 'github.com/1Matzh/hotw-hub'not in text and 'openHubAddonReleases'not in text,path
             assert "require('socket')"not in text and 'new XMLHttpRequest'not in text,path
     assert {'hotw/hub/addon.json','lua/common/hotw/hubBridge.lua','lua/common/hotw/hubValidation.lua','lua/common/hotw/hubAddon.lua'}<=optional
-    info_dir='mod_info/hotw-hub/'
+    info_dir='mod_info/hotwhub/'
     info=json.loads(addon.read(info_dir+'info.json'))
+    assert info['version']==version
     assert info['icon']=='icon.jpg'
     assert addon.read(info_dir+info['icon'])==(ROOT/'Source/addons/hotw-hub/mod'/info_dir/info['icon']).read_bytes()
     html=addon.read('hotw/hub/index.html').decode()

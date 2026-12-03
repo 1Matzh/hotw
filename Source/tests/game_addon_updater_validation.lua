@@ -17,7 +17,7 @@ function M.onUpdate()
    if type(done)=='table'and done.success then
     local updater=require('hotw/hubUpdater');local state=updater.status()
     assert(state.state=='restart'and state.restartRequired,'No restart-required state')
-    assert((jsonReadFile('/hotw/hub/addon.json')or{}).version=='1.0.0','Updated ZIP did not remount')
+    assert(type(state.version)=='string'and (jsonReadFile('/hotw/hub/addon.json')or{}).version==state.version,'Updated ZIP did not remount')
     finish({success=true,state=state.state,currentVersion=state.currentVersion,installedVersion=state.version,restartRequired=true})
    end
   end

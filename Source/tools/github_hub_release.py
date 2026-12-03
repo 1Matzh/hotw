@@ -62,15 +62,17 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
     assert TOKEN,'No existing GitHub credential is available'
     assert request('')['permissions']['push'],'GitHub credential cannot update this repository'
     work=ROOT/'temp/release-1.0';work.mkdir(parents=True,exist_ok=True);destination=ROOT/'Dist/hotw-character-catalog'
-    catalog=json.loads((destination/'catalog.json').read_text())
-    remote=catalog if addon_only else json.loads(base64.b64decode(request('/contents/catalog.json?ref=characters')['content']))
-    assert {c['id']for c in catalog['characters']}=={c['id']for c in remote['characters']},'A public character is missing from the migration'
-    character_files={p.relative_to(destination).as_posix():p.read_bytes()for p in destination.rglob('*')if p.is_file()}
-    for entry in catalog['characters']:
-        info=json.loads(character_files['characters/'+entry['id']+'/fullbody.json']);assert info['skeletonProfile']=='hotw-humanoid-v4'and info['boneCount']==74
-        for item in entry['files']:
-            data=character_files['characters/'+entry['id']+'/'+item['path']]
-            assert len(data)==item['size']and hashlib.sha256(data).hexdigest()==item['sha256']
+    remote=json.loads(base64.b64decode(request('/contents/catalog.json?ref=characters')['content']))
+    catalog=remote
+    if not addon_only:
+        catalog=json.loads((destination/'catalog.json').read_text())
+        assert {c['id']for c in catalog['characters']}=={c['id']for c in remote['characters']},'A public character is missing from the migration'
+        character_files={p.relative_to(destination).as_posix():p.read_bytes()for p in destination.rglob('*')if p.is_file()}
+        for entry in catalog['characters']:
+            info=json.loads(character_files['characters/'+entry['id']+'/fullbody.json']);assert info['skeletonProfile']=='hotw-humanoid-v4'and info['boneCount']==74
+            for item in entry['files']:
+                data=character_files['characters/'+entry['id']+'/'+item['path']]
+                assert len(data)==item['size']and hashlib.sha256(data).hexdigest()==item['sha256']
     if not addon_only and not characters_only:
         character_files['README.md']=(work/'character-readme.md').read_bytes()
         character_files['rig/hotw-humanoid-v4.json']=(ROOT/'Source/mod/hotw/humanoid/rig.json').read_bytes()
@@ -98,10 +100,17 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
     main_files['hotw_character_catalog.py']=(ROOT/'Source/tools/hotw_character_catalog.py').read_bytes()
     main_commit=commit_files('main',main_files,'Publish HOTW Hub '+version)
     digest=hashlib.sha256(archive.read_bytes()).hexdigest();checksum=archive.with_suffix('.zip.sha256');checksum.write_text(digest+'  '+archive.name+'\n')
-    body=('Optional character catalog addon for Hands on the Wheel '+version+'.\n\n'
-          'Install '+archive.name+' alongside the standard HOTW ZIP in your BeamNG mods folder, then restart the game.\n\n'
-          'Includes the shared-skeleton character catalog and multilingual interface.\n\n'
-          'The standard HOTW mod works without this addon.')
+    body=('The first release of HOTW Hub, the optional character catalog for Hands on the Wheel in BeamNG.drive.\n\n'
+          '## What’s included\n\n'
+          '- Browse nine community drivers with portraits and creator credits. Sort the catalog by new or updated entries.\n'
+          '- Download, update, and remove catalog characters in the Hub. The Installed view shows your library, and the Hub checks download integrity before installation.\n'
+          '- Add your own game-ready characters to your local library. The Hub recognizes them and preserves their source files.\n'
+          '- All nine catalog drivers use the shared HOTW skeleton. Revised materials retain authored roughness and metallic finishes where supported, including the T-800’s chrome. RoboCop has black gloves and forearms that match the lower helmet.\n'
+          '- The multilingual interface follows the game’s language when connected, or the browser’s language in Automatic mode. You can also choose a language in Hub settings.\n'
+          '- The addon includes its own HOTW Hub icon for the BeamNG mod manager.\n'
+          '- Creators can submit drivers through the [character contribution guide](https://github.com/1Matzh/hotw-hub/blob/characters/README.md), which covers the rig, textures, and materials.\n\n'
+          '## Installation\n\n'
+          'Install `'+archive.name+'` alongside the current Hands on the Wheel 1.0.0 ZIP in your BeamNG mods folder. Restart the game, open **Characters → Download more characters**, and keep BeamNG.drive open while using the Hub.')
     try:release=request('/releases/tags/'+tag)
     except RuntimeError as error:
         if 'returned 404'not in str(error):raise
@@ -116,7 +125,8 @@ def publish(replace_assets=False,addon_only=False,characters_only=False):
         if path.name not in assets:
             url=release['upload_url'].split('{')[0]+'?name='+urllib.parse.quote(path.name)
             result=request(url,'POST',data,raw=True);assert result.get('digest')==sha,'Uploaded release hash mismatch'
-    if release['draft']:release=request('/releases/'+str(release['id']),'PATCH',{'draft':False,'make_latest':'true'})
+    if release['draft'] or request('/releases/latest')['tag_name']!=tag:
+        release=request('/releases/'+str(release['id']),'PATCH',{'draft':False,'make_latest':'true'})
     latest=request('/releases/latest');assert latest['tag_name']==tag
     asset=next(a for a in latest['assets']if a['name']==archive.name);assert asset['digest']=='sha256:'+digest
     assert request('/git/ref/heads/characters')['object']['sha']==characters_commit

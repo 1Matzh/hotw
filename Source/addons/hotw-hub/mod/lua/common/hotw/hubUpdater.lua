@@ -6,6 +6,8 @@ local M={}
 local signature=require('hotw/hubSignature')
 local updateRoot='https://raw.githubusercontent.com/1Matzh/hotw-hub/main/addon-updates/'
 local marker='/hotw/hub/addon.json'
+local modInfo='mod_info/hotwhub/info.json'
+local icon='mod_info/hotwhub/icon.jpg'
 local mounted=jsonReadFile(marker)or{}
 local current=mounted.version or'0.0.0'
 local pendingPath='/hotw/hub-addon-update.json'
@@ -63,15 +65,17 @@ local function inspectZip(path,expected)
    assert(type(name)=='string'and not name:find('..',1,true)and not name:find('\\',1,true)and not name:find('//',1,true)and name:sub(1,1)~='/','Invalid addon ZIP path')
    if name:sub(-1)~='/'then
     count=count+1;assert(count<=256 and not found[name:lower()],'Duplicate or excessive addon entries');found[name:lower()]=true
-    assert(name:match('^hotw/hub/[a-zA-Z0-9_./%-]+$')or name:match('^lua/common/hotw/hub[a-zA-Z0-9_]*%.lua$')or name=='mod_info/hotw-hub/info.json','ZIP contains files outside the addon')
-    if name==marker:sub(2)or name=='mod_info/hotw-hub/info.json'then
+    assert(name:match('^hotw/hub/[a-zA-Z0-9_./%-]+$')or name:match('^lua/common/hotw/hub[a-zA-Z0-9_]*%.lua$')or name==modInfo or name==icon,'ZIP contains files outside the addon')
+    if name==marker:sub(2)or name==modInfo then
      local bytes=assert(zip:readFileEntryByIdx(index));assert(#bytes<65536,'Oversized addon metadata');found[name]=assert(jsonDecode(bytes))
     end
    end
   end
   local info=found[marker:sub(2)];assert(type(info)=='table'and info.id=='hotw-hub'and info.schema==1 and info.protocol==1 and info.skeleton=='hotw-humanoid-v4'and info.version==expected,'Addon metadata differs from release')
   assert(found['lua/common/hotw/hubaddon.lua']and found['lua/common/hotw/hubbridge.lua']and found['hotw/hub/index.html'],'Incomplete addon ZIP')
-  assert(type(found['mod_info/hotw-hub/info.json'])=='table'and found['mod_info/hotw-hub/info.json'].version==expected,'Addon version metadata differs')
+  local metadata=found[modInfo]
+  assert(type(metadata)=='table'and metadata.version==expected,'Addon version metadata differs')
+  assert(metadata.icon=='icon.jpg'and found[icon],'Missing addon icon')
   local base=jsonReadFile('/mod_info/handsonthewheel/info.json')or{}
   assert(version(base.version),'Could not verify HOTW version')
   assert(not info.minimumHotwVersion or(version(info.minimumHotwVersion)and not newer(info.minimumHotwVersion,base.version)),'CORE_UPDATE_REQUIRED')
