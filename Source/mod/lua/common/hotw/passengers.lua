@@ -9,6 +9,7 @@ local cameraPolicy=require('hotw/cameraPolicy')
 local path='/settings/hotw/passengers.json'
 local settings,contexts=nil,{}
 local owners,suspended={},nil
+local emptySeats,soloPlayers,inUse={},{0},{}
 local fields={animation={'eyes','headPhysics','headStraight','headMovement','headTilt'},visibility={'head','upperBody','lowerBody','hands','arms'}}
 local function slot(seat)
   if seat.row==1 then return seat.column==2 and 'front:center'or 'front'end
@@ -99,6 +100,10 @@ local function context(vehicle,data,player)
     if not camera then return end
     local seats,rows=bindings.discover(vehicle,data)
     value={vehicle=id,data=data,player=player,camera=camera,key=key(vehicle,data),seats=seats,rows=rows,actors={},cameraSeats={}}
+    for _,seat in ipairs(seats)do
+      if seat.driver then value.driverSeat=seat
+      else seat.hotwSlot=slot(seat) end
+    end
     contexts[id]=value
     if not settings.seats and #seats>0 then
       local migrated=deepcopy(settings);migrated.seats={}
@@ -134,23 +139,24 @@ local function allowed(player)
 end
 local function reconcile(value,vehicle,visible,dt,dtReal)
   value.active=visible
-  local config=preferences(value.player);local saved=config.seats or {}
-  local driverRenderer=value.player==0 and require('hotw/fullBodyRenderer') or require('hotw/splitScreenDrivers').body(value.player)
-  local driverFrame=driverRenderer and driverRenderer.getPresentationFrame()
-  local driver
-  for _,seat in ipairs(value.seats)do if seat.driver then driver=seat;break end end
-  if driverFrame and driverFrame.vehicleId==value.vehicle and driver then
-    local position,rotation=bindings.world(vehicle,driver)
-    if position then
-      value.driverOffset=rotation:inversed()*(driverFrame.origin-position)
-      value.driverRotation=driverFrame.rotation*rotation:inversed()
-      value.driverCalibration=driverFrame.calibrationOffset and rotation:inversed()*driverFrame.calibrationOffset or nil
+  local config=preferences(value.player);local saved=config.seats or emptySeats
+  local shared=visible and next(saved) and options(value.player)
+  local showPassengers=shared and cameraPolicy.hasVisibleCharacterParts(shared.visibility) or false
+  if showPassengers and value.driverSeat then
+    local driverRenderer=value.player==0 and require('hotw/fullBodyRenderer') or require('hotw/splitScreenDrivers').body(value.player)
+    local driverFrame=driverRenderer and driverRenderer.getPresentationFrame()
+    if driverFrame and driverFrame.vehicleId==value.vehicle then
+      local position,rotation=bindings.world(vehicle,value.driverSeat)
+      if position then
+        local inverse=rotation:inversed()
+        value.driverOffset=inverse*(driverFrame.origin-position)
+        value.driverRotation=driverFrame.rotation*inverse
+        value.driverCalibration=driverFrame.calibrationOffset and inverse*driverFrame.calibrationOffset or nil
+      end
     end
   end
-  local shared=options(value.player)
-  local showPassengers=visible and cameraPolicy.hasVisibleCharacterParts(shared.visibility)
   for _,seat in ipairs(value.seats)do
-    local id=not seat.driver and saved[slot(seat)];local actor=value.actors[seat.id]
+    local id=seat.hotwSlot and saved[seat.hotwSlot];local actor=value.actors[seat.id]
     local character=type(id)=='string'and require('hotw/characters').find(id)or nil
     local show=showPassengers and value.driverOffset~=nil and not seat.driver and not seat.blocked and seat.available and character~=nil
     value.cameraSeats[seat.id]=seat.driver or seat.blocked or show
@@ -279,8 +285,8 @@ function M.step(dt,dtReal)
     return
   end
   suspended=false
-  local inUse={}
-  local roster=require('hotw/splitScreenDrivers').players() or {0}
+  for id in pairs(inUse)do inUse[id]=nil end
+  local roster=require('hotw/splitScreenDrivers').players() or soloPlayers
   for _,player in ipairs(roster)do
     local car=be:getPlayerVehicle(player)
     local id=car and car:getID()
@@ -312,7 +318,7 @@ function M.reset(id)
 end
 function M.clear()
   for _,value in pairs(contexts)do value.camera.restoreOccupants(value.vehicle) end
-  renderer.clear();contexts,owners,resolved={},{},{};settings,suspended=nil,nil
+  renderer.clear();contexts,owners,resolved,inUse={},{},{},{};settings,suspended=nil,nil
 end
 function M.diagnostics()
   load()

@@ -18,8 +18,8 @@ HOTW keeps `PostFxMotionBlur` enabled so BeamNG still prepares the vehicle veloc
 
 The [compute shader](../mod/shaders/common/postFx/hotw/depthWeightedMaterialMotionBlur.cs.hlsl) reads scene color from `$backBuffer`, motion vectors from `#VelocityBuffer`, and material data and depth from `#prepass[RT0]` and `#prepass[Depth]`. It writes each viewport's output back to the scene buffer. [BeamNG prepass channels](https://documentation.beamng.com/modding/postfx/#reading-the-prepass)
 
-1. Read the blue and alpha channels of the material buffer with a point lookup. The shader accepts a subsurface marker of `3/255` or the older roughness marker of `253/255`, each within `0.002`. A marked destination receives the original scene color.
-2. For other pixels, scale the velocity by the blur strength and the current viewport's pixel dimensions. Copy the original color for displacement below 0.7 pixels. Clamp the vector length to 24 pixels.
+1. Scale the velocity by the blur strength and the current viewport's pixel dimensions. Copy the original color for displacement below 0.7 pixels, before reading the material and depth buffers.
+2. Read the blue and alpha channels of the material buffer with a point lookup. The shader accepts a subsurface marker of `3/255` or the older roughness marker of `253/255`, each within `0.002`. Marked destinations keep the original color. Clamp the remaining motion vectors to 24 pixels. For motion under two pixels, skip the filter if both ends of the point-sampled span read the center pixel.
 3. Test up to eight samples along the motion vector. Skip marked materials. Weight each remaining sample by its depth and velocity relative to the destination. An extra depth read along the sampling axis estimates the surface slope at grazing angles. Sharp foreground surfaces contribute less to samples in a moving background. Read scene color only for taps with positive weights, then normalize by their combined weight.
 
 The destination check keeps background colors from blurring into the driver. The sample check keeps the driver's color from streaking onto nearby surfaces. Other pixels use the game's motion vectors with the HOTW filter.

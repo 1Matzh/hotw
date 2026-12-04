@@ -31,9 +31,23 @@ local function blendRotation(a,b,t)
  return m.rot(m.sample({values},1,2,t))
 end
 function M.prepare(spec,data)
- local state={data=data,adapter='hotw-humanoid',kind='hotw-humanoid-v4',nodes=data.nodes,names={},rest={},out={},locals={},relative={},lengths={},sizes=spec.sizes or{body=1,hands=1,feet=1},controlRest={['c_root_master.x']=data.controls['c_root_master.x'].bind}}
+ local state={data=data,adapter='hotw-humanoid',kind='hotw-humanoid-v4',nodes=data.nodes,names={},rest={},out={},locals={},relative={},offsets={},relativeRotations={},inheritPose={},lengths={},sizes=spec.sizes or{body=1,hands=1,feet=1},controlRest={['c_root_master.x']=data.controls['c_root_master.x'].bind}}
+ local sizes=state.sizes
+ state.sourceHeadInverse=m.inverse(data.sourceHeadRotation)
+ state.eyeBasis=m.mul(m.inverse(data.headReference),data.sourceHeadRotation)
  for i,n in ipairs(data.nodes)do state.names[n.name]=i;state.rest[i]=n.bind end
- for i,n in ipairs(data.nodes)do if n.parent>0 then state.relative[i]=m.relative(data.nodes[n.parent].bind,n.bind)end end
+ for i,n in ipairs(data.nodes)do
+  if n.parent>0 then
+   local relative=m.relative(data.nodes[n.parent].bind,n.bind)
+   local name=n.name
+   local hand=name:match('^hand%.')or name:match('^thumb%.')or name:match('^index%.')or name:match('^middle%.')or name:match('^ring%.')or name:match('^pinky%.')
+   local foot=name:match('^foot%.')or name:match('^toe%.')
+   state.relative[i]=relative
+   state.relativeRotations[i]=m.rot(relative)
+   state.offsets[i]=m.scale(m.pos(relative),hand and sizes.hands or foot and sizes.feet or sizes.body)
+   state.inheritPose[i]=name=='head.end'or name:match('%.04%.')or name:match('^toe%.end%.')
+  end
+ end
  for _,side in ipairs({'L','R'})do
   local lengths={}
   for a,b in pairs({clavicle='upper_arm',upper_arm='forearm',forearm='hand',thigh='shin',shin='foot'})do lengths[a]=m.length(m.sub(m.pos(data.nodes[state.names[b..'.'..side]].bind),m.pos(data.nodes[state.names[a..'.'..side]].bind)))end
@@ -47,9 +61,13 @@ function M.pose(spec,source)
  local function p(role)return m.pos(src(role))end
  local function put(name,rotation,position)local i=assert(names[name],name);out[i]=m.matrix(rotation,position,out[i]);return out[i]end
  local function inherit(i)
-  local n=d.nodes[i];local parent=out[n.parent];local localPose=state.relative[i]
-  local amount=(n.name:match('^hand%.')or n.name:match('^thumb%.')or n.name:match('^index%.')or n.name:match('^middle%.')or n.name:match('^ring%.')or n.name:match('^pinky%.'))and s.hands or(n.name:match('^foot%.')or n.name:match('^toe%.'))and s.feet or s.body
-  return m.add(m.pos(parent),m.apply(m.rot(parent),m.scale(m.pos(localPose),amount)))
+  local parent,offset=out[d.nodes[i].parent],state.offsets[i]
+  local x,y,z=offset[1],offset[2],offset[3]
+  return {
+   parent[4]+(parent[1]*x+parent[2]*y+parent[3]*z),
+   parent[8]+(parent[5]*x+parent[6]*y+parent[7]*z),
+   parent[12]+(parent[9]*x+parent[10]*y+parent[11]*z),
+  }
  end
  put('root',identity,{0,0,0})
  local hipCenter=m.scale(m.add(p('hip.l'),p('hip.r')),.5)
@@ -74,14 +92,14 @@ function M.pose(spec,source)
   for _,row in ipairs({{'spine.01','spine.02'},{'spine.02','spine.03'},{'spine.03','neck'}})do put(row[1],m.mul(frame(m.sub(positions[row[2]],positions[row[1]]),front),d.spineAxisOffsets[row[1]]),positions[row[1]])end
   local neck=positions.neck;local headDirection=unit(m.sub(p('head'),neck));local head=m.add(neck,m.scale(headDirection,m.length(d.neckVector)*s.body))
   put('neck',m.mul(frame(m.sub(head,neck),front),d.spineAxisOffsets.neck),neck)
-  put('head',m.mul(m.mul(m.rot(src('head')),m.inverse(d.sourceHeadRotation)),d.headReference),head)
+  put('head',m.mul(m.mul(m.rot(src('head')),state.sourceHeadInverse),d.headReference),head)
  else
  local pelvis=m.sub(hipCenter,m.apply(bodyR,m.scale(d.hipCenterOffset,s.body)))
  put('pelvis',m.mul(bodyR,d.bodyOffsets.pelvis),pelvis)
  local neck=m.add(p('neck'),m.apply(bodyR,m.scale(d.neckPositionOffset,s.body)))
  for _,name in ipairs({'spine.01','spine.02','spine.03'})do put(name,m.mul(bodyR,d.bodyOffsets[name]),m.add(pelvis,m.scale(m.sub(neck,pelvis),d.spineFractions[name])))end
  put('neck',m.mul(bodyR,d.bodyOffsets.neck),neck)
- local headDelta=m.mul(m.rot(src('head')),m.inverse(d.sourceHeadRotation))
+ local headDelta=m.mul(m.rot(src('head')),state.sourceHeadInverse)
  put('head',m.mul(headDelta,d.headReference),m.add(neck,m.apply(bodyR,m.scale(d.neckVector,s.body))))
  end
  for _,side in ipairs({'L','R'})do
@@ -161,7 +179,7 @@ function M.pose(spec,source)
   local footBind=d.nodes[names['foot.'..side]].bind
   local footR=m.mul(m.mul(m.rot(src('ankle.'..lower)),m.inverse(c.sourceFootRotation)),m.rot(footBind))
   put('foot.'..side,footR,ankle)
-  local toeIndex=names['toe.'..side];put('toe.'..side,m.mul(footR,m.rot(state.relative[toeIndex])),inherit(toeIndex))
+  local toeIndex=names['toe.'..side];put('toe.'..side,m.mul(footR,state.relativeRotations[toeIndex]),inherit(toeIndex))
  end
  for _,side in ipairs({'L','R'})do
   if names['eye.'..side]then
@@ -170,7 +188,7 @@ function M.pose(spec,source)
    if sourceEye then
     -- The native head has a different local basis from the retained motion
     -- channels. Preserve optical axes and pivots in the head's physical frame.
-    local basis=m.mul(m.inverse(d.headReference),d.sourceHeadRotation)
+    local basis=state.eyeBasis
     relative=m.matrix(m.mul(basis,m.rot(relative)),m.apply(basis,m.pos(relative)))
    end
    put('eye.'..side,m.mul(m.rot(out[names.head]),m.rot(relative)),m.pos(m.compose(out[names.head],relative)))
@@ -179,8 +197,8 @@ function M.pose(spec,source)
  -- Native end markers remain attached to their parent. No imported driver
  -- constraints or procedural changes to the existing vertex weights are used.
  for i,node in ipairs(d.nodes)do
-  if not out[i]or node.name=='head.end'or node.name:match('%.04%.')or node.name:match('^toe%.end%.')then
-   local parent=out[node.parent];out[i]=m.matrix(m.mul(m.rot(parent),m.rot(state.relative[i])),inherit(i),out[i])
+  if not out[i]or state.inheritPose[i]then
+   local parent=out[node.parent];out[i]=m.matrix(m.mul(m.rot(parent),state.relativeRotations[i]),inherit(i),out[i])
   end
  end
  for i,node in ipairs(d.nodes)do state.locals[i]=node.parent>0 and m.relative(out[node.parent],out[i],state.locals[i])or out[i]end

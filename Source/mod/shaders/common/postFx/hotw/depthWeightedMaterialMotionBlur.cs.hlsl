@@ -20,27 +20,42 @@ static const float MAX_VELOCITY_PX = 24.0;
 static const float EXTRAPOLATE_STEP_PX = 4.0;
 static const float DEPTH_SOFTNESS = 0.002;
 
-int2 pixelAt(float2 uv, uint2 extent, float4 viewport)
+struct ViewportPixels
+{
+    float2 size;
+    float4 uvRect;
+    int2 first;
+    int2 last;
+};
+
+ViewportPixels viewportPixels(uint2 extent, float4 viewport)
 {
     // UV 1 is one pixel past the viewport. Clamp there so a tap at a
     // split-screen seam cannot read a pixel from the adjacent player.
-    float2 size = float2(extent);
-    int2 first = int2(round(viewport.xy * size));
-    int2 last = int2(round((viewport.xy + viewport.zw) * size)) - 1;
-    return clamp(int2(viewportCoordToRenderTarget(uv, viewport) * size), first, last);
+    ViewportPixels pixels;
+    pixels.size = float2(extent);
+    pixels.uvRect = viewport;
+    pixels.first = int2(round(viewport.xy * pixels.size));
+    pixels.last = int2(round((viewport.xy + viewport.zw) * pixels.size)) - 1;
+    return pixels;
 }
 
-bool protectedSurface(float2 uv, uint2 extent)
+int2 pixelAt(float2 uv, ViewportPixels viewport)
 {
-    float2 tags = surface[pixelAt(uv, extent, rtParams2)].ba;
+    return clamp(int2(viewportCoordToRenderTarget(uv, viewport.uvRect) * viewport.size), viewport.first, viewport.last);
+}
+
+bool protectedSurface(float2 uv, ViewportPixels viewport)
+{
+    float2 tags = surface[pixelAt(uv, viewport)].ba;
     // Keep the original matte convention for existing character packages.
     // The subsurface marker leaves roughness and its texture free to vary.
     return abs(tags.x - 253.0 / 255.0) < 0.002 || abs(tags.y - 3.0 / 255.0) < 0.002;
 }
 
-float signedDepthAt(float2 bufferUV, uint2 depthSize)
+float signedDepthAt(float2 bufferUV, ViewportPixels viewport)
 {
-    float d = sceneDepth[pixelAt(bufferUV, depthSize, rtParams3)];
+    float d = sceneDepth[pixelAt(bufferUV, viewport)];
     // Native motion blur uses signed (negative) view depth, not positive GBuffer depth.
     return projParams.w * rcp(projParams.z - d);
 }
@@ -66,22 +81,27 @@ void main(uint3 threadId : SV_DispatchThreadID)
     float2 colorUV = postFxComputeUv(threadId);
     float2 jitterDelta = sceneJitterUV - sceneColorJitterUV;
     float2 bufferUV = saturate(colorUV + jitterDelta);
-    uint2 colorSize, motionSize, surfaceSize;
+    uint2 colorSize, motionSize;
     sceneColor.GetDimensions(colorSize.x, colorSize.y);
-    surface.GetDimensions(surfaceSize.x, surfaceSize.y);
-    float4 center = sceneColor[pixelAt(colorUV, colorSize, rtParams0)];
-    if (protectedSurface(bufferUV, surfaceSize))
+    velocity.GetDimensions(motionSize.x, motionSize.y);
+    ViewportPixels colorViewport = viewportPixels(colorSize, rtParams0);
+    ViewportPixels motionViewport = viewportPixels(motionSize, rtParams1);
+    int2 centerPixel = pixelAt(colorUV, colorViewport);
+    float4 center = sceneColor[centerPixel];
+    float2 viewportSize = float2(colorSize) * rtParams0.zw;
+    float2 velocityScale = viewportSize * blurStrength;
+    float2 centerVelocity = velocity[pixelAt(bufferUV, motionViewport)] * velocityScale;
+    float centerLen = length(centerVelocity);
+    if (centerLen < 0.7)
     {
         pfxOut[pixel] = center;
         return;
     }
-
-    velocity.GetDimensions(motionSize.x, motionSize.y);
-    float2 viewportSize = float2(colorSize) * rtParams0.zw;
-    float2 velocityScale = viewportSize * blurStrength;
-    float2 centerVelocity = velocity[pixelAt(bufferUV, motionSize, rtParams1)] * velocityScale;
-    float centerLen = length(centerVelocity);
-    if (centerLen < 0.7)
+    // A stationary pixel needs no surface/depth reads.
+    uint2 surfaceSize;
+    surface.GetDimensions(surfaceSize.x, surfaceSize.y);
+    ViewportPixels surfaceViewport = viewportPixels(surfaceSize, rtParams2);
+    if (protectedSurface(bufferUV, surfaceViewport))
     {
         pfxOut[pixel] = center;
         return;
@@ -93,9 +113,22 @@ void main(uint3 threadId : SV_DispatchThreadID)
     centerVelocity = axis * centerLen;
     float2 axisUV = axis / viewportSize;
     float2 motion = axisUV * centerLen;
+    // The point-sampled taps lie between these endpoints. When they all read
+    // the center color, their motion and depth weights cannot change it.
+    if (centerLen < 2.0)
+    {
+        float2 halfMotion = motion * 0.5;
+        if (all(pixelAt(saturate(colorUV - halfMotion), colorViewport) == centerPixel)
+            && all(pixelAt(saturate(colorUV + halfMotion), colorViewport) == centerPixel))
+        {
+            pfxOut[pixel] = center;
+            return;
+        }
+    }
     uint2 depthSize;
     sceneDepth.GetDimensions(depthSize.x, depthSize.y);
-    float centerDepth = signedDepthAt(bufferUV, depthSize);
+    ViewportPixels depthViewport = viewportPixels(depthSize, rtParams3);
+    float centerDepth = signedDepthAt(bufferUV, depthViewport);
     float weight = rcp(max(centerLen * 0.1, 1.0));
     float4 total = center * weight;
 
@@ -107,16 +140,16 @@ void main(uint3 threadId : SV_DispatchThreadID)
         float t = sampleIndex / 8.0;
         float2 sampleUV = saturate(colorUV + motion * t);
         float2 sampleBufferUV = saturate(sampleUV + jitterDelta);
-        if (protectedSurface(sampleBufferUV, surfaceSize))
+        if (protectedSurface(sampleBufferUV, surfaceViewport))
             continue;
 
-        float sampleDepth = signedDepthAt(sampleBufferUV, depthSize);
-        float2 sampleVelocity = velocity[pixelAt(sampleBufferUV, motionSize, rtParams1)] * velocityScale;
+        float sampleDepth = signedDepthAt(sampleBufferUV, depthViewport);
+        float2 sampleVelocity = velocity[pixelAt(sampleBufferUV, motionViewport)] * velocityScale;
         float sampleLen = min(length(sampleVelocity), MAX_VELOCITY_PX);
         float dist = abs(t) * centerLen;
 
         float2 outUV = saturate(sampleUV + axisUV * (sign(t) * EXTRAPOLATE_STEP_PX));
-        float outDepth = signedDepthAt(saturate(outUV + jitterDelta), depthSize);
+        float outDepth = signedDepthAt(saturate(outUV + jitterDelta), depthViewport);
         float sampleDepthAtCenter = min(sampleDepth,
             sampleDepth + (sampleDepth - outDepth) * (dist / EXTRAPOLATE_STEP_PX));
 
@@ -137,7 +170,7 @@ void main(uint3 threadId : SV_DispatchThreadID)
 
         if (w > 0.0)
         {
-            total += sceneColor[pixelAt(sampleUV, colorSize, rtParams0)] * w;
+            total += sceneColor[pixelAt(sampleUV, colorViewport)] * w;
             weight += w;
         }
     }

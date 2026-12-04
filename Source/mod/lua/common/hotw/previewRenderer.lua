@@ -10,8 +10,13 @@ actor.fullBodyActive=true
 local fullBody=require('hotw/fullBodyRenderer')
 local actorFailed=false
 local owner,pid,anchorWheelPid
+local anchorProps,anchorBinding,anchorIndex
 local stats={backend='vehicle prop',pose='neutral'}
 local meshName='hotw_arms_prop'
+local function clearPropBinding()
+  pid,anchorWheelPid,anchorProps,anchorBinding,anchorIndex=nil,nil,nil,nil,nil
+  actorFailed=false
+end
 function M.hide()
   stats.drawing=false
   actor.hide()
@@ -22,16 +27,16 @@ function M.hide()
     if prop then prop:setVisible(false) end
   end
 end
-function M.clear() M.hide(); actor.clear(); fullBody.clear(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
+function M.clear() M.hide(); actor.clear(); fullBody.clear(); owner=nil; clearPropBinding() end
 function M.reset(vehicleId)
   if vehicleId==nil or vehicleId==owner then
     -- Refresh prop bindings while retaining the seat binding and loaded DAE.
-    M.hide(); fullBody.reset(vehicleId); pid,anchorWheelPid=nil,nil; actorFailed=false
+    M.hide(); fullBody.reset(vehicleId); clearPropBinding()
   end
 end
 function M.vehicleSwitched(oldId,newId,who)
   if who~=nil and who~=player then return end
-  if oldId==owner and newId~=owner then M.hide(); fullBody.detach(); owner,pid,anchorWheelPid=nil,nil,nil; actorFailed=false end
+  if oldId==owner and newId~=owner then M.hide(); fullBody.detach(); owner=nil; clearPropBinding() end
 end
 function M.load() M.clear() end
 function M.inject(_,objID,vehicle)
@@ -101,13 +106,25 @@ function M.inject(_,objID,vehicle)
 end
 function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal,manualPoint,manualWheel)
   local current=vehicle:getID()
-  if current~=owner then M.hide(); fullBody.detach(); pid,anchorWheelPid=nil,nil; actorFailed=false end
-  owner=current
-  pid=nil
-  local binding
-  for _,p in pairs(data.props or {}) do
-    if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal and not p.hotwControlSignal then pid=p.pid; binding=p; break end
+  if current~=owner then
+    M.hide();fullBody.detach()
+    clearPropBinding()
   end
+  owner=current
+  local props=data.props
+  if props~=anchorProps or not anchorBinding or props[anchorIndex]~=anchorBinding then
+    anchorProps,anchorBinding,anchorIndex=props,nil,nil
+    if props then
+      for index,p in pairs(props)do
+        if (p.originalMesh or p.mesh)==meshName and not p.hotwReplaySignal and not p.hotwHornSignal and not p.hotwHandbrakeSignal and not p.hotwControlSignal then
+          anchorBinding,anchorIndex=p,index
+          break
+        end
+      end
+    end
+  end
+  local binding=anchorBinding
+  pid=binding and binding.pid
   if not pid then
     fullBody.hide()
     stats.drawing=false; stats.status='Reload the vehicle to attach the arms prop.'

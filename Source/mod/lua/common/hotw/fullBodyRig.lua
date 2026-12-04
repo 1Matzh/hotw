@@ -278,7 +278,7 @@ function M.workspace()
   return {globals={},sample={},next={},a={},b={},inverse={},delta={},axis={},turn={},rotation={},locals={},out={},matrices={},
     editor={out={},position={},sample={},a={},b={},inverse={},delta={},axis={},turn={},rotation={}}}
 end
-function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch,body,wheelTargets)
+function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,workspace,shift,animation,idle,limitStretch,body,wheelTargets,globalsOnly)
   local extension=tonumber(body and body.legExtension or edit and edit.values and edit.values.arms and edit.values.arms.legExtension)or 0
   -- The authored clip depends on steering/editor values, not wheel movement.
   -- Keep that sampling while still solving contact against the live wheel.
@@ -337,7 +337,7 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
     end
   end
   local authored=idle and require('hotw/idleAnimation').authored(spec,cached.pose,idle,shift)or cached.pose
-  local out,locals=workspace and workspace.out or {},workspace and workspace.locals or {}
+  local out=workspace and workspace.out or {}
   local matrices=workspace and workspace.matrices
   local elbows={}
   for _,side in ipairs({'L','R'}) do
@@ -402,6 +402,9 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,extension)
   elseif shift then shift.reachLimited=false;shift.reachError=0 end
   require('hotw/armAlignment').apply(spec,out,workspace)
+  -- The shared skin consumes the solved global pose and builds its own locals.
+  if globalsOnly then return nil,out end
+  local locals=workspace and workspace.locals or {}
   for i,b in ipairs(spec.nodes) do locals[i]=b.parent>0 and m.relative(out[b.parent],out[i],workspace and locals[i]) or out[i] end
   return locals,out
 end

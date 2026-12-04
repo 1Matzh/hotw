@@ -55,8 +55,12 @@ local function refresh()
     if owned then restore() end
     return
   end
-  if not effect then create() end
   local strength = tonumber(settings.getValue("PostFXMotionBlurStrength")) or 1
+  if strength <= 0 then
+    if owned then restore() end
+    return
+  end
+  if not effect then create() end
   if strength ~= appliedStrength then
     effect:setShaderConst("$blurStrength", strength)
     appliedStrength = strength

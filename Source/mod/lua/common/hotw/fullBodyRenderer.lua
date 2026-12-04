@@ -29,6 +29,8 @@ local suffix=player==0 and '' or ('P'..(player+1))
 local objectName,definitionName='hotwFullBodyDriver'..suffix,'hotwFullBodyDefinition'..suffix
 local poseScript,inspectScript,currentPose
 local poseCommand,poseEval
+local dirtyBoneFields,dirtyPoseFields={},{}
+local uploadedBones,uploadedCount
 local frameTimer
 local detailContext,detailsReady
 local poseWorkspace
@@ -100,6 +102,7 @@ local function create(character)
   TorqueScriptLua.exec(stem..'_actor.cs')
   require('hotw/characterColors').attach(character,player)
   obj=assert(scenetree.findObject(objectName))
+  uploadedBones,uploadedCount={},nil
   definition=assert(scenetree.findObject(definitionName))
   constructor=assert(scenetree.findObject(name),'Missing native pose controller')
   poseScript=stem..'_pose.cs'
@@ -287,7 +290,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
     end
     wheelTargets={L=reference(left),R=reference(right)}
   end
-  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment,wheelTargets)
+  local locals,pose=rig.pose(spec,phase,wheelM,calibration,positions,frame.steeringAngle,alignment and alignment.elbowWidth,feet,look,poseWorkspace,shift,animation,idle,interface.general.limitLimbStretch,alignment,wheelTargets,spec.skin~=nil)
   local renderNodes=spec.nodes
   if spec.skin then locals=require('hotw/humanoidSkin').pose(spec,pose);renderNodes=spec.skin.nodes end
   local changed=false
@@ -299,8 +302,14 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
     if different then
       -- TransformF isn't bound to Lua in 0.39. Pass scalar pose fields to a
       -- native function, which sets this private shape's bone transforms.
-      obj:setField('hotwDirtyBone'..dirty,0,b.id)
-      obj:setField('hotwDirtyPose'..dirty,0,transform(value)); dirty=dirty+1
+      if uploadedBones[dirty]~=b.id then
+        local field=dirtyBoneFields[dirty] or 'hotwDirtyBone'..dirty
+        dirtyBoneFields[dirty]=field
+        obj:setField(field,0,b.id);uploadedBones[dirty]=b.id
+      end
+      local field=dirtyPoseFields[dirty] or 'hotwDirtyPose'..dirty
+      dirtyPoseFields[dirty]=field
+      obj:setField(field,0,transform(value));dirty=dirty+1
       -- The calculation reuses its arrays; retain the last uploaded values
       -- separately so small movements still accumulate past the threshold.
       previous[i]=previous[i] or {};for n=1,12 do previous[i][n]=value[n] end
@@ -308,7 +317,9 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
     end
   end
   if changed then
-    obj:setField('hotwDirtyCount',0,tostring(dirty))
+    if uploadedCount~=dirty then
+      obj:setField('hotwDirtyCount',0,tostring(dirty));uploadedCount=dirty
+    end
     if poseEval then poseEval(poseCommand)else TorqueScriptLua.exec(poseScript)end
     assert(obj:getField('hotwPoseValid',0)=='1','Native full-body pose rejected')
     tick=1-tick; obj:setThreadPosition(0,tick==0 and .25 or .75); diagnostics.poseUpdates=diagnostics.poseUpdates+1
