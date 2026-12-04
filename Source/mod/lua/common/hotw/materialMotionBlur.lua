@@ -67,6 +67,7 @@ local function refresh()
   end
   if owned~=stock then
     if owned then restore() end
+    extensions.hook("onMaterialMotionBlurAcquire", "hotw")
     originalBin=stock:getField("renderBin", 0)
     effect:enable()
     owned=stock
