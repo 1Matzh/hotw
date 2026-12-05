@@ -67,7 +67,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <ScaleControl scope="hands" :active="tab==='hands' && handTarget==='wheel'" :disabled="locked" @busy="sizeBusy=$event" />
       <fieldset class="hotw-options" :disabled="locked || !(session || targetOnly.wheel)" :class="{'hotw-disabled':locked || !(session || targetOnly.wheel)}">
         <SettingRow icon="hand" :title="t(&quot;Editing hand&quot;)" :description="t(&quot;Select the hand you want to place.&quot;)"><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !(session || targetOnly.wheel)" :aria-label="t(&quot;Editing hand&quot;)" /></SettingRow>
-        <div class="hotw-setting hotw-range-row"><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the selected hand.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" :aria-label="t(&quot;Wheel hand closure&quot;)" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{t(Math.round((draft[side].closure||0)*100))}}%</output></div></div>
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the selected hand.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" :aria-label="t(&quot;Wheel hand closure&quot;)" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{t(Math.round((draft[side].closure||0)*100))}}%</output></div></div>
         <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move the hand or adjust its angle.&quot;)"><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Edit mode&quot;)" /></SettingRow>
         <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Reduce movement for precision.&quot;)" switch-row><BngSwitch v-model="fine" :disabled="locked || !session" :aria-label="t(&quot;Fine adjustment&quot;)" /></SettingRow>
       </fieldset>
@@ -96,12 +96,12 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
       <h3 class="hotw-section-title" data-hotw-section="posture" tabindex="-1" data-hotw-icon="posture"><HotwIcon name="posture" /><span>{{t("Arm posture")}}</span></h3>
       <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
-        <div class="hotw-setting hotw-range-row">
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
           <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-width" />{{t("Elbow width")}}</strong><span>{{t("Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place. Choose a value, then Apply.")}}</span></div>
           <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="widthDraft"  min="-0.25" max="0.25" step="0.01" :disabled="locked" :aria-label="t(&quot;Elbow width&quot;)" @input="widthInput" /><output>{{t(Math.round(widthDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !widthPending" :aria-label="t(&quot;Apply elbow width&quot;)" @click="applyWidth">{{t("Apply")}}</BngButton><span v-if="widthPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
         </div>
         <SettingRow icon="elbow-bend" :title="t(&quot;Natural elbows&quot;)" :description="t(&quot;Keep a bend when the wheel is far from the driver.&quot;)" switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked" :aria-label="t(&quot;Natural elbows&quot;)" @update:model-value="armOptionChanged" /></SettingRow>
-        <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':!draft.arms.natural}">
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':!draft.arms.natural}">
           <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-bend" />{{t("Elbow bend")}}</strong><span>{{t("Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.")}}</span></div>
           <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="bendDraft"  min="-0.25" max="0.25" step="0.01" :disabled="!draft.arms.natural || locked" :aria-label="t(&quot;Elbow bend&quot;)" @input="bendInput" /><output>{{t(Math.round(bendDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !draft.arms.natural || !bendPending" :aria-label="t(&quot;Apply elbow bend&quot;)" @click="applyBend">{{t("Apply")}}</BngButton><span v-if="bendPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
         </div>
@@ -112,7 +112,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
       <h3 class="hotw-section-title" data-hotw-section="legs" tabindex="-1" data-hotw-icon="leg-posture"><HotwIcon name="leg-posture" /><span>{{t("Leg posture")}}</span></h3>
       <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
-        <div class="hotw-setting hotw-range-row">
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
           <div class="hotw-setting-copy"><strong><HotwIcon name="leg-extension" />{{t("Leg extension")}}</strong><span>{{t("Allow extra reach toward the pedals. Choose a value, then Apply.")}}</span></div>
           <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="extensionDraft" min="0" max="1" step="0.01" :disabled="locked" :aria-label="t(&quot;Leg extension&quot;)" @input="extensionInput" /><output>{{t(Math.round(extensionDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !extensionPending" :aria-label="t(&quot;Apply leg extension&quot;)" @click="applyExtension">{{t("Apply")}}</BngButton><span v-if="extensionPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
         </div>
@@ -142,7 +142,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="camera" :title="t(&quot;Follow first-person view&quot;)" :description="t(&quot;Turn the driver&#x27;s head and eyes in the direction you look from the driver camera.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.animation.headView" :aria-label="t(&quot;Follow first-person view&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('Make the first-person camera follow the driver’s head while keeping the usual look controls.')" switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="eye" :title="t(&quot;Eye animation&quot;)" :description="t(&quot;Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead.&quot;)" passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" :aria-label="t(&quot;Enable eye animation&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
-        <div class="hotw-setting hotw-range-row">
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />{{t("Head tilt")}}</strong><span>{{t("Look down or up.")}}</span></div>
           <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" :aria-label="t(&quot;Head tilt&quot;)" @change="interfaceChanged" /><output>{{t(interfaceSettings.animation.headTilt>0?'+':'')}}{{t(interfaceSettings.animation.headTilt)}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" :label="t(&quot;Apply Head tilt to passengers&quot;)" :busy="passengerLinkPending==='animation.headTilt'" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
         </div>
@@ -262,7 +262,7 @@ async function changePassengerLink(path,value){
 }
 const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean,disabled:Boolean,passenger:String},setup(props,{slots}){return()=>{
   const target=props.passenger?.split('.')
-  return h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled',target&&'hotw-setting-passenger'],'aria-disabled':props.disabled||undefined},[
+  return h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled',target&&'hotw-setting-passenger'],'aria-disabled':props.disabled||undefined,'bng-nav-priority-container':''},[
     h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),t(props.title)]),h('span',{},t(props.description))]),
     target?h('div',{class:'hotw-option-controls'},[slots.default?.(),h(PassengerToggle,{modelValue:passengerLinks.value[target[0]][target[1]],label:t('Apply {option} to passengers',{option:t(props.title)}),disabled:props.disabled||!interfaceSettings.value[target[0]][target[1]],busy:passengerLinkPending.value===props.passenger,'onUpdate:modelValue':value=>changePassengerLink(props.passenger,value)})]):slots.default?.()
   ])

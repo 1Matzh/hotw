@@ -6,7 +6,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div v-if="state.available" class="hotw-options hotw-size">
-    <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
+    <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
       <div class="hotw-setting-copy"><strong><HotwIcon :name="icon" />{{t(title)}}</strong><span>{{t(description)}}</span></div>
       <div class="hotw-bend-controls">
         <div class="hotw-range"><HotwSlider v-model.number="draft"  min="50" max="150" step="1" :disabled="disabled || busy" :aria-label="title" /><output>{{t(draft)}}%</output></div>
