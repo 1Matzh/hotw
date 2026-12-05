@@ -79,7 +79,10 @@ function M.metadata(name,data,id)
     local value=color[key];assert(type(value)=='string'and value:sub(1,#prefix)==prefix and texture(value:sub(#prefix+1)),'External color texture rejected.')
    end
   end
- elseif name=='fullbody.json'then assert(type(data.meshes)=='table'and data.skeletonProfile=='hotw-humanoid-v4'and data.boneCount==74,'Character must use the shared HOTW humanoid skeleton.')
+ elseif name=='fullbody.json'then
+  local humanoid=data.skeletonProfile=='hotw-humanoid-v4' and data.boneCount==74
+  local retainedSkin=data.skeletonProfile=='hotw-motion-original-skin' and data.boneCount==57 and data.originalSkin==true
+  assert(type(data.meshes)=='table' and (humanoid or retainedSkin),'Unsupported HOTW skeleton profile.')
  elseif name=='feet.json'then assert(type(data.contacts)=='table','Missing character foot metadata.')end
 end
 M.texture=texture

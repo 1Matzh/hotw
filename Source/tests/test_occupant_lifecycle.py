@@ -99,7 +99,7 @@ local function run(mode)
       if name=='hotw/uiSettings'then return settings end
       if name=='hotw/wheelSettings'then return wheels end
       if name=='hotw/leverSettings'then return {handbrake=blank} end
-      if name=='hotw/splitScreenDrivers'then return {players=function()if split then return {0,1}end end,clear=function()end} end
+      if name=='hotw/splitScreenDrivers'then return {players=function()if split then return {0,1}end end,clear=function()end,module=function()return blank end} end
       if name=='jbeam/loader'then return loader end
       return blank
     end,
@@ -133,7 +133,9 @@ local function run(mode)
   end}
   local chunk=assert(loadstring(extension_source));setfenv(chunk,env);hotw=chunk()
   for id=1,3 do
-    local vehicle={getID=function()return id end}
+    local vehicle={getID=function()return id end,autoEnterVehicle='true'}
+    function vehicle:getField(name)return self[name]end
+    function vehicle:setField(name,_,value)self[name]=value end
     function vehicle:reload(external)
       assert(replay~='playback','Reload must not interrupt recorded state')
       if self.bundle and not external then
@@ -151,9 +153,10 @@ local function run(mode)
     if mode=='startup'then loaded=false end
     vehicles[id]=vehicle;vehicle:reload()
   end
-  local function check(hidden)
+  local function check(hidden,awaitingNative)
     for id,vehicle in ipairs(vehicles)do
       local data=vehicle.bundle.vdata
+      if not awaitingNative then assert(vehicle.autoEnterVehicle=='true','Vehicle auto-entry setting was not restored after reload') end
       assert(data.occupantSlots.FL and data.camerasInternal.FL and data.nodes[0].name=='native_seat')
       assert(data.foreign.mesh==empty and data.foreign.partPath=='/other/mod')
       for _,entries in ipairs({data.props,data.flexbodies})do
@@ -201,7 +204,7 @@ local function run(mode)
     vehicles[3].bundle=build(3,{key='fresh'})
     assert(vehicles[3].bundle.vdata.flexbodies[0].mesh=='character_torso')
   elseif mode=='unload'then
-    env.extensions.unload('hotw');check(false);assert(invalidations==1 and unloads==1)
+    env.extensions.unload('hotw');check(false,true);assert(invalidations==1 and unloads==1)
     assert(#visualReplies==3,'Forced unload lost pending native visual sync')
     for _,callback in ipairs(visualReplies)do callback()end
     for id=1,3 do assert(visualSyncs[id]==1,'Native bridge did not finish after unload')end
@@ -228,6 +231,7 @@ local function run(mode)
       local chunk=assert(loadstring(native_deactivate..'\nreturn deactivateMod'))
       setfenv(chunk,managerEnv);chunk()('hotw')
       if mode=='immediateUnload'then env.extensions.unload('hotw')else pump(.01)end
+      if mode=='immediateUnload'then for _,callback in ipairs(visualReplies)do callback()end end
       if replay=='playback'then
         assert(unloads==0);check(true)
         replay='inactive';pump(.01)

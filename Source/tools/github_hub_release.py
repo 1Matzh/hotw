@@ -5,6 +5,7 @@
 from pathlib import Path
 import argparse,base64,hashlib,json,subprocess,urllib.request,urllib.error,urllib.parse
 from concurrent.futures import ThreadPoolExecutor,as_completed
+from hotw_character_catalog import parse_catalog, verify_assets
 ROOT=Path(__file__).resolve().parents[2];REPO='1Matzh/hotw-hub';API='https://api.github.com/repos/'+REPO
 def credential():
     result=subprocess.run(['git','-c','credential.interactive=false','credential','fill'],input='protocol=https\nhost=github.com\n\n',text=True,capture_output=True)
@@ -57,26 +58,28 @@ def commit_files(branch,files,message,managed=()):
     print('COMMITTED',branch,commit['sha'],len(entries),'files',flush=True)
     return commit['sha']
 
-def publish(replace_assets=False,addon_only=False,characters_only=False,release_notes=None):
+def publish(replace_assets=False,addon_only=False,characters_only=False,release_notes=None,catalog_dir=None):
     assert not(addon_only and characters_only)
     assert TOKEN,'No existing GitHub credential is available'
     assert request('')['permissions']['push'],'GitHub credential cannot update this repository'
-    work=ROOT/'temp/release-1.0';work.mkdir(parents=True,exist_ok=True);destination=ROOT/'Dist/hotw-character-catalog'
+    work=ROOT/'temp/release-1.0';work.mkdir(parents=True,exist_ok=True);destination=catalog_dir or ROOT/'Dist/hotw-character-catalog'
     remote=json.loads(base64.b64decode(request('/contents/catalog.json?ref=characters')['content']))
     catalog=remote
     if not addon_only:
         catalog=json.loads((destination/'catalog.json').read_text())
         assert {c['id']for c in catalog['characters']}=={c['id']for c in remote['characters']},'A public character is missing from the migration'
-        character_files={p.relative_to(destination).as_posix():p.read_bytes()for p in destination.rglob('*')if p.is_file()}
-        for entry in catalog['characters']:
-            info=json.loads(character_files['characters/'+entry['id']+'/fullbody.json']);assert info['skeletonProfile']=='hotw-humanoid-v4'and info['boneCount']==74
-            for item in entry['files']:
-                data=character_files['characters/'+entry['id']+'/'+item['path']]
-                assert len(data)==item['size']and hashlib.sha256(data).hexdigest()==item['sha256']
-    if not addon_only and not characters_only:
-        character_files['README.md']=(work/'character-readme.md').read_bytes()
+        character_files={'catalog.json':(destination/'catalog.json').read_bytes()}
+        for entry in parse_catalog(character_files['catalog.json']).values():
+            prefix='characters/'+entry['id']+'/'
+            directory=destination/prefix
+            verify_assets(directory,entry)
+            for path,size,sha in entry['files'].values():
+                data=(directory/path).read_bytes()
+                assert len(data)==size and hashlib.sha256(data).hexdigest()==sha,(entry['id'],path)
+                character_files[prefix+path]=data
+    if not addon_only:
         character_files['rig/hotw-humanoid-v4.json']=(ROOT/'Source/mod/hotw/humanoid/rig.json').read_bytes()
-    message='Fix close-camera visibility for shared-rig characters'if characters_only else'Migrate all nine catalog characters to the shared HOTW humanoid'
+    message='Publish corrected character skins, feet and eye rigs'
     characters_commit=request('/git/ref/heads/characters')['object']['sha']if addon_only else commit_files('characters',character_files,message,tuple('characters/'+c['id']+'/'for c in catalog['characters']))
     if characters_only:
         evidence=ROOT/'Source/experiments/character-culling';evidence.mkdir(exist_ok=True)
@@ -140,8 +143,8 @@ def publish(replace_assets=False,addon_only=False,characters_only=False,release_
     (evidence/'github-publication.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2),flush=True)
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['inspect','publish']);parser.add_argument('--replace-release-assets',action='store_true');parser.add_argument('--addon-only',action='store_true');parser.add_argument('--characters-only',action='store_true');parser.add_argument('--release-notes',type=Path);args=parser.parse_args()
-    if args.action=='publish':publish(args.replace_release_assets,args.addon_only,args.characters_only,args.release_notes);raise SystemExit(0)
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['inspect','publish']);parser.add_argument('--replace-release-assets',action='store_true');parser.add_argument('--addon-only',action='store_true');parser.add_argument('--characters-only',action='store_true');parser.add_argument('--release-notes',type=Path);parser.add_argument('--catalog-dir',type=Path);args=parser.parse_args()
+    if args.action=='publish':publish(args.replace_release_assets,args.addon_only,args.characters_only,args.release_notes,args.catalog_dir);raise SystemExit(0)
     repo=request('');branches=request('/branches');releases=request('/releases?per_page=5')
     tree=request('/git/trees/'+repo['default_branch']+'?recursive=1')
     work=ROOT/'temp/release-1.0';work.mkdir(parents=True,exist_ok=True)

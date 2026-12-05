@@ -214,12 +214,19 @@ function M.onJbeamLoadingPhase2(progress,id,vehicle)
   preview.inject(progress,id,vehicle)
 end
 
-local function ownMod(mod)
-  return type(mod)=='table' and tostring(mod.modID):upper()=='HANDSONTHEWHEEL'
+local function modId(mod)
+  return type(mod)=='table' and tostring(mod.modID):upper()
+end
+
+local function refreshHubAddon()
+  characterHub.stop()
+  guihooks.trigger('HotwCharactersChanged')
 end
 
 function M.onModDeactivated(mod)
-  if not ownMod(mod) or FS:fileExists('/scripts/hotw/modScript.lua') then return end
+  local id=modId(mod)
+  if id=='HOTWHUB' then refreshHubAddon();return end
+  if id~='HANDSONTHEWHEEL' or FS:fileExists('/scripts/hotw/modScript.lua') then return end
   targetPicker.clear()
   startOccupantReload()
   if type(be.queueAllObjectLua)=='function' then
@@ -237,7 +244,9 @@ function M.onModDeactivated(mod)
 end
 
 function M.onModActivated(mod)
-  if not ownMod(mod) then return end
+  local id=modId(mod)
+  if id=='HOTWHUB' then refreshHubAddon();return end
+  if id~='HANDSONTHEWHEEL' then return end
   if deactivating then
     deactivating=false
     wheelSettings.register()
@@ -260,6 +269,25 @@ end
 local function reloadPlayers()
   local players=splitDrivers.players() or (core_multiseat and core_multiseat.getPlayers())
   return players and #players>0 and players or {0}
+end
+
+local function playerCamera(player)
+  return player==0 and cameraPolicy or splitDrivers.module(player,'hotw/cameraPolicy')
+end
+
+local function rememberDriverBeforeReplacement(id,data)
+  for _,player in ipairs(reloadPlayers())do
+    if be:getPlayerVehicleID(player)==id then
+      local policy=playerCamera(player)
+      if policy then policy.prepareVehicleReplacement(id,data) end
+    end
+  end
+end
+
+function M.onBeforeVehicleReplaced(id)
+  if not uiSettings.get().general.enabled then return end
+  local bundle=core_vehicle_manager.getVehicleData(id)
+  if bundle and bundle.vdata then rememberDriverBeforeReplacement(id,bundle.vdata) end
 end
 
 startOccupantReload=function()
@@ -303,6 +331,11 @@ local function finishReloadPlayers()
         if be:getPlayerVehicleID(player)~=saved.id then be:enterVehicle(player,vehicle) end
         local context=core_camera.getContextIdForPlayer(player)
         if saved.camera and (context or player==0) then core_camera.setContextCameraState(context,saved.camera) end
+        if not uiSettings.get().general.enabled then
+          local bundle=core_vehicle_manager.getVehicleData(saved.id)
+          local policy=playerCamera(player)
+          if policy and bundle and bundle.vdata then policy.updatePresence(vehicle,bundle.vdata,true) end
+        end
       end
     end
   end)
@@ -331,6 +364,7 @@ local function refreshOccupants()
     elseif current and current~=pending.data then
       pending.frames=pending.frames+1
       if pending.frames>=2 then
+        vehicle:setField('autoEnterVehicle',0,pending.autoEnterVehicle)
         local native=gameplay_seatOccupants
         if not needsEmpty and native then
           if native.onVehicleResetted then native.onVehicleResetted(id)end
@@ -356,8 +390,10 @@ local function refreshOccupants()
       -- Multiseat can reseat players while each car reloads. Keep the
       -- roster's real assignments until all replacement bundles settle.
       startOccupantReload()
+      rememberDriverBeforeReplacement(id,data)
+      local autoEnterVehicle=vehicle:getField('autoEnterVehicle',0) or ''
       vehicle.autoEnterVehicle='false'
-      occupantVisualRefresh[id]={data=data,frames=0}
+      occupantVisualRefresh[id]={data=data,frames=0,autoEnterVehicle=autoEnterVehicle}
       vehicle:reload()
     end
   end
@@ -390,13 +426,16 @@ local function finishOfficialOccupantsAfterUnload()
   for id in pairs(occupantVisualRefresh)do
     local vehicle=be:getObjectByID(id)
     if vehicle then
+      local pending=occupantVisualRefresh[id]
       core_vehicleBridge.requestValue(vehicle,function()
-        if not deactivating then return end
+        if not deactivating or occupantVisualRefresh[id]~=pending then return end
         occupantVisualRefresh[id]=nil
+        local live=be:getObjectByID(id)
+        if live then live:setField('autoEnterVehicle',0,pending.autoEnterVehicle) end
         local bundle=core_vehicle_manager.getVehicleData(id)
         local data=bundle and bundle.vdata
         local native=gameplay_seatOccupants
-        if data and native and be:getObjectByID(id)
+        if data and native and live
           and not occupantMeshesNeedRefresh(data.props,'character_head',false)
           and not occupantMeshesNeedRefresh(data.flexbodies,'character_torso',false) then
           if native.onVehicleResetted then native.onVehicleResetted(id)end

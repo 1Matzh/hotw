@@ -35,7 +35,19 @@ local function loadDownloads()
           if not FS:fileExists(character[key]) then complete=false;break end
         end
         local rig=complete and jsonReadFile(character.meshes)
-        if complete and type(rig)=='table'and rig.skeletonProfile=='hotw-humanoid-v4'and rig.boneCount==74 then character.skeleton=rig.skeletonProfile;character.rig='/hotw/humanoid/rig.json';catalog[#catalog+1]=character;byId[id]=character end
+        if type(rig)=='table' then
+          if rig.skeletonProfile=='hotw-humanoid-v4' and rig.boneCount==74 then
+            character.rig='/hotw/humanoid/rig.json'
+          elseif rig.skeletonProfile=='hotw-motion-original-skin' and rig.boneCount==57 and rig.originalSkin==true then
+            character.originalSkin=true
+            character.rig='/hotw/motion/skeleton.json'
+          end
+          if character.rig then
+            character.skeleton=rig.skeletonProfile
+            catalog[#catalog+1]=character
+            byId[id]=character
+          end
+        end
       end
     end
   end

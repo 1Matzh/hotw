@@ -80,8 +80,10 @@ function M.apply(spec,out,feet,shift,extension)
       out[leg.hip]=m.matrix(m.mul(top,m.rot(hip)),origin)
       out[leg.knee]=m.matrix(m.mul(bottom,m.rot(knee)),joint)
       out[leg.ankle]=m.matrix(m.rot(ankle),tip)
-      local oldEnd=out[leg.toe]
-      out[leg.toe]=m.matrix(m.mul(bottom,m.rot(oldEnd)),m.add(tip,m.apply(bottom,m.sub(m.pos(oldEnd),oldTip))))
+      if not spec.originalSkin then
+        local oldEnd=out[leg.toe]
+        out[leg.toe]=m.matrix(m.mul(bottom,m.rot(oldEnd)),m.add(tip,m.apply(bottom,m.sub(m.pos(oldEnd),oldTip))))
+      end
     end
     local target=feet and feet[side]
     if target then target.thighLength=leg.upper;target.calfLength=leg.lower;target.kneeOffset=dot(m.sub(joint,m.pos(spec.rest[leg.knee])),spec.lateral);target.reachLimited=footError>1e-5;target.reachError=footError end

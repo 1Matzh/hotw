@@ -21,12 +21,17 @@ function M.prepare(spec,sizes)
     local hand=side and spec.names['motion.hand.'..side]
     local isHand=hand and i>=hand
     spec.handBones[i]=isHand and side or nil
-    spec.sizeFactors[b.id]=isHand and s.hands or b.name:match('motion%.foot%.[LR]$')and s.feet or s.body
+    local toeSide=spec.originalSkin and b.name:match('^motion%.calf_endpoint%.([LR])$')
+    local isFoot=toeSide or b.name:match('^motion%.foot%.[LR]$')
+    spec.sizeFactors[b.id]=isHand and s.hands or isFoot and s.feet or s.body
     for _,pair in ipairs({{originalRest,spec.rest},{originalBind,spec.bind}})do
       local input,output=pair[1],pair[2];local p=m.pos(input[i])
       if isHand then
         local wrist=m.pos(input[hand])
         p=m.add(m.add(pivot,m.scale(m.sub(wrist,pivot),s.body)),m.scale(m.sub(p,wrist),s.hands))
+      elseif toeSide then
+        local ankle=m.pos(input[spec.names['motion.foot.'..toeSide]])
+        p=m.add(m.add(pivot,m.scale(m.sub(ankle,pivot),s.body)),m.scale(m.sub(p,ankle),s.feet))
       else p=m.add(pivot,m.scale(m.sub(p,pivot),s.body))end
       output[i]=m.matrix(m.rot(input[i]),p)
     end

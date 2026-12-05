@@ -5,7 +5,7 @@
 local M={}
 local m=require('hotw/clipIK').rigMath
 function M.prepare(character)
-  local spec=require('hotw/fullBodyRig').prepare(assert(readFile('/hotw/motion/driver.dae')),character.feet,nil,character.id)
+  local spec=require('hotw/fullBodyRig').prepare(assert(readFile('/hotw/motion/driver.dae')),character.feet,nil,character.id,character.originalSkin)
   local clip=require('hotw/passengerAnimation').load()
   local pose={}
   for i,b in ipairs(spec.nodes)do

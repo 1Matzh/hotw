@@ -25,9 +25,9 @@ local function globals(poses,phase,workspace)
   end
   return out
 end
-function M.prepare(calibrated,feetPath,sizes,character)
+function M.prepare(calibrated,feetPath,sizes,character,originalSkin)
   meta=meta or assert(jsonReadFile('/hotw/motion/skeleton.json'))
-  local spec={frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
+  local spec={originalSkin=originalSkin==true,frames=meta.frames,neutral=meta.neutral,meta=meta,nodes=meta.bones,poses={},names={},sides={}}
   for i,b in ipairs(meta.bones) do
     local raw=assert(calibrated:match('id="'..b.id..'_anim_pose_array"[^>]*>(.-)</float_array>'))
     local values={}; for v in raw:gmatch('%S+') do values[#values+1]=assert(tonumber(v)) end
@@ -65,7 +65,7 @@ function M.prepare(calibrated,feetPath,sizes,character)
   local lateral=m.sub(m.pos(left),m.pos(right))
   spec.lateral=m.scale(lateral,1/m.length(lateral))
   spec.feet=assert(jsonReadFile(feetPath or '/hotw/humanoid/feet.json'),'Missing sole contacts').contacts
-  spec.feet=require('hotw/humanoidSkin').contacts(character,spec.feet)
+  if not spec.originalSkin then spec.feet=require('hotw/humanoidSkin').contacts(character,spec.feet) end
   spec.legs={}
   for _,side in ipairs({'L','R'}) do
     spec.legs[side]={hip=spec.names['motion.thigh.'..side],knee=spec.names['motion.shin.'..side],
@@ -77,8 +77,9 @@ function M.prepare(calibrated,feetPath,sizes,character)
     local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
     leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
     leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
+    if spec.originalSkin then leg.shoeToe=m.relative(spec.rest[leg.ankle],spec.rest[leg.toe])end
   end
-  require('hotw/humanoidSkin').prepare(spec,character)
+  if not spec.originalSkin then require('hotw/humanoidSkin').prepare(spec,character) end
   return spec
 end
 function M.resize(spec,sizes)
@@ -87,6 +88,7 @@ function M.resize(spec,sizes)
     local h,k,a=m.pos(spec.rest[leg.hip]),m.pos(spec.rest[leg.knee]),m.pos(spec.rest[leg.ankle])
     leg.upper=m.length(m.sub(k,h));leg.lower=m.length(m.sub(a,k));leg.length=leg.upper+leg.lower
     leg.maximumReach=math.sqrt(leg.upper*leg.upper+leg.lower*leg.lower+2*leg.upper*leg.lower*math.cos(math.rad(12)))
+    if spec.originalSkin then leg.shoeToe=m.relative(spec.rest[leg.ankle],spec.rest[leg.toe])end
   end
   spec.sampleCache,spec.editorReference,spec.stillFeet,spec.shiftRest,spec.liveRestOriginal=nil,nil,nil,nil,nil
   spec.idleAnimation,spec.leverTransition,spec.reachLimits=nil,nil,nil
@@ -239,14 +241,13 @@ local function legs(spec,out,targets,extension)
       if m.length(direction)>1e-7 then shin=m.mul(m.between(m.sub(w,m.pos(b)),direction),shin) end
       out[indices.knee]=m.matrix(shin,knee)
       out[indices.ankle]=ankle
-      -- The prepared boot is rigidly weighted to Hill. Reuse its existing
-      -- Foot node as a positional calf endpoint with the same rotation delta
-      -- as Shin. Linear skin weights then stretch the calf along its length
-      -- without folding it when the pedal rotates the shoe.
-      local delta=m.mul(shin,m.inverse(m.rot(b)))
-      local toe=spec.rest[indices.toe]
-      out[indices.toe]=m.matrix(m.mul(delta,m.rot(toe)),
-        m.add(contact,m.apply(delta,m.sub(m.pos(toe),w))))
+      if not spec.originalSkin then
+        -- Converted humanoid skins reserve this channel for calf stretch.
+        local delta=m.mul(shin,m.inverse(m.rot(b)))
+        local toe=spec.rest[indices.toe]
+        out[indices.toe]=m.matrix(m.mul(delta,m.rot(toe)),
+          m.add(contact,m.apply(delta,m.sub(m.pos(toe),w))))
+      end
     end
   end
 end
@@ -401,6 +402,13 @@ function M.pose(spec,phase,wheel,edit,positions,angle,elbowWidth,feet,look,works
   spec.limbLimitsEnabled=limitStretch==true
   if spec.limbLimitsEnabled then require('hotw/reachLimits').apply(spec,out,feet,shift,extension)
   elseif shift then shift.reachLimited=false;shift.reachError=0 end
+  if spec.originalSkin then
+    -- The retained weights use this channel for the toe. Follow the final
+    -- ankle after pedal and optional reach-limiting adjustments.
+    for _,leg in pairs(spec.legs)do
+      out[leg.toe]=m.compose(out[leg.ankle],leg.shoeToe,matrices and matrices[leg.toe])
+    end
+  end
   require('hotw/armAlignment').apply(spec,out,workspace)
   -- The shared skin consumes the solved global pose and builds its own locals.
   if globalsOnly then return nil,out end

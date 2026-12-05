@@ -10,6 +10,7 @@ $uiVersion=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'hub/addon-version.
 $modInfo=Get-Content -LiteralPath (Join-Path $addonRoot 'mod_info/hotwhub/info.json') -Raw | ConvertFrom-Json
 if($addonInfo.version-ne$uiVersion.version -or $addonInfo.version-ne$modInfo.version){throw 'Addon metadata versions differ.'}
 if($modInfo.icon -cne 'icon.jpg'){throw 'Missing addon icon reference.'}
+if($modInfo.tagid -cne 'HOTWHUB'){throw 'Invalid addon activation ID.'}
 if(-not $ArchiveName){$ArchiveName='hotw-hub-addon-'+$addonInfo.version+'.zip'}
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 & python (Join-Path $PSScriptRoot 'hub/build_site.py') (Join-Path $addonRoot 'hotw/hub')

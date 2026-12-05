@@ -2,6 +2,8 @@
 -- Copyright (c) 2026 1Matzh. All rights reserved.
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- Driver camera anchor in the HOTW motion head axes, in metres.
+local headCameraPoint={.002212,-.002125,.135720}
 local function newInstance(require,player)
 local M={}
 local rig=require('hotw/fullBodyRig')
@@ -41,6 +43,7 @@ function M.hide()
   if obj and not hidden then obj:setHidden(true);hidden=true end
   if exteriorHead then exteriorHead:setHidden(true);exteriorHeadVisible=false;visibilityKey=nil end
   cameraPolicy.restorePresence()
+  cameraPolicy.clearHeadCamera()
   require('hotw/paddleProps').restore()
   diagnostics.drawing=false
 end
@@ -124,7 +127,7 @@ function M.setCharacter(character)
   -- the working driver. A native import failure is rolled back by characters.select.
   local asset=sourceAsset
   local sizes=activeSizes
-  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id) or nil
+  local nextSpec=asset and rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id,character.originalSkin) or nil
   if not obj then spec=nextSpec;return end
   M.clear()
   spec,sourceAsset=nextSpec,asset;activeSizes=sizes;activeSizeKey=sizes and sizes.key
@@ -198,7 +201,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   if sourceAsset~=asset or activeSizeKey~=sizes.key then
     if obj and activeSizeKey~=sizes.key then resizeActor()end
     if spec and sourceAsset==asset then rig.resize(spec,sizes)
-    else spec=rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id)end
+    else spec=rig.prepare(assert(readFile(asset)),character.feet,sizes,character.id,character.originalSkin)end
     sourceAsset=asset;poseWorkspace=nil
     activeSizeKey,activeSizes=sizes.key,sizes
     diagnostics.sizes={body=sizes.body,hands=sizes.hands,feet=sizes.feet}
@@ -343,11 +346,20 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   end
   if hidden~=not visible then obj:setHidden(not visible);hidden=not visible end
   bodyFrame=bodyFrame or {};bodyFrame.origin=origin;bodyFrame.rotation=bodyRotation;bodyFrame.vehicleId=vehicle:getID()
-  bodyFrame.calibrationOffset=quat(cabin:toQuatF())*vec3(alignment and alignment.position or zeroPosition)
+  local cabinRotation=quat(cabin:toQuatF())
+  bodyFrame.calibrationOffset=cabinRotation*vec3(alignment and alignment.position or zeroPosition)
+  local headCameraPosition
+  if visible and interior and animation.cameraAtHead~=false then
+    local motionHead=pose[spec.names['motion.head']]
+    local renderedHead=spec.skin and spec.skin.out[spec.skin.names.head] or motionHead
+    local offset=m.apply(m.rot(motionHead),m.scale(headCameraPoint,spec.sizes.body))
+    headCameraPosition=origin+bodyRotation*vec3(m.add(m.pos(renderedHead),offset))
+  end
+  cameraPolicy.updateHeadCamera(vehicle,view,headCameraPosition)
   currentPose=pose;debugPose=nil;detailsReady=false
   detailContext=detailContext or {};detailContext.base=base;detailContext.delta=delta;detailContext.feet=feet
   diagnostics.phase=phase; diagnostics.anchor=kind; diagnostics.drawing=visible; diagnostics.editing=edit~=nil; diagnostics.actorCount=1;diagnostics.character=character.id
-  diagnostics.rig='hotw-humanoid-v4';diagnostics.renderBones=#renderNodes
+  diagnostics.rig=spec.skin and 'hotw-humanoid-v4' or 'hotw-motion-original-skin';diagnostics.renderBones=#renderNodes
   diagnostics.frameCostMs=frameTimer:stop(); diagnostics.dirtyBones=dirty
   return true
 end
@@ -389,11 +401,14 @@ end
 function M.getDebugSkeleton()
   if currentPose and not debugPose then
     details();debugPose={bones={},feet=diagnostics.feet}
-    for i,b in ipairs(spec.skin.nodes)do
-      debugPose.bones[i]={name=b.name,parent=b.parent,position=m.pos(spec.skin.out[i]),side=b.name:match('%.([LR])$'),major=b.name:match('^upper_arm%.')or b.name:match('^forearm%.')or b.name:match('^hand%.')or b.name:match('^thigh%.')or b.name:match('^shin%.')or b.name:match('^foot%.')}
+    local nodes,names,poses=spec.nodes,spec.names,currentPose
+    if spec.skin then nodes,names,poses=spec.skin.nodes,spec.skin.names,spec.skin.out end
+    for i,b in ipairs(nodes)do
+      local name=b.name:gsub('^motion%.','')
+      debugPose.bones[i]={name=name,parent=b.parent,position=m.pos(poses[i]),side=name:match('%.([LR])$'),major=name:match('^upper_arm%.')or name:match('^forearm%.')or name:match('^hand%.')or name:match('^thigh%.')or name:match('^shin%.')or name:match('^foot%.')}
     end
     for _,side in ipairs({'L','R'})do
-      local function p(name)return m.pos(spec.skin.out[spec.skin.names[name..'.'..side]])end
+      local function p(name)return m.pos(poses[names[(spec.skin and '' or 'motion.')..name..'.'..side]])end
       debugPose[side]={shoulder=p('upper_arm'),elbow=p('forearm'),wrist=p('hand'),target=p('hand'),correction={0,0,0}}
     end
   end
@@ -403,8 +418,11 @@ end
 function M.getPresentationFrame()return bodyFrame end
 local function nativeBone(name)
   if obj and currentPose then
-    local index=assert(spec.skin.names[name],'Unknown humanoid bone')
-    local id,pose=spec.skin.nodes[index].id,spec.skin.out[index]
+    local nodes,names,poses=spec.nodes,spec.names,currentPose
+    if spec.skin then nodes,names,poses=spec.skin.nodes,spec.skin.names,spec.skin.out
+    else name='motion.'..name end
+    local index=assert(names[name],'Unknown character bone')
+    local id,pose=nodes[index].id,poses[index]
     obj:setField('hotwInspectBone',0,id)
     TorqueScriptLua.exec(inspectScript)
     return obj:getField('hotwNativePose',0),pose
@@ -417,7 +435,9 @@ function M.getNativeHead() return nativeBone('head') end
 function M.getNativeElbow(side) return nativeBone('forearm.'..side) end
 function M.getNativeFoot(side) return nativeBone('foot.'..side) end
 function M.getNativeKnee(side) return nativeBone('shin.'..side) end
-function M.getNativeCalfEndpoint(side) return nativeBone('shin_endpoint.'..side) end
+function M.getNativeCalfEndpoint(side)
+  return nativeBone((spec and spec.originalSkin and 'calf_endpoint.' or 'shin_endpoint.')..side)
+end
 function M.diagnostics() details();return diagnostics end
 return M
 end

@@ -26,9 +26,11 @@ with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as archive:
                 findings.append({'file':name,'term':match.group().decode(),'retainedAnimationProvenance':allowed})
                 assert allowed,(name,match.group().decode())
     assert len(json.loads(archive.read('hotw/characters.json'))['characters'])==1
-with ZipFile(ROOT/'Dist/hotw-hub-addon-1.0.0.zip')as addon:
+addon_version=json.loads((ROOT/'Source/tools/hub/addon-version.json').read_bytes())['version']
+addon_path=ROOT/'Dist'/f'hotw-hub-addon-{addon_version}.zip'
+with ZipFile(addon_path)as addon:
     assert not any(p.endswith(('.xml','.dae','.dds'))for p in addon.namelist())
-report={'scope':'Current standalone and optional Hub addon ZIPs; historical backups and animation source projects are not distributed', 'auditedTextFiles':count,'oldGeometryMaterialsTexturesFound':False,'retainedAnimationProvenance':findings,'falsePositive':'Arnida Corsa Racing Wheel is a BeamNG wheel name, not Assetto Corsa', 'standaloneSha256':hashlib.sha256((ROOT/'Dist/hotw-1.0.0.zip').read_bytes()).hexdigest(),'addonSha256':hashlib.sha256((ROOT/'Dist/hotw-hub-addon-1.0.0.zip').read_bytes()).hexdigest()}
+report={'scope':'Current standalone and optional Hub addon ZIPs; historical backups and animation source projects are not distributed', 'auditedTextFiles':count,'oldGeometryMaterialsTexturesFound':False,'retainedAnimationProvenance':findings,'falsePositive':'Arnida Corsa Racing Wheel is a BeamNG wheel name, not Assetto Corsa', 'standaloneSha256':hashlib.sha256((ROOT/'Dist/hotw-1.0.0.zip').read_bytes()).hexdigest(),'addonSha256':hashlib.sha256(addon_path.read_bytes()).hexdigest()}
 report['sourceRuntimeTextFiles']=source_count
 (DEST/'asset-audit.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print('PASS: current distributions contain no former driver geometry, textures, materials or skeleton names; retained animation credit recorded.')

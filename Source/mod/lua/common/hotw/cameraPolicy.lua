@@ -7,6 +7,40 @@ local M={}
 local occupants={}
 local presenceVehicle,presenceData,savedPresence
 local presenceDirty,changingPresence=false,false
+local replacement
+local headCamera,baseCameraUpdate,headCameraUpdate,eyeOffset
+
+local function vehicleRotation(vehicle)
+  return quatFromDir(vehicle:getDirectionVector(),vehicle:getDirectionVectorUp())
+end
+
+function M.clearHeadCamera()
+  if headCamera and headCamera.update==headCameraUpdate then headCamera.update=baseCameraUpdate end
+  headCamera,baseCameraUpdate,headCameraUpdate,eyeOffset=nil,nil,nil,nil
+end
+
+function M.updateHeadCamera(vehicle,context,position)
+  if not (position and core_camera and core_camera.getCameraDataById) then M.clearHeadCamera();return end
+  local vehicleId=vehicle:getID()
+  local name=core_camera.getActiveCamName(player)
+  local cameras=core_camera.getCameraDataById(vehicleId,context)
+  local camera=cameras and (cameras[name] or name=='driver' and cameras['onboard.driver'])
+  if not camera or type(camera.update)~='function' then M.clearHeadCamera();return end
+  local offset=vehicleRotation(vehicle):inversed()*(position-vehicle:getPosition())
+  if headCamera==camera and camera.update==headCameraUpdate then eyeOffset=offset;return end
+  M.clearHeadCamera()
+  headCamera,baseCameraUpdate,eyeOffset=camera,camera.update,offset
+  local original=baseCameraUpdate
+  headCameraUpdate=function(self,data)
+    local result=original(self,data)
+    local live=data.veh
+    if eyeOffset and self==headCamera and result~=false and live and live:getID()==vehicleId and data.res and data.res.pos then
+      data.res.pos:set((data.pos or live:getPosition())+vehicleRotation(live)*eyeOffset)
+    end
+    return result
+  end
+  camera.update=headCameraUpdate
+end
 
 function M.hasVisibleCharacterParts(visibility)
   return visibility.head or visibility.upperBody or visibility.lowerBody or visibility.hands or visibility.arms
@@ -14,6 +48,26 @@ end
 
 function M.invalidatePresence()
   if not changingPresence then presenceDirty=true end
+end
+
+local function drives(presence,id)
+  return presence and presence.vehicleId==id and
+    (presence.permissionMode=='driver' or presence.permissionMode=='unrestricted')
+end
+
+function M.prepareVehicleReplacement(id,data)
+  local native=gameplay_seatOccupants
+  if not (native and native.getPlayerPresence and be:getPlayerVehicleID(player)==id) then return end
+  local current=native.getPlayerPresence(player)
+  if drives(current,id) then
+    local override=current.permissionOverride
+    if savedPresence then override=savedPresence.permissionOverride end
+    replacement={id=id,data=data,interior=M.isInterior(),override=override}
+  end
+end
+
+local function driverSeat(native,id)
+  for _,seat in ipairs(native.getSeats(id))do if seat.isDriver then return seat end end
 end
 
 function M.restorePresence()
@@ -25,29 +79,53 @@ function M.restorePresence()
   if gameplay_walk and gameplay_walk.isWalking(player) then return end
   local current=native.getPlayerPresence(player)
   if not current or current.vehicleId~=id or current.seatId then return end
-  for _,seat in ipairs(native.getSeats(id)) do
-    if seat.seatId==saved.seatId and not seat.occupied then
-      changingPresence=true
-      native.requestEnterSeat(id,saved.seatId,player,saved.permissionOverride)
-      changingPresence=false
-      break
-    end
+  local seat=driverSeat(native,id)
+  if seat and not seat.occupied then
+    changingPresence=true
+    native.requestEnterSeat(id,seat.seatId,player,saved.permissionOverride)
+    changingPresence=false
   end
 end
 
-function M.updatePresence(vehicle,data)
+function M.updatePresence(vehicle,data,keepSeated)
   local native=gameplay_seatOccupants
   if not (native and native.requestUnseatedPresence and native.requestEnterSeat and native.getSeats and native.getPlayerPresence) then return end
   local id=vehicle:getID()
   if presenceVehicle~=id or presenceData~=data then
-    M.restorePresence()
+    if presenceVehicle~=id then M.restorePresence() else savedPresence=nil end
     presenceVehicle,presenceData,presenceDirty=id,data,true
   end
-  if not presenceDirty then return end
-  presenceDirty=false
-  -- A seated presence makes BeamNG redirect occupant cameras to that seat.
+  if replacement and replacement.id~=id then replacement=nil end
+  local replaced=replacement and replacement.data~=data
+  if not presenceDirty and not replaced then return end
   local current=native.getPlayerPresence(player)
-  if current and current.vehicleId==id and current.seatId then
+  if replaced then
+    -- A reused vehicle ID can briefly inherit the old left-seat claim after
+    -- the new RHD configuration has already installed the right-seat driver.
+    local seat=driverSeat(native,id)
+    local inDriverSeat=drives(current,id) and seat and current.seatId==seat.seatId
+    if seat and not inDriverSeat and (not seat.occupied or seat.player==player) then
+      changingPresence=true
+      local ok=native.requestEnterSeat(id,seat.seatId,player,replacement.override)
+      changingPresence=false
+      if not ok then return end
+      current=native.getPlayerPresence(player)
+    end
+    if seat and drives(current,id) then
+      if replacement.interior or M.isInterior() then
+        local playerContext=core_camera.getContextIdForPlayer(player)
+        local camera=core_camera.getDriverCameraNameById and core_camera.getDriverCameraNameById(id,playerContext)
+        core_camera.setByName(player,camera or 'occupant.'..seat.seatId,false)
+      end
+      replacement=nil
+    elseif seat and seat.occupied then
+      replacement=nil
+    end
+  end
+  presenceDirty=false
+  -- Allow browsing simulated passenger cameras only for the actual driver.
+  -- Preserve native passenger permissions and occupancy.
+  if not keepSeated and drives(current,id) and current.seatId then
     changingPresence=true
     local ok=native.requestUnseatedPresence(player,id,current.permissionOverride or current.permissionMode)
     changingPresence=false
@@ -100,7 +178,7 @@ end
 function M.isInterior()
   local name=core_camera.getActiveCamName(player)
   -- 0.40 uses a separate occupant.<seatId> camera for each seat.
-  return name=='driver' or name=='enhanceddriver' or (type(name)=='string' and name:find('^occupant%.')~=nil)
+  return name=='driver' or name=='onboard.driver' or name=='enhanceddriver' or (type(name)=='string' and name:find('^occupant%.')~=nil)
 end
 function M.isSeatInterior(seatId)
   return type(seatId)=='string'and core_camera.getActiveCamName(player)=='occupant.'..seatId

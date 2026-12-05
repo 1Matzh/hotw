@@ -11,9 +11,13 @@ from lupa.luajit21 import LuaRuntime
 lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute("package.path=.....'/?.lua;'..package.path",(root/'mod/lua/common').as_posix())
 lua.execute("package.path=.....'/?.lua;'..package.path",(root/'addons/hotw-hub/mod/lua/common').as_posix())
+extension=(root/'mod/lua/ge/extensions/hotw.lua').read_text(encoding='utf-8')
+lifecycle=extension[extension.index('local function modId('):extension.index('local function occupantMeshesNeedRefresh(')]
 lua.execute(r"""
+local bridgeFile,lifecycle=...
 local url='http://127.0.0.1:12345/hub/#port=12345&session=test'
-package.loaded['hotw/hubBridge']={start=function()return {url=url}end,stop=function()end,step=function()end}
+local stopped=0
+package.loaded['hotw/hubBridge']={start=function()return {url=url}end,stop=function()stopped=stopped+1 end,step=function()end}
 local installed=false
 local userPath='C:/BeamNG.drive/current/'
 local directoryCreated,explored=false,0
@@ -33,7 +37,14 @@ assert(hub.downloadLocation()==[[C:\BeamNG.drive\current\hotw\characters]])
 userPath='/home/driver/BeamNG.drive/current/'
 assert(hub.downloadLocation()=='/home/driver/BeamNG.drive/current/hotw/characters')
 assert(not hub.available()and hub.open().addonRequired and not package.loaded['hotw/hubAddon'])
-installed=true;hub.stop()
+local refreshes=0
+local hooks={}
+local lifecycleChunk=assert(loadstring(lifecycle))
+setfenv(lifecycleChunk,setmetatable({M=hooks,characterHub=hub,guihooks={trigger=function(event)
+ assert(event=='HotwCharactersChanged');refreshes=refreshes+1
+end}},{__index=_G}))
+lifecycleChunk()
+installed=true;hooks.onModActivated({modID='HOTWHUB'})
 assert(hub.available())
 local copied
 setClipboard=function(value)copied=value end
@@ -49,9 +60,13 @@ assert(hub.open().success and not hub.open().opened)
 openWebBrowser=function(value)assert(value==url);return true end
 assert(hub.open().opened)
 assert(hub.copyLink().success and copied==url)
+installed=false;hooks.onModDeactivated({modID='HOTWHUB'})
+assert(stopped==1 and not hub.available() and hub.open().addonRequired)
+installed=true;hooks.onModActivated({modID='HOTWHUB'})
+assert(refreshes==3 and hub.available() and hub.open().success)
 package.loaded['hotw/hubBridge'].start=function()error('unavailable')end
 assert(not hub.open().success and not hub.copyLink().success)
-local bridge=assert(loadfile(...))()
+local bridge=assert(loadfile(bridgeFile))()
 assert(bridge.allowed('characters/test-driver/fullbody.xml',false))
 assert(bridge.allowed('characters/test-driver/textures/skin.dds',false))
 for _,path in ipairs({'../settings/settings.json','characters/default/character.json',
@@ -87,5 +102,5 @@ assert(not pcall(folderRequest,'POST','','test-session',origin,1))
 assert(explored==0 and not directoryCreated)
 assert(folderRequest('POST','?path=','test-session',origin,0):find('200 OK')and explored==1 and directoryCreated)
 bridge.stop();bridge.step()
-""",(root/'addons/hotw-hub/mod/lua/common/hotw/hubBridge.lua').as_posix())
-print('PASS: Hub sessions, browser fallback, platform paths and authorized opening of the fixed characters folder.')
+""",(root/'addons/hotw-hub/mod/lua/common/hotw/hubBridge.lua').as_posix(),lifecycle)
+print('PASS: Hub session lifecycle on addon toggles, browser fallback, platform paths and opening of the fixed characters folder.')

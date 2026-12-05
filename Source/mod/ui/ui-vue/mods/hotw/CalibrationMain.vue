@@ -140,6 +140,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="head-straight" :title="t(&quot;Look straight ahead&quot;)" :description="t(&quot;Keep the head upright and level with the vehicle.&quot;)" passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" :aria-label="t(&quot;Look straight ahead&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Head follows camera&quot;)" :description="t(&quot;Look toward the camera&#x27;s position. With Look straight ahead on, the head only turns sideways.&quot;)" passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" :aria-label="t(&quot;Head follows camera&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Follow first-person view&quot;)" :description="t(&quot;Turn the driver&#x27;s head and eyes in the direction you look from the driver camera.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.animation.headView" :aria-label="t(&quot;Follow first-person view&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('Make the first-person camera follow the driver’s head while keeping the usual look controls.')" switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="eye" :title="t(&quot;Eye animation&quot;)" :description="t(&quot;Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead.&quot;)" passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" :aria-label="t(&quot;Enable eye animation&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row">
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />{{t("Head tilt")}}</strong><span>{{t("Look down or up.")}}</span></div>
@@ -190,8 +191,6 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="wheel" :title="t(&quot;Wheel reference&quot;)" :disabled="!interfaceSettings.debug.enabled" :description="t(&quot;Show wheel center, hand contacts and normal axis.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.debug.wheel" :disabled="!interfaceSettings.debug.enabled" :aria-label="t(&quot;Show wheel reference&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
       </fieldset>
 
-      <h3 v-if="state.available" class="hotw-section-title" data-hotw-section="values" tabindex="-1" data-hotw-icon="code"><HotwIcon name="code" /><span>{{t("Current values")}}</span></h3>
-      <DebugValues v-if="state.available" />
 
     </div>
 
@@ -249,7 +248,6 @@ import LeverCalibration from './LeverCalibration.vue'
 import TargetPicker from './TargetPicker.vue'
 import CharacterPanel from './CharacterPanel.vue'
 import PassengerToggle from './PassengerToggle.vue'
-import DebugValues from './DebugValues.vue'
 import ScaleControl from './ScaleControl.vue'
 
 const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true},animation:{eyes:true,headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
@@ -315,7 +313,7 @@ const pedalStatus=ref(null)
 async function refreshPedalStatus(){const player=menuPlayer.value;try{const data=check(await lua('getPedalSettings'));if(!disposed&&player===menuPlayer.value)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
-const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,cameraAtHead:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function handClosureInput(value){if(!session.value||locked.value)return;draft.value[side.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];for(const hand of ['L','R'])result[hand].closure=Number(value?.[hand]?.closure??0);if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0);result.arms.legExtension=Number(value.arms.legExtension??0)}return result}
 
@@ -691,9 +689,6 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-config-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .hotw-config-badge { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
 .hotw-config-badge.is-configured { color: var(--accent); background: rgba(255,102,0,.07); }
-.hotw-values { display: flex; flex-direction: column; gap: 8px; background: var(--field); border: 1px solid var(--border); border-radius: 7px; padding: 14px; color: var(--muted); font: 11px/1.55 var(--fnt-mono, monospace); }
-.hotw-values strong { color: #f2f2f2; font: 700 14px var(--fnt-defs, 'Noto Sans'); margin-bottom: 2px; }
-.hotw-values span { overflow-wrap: anywhere; }
 .hotw-actions { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
 .hotw-panel .bng-button { align-items: center; column-gap: .4em; }
 .hotw-panel .bng-button > .hotw-icon { display: block; align-self: center; width: 1em; height: 1em; }

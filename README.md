@@ -18,9 +18,9 @@ In split screen, use the player selector below the tabs to edit that player's dr
 
 ## Characters and HOTW Hub
 
-The standard ZIP contains the **HOTW Driver** and runs independently. To add downloadable characters, install the separate `hotw-hub-addon-1.0.0.zip` next to the standard ZIP, restart BeamNG.drive, then open **Character → Download more characters**. The Hub manages character packages in `hotw/characters/`. Compatible local packages in that directory also work offline.
+The standard ZIP contains the **HOTW Driver** and runs independently. To add downloadable characters, install the current HOTW Hub addon next to the standard ZIP, restart BeamNG.drive, then open **Character → Download more characters**. The Hub manages character packages in `hotw/characters/`. Compatible local packages in that directory also work offline.
 
-Characters use the shared `hotw-humanoid-v4` skeleton with 74 runtime bones. The catalog includes eight models by taikoro3 and Takumi by Zenkay and Neitancrost. Individual credits are shown in the character selector.
+The HOTW Driver and compatible community submissions use the shared `hotw-humanoid-v4` skeleton. The nine catalog characters retain their authored skin weights on the HOTW motion skeleton. The catalog includes eight models by taikoro3 and Takumi by Zenkay and Neitancrost. Individual credits are shown in the character selector.
 
 ## Development
 

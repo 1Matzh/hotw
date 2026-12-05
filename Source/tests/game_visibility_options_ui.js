@@ -105,10 +105,8 @@ export function onLoad(){
    await checkTitles()
    if(host.querySelector('.hotw-lever-status .hotw-icon path')?.getAttribute('d')!=='M9 5a3 3 0 1 0 6 0 3 3 0 0 0-6 0')throw Error('Gear lever icon missing')
    await sleep(650);await engine("screenshot.doScreenshot(nil,nil,'/settings/hotw_interface_debug','png')");await sleep(1200)
-   await jump('Current values');result.navigation.debug=true;result.navigation.matchTitles=true;result.navigation.preserveScroll=true;result.lever.debugStatus=true
-   await until(()=>host.querySelectorAll('.hotw-value-group').length===7)
-   const values=host.querySelector('.hotw-debug-values').textContent
-   for(const label of ['Rotation: Body','Rotation: Left hand','Rotation: Right hand','Grip pitch / twist / yaw','Pedals','Character','Head follows camera'])if(!values.includes(label))throw Error('Missing debug values: '+label)
+   await jump('Debug overlay');result.navigation.debug=true;result.navigation.matchTitles=true;result.navigation.preserveScroll=true;result.lever.debugStatus=true
+   if(host.querySelector('[data-hotw-section="values"]'))throw Error('The removed Current values section is present')
    const debugSnapshot=await engine('extensions.hotw.getDebugValues()')
    if(!debugSnapshot.success||!debugSnapshot.feet||!debugSnapshot.colors)throw Error('Incomplete debug snapshot')
    result.debugValues=true

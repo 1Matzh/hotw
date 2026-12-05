@@ -59,11 +59,17 @@ if len(sys.argv) > 1:
 
     catalog = Path(sys.argv[1])
     entries = parse_catalog((catalog / 'catalog.json').read_bytes())
+    validate_model = lua.eval("require('hotw/hubValidation').model")
+    validate_metadata = lua.eval("require('hotw/hubValidation').metadata")
     validate_materials = lua.eval("require('hotw/hubValidation').materials")
     for entry in entries.values():
         directory = catalog / 'characters' / entry['id']
         verify_assets(directory, entry)
         materials = json.loads((directory / 'materials.json').read_bytes())
         validate_materials(lua.table_from(materials, recursive=True), entry['id'])
-    print(f'PASS: native materials and Python catalog validation for all {len(entries)} characters.')
+        validate_model((directory / 'fullbody.xml').read_text(encoding='utf-8'), entry['id'])
+        for name in ('fullbody.json', 'feet.json', 'colors.json'):
+            metadata = json.loads((directory / name).read_bytes())
+            validate_metadata(name, lua.table_from(metadata, recursive=True), entry['id'])
+    print(f'PASS: game and catalog validators accept all {len(entries)} characters.')
 print('PASS: native materials, model and metadata validation accept the HOTW motion blur tag and reject invalid tags and external references.')

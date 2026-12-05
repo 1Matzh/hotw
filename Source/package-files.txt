@@ -438,7 +438,6 @@ ui/ui-vue/mods/hotw/CalibrationMain.vue
 ui/ui-vue/mods/hotw/CharacterColors.vue
 ui/ui-vue/mods/hotw/CharacterPanel.vue
 ui/ui-vue/mods/hotw/ColorWheel.vue
-ui/ui-vue/mods/hotw/DebugValues.vue
 ui/ui-vue/mods/hotw/FeetCalibration.vue
 ui/ui-vue/mods/hotw/HotwAxes.vue
 ui/ui-vue/mods/hotw/HotwIcon.vue

@@ -4,10 +4,13 @@
 """Verify the standalone distribution has no optional download implementation."""
 from pathlib import Path
 from zipfile import ZipFile
-import json,re
+import argparse,json,re
 ROOT=Path(__file__).resolve().parents[2]
 version=json.loads((ROOT/'Source/tools/hub/addon-version.json').read_bytes())['version']
-with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/f'Dist/hotw-hub-addon-{version}.zip')as addon:
+parser=argparse.ArgumentParser()
+parser.add_argument('--archive',type=Path,default=ROOT/f'Dist/hotw-hub-addon-{version}.zip')
+args=parser.parse_args()
+with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(args.archive)as addon:
     core,optional=set(base.namelist()),set(addon.namelist())
     assert not core.intersection(optional),'Addon replaces standalone files'
     assert [c['id']for c in json.loads(base.read('hotw/characters.json'))['characters']]==['default']
@@ -21,6 +24,7 @@ with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as base,ZipFile(ROOT/f'Dist/hotw-hub-add
     assert {'hotw/hub/addon.json','lua/common/hotw/hubBridge.lua','lua/common/hotw/hubValidation.lua','lua/common/hotw/hubAddon.lua'}<=optional
     info_dir='mod_info/hotwhub/'
     info=json.loads(addon.read(info_dir+'info.json'))
+    assert info['tagid']==info_dir.split('/')[1].upper()
     assert info['version']==version
     assert info['icon']=='icon.jpg'
     assert addon.read(info_dir+info['icon'])==(ROOT/'Source/addons/hotw-hub/mod'/info_dir/info['icon']).read_bytes()

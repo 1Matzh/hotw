@@ -1,7 +1,8 @@
 {
   "name": "HOTW Hub Addon",
+  "tagid": "HOTWHUB",
   "icon": "icon.jpg",
   "author": "1Matzh",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Optional character catalog and download manager for Hands on the Wheel. Requires HOTW 1.0.0 or later."
 }
