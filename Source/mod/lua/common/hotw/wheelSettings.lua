@@ -429,6 +429,7 @@ function M.closeEditor(id,save)
   return result
 end
 function M.register()
+  setExtensionUnloadMode('ui_pause_actions','manual')
   extensions.load('ui_pause_actions')
   return extensions.ui_pause_actions.registerModButton({
     id='hotw.calibration',
