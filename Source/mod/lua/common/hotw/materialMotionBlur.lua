@@ -48,7 +48,8 @@ end
 
 local function refresh()
   local stock = stockEffect()
-  local available = stock and be:getPlayerVehicle(0) and Engine.Render.getAdapterType() == "Direct3D12"
+  local adapter = Engine.Render.getAdapterType()
+  local available = stock and be:getPlayerVehicle(0) and (adapter == "Direct3D12" or adapter == "Vulkan")
     and settings.getValue("GraphicLightingQuality") ~= "Lowest"
     and settings.getValue("PostFXMotionBlurEnabled")
   if not available then
