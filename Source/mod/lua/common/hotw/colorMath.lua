@@ -20,6 +20,13 @@ local function channel(h)
   h=h%6
   return math.max(0,math.min(1,math.min(h,4-h)))
 end
+local function blend(r,g,b,rr,gg,bb,amount,lightness)
+  r=r+(rr-r)*amount;g=g+(gg-g)*amount;b=b+(bb-b)*amount
+  if lightness>0 then
+    r=r+(255-r)*lightness;g=g+(255-g)*lightness;b=b+(255-b)*lightness
+  elseif lightness<0 then local k=1+lightness;r=r*k;g=g*k;b=b*k end
+  return math.floor(r+.5),math.floor(g+.5),math.floor(b+.5)
+end
 -- HSL hue rotation/colorization, blended at the original lightness. Alpha is
 -- untouched by the caller. Always process source pixels, never a tinted copy.
 function M.pixel(r,g,b,v)
@@ -37,11 +44,26 @@ function M.pixel(r,g,b,v)
   local rr=(base+chroma*channel((target+2)%6))*255
   local gg=(base+chroma*channel(target))*255
   local bb=(base+chroma*channel((target+4)%6))*255
-  local amount=v.strength
-  r=r+(rr-r)*amount;g=g+(gg-g)*amount;b=b+(bb-b)*amount
-  if v.lightness>0 then
-    r=r+(255-r)*v.lightness;g=g+(255-g)*v.lightness;b=b+(255-b)*v.lightness
-  elseif v.lightness<0 then local k=1+v.lightness;r=r*k;g=g*k;b=b*k end
-  return math.floor(r+.5),math.floor(g+.5),math.floor(b+.5)
+  return blend(r,g,b,rr,gg,bb,v.strength,v.lightness)
+end
+
+function M.prepare(v)
+  if v.mode~='colorize' then return function(r,g,b) return M.pixel(r,g,b,v) end end
+  local hue=v.hue/60
+  local red,green,blue=channel(hue+2),channel(hue),channel(hue+4)
+  local palette={}
+  -- Colorization fixes hue and saturation. The target RGB only depends on
+  -- the source lightness, which has 511 possible values in an 8-bit image.
+  for sum=0,510 do
+    local light=sum/510
+    local chroma=1-math.abs(2*light-1)
+    local base=light-chroma/2
+    palette[sum]={(base+chroma*red)*255,(base+chroma*green)*255,(base+chroma*blue)*255}
+  end
+  local amount,lightness=v.strength,v.lightness
+  return function(r,g,b)
+    local target=palette[math.max(r,g,b)+math.min(r,g,b)]
+    return blend(r,g,b,target[1],target[2],target[3],amount,lightness)
+  end
 end
 return M

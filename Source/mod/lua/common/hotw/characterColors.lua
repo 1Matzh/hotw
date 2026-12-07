@@ -4,9 +4,83 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Only private HOTW materials are changed. Textures are generated on demand in
 -- bounded replacement sets; no mesh/animation import or per-frame recoloring.
+local mathColor=require('hotw/colorMath')
+local updateBudgetMs=8
+
+local function readU32(data,index)
+  local a,b,c,d=data:byte(index,index+3)
+  return a+b*256+c*65536+d*16777216
+end
+
+local function rgbRows(bitmap,width,height,scratch)
+  -- BeamNG writes bottom-up RGB rows with a 54-byte header, although its
+  -- BMP header declares an offset of 56. Accept only this verified layout.
+  -- Other layouts and images with alpha use the regular pixel API.
+  if bitmap:getBytesPerPixel()~=3 or width%4~=0 then return end
+  local saved=bitmap:saveFile(scratch)
+  local data=saved and readFile(scratch)
+  if FS:fileExists(scratch) then FS:removeFile(scratch) end
+  if data and #data==54+width*height*3 and data:sub(1,2)=='BM' and readU32(data,11)==56
+     and readU32(data,15)==40 and readU32(data,19)==width and readU32(data,23)==height
+     and data:byte(29)==24 and data:byte(30)==0 and readU32(data,31)==0 then return data end
+end
+
+local function recolor(bitmap,width,height,transform,rowComplete,scratch)
+  local color=ColorI(0,0,0,0)
+  local read=bitmap.getColor
+  if bitmap.fromBuffer then
+    local ffi=require('ffi')
+    local size=width*height*4
+    local pixels=ffi.new('uint8_t[?]',size)
+    local offset=0
+    local data=rgbRows(bitmap,width,height,scratch)
+    if data then
+      local source=ffi.new('uint8_t[?]',#data)
+      ffi.copy(source,data,#data)
+      data=nil
+      coroutine.yield(true)
+      for y=0,height-1 do
+        local row=54+(height-1-y)*width*3
+        for x=row,row+(width-1)*3,3 do
+          local r,g,b=transform(source[x],source[x+1],source[x+2])
+          pixels[offset],pixels[offset+1],pixels[offset+2],pixels[offset+3]=r,g,b,255
+          offset=offset+4
+        end
+        rowComplete(y)
+      end
+    else
+      for y=0,height-1 do
+        for x=0,width-1 do
+          if not read(bitmap,x,y,color) then error('Could not read character pixel.') end
+          local r,g,b=transform(color.r,color.g,color.b)
+          pixels[offset],pixels[offset+1],pixels[offset+2],pixels[offset+3]=r,g,b,color.a
+          offset=offset+4
+        end
+        rowComplete(y)
+      end
+    end
+    local output=GBitmap()
+    output:init(width,height,true)
+    local buffer=require('string.buffer').new()
+    buffer:set(pixels,size)
+    assert(output:fromBuffer(buffer),'Could not update character pixels.')
+    return output
+  end
+
+  local write=bitmap.setColor
+  for y=0,height-1 do
+    for x=0,width-1 do
+      if not read(bitmap,x,y,color) then error('Could not read character pixel.') end
+      color.r,color.g,color.b=transform(color.r,color.g,color.b)
+      if not write(bitmap,x,y,color) then error('Could not update character pixel.') end
+    end
+    rowComplete(y)
+  end
+  return bitmap
+end
+
 local function controller(characterId)
 local M={}
-local mathColor=require('hotw/colorMath')
 local path='/settings/hotw/character.json'
 local root='/temp/hotw/appearance/'
 local attached,entries,applied,maps,job,lastError,lastResult=nil,nil,nil,{},nil,nil,0
@@ -92,25 +166,21 @@ local function begin(values,groups,persist)
   end end
   pending.thread=coroutine.create(function()
     FS:directoryCreate(root,true)
+    local transforms={}
     for ti,texture in ipairs(textures) do
       local bitmap=GBitmap();assert(bitmap:loadFile(texture.source),'Could not load character color texture.')
       local width,height=bitmap:getWidth(),bitmap:getHeight()
       assert(width>0 and height>0 and width*height<=16777216,'Unsupported character texture size.')
-      local color=ColorI(0,0,0,0);local value=values[texture.group]
-      coroutine.yield()
-      for y=0,height-1 do
-        for x=0,width-1 do
-          assert(bitmap:getColor(x,y,color),'Could not read character pixel.')
-          local r,g,b=mathColor.pixel(color.r,color.g,color.b,value)
-          color.r=r;color.g=g;color.b=b
-          assert(bitmap:setColor(x,y,color),'Could not update character pixel.')
-        end
+      local transform=transforms[texture.group] or mathColor.prepare(values[texture.group])
+      transforms[texture.group]=transform
+      coroutine.yield(true)
+      bitmap=recolor(bitmap,width,height,transform,function(y)
         pending.progress=((ti-1)+(y+1)/height)/math.max(1,#textures)
         coroutine.yield()
-      end
+      end,texture.output..'.bmp')
       pending.outputs[texture.output]=true
       assert(bitmap:saveFile(texture.output),'Could not write character color texture.')
-      coroutine.yield()
+      coroutine.yield(true)
     end
     -- Publish only complete textures. Restore every affected material if a
     -- reload or settings save fails, retaining the previous working slots.
@@ -149,7 +219,7 @@ end
 function M.state()
   local id=characterId
   local domains={clothing=false,skin=false}
-  for _,entry in ipairs(catalog(id)) do domains[entry.group]=true end
+  for _,entry in ipairs(attached==id and entries or catalog(id)) do domains[entry.group]=true end
   return {success=true,character=id,values=attached==id and deepcopy(applied) or preferences(id),available=domains,
     busy=job~=nil,progress=job and job.progress or 1,error=lastError,result=lastResult}
 end
@@ -158,7 +228,7 @@ function M.apply(group,value,character)
     assert(group=='clothing' or group=='skin','Unknown character color group.')
     assert(not job,'Character colors are still being applied.')
     local cleanValue=mathColor.validate(value)
-    local available=false;for _,entry in ipairs(catalog(character.id)) do if entry.group==group then available=true end end
+    local available=false;for _,entry in ipairs(attached==character.id and entries or catalog(character.id)) do if entry.group==group then available=true end end
     assert(available,'This character does not have this color group.')
     local initial=attached~=character.id
     if initial then
@@ -175,21 +245,21 @@ function M.apply(group,value,character)
   if not ok then return {success=false,message=tostring(err)} end
   return M.state()
 end
-function M.step()
+function M.step(budget)
   if not job then return end
   local timer=hptimer();local current=job
   repeat
-    local ok,err=coroutine.resume(current.thread)
+    local ok,pause=coroutine.resume(current.thread)
     if not ok then
-      lastError='Could not apply character colors: '..tostring(err);job=nil;lastResult=lastResult+1
+      lastError='Could not apply character colors.';job=nil;lastResult=lastResult+1
       local keep={};for _,p in pairs(maps) do keep[p]=true end;clean(keep)
-      log('E','hotw.colors',lastError);return
+      log('E','hotw.colors',tostring(pause));return
     end
     if coroutine.status(current.thread)=='dead' then
       job=nil;lastResult=lastResult+1
       local keep={};for _,p in pairs(maps) do keep[p]=true end;clean(keep);return
     end
-  until timer:stop()>3
+  until pause or timer:stop()>=budget
 end
 return M
 end
@@ -230,6 +300,10 @@ function M.apply(group,value,player)
   return result
 end
 function M.step()
-  for _,instance in pairs(controllers)do instance.step() end
+  local active=0
+  for _,instance in pairs(controllers)do if instance.busy() then active=active+1 end end
+  if active==0 then return end
+  local budget=updateBudgetMs/active
+  for _,instance in pairs(controllers)do instance.step(budget) end
 end
 return M

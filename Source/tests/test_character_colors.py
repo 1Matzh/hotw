@@ -21,7 +21,9 @@ for mode in ['hue','colorize']:
   target=np.array(colorsys.hls_to_rgb(hue/360 if mode=='colorize' else (h+hue/360)%1,l,1 if mode=='colorize' else s))*255
   expected=np.array(rgb)+(target-rgb)*strength
   expected=expected+(255-expected)*light if light>0 else expected*(1+light)
-  np.testing.assert_allclose(math.pixel(*rgb,value),np.floor(expected+.5),atol=0)
+  expected=np.floor(expected+.5)
+  np.testing.assert_allclose(math.pixel(*rgb,value),expected,atol=0)
+  np.testing.assert_allclose(math.prepare(value)(*rgb),expected,atol=0)
 domains=json.loads((root/'mod/hotw/characterColors.json').read_text())['characters']
 for character,entries in domains.items():
  names=set()
@@ -40,26 +42,45 @@ lua.execute('''
 function deepcopy(v) if type(v)~='table' then return v end local out={} for k,x in pairs(v) do out[k]=deepcopy(x) end return out end
 local doc={schema=1,character='default',metadata='keep',colors={other={clothing={hue=30,strength=.5,lightness=0,mode='hue'}}}}
 local originalPixels={{220,40,60,128},{30,80,200,0}}
-local files={};local writes=0;local failSave=false
+local files={};local writes=0;local failSave=false;local bulkWrites=0;local bulk=false
+local width,height,rgb=2,1,false
 local entries={{material='hotw_cloth',group='clothing',source='/base.png',map='/base.png'},{material='hotw_skin',group='skin',source='/base.png',map='/base.png'}}
 FS={fileExists=function(_,p) return p=='/settings/hotw/character.json' or files[p]~=nil end,directoryCreate=function() end,
  findFiles=function(_,root) local list={} for p in pairs(files) do if p:sub(1,#root)==root then list[#list+1]=p end end return list end,
  removeFile=function(_,p) files[p]=nil end}
 function jsonReadFile(p) if p=='/settings/hotw/character.json' then return deepcopy(doc) end return {schema=1,characters={default=entries,other=entries}} end
-function readFile() return deepcopy(doc) end
+function readFile(p) return files[p] or deepcopy(doc) end
 function writeFile(_,value) doc=deepcopy(value) end
 function jsonWriteFile(_,value) writes=writes+1;doc=failSave and {} or deepcopy(value);return not failSave end
 function log() end
 function loadJsonMaterialsFile() end
 function hptimer() return {stop=function() return 4 end} end
 function ColorI(r,g,b,a) return {r=r,g=g,b=b,a=a} end
+local function u32(n) return string.char(n%256,math.floor(n/256)%256,0,0) end
 function GBitmap()
  local pixels
  return {loadFile=function(_,p) assert(p=='/base.png','Recolored output was used as source');pixels=deepcopy(originalPixels);return true end,
- getWidth=function() return 2 end,getHeight=function() return 1 end,
- getColor=function(_,x,y,c) local p=pixels[x+1];c.r,c.g,c.b,c.a=unpack(p);return true end,
- setColor=function(_,x,y,c) pixels[x+1]={c.r,c.g,c.b,c.a};return true end,
- saveFile=function(_,p) files[p]=deepcopy(pixels);return true end}
+ getWidth=function() return width end,getHeight=function() return height end,
+ getBytesPerPixel=function() return rgb and 3 or 4 end,
+ getColor=function(_,x,y,c) assert(not rgb,'RGB bulk read fell back to native calls');local p=pixels[x+1];c.r,c.g,c.b,c.a=unpack(p);return true end,
+ setColor=function(_,x,y,c) assert(not bulk);pixels[x+1]={c.r,c.g,c.b,c.a};return true end,
+ init=function(_,w,h,alpha) assert(w==width and h==height and alpha) end,
+ fromBuffer=bulk and function(_,buffer)
+  local bytes=tostring(buffer)
+  assert(#bytes==width*height*4)
+  pixels={}
+  for i=1,#bytes,4 do pixels[#pixels+1]={bytes:byte(i,i+3)} end
+  bulkWrites=bulkWrites+1
+  return true
+ end or nil,
+ saveFile=function(_,p)
+  if p:sub(-4)=='.bmp' then
+   local image={'BM',u32(56+24),u32(0),u32(56),u32(40),u32(width),u32(height),string.char(1,0,24,0),string.rep(string.char(0),24)}
+   for y=height-1,0,-1 do for x=1,width do image[#image+1]=string.char(unpack(pixels[y*width+x],1,3)) end end
+   files[p]=table.concat(image)
+  else files[p]=deepcopy(pixels) end
+  return true
+ end}
 end
 local maps={hotw_cloth='/base.png',hotw_skin='/base.png'}
 scenetree={findObject=function(name) return {setField=function(_,field,index,value) assert(field=='diffuseMap' and index==0);maps[name]=value end,reload=function() end} end}
@@ -80,8 +101,11 @@ assert(colors.state().error and maps.hotw_cloth==oldPath and files[oldPath],'Sav
 assert(doc.metadata=='keep' and doc.colors.default.clothing.hue==120,'Save failure erased settings')
 colors.apply('clothing',{hue=240,strength=.8,lightness=0,mode='colorize'});finish()
 local count=0;for _ in pairs(files) do count=count+1 end;assert(count==1,'Old slots accumulated')
+bulk=true
 colors.apply('skin',{hue=30,strength=.5,lightness=0,mode='hue'});finish()
 local skinPath=maps.hotw_skin
+assert(bulkWrites==1 and files[skinPath][1][4]==128 and files[skinPath][2][4]==0,'Bulk upload changed alpha')
+bulk=false
 colors.apply('clothing',require('hotw/colorMath').original());finish()
 assert(maps.hotw_cloth=='/base.png' and maps.hotw_skin==skinPath,'Reset changed the other group')
 local before=writes;for i=1,12000 do colors.step() end;assert(writes==before,'Idle renderer regenerated colors')
@@ -90,6 +114,20 @@ colors.attach(selected);finish();assert(colors.state().values.skin.strength==.5 
 colors.detach()
 assert(colors.apply('clothing',{hue=30,strength=.4,lightness=0,mode='hue'}).success,'First Apply could not initialize saved colors')
 finish();assert(not colors.state().error and maps.hotw_cloth~='/base.png' and maps.hotw_skin~='/base.png','First Apply lost the other saved group')
+colors.detach()
+width,height,bulk,rgb=4,2,true,true
+originalPixels={{255,80,0},{0,50,240},{10,10,10},{30,20,10},{70,80,90},{200,130,30},{0,20,60},{4,8,16}}
+local tint={hue=240,strength=.7,lightness=.12,mode='colorize'}
+assert(colors.apply('clothing',tint).success)
+finish();assert(not colors.state().error)
+for i,p in ipairs(files[maps.hotw_cloth]) do
+ local r,g,b=require('hotw/colorMath').pixel(originalPixels[i][1],originalPixels[i][2],originalPixels[i][3],tint)
+ assert(p[1]==r and p[2]==g and p[3]==b and p[4]==255,'RGB row order or channel order changed')
+end
+for file in pairs(files) do assert(file:sub(-4)~='.bmp','A temporary bitmap was left on disk') end
+colors.detach()
+width,height,bulk,rgb=2,1,false,false
+originalPixels={{220,40,60,128},{30,80,200,0}}
 ''')
 print('PASS: asynchronous jobs, alpha, per-material isolation, settings merge/rollback, bounded slots, independent reset, reload and no idle writes.')
 lua.execute('''

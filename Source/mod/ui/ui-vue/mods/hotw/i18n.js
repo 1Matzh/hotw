@@ -7,7 +7,9 @@ const language=ref({selected:'auto',locale:'en-US',languages:[],messages:{}})
 export function setHotwLanguage(value){if(value?.messages)language.value=value}
 export function t(value,parameters){
   if(typeof value!=='string')return value
-  const translated=language.value.messages[value]||value
+  const messages=language.value.messages
+  const key=value.replace(/^.*?\.lua:\d+:\s*/, '')
+  const translated=messages[value]||messages[key]||value
   return parameters?translated.replace(/\{(\w+)\}/g,(match,key)=>parameters[key]??match):translated
 }
 export function useHotwLanguage(){return language}

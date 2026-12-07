@@ -6,13 +6,13 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 -->
 <template>
   <div class="hotw-color-picker" :class="{'hotw-disabled':disabled}">
-    <HotwStickSurface class="hotw-color-disc" :disabled="disabled" :aria-label="label+' color'" @move="stickMove"
+    <HotwStickSurface class="hotw-color-disc" :disabled="disabled" :aria-label="t('{group} color',{group:t(label)})" @move="stickMove"
       @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @lostpointercapture="end" @keydown="key">
       <span class="hotw-color-dot" :style="dot" />
     </HotwStickSurface>
     <div class="hotw-color-lightness">
       <label :for="id">{{t("Brightness")}}</label>
-      <HotwSlider :id="id"  min="-1" max="1" step=".01" :value="modelValue.lightness" :disabled="disabled" :aria-label="label+' brightness'" @input="update({lightness:Number($event.target.value)})" />
+      <HotwSlider :id="id"  min="-1" max="1" step=".01" :value="modelValue.lightness" :disabled="disabled" :aria-label="t('{group} brightness',{group:t(label)})" @input="update({lightness:Number($event.target.value)})" />
       <output>{{t(Math.round(modelValue.lightness*100))}}%</output>
     </div>
     <div class="hotw-color-readout"><span>{{t("Selected color")}}</span><span class="hotw-color-swatch" :style="{background:swatch}" aria-hidden="true" /></div>

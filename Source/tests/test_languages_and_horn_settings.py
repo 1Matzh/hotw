@@ -25,6 +25,9 @@ for entry in data['languages']:
     for english,translated in data['messages'][code].items():
         assert re.findall(r'\{\w+\}',english)==re.findall(r'\{\w+\}',translated),(code,english)
     assert data['messages'][code]['Settings']!='Settings'
+    assert data['messages'][code]['Apply color']!=data['messages'][code]['Colors']
+assert data['messages']['pt_BR']['Apply color']=='Aplicar cor'
+assert data['messages']['pt_PT']['Apply color']=='Aplicar cor'
 
 lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute("package.path=.....'/?.lua;'..package.path",str(ROOT/'mod/lua/common').replace('\\','/'))
