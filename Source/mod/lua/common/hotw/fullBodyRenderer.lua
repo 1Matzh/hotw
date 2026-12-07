@@ -349,7 +349,7 @@ function M.draw(vehicle,data,prop,axis,asset,alignment,phase,edit,dt,dtReal,whee
   local cabinRotation=quat(cabin:toQuatF())
   bodyFrame.calibrationOffset=cabinRotation*vec3(alignment and alignment.position or zeroPosition)
   local headCameraPosition
-  if visible and interior and animation.cameraAtHead~=false then
+  if visible and interior and animation.cameraAtHead==true then
     local motionHead=pose[spec.names['motion.head']]
     local renderedHead=spec.skin and spec.skin.out[spec.skin.names.head] or motionHead
     local offset=m.apply(m.rot(motionHead),m.scale(headCameraPoint,spec.sizes.body))

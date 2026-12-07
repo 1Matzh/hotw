@@ -10,7 +10,7 @@ local function defaults()
   return {
     general={enabled=true,limitLimbStretch=false,language='auto'},
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true},
-    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,cameraAtHead=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
+    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,cameraAtHead=false,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
   }
 end
@@ -41,7 +41,7 @@ local function validate(value)
       lowerBody=boolean(visibility.lowerBody,oldBody),
       head=boolean(visibility.head,base.visibility.head)
     },
-    animation={eyes=boolean(animation.eyes,true),headPhysics=boolean(animation.headPhysics,true),headMovement=boolean(animation.headMovement,false),headView=boolean(animation.headView,true),cameraAtHead=boolean(animation.cameraAtHead,true),headStraight=boolean(animation.headStraight,true),
+    animation={eyes=boolean(animation.eyes,true),headPhysics=boolean(animation.headPhysics,true),headMovement=boolean(animation.headMovement,false),headView=boolean(animation.headView,true),cameraAtHead=boolean(animation.cameraAtHead,base.animation.cameraAtHead),headStraight=boolean(animation.headStraight,true),
       headTilt=number(animation.headTilt,-30,30,0),steering=boolean(animation.steering,true),
       pedals=boolean(animation.pedals,true),shifting=boolean(animation.shifting,true),handbrake=boolean(animation.handbrake,true),horn=boolean(animation.horn,true),relaxed=boolean(animation.relaxed,false)},
     debug={

@@ -25,6 +25,8 @@ assert(not ui.validate({}).general.limitLimbStretch,'Natural reach must default 
 assert(ui.validate({}).animation.eyes,'Old preferences must retain eye animation')
 assert(ui.validate({}).animation.horn,'Old preferences must enable horn animation')
 assert(ui.validate({}).animation.headView,'First-person follow must start enabled')
+assert(ui.get().animation.cameraAtHead==false,'The head-mounted camera must start disabled')
+assert(ui.validate({animation={cameraAtHead='invalid'}}).animation.cameraAtHead==false,'Invalid camera anchor must use the off default')
 assert(ui.validate({animation={headMovement=false}}).animation.headView,'Camera follow disabled first-person default')
 assert(ui.validate({animation={headView='invalid'}}).animation.headView,'Invalid first-person setting did not use default');assert(not ui.validate({animation={headView=false}}).animation.headView,'Explicit first-person opt-out was lost')
 assert(not ui.validate({animation={horn=false}}).animation.horn,'Horn opt-out ignored')
@@ -50,9 +52,10 @@ for _,bad in ipairs({-math.huge,math.huge,0/0,'25',{},true})do
  assert(clean.headTilt==0,'Invalid animation number accepted')
 end
 assert(ui.validate({animation={legExtension=.8}}).animation.legExtension==nil,'Global leg extension remains active')
-local settings=ui.state();settings.animation.eyes=false;settings.animation.headView=true;assert(ui.apply(settings).success)
+local settings=ui.state();settings.animation.eyes=false;settings.animation.headView=true;settings.animation.cameraAtHead=true;assert(ui.apply(settings).success)
 ui.clearSession();assert(not ui.get().animation.eyes,'Eye animation opt-out was not retained')
 assert(ui.get().animation.headView and not ui.get().animation.headMovement,'Independent first-person choice did not persist')
+assert(ui.get().animation.cameraAtHead==true,'The off default overwrote a saved camera anchor')
 settings=ui.state();settings.animation.headView=false;assert(ui.apply(settings).success)
 ui.clearSession();assert(not ui.get().animation.headView,'New default overwrote explicit saved opt-out')
 
