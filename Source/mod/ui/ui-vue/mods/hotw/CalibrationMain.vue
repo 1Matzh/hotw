@@ -140,7 +140,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="head-straight" :title="t(&quot;Look straight ahead&quot;)" :description="t(&quot;Keep the head upright and level with the vehicle.&quot;)" passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" :aria-label="t(&quot;Look straight ahead&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Head follows camera&quot;)" :description="t(&quot;Look toward the camera&#x27;s position. With Look straight ahead on, the head only turns sideways.&quot;)" passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" :aria-label="t(&quot;Head follows camera&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Follow first-person view&quot;)" :description="t(&quot;Turn the driver&#x27;s head and eyes in the direction you look from the driver camera.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.animation.headView" :aria-label="t(&quot;Follow first-person view&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('Make the first-person camera follow the driver’s head while keeping the usual look controls.')" switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('More immersive. Off by default because it may cause motion sickness.')" bold-description switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="eye" :title="t(&quot;Eye animation&quot;)" :description="t(&quot;Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead.&quot;)" passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" :aria-label="t(&quot;Enable eye animation&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />{{t("Head tilt")}}</strong><span>{{t("Look down or up.")}}</span></div>
@@ -260,10 +260,11 @@ async function changePassengerLink(path,value){
   catch(e){if(!disposed)passengerLinks.value[group][key]=previous;error(e)}
   finally{passengerLinkBusy.value=false;passengerLinkPending.value=null}
 }
-const SettingRow=defineComponent({props:{icon:String,title:String,description:String,switchRow:Boolean,disabled:Boolean,passenger:String},setup(props,{slots}){return()=>{
+const SettingRow=defineComponent({props:{icon:String,title:String,description:String,boldDescription:Boolean,switchRow:Boolean,disabled:Boolean,passenger:String},setup(props,{slots}){return()=>{
+  const description=t(props.description)
   const target=props.passenger?.split('.')
   return h('div',{class:['hotw-setting',props.switchRow&&'hotw-setting-switch',props.disabled&&'hotw-disabled',target&&'hotw-setting-passenger'],'aria-disabled':props.disabled||undefined,'bng-nav-priority-container':''},[
-    h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),t(props.title)]),h('span',{},t(props.description))]),
+    h('div',{class:'hotw-setting-copy'},[h('strong',{},[h(HotwIcon,{name:props.icon}),t(props.title)]),h('span',{},props.boldDescription?h('b',description):description)]),
     target?h('div',{class:'hotw-option-controls'},[slots.default?.(),h(PassengerToggle,{modelValue:passengerLinks.value[target[0]][target[1]],label:t('Apply {option} to passengers',{option:t(props.title)}),disabled:props.disabled||!interfaceSettings.value[target[0]][target[1]],busy:passengerLinkPending.value===props.passenger,'onUpdate:modelValue':value=>changePassengerLink(props.passenger,value)})]):slots.default?.()
   ])
 }}})
@@ -656,6 +657,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-setting-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
 .hotw-setting-copy strong .hotw-icon { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .hotw-setting-copy span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.hotw-setting-copy span b { font-weight: 700; }
 .hotw-setting .bng-select { width: 100%; --font-size: .85rem; }
 .hotw-setting-switch .bng-switch { --bng-switch-toggle-size: 18px; justify-self: end; margin-right: 2px; }
 .hotw-placement-card { padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
