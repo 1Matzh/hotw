@@ -64,14 +64,14 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       </div>
       <p v-else class="hotw-passenger-description">{{t("No passenger seats are available in this vehicle.")}}</p>
       <div class="hotw-options">
-      <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
+      <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
         <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Front passenger height")}}</strong><span>{{t("Raise or lower passengers in the front seats.")}}</span></div>
         <div class="hotw-bend-controls">
           <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Front passenger height&quot;)" /><output>{{t(frontHeight>0?'+':'')}}{{t(frontHeight)}} {{t("cm")}}</output></div>
           <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">{{t("Apply")}}</BngButton>
         </div>
       </div>
-      <div class="hotw-setting hotw-range-row" :class="{'hotw-disabled':disabled}">
+      <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
         <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Rear passenger height")}}</strong><span>{{t("Raise or lower passengers in the rear seats.")}}</span></div>
         <div class="hotw-bend-controls">
           <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Rear passenger height&quot;)" /><output>{{t(rearHeight>0?'+':'')}}{{t(rearHeight)}} {{t("cm")}}</output></div>

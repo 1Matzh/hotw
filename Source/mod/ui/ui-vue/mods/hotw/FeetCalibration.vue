@@ -11,7 +11,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{t(mode==='position'?'Position':'Rotation')}}</span></h3>
       <div class="hotw-setting hotw-placement-card">
         <div class="hotw-edit-toggle">
-          <div class="hotw-setting hotw-setting-switch">
+          <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container>
             <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t("Editing mode")}}</strong><span>{{t("Turn on to adjust the foot position.")}}</span></div>
             <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable foot editing&quot;)" @update:model-value="setEditing" />
           </div>
@@ -29,10 +29,10 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
       <ScaleControl scope="feet" :active="active" :disabled="busy || dragging" @busy="sizeBusy=$event" />
       <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />{{t("Editing foot")}}</strong><span>{{t("Select the foot you want to place.")}}</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing foot&quot;)" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />{{t("Editing target")}}</strong><span>{{t("Choose a pedal or the foot's resting position.")}}</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing pedal&quot;)" /></div>
-        <div class="hotw-setting"><div class="hotw-setting-copy"><strong><HotwIcon name="move" />{{t("Edit mode")}}</strong><span>{{t("Move or rotate the selected foot.")}}</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Foot edit mode&quot;)" /></div>
-        <div class="hotw-setting hotw-setting-switch"><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />{{t("Fine adjustment")}}</strong><span>{{t("Use smaller movement steps.")}}</span></div><BngSwitch v-model="fine" :disabled="!session || locked" :aria-label="t(&quot;Fine foot adjustment&quot;)" /></div>
+        <div class="hotw-setting" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="feet" />{{t("Editing foot")}}</strong><span>{{t("Select the foot you want to place.")}}</span></div><HotwSelect v-model="side" :options="footOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing foot&quot;)" /></div>
+        <div class="hotw-setting" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="pedal" />{{t("Editing target")}}</strong><span>{{t("Choose a pedal or the foot's resting position.")}}</span></div><HotwSelect v-model="pedal" :options="pedalOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Editing pedal&quot;)" /></div>
+        <div class="hotw-setting" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="move" />{{t("Edit mode")}}</strong><span>{{t("Move or rotate the selected foot.")}}</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Foot edit mode&quot;)" /></div>
+        <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />{{t("Fine adjustment")}}</strong><span>{{t("Use smaller movement steps.")}}</span></div><BngSwitch v-model="fine" :disabled="!session || locked" :aria-label="t(&quot;Fine foot adjustment&quot;)" /></div>
       </fieldset>
 
     <Teleport v-if="session" :to="footerTarget" :disabled="!footerTarget"><div v-show="active" class="hotw-actions">
