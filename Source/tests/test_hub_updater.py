@@ -11,10 +11,12 @@ ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'Source/tool
 from lupa.luajit21 import LuaRuntime
 SCRIPT=(ROOT/'Source/addons/hotw-hub/mod/lua/common/hotw/hubUpdater.lua').read_bytes()
 TARGET='/mods/hotw-hub-addon-1.0.0.zip'
-def payload(version='1.1.0',extra=None,with_icon=True):
+def payload(version='1.1.0',extra=None,with_icon=True,legacy_version=None):
     output=BytesIO()
     with ZipFile(output,'w',ZIP_DEFLATED)as z:
-        z.writestr('hotw/hub/addon.json',json.dumps({'id':'hotw-hub','schema':1,'protocol':1,'skeleton':'hotw-humanoid-v4','version':version,'minimumHotwVersion':'1.0.0'}))
+        metadata={'id':'hotw-hub','schema':1,'protocol':1,'skeleton':'hotw-humanoid-v4','version':version}
+        if legacy_version is not None:metadata['minimumHotwVersion']=legacy_version
+        z.writestr('hotw/hub/addon.json',json.dumps(metadata))
         z.writestr('mod_info/hotwhub/info.json',json.dumps({'version':version,'icon':'icon.jpg'}))
         if with_icon:z.writestr('mod_info/hotwhub/icon.jpg',b'test icon')
         for path in('lua/common/hotw/hubAddon.lua','lua/common/hotw/hubBridge.lua','hotw/hub/index.html'):z.writestr(path,'test')
@@ -33,7 +35,7 @@ class Runtime:
         def read(path):
             if path==b'/hotw/hub/addon.json':return self.table({'schema':1,'version':current})
             if path==b'/hotw/hub/update-key.json':return self.table(json.loads((ROOT/'Source/tools/hub/update-key.json').read_text()))
-            if path==b'/mod_info/handsonthewheel/info.json':return self.table({'version':'1.0.0'})
+            assert not path.startswith(b'/mod_info/'),'Updater consulted another mod’s metadata'
             p=self.path(path);return self.table(json.loads(p.read_text()))if p.exists()else None
         def write(path,value,*_):
             p=self.path(path);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(self.python(value)));return True
@@ -89,6 +91,9 @@ with TemporaryDirectory()as directory:
     assert r.state()==b'restart'and r.path(TARGET).read_bytes()==data
     backups=list(r.path('/hotw/hub-update-backups').glob('*.zip'));assert len(backups)==1 and backups[0].read_bytes()==b'old-addon'
     assert r.updater[b'start']()[b'state']==b'restart'
+    legacy=payload(legacy_version='99.0.0')
+    r=instance('legacy-addon-metadata');r.updater[b'start']();r.metadata(release(legacy));r.complete(legacy)
+    assert r.state()==b'restart'and r.path(TARGET).read_bytes()==legacy
     for mode,kwargs in [('rename',{'rename_failure':True}),('mount',{'mount_failure':True})]:
         r=instance(mode,**kwargs);r.updater[b'start']();r.metadata(envelope);r.complete(data)
         assert r.state()==b'error'and r.path(TARGET).read_bytes()==b'old-addon'and r.lua.globals().mounted

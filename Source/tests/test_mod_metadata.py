@@ -81,6 +81,5 @@ assert(states==6 and #notifications==6)
 version=info['version']
 archive=root.parent/'Dist'/f'hotw-{version}.zip'
 with ZipFile(archive) as z:
-    assert json.loads(z.read('mod_info/handsonthewheel/info.json'))==info
-    assert z.read('mod_info/handsonthewheel/icon.jpg').startswith(b'\xff\xd8')
-print('PASS: old metadata reproduces HANDSONTHEWHEEL activation failure; fixed ZIP metadata resolves through stock activation/deactivation, executes only HOTW bootstrap and preserves other mod states.')
+    assert not any(name.lower().startswith('mod_info/') for name in z.namelist())
+print('PASS: local metadata resolves through stock activation/deactivation and the repository ZIP omits local metadata.')

@@ -76,10 +76,6 @@ local function inspectZip(path,expected)
   local metadata=found[modInfo]
   assert(type(metadata)=='table'and metadata.version==expected,'Addon version metadata differs')
   assert(metadata.icon=='icon.jpg'and found[icon],'Missing addon icon')
-  local base=jsonReadFile('/mod_info/handsonthewheel/info.json')or{}
-  assert(version(base.version),'Could not verify HOTW version')
-  assert(not info.minimumHotwVersion or(version(info.minimumHotwVersion)and not newer(info.minimumHotwVersion,base.version)),'CORE_UPDATE_REQUIRED')
-  return info
  end)
  zip:close();assert(ok,result);return result
 end
@@ -166,7 +162,7 @@ function M.tick()
  if pendingInstall and state.state=='verifying'then
   local item=pendingInstall;pendingInstall=nil
   local ok,err=pcall(install,item.path,item.release)
-  if not ok then failure(tostring(err):find('CORE_UPDATE_REQUIRED',1,true)and'Update Hands on the Wheel before installing this addon version.'or nil,err)end
+  if not ok then failure(nil,err)end
  end
 end
 function M.status()

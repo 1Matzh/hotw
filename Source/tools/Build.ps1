@@ -2,7 +2,7 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([string]$ArchiveName = 'hotw-1.0.0.zip',[switch]$BundleCharacters=$false)
+param([string]$ArchiveName = 'hotw-1.0.0.zip',[switch]$BundleCharacters=$false,[switch]$IncludeLocalMetadata)
 $ErrorActionPreference = 'Stop'
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -54,6 +54,7 @@ try {
     foreach ($file in (Get-ChildItem -LiteralPath $modRoot -Recurse -File | Sort-Object FullName)) {
       $entryName = $file.FullName.Substring($modRoot.Length + 1).Replace('\', '/')
       if($entryName -in $layout.excluded){continue}
+      if(-not $IncludeLocalMetadata -and $entryName -like 'mod_info/*'){continue}
       if(-not $BundleCharacters -and ($entryName.StartsWith('hotw/characters/') -or
           ($entryName.StartsWith('ui/ui-vue/mods/hotw/assets/characters/') -and -not $entryName.EndsWith('/default.png')))){continue}
       if($overrides.ContainsKey($entryName)){
@@ -65,6 +66,8 @@ try {
   } finally { $zip.Dispose() }
   $check = [IO.Compression.ZipFile]::OpenRead($temporaryPath)
   try {
+    if (-not $IncludeLocalMetadata -and ($check.Entries.FullName -like 'mod_info/*')) { throw 'The repository package contains local mod metadata.' }
+    if ($IncludeLocalMetadata -and (-not $check.GetEntry('mod_info/handsonthewheel/info.json') -or -not $check.GetEntry('mod_info/handsonthewheel/icon.jpg'))) { throw 'Missing local mod metadata.' }
     foreach ($required in @('hotw/characters.json','lua/common/hotw/characters.lua','ui/ui-vue/mods/hotw/CharacterPanel.vue')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing character selection asset: $required" }
     }
@@ -72,7 +75,7 @@ try {
     foreach ($required in @('hotw/bodyDefaults.json','lua/common/hotw/calibrationFiles.lua','lua/common/hotw/cameraPolicy.lua')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing independent calibration/camera asset: $required" }
     }
-    foreach ($required in @('mod_info/handsonthewheel/info.json', 'hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/anchor.dae', 'lua/common/hotw/supportLink.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/FeetCalibration.vue', 'lua/common/hotw/pedalSettings.lua', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
+    foreach ($required in @('hotw/wheelCatalog.json', 'lua/common/hotw/wheelSelector.lua', 'hotw/anchor.dae', 'lua/common/hotw/supportLink.lua', 'ui/ui-vue/mods/hotw/CalibrationMain.vue', 'ui/ui-vue/mods/hotw/FeetCalibration.vue', 'lua/common/hotw/pedalSettings.lua', 'ui/ui-vue/mods/hotw/assets/bmc-logo.png')) {
       if ($null -eq $check.GetEntry($required)) { throw "Missing package entry: $required" }
     }
     foreach ($required in @('scripts/hotw/modScript.lua', 'lua/ge/extensions/hotw.lua', 'hotw/profiles.json', 'hotw/anchor.materials.json', 'lua/common/hotw/previewRenderer.lua', 'hotw/motion/driver.dae', 'hotw/motion/skeleton.json', 'hotw/motion/grip.json', 'hotw/handsDefaults.json', 'lua/common/hotw/clipIK.lua', 'lua/common/hotw/wheelSettings.lua', 'hotw/humanoid/driver.xml', 'hotw/humanoid/materials.json', 'lua/common/hotw/fullBodyRenderer.lua', 'lua/common/hotw/fullBodyRig.lua', 'lua/common/hotw/seatAnchor.lua', 'hotw/pedalContacts.json', 'hotw/humanoid/feet.json', 'lua/common/hotw/pedalTargets.lua')) {

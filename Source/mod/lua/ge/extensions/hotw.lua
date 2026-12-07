@@ -18,6 +18,7 @@ local failed = false
 local profiles = {}
 local lastStatus = ''
 local version = '1.0.0'
+function M.getVersion() return version end
 local tabInput
 local uiSettings=require('hotw/uiSettings')
 local materialMotionBlur=require('hotw/materialMotionBlur')

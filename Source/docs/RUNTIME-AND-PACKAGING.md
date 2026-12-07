@@ -20,4 +20,4 @@ python Source/tools/prepare_runtime_package.py
 & Source/tools/Build-HubAddon.ps1
 ```
 
-The standard ZIP packages only the default character. Use `Build.ps1 -ArchiveName hotw-1.0.0-bundled-test.zip -BundleCharacters` for a local all-character build. The optional Hub addon has its own build and carries the local catalog connection. The main ZIP includes neither that connection nor the download implementation.
+The standard ZIP packages only the default character and leaves `mod_info` to the BeamNG repository. To include the local Mod Manager name, description, and icon in a test build, use `Build.ps1 -ArchiveName hotw-local.zip -IncludeLocalMetadata`. Use `Build.ps1 -ArchiveName hotw-1.0.0-bundled-test.zip -BundleCharacters` for a local all-character build. The optional Hub addon has its own build and carries the local catalog connection. The main ZIP includes neither that connection nor the download implementation.

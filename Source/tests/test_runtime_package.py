@@ -13,11 +13,15 @@ version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['vers
 parser=argparse.ArgumentParser()
 parser.add_argument('--archive',type=Path,default=root.parent/'Dist'/('hotw-'+version+'.zip'))
 parser.add_argument('--bundle-characters',action='store_true',default=None)
+parser.add_argument('--local-metadata',action='store_true')
 args=parser.parse_args()
 with ZipFile(args.archive)as z:
     if args.bundle_characters is None:args.bundle_characters=len(json.loads(z.read('hotw/characters.json'))['characters'])>1
     names=set(z.namelist())
     expected=set(files)-set(layout['excluded'])
+    if not args.local_metadata:
+        expected={name for name in expected if not name.lower().startswith('mod_info/')}
+        assert not any(name.lower().startswith('mod_info/') for name in names)
     if not args.bundle_characters:
         expected={name for name in expected if not name.startswith('hotw/characters/') and
                   (not name.startswith('ui/ui-vue/mods/hotw/assets/characters/') or name.endswith('/default.png'))}
