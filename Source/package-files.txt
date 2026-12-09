@@ -447,6 +447,7 @@ ui/ui-vue/mods/hotw/HotwStickSurface.vue
 ui/ui-vue/mods/hotw/LeverCalibration.vue
 ui/ui-vue/mods/hotw/PassengerToggle.vue
 ui/ui-vue/mods/hotw/ScaleControl.vue
+ui/ui-vue/mods/hotw/SupportProject.vue
 ui/ui-vue/mods/hotw/assets/bmc-logo.png
 ui/ui-vue/mods/hotw/assets/characters/ada.png
 ui/ui-vue/mods/hotw/assets/characters/brian.png

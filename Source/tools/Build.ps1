@@ -2,12 +2,14 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([string]$ArchiveName = 'hotw-1.0.0.zip',[switch]$BundleCharacters=$false,[switch]$IncludeLocalMetadata)
+param([string]$ArchiveName,[switch]$BundleCharacters=$false,[switch]$IncludeLocalMetadata)
 $ErrorActionPreference = 'Stop'
-if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $modRoot = Join-Path $projectRoot 'Source\mod'
+$version = (Get-Content -LiteralPath (Join-Path $modRoot 'mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
+if (-not $ArchiveName) { $ArchiveName = "hotw-$version.zip" }
+if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 $distRoot = Join-Path $projectRoot 'Dist'
 $archivePath = Join-Path $distRoot $ArchiveName
 & python (Join-Path $projectRoot 'Source/tools/hub/build_site.py') (Join-Path $projectRoot 'Source/addons/hotw-hub/mod/hotw/hub')

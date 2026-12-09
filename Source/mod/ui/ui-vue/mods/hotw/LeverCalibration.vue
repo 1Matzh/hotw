@@ -5,46 +5,52 @@ Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -->
 <template>
-  <div class="hotw-body hotw-lever" :aria-busy="busy || updating">
-    <p v-if="ready && !state.available" class="hotw-empty">{{t(state.message || 'No gear lever found in this vehicle.')}}</p>
-    <div v-if="ready && !state.available" class="hotw-setting hotw-setting-switch" bng-nav-priority-container>
-      <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t('Editing mode')}}</strong><span>{{t('Choose a different vehicle point for this control.')}}</span></div>
-      <BngSwitch :model-value="targetOnly" :disabled="locked" :aria-label="t('Enable hand editing')" @update:model-value="value=>value ? emit('edit-target') : setEditing(false)" />
-    </div>
-    <template v-if="!ready || state.available">
-      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{t(mode==='position'?'Position':'Rotation')}}</span></h3>
-      <div class="hotw-setting hotw-placement-card">
-        <div class="hotw-edit-toggle">
-          <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container>
-            <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t("Editing mode")}}</strong><span>{{t("Turn on to adjust the hand position.")}}</span></div>
-            <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable hand editing&quot;)" @update:model-value="setEditing" />
-          </div>
-        </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((mode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
-        <div class="hotw-editor" :class="{'hotw-disabled':!session || busy}">
-          <div class="hotw-grid-wrap">
-            <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy ? -1 : 0" :aria-disabled="!session || busy" role="group" :aria-label="t(&quot;Hand placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
-            <div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(vector[axes[0]]*directions[0]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(vector[axes[1]]*directions[1]))}}</b></span></div>
-          </div>
-          <HotwAxes :vector="vector" :axes="axes" :directions="directions" :extent="extent" :step="step" :rotation="mode==='rotation'" :disabled="!session||locked" :format="format" :label="t(&quot;Hand&quot;)" @axis="axisInput" @change="flushSoon" />
-        </div>
+  <div class="hotw-body hotw-lever hotw-editor-layout" :aria-busy="busy || updating">
+    <div class="hotw-editor-primary">
+      <p v-if="ready && !state.available" class="hotw-empty">{{t(state.message || 'No gear lever found in this vehicle.')}}</p>
+      <div v-if="ready && !state.available" class="hotw-setting hotw-setting-switch" bng-nav-priority-container>
+        <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t('Editing mode')}}</strong><span>{{t('Choose a different vehicle point for this control.')}}</span></div>
+        <BngSwitch :model-value="targetOnly" :disabled="locked" :aria-label="t('Enable hand editing')" @update:model-value="value=>value ? emit('edit-target') : setEditing(false)" />
       </div>
-    </template>
-      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
-      <slot name="placement" />
-    <template v-if="state.available">
-      <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
-        <div v-if="kind!=='horn'" class="hotw-setting hotw-range-row" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the hand around the lever.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[pedal]?.closure||0)*100)" min="-100" max="100" step="1" :disabled="!session || locked" :aria-label="t(&quot;Lever hand closure&quot;)" @update:model-value="closureInput" @change="flushSoon" /><output>{{t(Math.round((draft[pedal]?.closure||0)*100))}}%</output></div></div>
-        <div class="hotw-setting" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="move" />{{t("Edit mode")}}</strong><span>{{t("Move the contact point or adjust the grip angle.")}}</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Hand edit mode&quot;)" /></div>
-        <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />{{t("Fine adjustment")}}</strong><span>{{t("Use smaller movement steps.")}}</span></div><BngSwitch v-model="fine" :disabled="!session || locked" :aria-label="t(&quot;Fine hand adjustment&quot;)" /></div>
-      </fieldset>
+      <template v-if="!ready || state.available">
+        <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="mode==='position'?'move':'rotate'"><HotwIcon :name="mode==='position'?'move':'rotate'" /><span>{{t(mode==='position'?'Position':'Rotation')}}</span></h3>
+        <div class="hotw-setting hotw-placement-card">
+          <div class="hotw-edit-toggle">
+            <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container>
+              <div class="hotw-setting-copy"><strong><HotwIcon name="edit" />{{t("Editing mode")}}</strong><span>{{t("Turn on to adjust the hand position.")}}</span></div>
+              <BngSwitch :model-value="Boolean(session)" :disabled="locked || !state.available" :aria-label="t(&quot;Enable hand editing&quot;)" @update:model-value="setEditing" />
+            </div>
+          </div>
+          <div class="hotw-setting-copy" :class="{'hotw-disabled':!session || busy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((mode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
+          <div class="hotw-editor" :class="{'hotw-disabled':!session || busy}">
+            <div class="hotw-grid-wrap">
+              <HotwStickSurface ref="grid" class="hotw-grid" :disabled="!session||locked" @move="stickMove" @finish="flushSoon" :tabindex="!session || busy ? -1 : 0" :aria-disabled="!session || busy" role="group" :aria-label="t(&quot;Hand placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface>
+              <div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(vector[axes[0]]*directions[0]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(vector[axes[1]]*directions[1]))}}</b></span></div>
+            </div>
+            <HotwAxes :vector="vector" :axes="axes" :directions="directions" :extent="extent" :step="step" :rotation="mode==='rotation'" :disabled="!session||locked" :format="format" :label="t(&quot;Hand&quot;)" @axis="axisInput" @change="flushSoon" />
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="hotw-editor-options" v-bng-ui-nav-scroll.force="Boolean($slots.tail)">
+        <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
+        <slot name="placement" />
+      <template v-if="state.available">
+        <fieldset class="hotw-options" :disabled="!session || locked" :class="{'hotw-disabled':!session || locked}">
+          <div v-if="kind!=='horn'" class="hotw-setting hotw-range-row" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the hand around the lever.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[pedal]?.closure||0)*100)" min="-100" max="100" step="1" :disabled="!session || locked" :aria-label="t(&quot;Lever hand closure&quot;)" @update:model-value="closureInput" @change="flushSoon" /><output>{{t(Math.round((draft[pedal]?.closure||0)*100))}}%</output></div></div>
+          <div class="hotw-setting" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="move" />{{t("Edit mode")}}</strong><span>{{t("Move the contact point or adjust the grip angle.")}}</span></div><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="!session || locked" :aria-label="t(&quot;Hand edit mode&quot;)" /></div>
+          <div class="hotw-setting hotw-setting-switch" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="fine" />{{t("Fine adjustment")}}</strong><span>{{t("Use smaller movement steps.")}}</span></div><BngSwitch v-model="fine" :disabled="!session || locked" :aria-label="t(&quot;Fine hand adjustment&quot;)" /></div>
+        </fieldset>
 
-    </template>
+      </template>
+      <slot name="tail" />
+    </div>
   </div>
 </template>
 
 <script setup>
 import {t} from './i18n.js'
+import {vBngUiNavScroll} from '@/common/directives'
 import {ref,inject,computed,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'

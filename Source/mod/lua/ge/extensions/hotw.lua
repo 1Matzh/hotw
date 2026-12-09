@@ -17,7 +17,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '1.0.0'
+local version = '1.0.1'
 function M.getVersion() return version end
 local tabInput
 local uiSettings=require('hotw/uiSettings')

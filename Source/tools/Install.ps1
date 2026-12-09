@@ -2,9 +2,12 @@
 # Copyright (c) 2026 1Matzh. All rights reserved.
 # Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 # Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
-param([string]$UserFolder, [string]$ArchiveName = 'hotw-1.0.0.zip')
+param([string]$UserFolder, [string]$ArchiveName)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$version = (Get-Content -LiteralPath (Join-Path $projectRoot 'Source/mod/mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
+$releaseName = "hotw-$version.zip"
+if (-not $ArchiveName) { $ArchiveName = $releaseName }
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 $archivePath = Join-Path (Join-Path $projectRoot 'Dist') $ArchiveName
 if (-not (Test-Path -LiteralPath $archivePath)) { throw 'Run Build.ps1 first.' }
@@ -24,7 +27,7 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
 } elseif (Test-Path -LiteralPath (Join-Path $userRoot 'mods')) {
   $modsRoot = Join-Path $userRoot 'mods'
 } else { throw "Cannot find an existing mods folder under $userRoot" }
-$destination = Join-Path $modsRoot 'hotw-1.0.0.zip'
+$destination = Join-Path $modsRoot $releaseName
 $legacyArchives = @(Get-ChildItem -LiteralPath $modsRoot -File -Filter '*.zip' | Where-Object {
   $_.FullName -ne $destination -and $_.Name -match '^(?:handsonthewheels?(?:[-.].*)?|hotw-[0-9].*)\.zip$'
 })

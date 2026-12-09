@@ -23,6 +23,50 @@ profile=json.loads((MOD/'hotw/humanoid/rig.json').read_text());ids=[n['id']for n
 catalog=json.loads((MOD/'hotw/characters.json').read_text())['characters'];Q=lambda t:'{http://www.collada.org/2005/11/COLLADASchema}'+t
 motion_ids={node['id'] for node in json.loads((MOD/'hotw/motion/skeleton.json').read_text())['bones']}
 assert len(motion_ids)==57
+
+def size_skin(character, original, sizes):
+ spec=body.prepare(calibrated,character['feet'],table(dict(zip(('body','hands','feet'),sizes))),character['id'],True)
+ factors=spec.sizeFactors
+ scaled=E.fromstring(body.shape(character['model'],True,factors))
+ skin_joints={node['id']:i for i,node in enumerate(spec.nodes.values(),1)}
+ before_bind={name:matrix(factors.before[i])[:3,3]for name,i in skin_joints.items()}
+ after_bind={name:matrix(factors.after[i])[:3,3]for name,i in skin_joints.items()}
+
+ def array(parent,suffix):
+  return next(a for a in parent.iter(Q('float_array'))if a.get('id').endswith(suffix))
+
+ def geometry(doc):
+  return {g.get('id'):g for g in doc.iter(Q('geometry'))}
+
+ before_geometry,after_geometry=geometry(original),geometry(scaled)
+ for original_skin,scaled_skin in zip(original.iter(Q('skin')),scaled.iter(Q('skin')),strict=True):
+  mesh=original_skin.get('source')[1:];context=f"{character['id']} {mesh} {sizes}"
+  points=np.fromstring(array(before_geometry[mesh],'_pos_array').text,sep=' ').reshape(-1,3)
+  actual=np.fromstring(array(after_geometry[mesh],'_pos_array').text,sep=' ').reshape(-1,3)
+  joints=original_skin.find('.//'+Q('Name_array')).text.split()
+  counts=np.fromstring(original_skin.find('.//'+Q('vcount')).text,sep=' ',dtype=int)
+  pairs=np.fromstring(original_skin.find('.//'+Q('v')).text,sep=' ',dtype=int).reshape(-1,2)
+  vertex_ids=np.repeat(np.arange(len(points)),counts)
+  weights=np.fromstring(array(original_skin,'_weights_array').text,sep=' ')[pairs[:,1]]
+  amount=np.array([factors[name] for name in joints])
+  offsets=np.array([after_bind[name]-factors[name]*before_bind[name] for name in joints])
+  expected=np.zeros_like(points)
+  np.add.at(expected,vertex_ids,(points[vertex_ids]*amount[pairs[:,0],None]+offsets[pairs[:,0]])*weights[:,None])
+  totals=np.bincount(vertex_ids,weights,minlength=len(points))
+  np.divide(expected,totals[:,None],out=expected,where=totals[:,None]>0)
+  expected[totals==0]=points[totals==0]
+  np.testing.assert_allclose(actual,expected,atol=2e-8,err_msg=context)
+  np.testing.assert_array_equal(array(scaled_skin,'_weights_array').text,array(original_skin,'_weights_array').text)
+
+  old_inverse=np.fromstring(array(original_skin,'_binds_array').text,sep=' ').reshape(-1,4,4)
+  new_inverse=np.fromstring(array(scaled_skin,'_binds_array').text,sep=' ').reshape(-1,4,4)
+  old_pivots=np.column_stack([[before_bind[name] for name in joints],np.ones(len(joints))])
+  new_pivots=np.column_stack([[after_bind[name] for name in joints],np.ones(len(joints))])
+  # A legacy skin's authored local offset can be nonzero even at the joint.
+  np.testing.assert_allclose(np.einsum('nij,nj->ni',new_inverse[:,:3],new_pivots),
+                             np.einsum('nij,nj->ni',old_inverse[:,:3],old_pivots)*amount[:,None],
+                             atol=2e-8,err_msg=context)
+
 for c in catalog:
  doc=E.parse(MOD/c['model'].lstrip('/')).getroot()
  original=c.get('originalSkin',False)
@@ -33,6 +77,10 @@ for c in catalog:
   joints=controller.find('.//'+Q('Name_array')).text.split()
   assert (set(joints)<=motion_ids if original else joints==ids),c['id']
  assert 'DRIVER:'not in E.tostring(doc,encoding='unicode')
+ if original:
+  size_skin(c,doc,(.9,.9,.9))
+  if c['id'] in ('ada','brian','dummy_robot','james_bond'):
+   size_skin(c,doc,(.7,.8,1.15))
 checks=0
 for c in catalog:
  original=c.get('originalSkin',False)

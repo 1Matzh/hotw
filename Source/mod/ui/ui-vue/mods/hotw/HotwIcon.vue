@@ -32,6 +32,8 @@ const paths={
   camera:['M3 7h4l2-3h6l2 3h4v13H3z','M8 13a4 4 0 1 0 8 0 4 4 0 0 0-8 0'],
   'head-tilt':['M6 21v-5l-3-3V9a5 5 0 0 1 10 0v4l-2 2v6','M19 4v16m-3-13 3-3 3 3m-6 10 3 3 3-3'],
   settings:['M4 6h16M4 12h16M4 18h16','M8 3v6m8 0v6M10 15v6'],
+  'expand-panel':['M4 5v14M8 12h12m-5-5 5 5-5 5'],
+  'collapse-panel':['M4 5v14M20 12H8m5-5-5 5 5 5'],
   animation:['M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0','M10 8l6 4-6 4z'],
   posture:['M8 3a2 2 0 1 0 4 0 2 2 0 0 0-4 0','M10 5v7l6 2 3 7M10 8l5 2 3-4M5 10v6h9'],
   'leg-posture':['M5 3v6a3 3 0 0 0 3 3h6l3 8h4','M2 5v9a3 3 0 0 0 3 3h7M5 17v4'],

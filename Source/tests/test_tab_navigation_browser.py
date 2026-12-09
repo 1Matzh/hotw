@@ -8,7 +8,7 @@ import base64
 import json,re,subprocess
 root=Path(__file__).resolve().parents[1]
 ui=root/'mod/ui/ui-vue/mods/hotw'
-names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','HotwSelect','ScaleControl','ColorWheel','CharacterColors','CharacterPanel','LeverCalibration','TargetPicker','FeetCalibration','CalibrationMain')
+names=('HotwIcon','PassengerToggle','HotwSlider','HotwStickSurface','HotwAxes','HotwSelect','ScaleControl','ColorWheel','CharacterColors','SupportProject','CharacterPanel','LeverCalibration','TargetPicker','FeetCalibration','CalibrationMain')
 sources={n:(ui/(n+'.vue')).read_text(encoding="utf-8")for n in names}
 templates={n:s.split('<template>',1)[1].split('<script setup>',1)[0].rsplit('</template>',1)[0]for n,s in sources.items()}
 scripts={n:re.sub(r'^import .*$', '',s.split('<script setup>',1)[1].split('</script>',1)[0],flags=re.M)for n,s in sources.items()}
@@ -26,7 +26,8 @@ code=(root/'tests/ui_categories_browser.js').read_text(encoding="utf-8")
 output=root/'experiments/ui-grip';output.mkdir(exist_ok=True,parents=True)
 hub=root/'tools/hub'
 languages=json.loads((hub/'languages.json').read_text(encoding='utf-8'))
+version=json.loads((root/'mod/mod_info/handsonthewheel/info.json').read_bytes())['version']
 for key,value in {'CSS':css,'TEMPLATES':templates,'SCRIPTS':scripts,'BINDINGS':bindings,'CHARACTERS':characters,
-                  'OUTPUT':output.as_posix(),'LANGUAGES':languages,
+                  'OUTPUT':output.as_posix(),'LANGUAGES':languages,'MOD_VERSION':f'v{version}',
                   'AUTHORFORMAT':'function formatAuthors'+(ui/'i18n.js').read_text(encoding='utf-8').split('export function formatAuthors',1)[1]}.items():code=code.replace('__'+key+'__',json.dumps(value))
 subprocess.run(['node'],input=code,encoding='utf-8',check=True)

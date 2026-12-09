@@ -10,7 +10,7 @@ local function defaults()
   return {
     general={enabled=true,limitLimbStretch=false,language='auto'},
     visibility={hands=true,arms=true,body=true,upperBody=true,lowerBody=true,head=true},
-    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,cameraAtHead=false,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
+    animation={eyes=true,headPhysics=true,headMovement=false,headView=true,cameraAtHead=true,headStraight=true,headTilt=0,steering=true,pedals=true,shifting=true,handbrake=true,horn=true,relaxed=false},
     debug={enabled=false,values=true,targets=true,skeleton=true,wheel=false}
   }
 end

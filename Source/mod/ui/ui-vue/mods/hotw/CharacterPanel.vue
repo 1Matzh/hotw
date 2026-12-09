@@ -5,93 +5,98 @@ Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -->
 <template>
-  <div class="hotw-body hotw-character" :aria-busy="busy || colorBusy">
-    <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1" data-hotw-icon="character"><HotwIcon name="character" /><span>{{t("Characters")}}</span></h3>
-    <div class="hotw-character-grid" role="group" :aria-label="t(&quot;Driver character&quot;)">
-      <div v-for="character in visibleCharacters" :key="character.id" class="hotw-character-entry">
-      <button type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired class="hotw-character-card"
-        :class="{selected:character.id===activeCharacter,'is-focused':character.id===focused}" :aria-pressed="character.id===activeCharacter"
-        @focus="focused=character.id" @blur="focused=null"
-        :aria-label="character.name" :aria-describedby="formatAuthors(character) ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
-        <div class="hotw-character-image">
-          <img :src="character.thumbnail" :alt="character.name" width="256" height="256" loading="lazy" decoding="async">
+  <div class="hotw-body hotw-character hotw-editor-layout" :aria-busy="busy || colorBusy">
+    <div class="hotw-editor-primary hotw-character-list" v-bng-ui-nav-scroll="Boolean($slots.tail)">
+      <h3 class="hotw-section-title" data-hotw-section="characters" tabindex="-1" data-hotw-icon="character"><HotwIcon name="character" /><span>{{t("Characters")}}</span></h3>
+      <div class="hotw-character-grid" role="group" :aria-label="t(&quot;Driver character&quot;)">
+        <div v-for="character in visibleCharacters" :key="character.id" class="hotw-character-entry">
+        <button type="button" v-bng-on-ui-nav:ok.asMouse.focusRequired class="hotw-character-card"
+          :class="{selected:character.id===activeCharacter,'is-focused':character.id===focused}" :aria-pressed="character.id===activeCharacter"
+          @focus="focused=character.id" @blur="focused=null"
+          :aria-label="character.name" :aria-describedby="formatAuthors(character) ? 'hotw-character-author-'+character.id : undefined" :disabled="busy || colorBusy || disabled" @click="select(character)">
+          <div class="hotw-character-image">
+            <img :src="character.thumbnail" :alt="character.name" width="256" height="256" loading="lazy" decoding="async">
+          </div>
+          <span class="hotw-character-details">
+            <span class="hotw-character-name">{{t(character.name)}}</span>
+            <span v-if="formatAuthors(character)" :id="'hotw-character-author-'+character.id" class="hotw-character-author">{{t("by")}} {{formatAuthors(character)}}</span>
+          </span>
+        </button>
+        <div class="hotw-character-badges">
+          <span v-if="badges[character.id]" class="hotw-character-check" :style="badges[character.id].style"
+            :aria-hidden="players.length ? undefined : true" :role="players.length ? 'img' : undefined"
+            :title="badges[character.id].label" :aria-label="badges[character.id].label"><HotwIcon name="check" /></span>
+          <PassengerToggle class="hotw-passenger-choice" :model-value="Boolean(passengers.allowed[character.id])"
+            :label="t('Allow {name} as passenger',{name:character.name})" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
         </div>
-        <span class="hotw-character-details">
-          <span class="hotw-character-name">{{t(character.name)}}</span>
-          <span v-if="formatAuthors(character)" :id="'hotw-character-author-'+character.id" class="hotw-character-author">{{t("by")}} {{formatAuthors(character)}}</span>
-        </span>
-      </button>
-      <div class="hotw-character-badges">
-        <span v-if="badges[character.id]" class="hotw-character-check" :style="badges[character.id].style"
-          :aria-hidden="players.length ? undefined : true" :role="players.length ? 'img' : undefined"
-          :title="badges[character.id].label" :aria-label="badges[character.id].label"><HotwIcon name="check" /></span>
-        <PassengerToggle class="hotw-passenger-choice" :model-value="Boolean(passengers.allowed[character.id])"
-          :label="t('Allow {name} as passenger',{name:character.name})" :disabled="busy || colorBusy || disabled" @update:model-value="allowCharacter(character)" />
+        </div>
+        <button v-if="hasDownloadCard && hubAvailable" type="button" class="hotw-character-card hotw-character-download" v-bng-on-ui-nav:ok.asMouse.focusRequired
+          :disabled="busy || colorBusy || disabled" @click="openHub()">
+          <span class="hotw-character-image"><HotwIcon name="download" /></span>
+          <span class="hotw-character-details"><span class="hotw-character-name">{{t("Download more characters")}}</span></span>
+        </button>
+        <div v-else-if="hasDownloadCard" class="hotw-character-card hotw-character-download hotw-character-notice">
+          <span class="hotw-character-image"><HotwIcon name="download" /></span>
+          <span class="hotw-character-details"><span class="hotw-character-name">{{t("HOTW Hub addon required")}}</span><span class="hotw-character-author">{{t("Download and install the addon to get more characters.")}}</span></span>
+        </div>
+        <div v-for="slot in emptySlots" :key="'empty-'+slot" class="hotw-character-placeholder" aria-hidden="true">
+          <div class="hotw-character-image" />
+          <div class="hotw-character-details" />
+        </div>
       </div>
+      <div v-if="pageCount>1" class="hotw-character-pages" role="group" :aria-label="t(&quot;Character pages&quot;)">
+        <BngButton ref="previousPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Previous character page&quot;)"
+          :disabled="page===1 || busy || colorBusy || disabled" @click="changePage(-1)"><HotwIcon name="chevron-left" /></BngButton>
+        <span class="hotw-character-page-number" aria-live="polite">{{t('Page {page} of {pages}',{page,pages:pageCount})}}</span>
+        <BngButton ref="nextPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Next character page&quot;)"
+          :disabled="page===pageCount || busy || colorBusy || disabled" @click="changePage(1)"><HotwIcon name="chevron-right" /></BngButton>
       </div>
-      <button v-if="hasDownloadCard && hubAvailable" type="button" class="hotw-character-card hotw-character-download" v-bng-on-ui-nav:ok.asMouse.focusRequired
-        :disabled="busy || colorBusy || disabled" @click="openHub()">
-        <span class="hotw-character-image"><HotwIcon name="download" /></span>
-        <span class="hotw-character-details"><span class="hotw-character-name">{{t("Download more characters")}}</span></span>
-      </button>
-      <div v-else-if="hasDownloadCard" class="hotw-character-card hotw-character-download hotw-character-notice">
-        <span class="hotw-character-image"><HotwIcon name="download" /></span>
-        <span class="hotw-character-details"><span class="hotw-character-name">{{t("HOTW Hub addon required")}}</span><span class="hotw-character-author">{{t("Download and install the addon to get more characters.")}}</span></span>
-      </div>
-      <div v-for="slot in emptySlots" :key="'empty-'+slot" class="hotw-character-placeholder" aria-hidden="true">
-        <div class="hotw-character-image" />
-        <div class="hotw-character-details" />
-      </div>
+      <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">{{t("Try again")}}</BngButton>
     </div>
-    <div v-if="pageCount>1" class="hotw-character-pages" role="group" :aria-label="t(&quot;Character pages&quot;)">
-      <BngButton ref="previousPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Previous character page&quot;)"
-        :disabled="page===1 || busy || colorBusy || disabled" @click="changePage(-1)"><HotwIcon name="chevron-left" /></BngButton>
-      <span class="hotw-character-page-number" aria-live="polite">{{t('Page {page} of {pages}',{page,pages:pageCount})}}</span>
-      <BngButton ref="nextPage" :accent="ACCENTS.secondary" :aria-label="t(&quot;Next character page&quot;)"
-        :disabled="page===pageCount || busy || colorBusy || disabled" @click="changePage(1)"><HotwIcon name="chevron-right" /></BngButton>
-    </div>
-    <BngButton v-if="failed" :accent="ACCENTS.secondary" :disabled="busy" @click="load">{{t("Try again")}}</BngButton>
-    <section class="hotw-passengers" :aria-label="t(&quot;Passengers&quot;)">
-      <h3 class="hotw-section-title" data-hotw-section="passengers" tabindex="-1" data-hotw-icon="passengers"><HotwIcon name="passengers" /><span>{{t("Passengers")}}</span></h3>
-      <p class="hotw-passenger-description">{{t("Select a seat to add or remove a passenger. The seat icon on each character controls random selection.")}}</p>
-      <div v-if="passengers.seats.length" class="hotw-seat-map" role="group" :aria-label="t(&quot;Vehicle seats&quot;)" :style="{'--seat-rows':passengers.rows}">
-        <div class="hotw-car-art" aria-hidden="true"><HotwIcon name="car-top" class="hotw-car-outline" /></div>
-        <button v-for="seat in passengers.seats" :key="seat.id" type="button" class="hotw-seat-button" v-bng-on-ui-nav:ok.asMouse.focusRequired
-          :class="{'is-occupied':seat.enabled,'is-driver':seat.driver}" :style="{'grid-row':seat.row,'grid-column':seat.column}"
-          :aria-label="seat.label+(seat.driver?' — driver':seat.blocked?' — occupied':seat.enabled?' — remove passenger':' — add passenger')"
-          :aria-pressed="seat.enabled" :disabled="busy || colorBusy || disabled || seat.driver || !seat.available || seat.blocked"
-          @click="toggleSeat(seat)"><HotwIcon :name="seat.driver?'wheel':'seat'" /><span>{{t(seat.label)}}</span><small v-if="seat.character">{{t(seat.character)}}</small></button>
-      </div>
-      <p v-else class="hotw-passenger-description">{{t("No passenger seats are available in this vehicle.")}}</p>
-      <div class="hotw-options">
-      <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
-        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Front passenger height")}}</strong><span>{{t("Raise or lower passengers in the front seats.")}}</span></div>
-        <div class="hotw-bend-controls">
-          <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Front passenger height&quot;)" /><output>{{t(frontHeight>0?'+':'')}}{{t(frontHeight)}} {{t("cm")}}</output></div>
-          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">{{t("Apply")}}</BngButton>
+    <div class="hotw-editor-options" v-bng-ui-nav-scroll.force="Boolean($slots.tail)">
+      <section class="hotw-passengers" :aria-label="t(&quot;Passengers&quot;)">
+        <h3 class="hotw-section-title" data-hotw-section="passengers" tabindex="-1" data-hotw-icon="passengers"><HotwIcon name="passengers" /><span>{{t("Passengers")}}</span></h3>
+        <p class="hotw-passenger-description">{{t("Select a seat to add or remove a passenger. The seat icon on each character controls random selection.")}}</p>
+        <div v-if="passengers.seats.length" class="hotw-seat-map" role="group" :aria-label="t(&quot;Vehicle seats&quot;)" :style="{'--seat-rows':passengers.rows}">
+          <div class="hotw-car-art" aria-hidden="true"><HotwIcon name="car-top" class="hotw-car-outline" /></div>
+          <button v-for="seat in passengers.seats" :key="seat.id" type="button" class="hotw-seat-button" v-bng-on-ui-nav:ok.asMouse.focusRequired
+            :class="{'is-occupied':seat.enabled,'is-driver':seat.driver}" :style="{'grid-row':seat.row,'grid-column':seat.column}"
+            :aria-label="seat.label+(seat.driver?' — driver':seat.blocked?' — occupied':seat.enabled?' — remove passenger':' — add passenger')"
+            :aria-pressed="seat.enabled" :disabled="busy || colorBusy || disabled || seat.driver || !seat.available || seat.blocked"
+            @click="toggleSeat(seat)"><HotwIcon :name="seat.driver?'wheel':'seat'" /><span>{{t(seat.label)}}</span><small v-if="seat.character">{{t(seat.character)}}</small></button>
         </div>
-      </div>
-      <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
-        <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Rear passenger height")}}</strong><span>{{t("Raise or lower passengers in the rear seats.")}}</span></div>
-        <div class="hotw-bend-controls">
-          <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Rear passenger height&quot;)" /><output>{{t(rearHeight>0?'+':'')}}{{t(rearHeight)}} {{t("cm")}}</output></div>
-          <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(rearHeight/100-(passengers.rearHeight||0))<0.00001" @click="applyRearHeight">{{t("Apply")}}</BngButton>
+        <p v-else class="hotw-passenger-description">{{t("No passenger seats are available in this vehicle.")}}</p>
+        <div class="hotw-options">
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
+          <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Front passenger height")}}</strong><span>{{t("Raise or lower passengers in the front seats.")}}</span></div>
+          <div class="hotw-bend-controls">
+            <div class="hotw-range"><HotwSlider v-model.number="frontHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Front passenger height&quot;)" /><output>{{t(frontHeight>0?'+':'')}}{{t(frontHeight)}} {{t("cm")}}</output></div>
+            <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(frontHeight/100-(passengers.frontHeight||0))<0.00001" @click="applyFrontHeight">{{t("Apply")}}</BngButton>
+          </div>
         </div>
-      </div></div>
+        <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':disabled}">
+          <div class="hotw-setting-copy"><strong><HotwIcon name="seat" />{{t("Rear passenger height")}}</strong><span>{{t("Raise or lower passengers in the rear seats.")}}</span></div>
+          <div class="hotw-bend-controls">
+            <div class="hotw-range"><HotwSlider v-model.number="rearHeight" min="-30" max="30" step="1" :disabled="disabled || busy || colorBusy" :aria-label="t(&quot;Rear passenger height&quot;)" /><output>{{t(rearHeight>0?'+':'')}}{{t(rearHeight)}} {{t("cm")}}</output></div>
+            <BngButton :accent="ACCENTS.secondary" :disabled="disabled || busy || colorBusy || Math.abs(rearHeight/100-(passengers.rearHeight||0))<0.00001" @click="applyRearHeight">{{t("Apply")}}</BngButton>
+          </div>
+        </div></div>
 
-    </section>
-    <slot name="settings" />
-    <section class="hotw-character-colors" :aria-label="t(&quot;Character colors&quot;)">
-      <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>{{t("Colors")}}</span></h3>
-      <CharacterColors v-if="characters.length" :character="activeCharacter" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
-    </section>
+      </section>
+      <slot name="settings" />
+      <section class="hotw-character-colors" :aria-label="t(&quot;Character colors&quot;)">
+        <h3 class="hotw-section-title" data-hotw-section="colors" tabindex="-1" data-hotw-icon="palette"><HotwIcon name="palette" /><span>{{t("Colors")}}</span></h3>
+        <CharacterColors v-if="characters.length" :character="activeCharacter" :confirm-reset="confirmReset" :disabled="disabled || busy" @busy="setColorBusy" />
+      </section>
+      <slot name="tail" />
+    </div>
   </div>
 </template>
 
 <script setup>
 import {t,formatAuthors} from './i18n.js'
 import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick,h} from 'vue'
-import {vBngOnUiNav} from '@/common/directives'
+import {vBngOnUiNav,vBngUiNavScroll} from '@/common/directives'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
 import CharacterColors from './CharacterColors.vue'

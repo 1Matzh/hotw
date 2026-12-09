@@ -106,8 +106,15 @@ function M.shape(source,factors)
     elseif part.kind=='bind'then
       local values={};for n,v in ipairs(part.values)do values[n]=v end
       for j,name in ipairs(part.order)do
-        local delta=m.sub(before[name],after[name]);local offset=(j-1)*16
-        for row=0,2 do local n=offset+row*4;values[n+4]=values[n+4]+values[n+1]*delta[1]+values[n+2]*delta[2]+values[n+3]*delta[3]end
+        local scale=factors[name]
+        local delta=m.sub(m.scale(before[name],scale),after[name])
+        local offset=(j-1)*16
+        -- Some character skins keep authored offsets between their inverse
+        -- binds and the shared joints. Scale those offsets with the vertices.
+        for row=0,2 do
+          local n=offset+row*4
+          values[n+4]=scale*values[n+4]+values[n+1]*delta[1]+values[n+2]*delta[2]+values[n+3]*delta[3]
+        end
       end
       result[index]=encoded(values)
     else
@@ -119,12 +126,17 @@ function M.shape(source,factors)
       local values={};local pair=1
       for v,count in ipairs(mesh.counts)do
         local offset=(v-1)*3;local x,y,z=part.values[offset+1],part.values[offset+2],part.values[offset+3]
-        local px,py,pz=0,0,0
+        local px,py,pz,total=0,0,0,0
         for _=1,count do
           local joint=mesh.indices[pair]+1;local w=mesh.weights[mesh.indices[pair+1]+1];pair=pair+2
           local t,s=offsets[joint],scales[joint]
           px=px+w*(t[1]+s*x);py=py+w*(t[2]+s*y);pz=pz+w*(t[3]+s*z)
+          total=total+w
         end
+        -- Match the importer's normalized contribution without overwriting
+        -- the authored weights. Raw sums below one pull vertices to the origin.
+        if total>0 then px,py,pz=px/total,py/total,pz/total
+        else px,py,pz=x,y,z end
         values[v]=string.format('%.9g %.9g %.9g',px,py,pz)
       end
       result[index]=table.concat(values,' ')

@@ -18,6 +18,8 @@ args=parser.parse_args()
 with ZipFile(args.archive)as z:
     if args.bundle_characters is None:args.bundle_characters=len(json.loads(z.read('hotw/characters.json'))['characters'])>1
     names=set(z.namelist())
+    assert f"local version = '{version}'" in z.read('lua/ge/extensions/hotw.lua').decode('utf-8')
+    assert f'>v{version}</span>' in z.read('ui/ui-vue/mods/hotw/CalibrationMain.vue').decode('utf-8')
     expected=set(files)-set(layout['excluded'])
     if not args.local_metadata:
         expected={name for name in expected if not name.lower().startswith('mod_info/')}

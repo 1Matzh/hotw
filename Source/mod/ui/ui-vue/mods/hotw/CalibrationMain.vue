@@ -5,11 +5,16 @@ Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -->
 <template>
-  <section ref="panel" class="hotw-panel" :class="{'hotw-controller':controller}" @ui_nav.capture="captureTabs" v-bng-scoped-nav="{scopeId:'hotw-settings',activateOnMount:true,trapPolicy:'controller-only',bubbleWhitelistEvents:['tab_l','tab_r','menu'],canDeactivate:()=>!editing}" v-bng-on-ui-nav:subtab_l,subtab_r="controllerTab" v-bng-on-ui-nav:back="controllerBack" :aria-busy="navigationBusy || updating">
+  <section ref="panel" class="hotw-panel" :class="{'hotw-controller':controller,'hotw-expanded':expanded,'hotw-two-columns':twoColumns}" @ui_nav.capture="captureTabs" v-bng-scoped-nav="{scopeId:'hotw-settings',activateOnMount:true,trapPolicy:'controller-only',bubbleWhitelistEvents:['tab_l','tab_r','menu'],canDeactivate:()=>!editing}" v-bng-on-ui-nav:subtab_l,subtab_r="controllerTab" v-bng-on-ui-nav:back="controllerBack" :aria-busy="navigationBusy || updating">
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>{{t("Hands on the Wheel")}}</h2>
-      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.0</span>
+      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.1</span>
+      <button type="button" class="hotw-expand" v-bng-on-ui-nav:ok.asMouse.focusRequired
+        :aria-label="t(expanded ? 'Collapse menu' : 'Expand menu')" :title="t(expanded ? 'Collapse menu' : 'Expand menu')"
+        :aria-expanded="expanded" :disabled="navigationBusy" @click="expanded=!expanded">
+        <HotwIcon :name="expanded ? 'collapse-panel' : 'expand-panel'" />
+      </button>
     </header>
 
     <div class="hotw-tab-navigation">
@@ -35,92 +40,108 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     </nav>
     </div>
 
-    <div ref="content" class="hotw-scroll" v-bng-ui-nav-scroll.force @scroll.passive="updateSection" @wheel.passive="cancelSectionJump" @pointerdown="cancelSectionJump" @keydown="cancelSectionJump">
+    <div ref="content" class="hotw-scroll" :class="{'hotw-split-content':splitContent}" :style="splitContent && footerHeight ? {'--hotw-footer-space':`${footerHeight+10}px`} : undefined" v-bng-ui-nav-scroll.force="!splitContent" @scroll.capture.passive="updateSection" @wheel.passive="cancelSectionJump" @pointerdown="cancelSectionJump" @keydown="cancelSectionJump">
 
     <div :key="menuPlayer" class="hotw-player-content" :inert="playerLoading">
-    <p v-if="!state.available && tab!=='debug' && tab!=='feet' && tab!=='character' && !(tab==='hands' && handTarget!=='wheel')" class="hotw-empty">{{t( message || 'Enter a vehicle to adjust the driver.' )}}</p>
+    <p v-if="!state.available && tab==='arms'" class="hotw-empty">{{t(message || 'Enter a vehicle to adjust the driver.')}}</p>
 
     <LeverCalibration ref="leverEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='lever'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.lever)" @edit-target="beginTargetOnly('lever')" @busy="leverBusy=$event" @status="leverStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='lever'" :disabled="locked || leverBusy" @busy="sizeBusy=$event" /></template>
+      <template v-if="splitContent && tab==='hands' && handTarget==='lever'" #tail><SupportProject :busy="supportBusy" @copy="copySupport" /></template>
     </LeverCalibration>
     <LeverCalibration kind="handbrake" ref="handbrakeEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='handbrake'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.handbrake)" @edit-target="beginTargetOnly('handbrake')" @busy="handbrakeBusy=$event" @status="handbrakeStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='handbrake'" :disabled="locked || handbrakeBusy" @busy="sizeBusy=$event" /></template>
+      <template v-if="splitContent && tab==='hands' && handTarget==='handbrake'" #tail><SupportProject :busy="supportBusy" @copy="copySupport" /></template>
     </LeverCalibration>
     <LeverCalibration kind="horn" ref="hornEditor" :confirm-reset="confirmReset" v-show="tab==='hands' && handTarget==='horn'" :disabled="actionBusy || sizeBusy || finishingHands || targetBusy" :target-only="Boolean(targetOnly.horn)" @edit-target="beginTargetOnly('horn')" @busy="hornBusy=$event" @status="hornStatus=$event">
       <template #placement><div class="hotw-options"><PlacementRow /></div><ScaleControl scope="hands" :active="tab==='hands' && handTarget==='horn'" :disabled="locked || hornBusy" @busy="sizeBusy=$event" /></template>
+      <template v-if="splitContent && tab==='hands' && handTarget==='horn'" #tail><SupportProject :busy="supportBusy" @copy="copySupport" /></template>
     </LeverCalibration>
-    <div v-show="tab==='hands' && handTarget==='wheel'" class="hotw-body">
-      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{t(activeMode==='position'?'Position':'Rotation')}}</span></h3>
-      <div class="hotw-setting hotw-placement-card">
-        <div class="hotw-edit-toggle">
-          <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the hand position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session || targetOnly.wheel)" :disabled="locked || !interfaceSettings.general.enabled" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
+    <div v-show="tab==='hands' && handTarget==='wheel'" class="hotw-body hotw-editor-layout">
+      <div class="hotw-editor-primary">
+        <p v-if="!state.available" class="hotw-empty">{{t(message || 'Enter a vehicle to adjust the driver.')}}</p>
+        <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{t(activeMode==='position'?'Position':'Rotation')}}</span></h3>
+        <div class="hotw-setting hotw-placement-card">
+          <div class="hotw-edit-toggle">
+            <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the hand position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session || targetOnly.wheel)" :disabled="locked || !interfaceSettings.general.enabled" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
+          </div>
+          <div class="hotw-setting-copy" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((activeMode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
+          <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}">
+            <div class="hotw-grid-wrap"><HotwStickSurface ref="wheelGrid" class="hotw-grid" :disabled="!session||actionBusy||sizeBusy" @move="stickMove" @finish="flushSoon" :tabindex="!session || actionBusy || sizeBusy ? -1 : 0" :aria-disabled="!session || actionBusy || sizeBusy" role="group" :aria-label="t(&quot;Hand placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface><div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(activeVector[activeAxes[0]]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(activeVector[activeAxes[1]]))}}</b></span></div></div>
+            <HotwAxes :vector="activeVector" :axes="activeAxes" :directions="activeDirections" :extent="activeExtent" :step="activeStep" :rotation="activeMode==='rotation'" :disabled="!session||actionBusy||sizeBusy||dragging" :format="format" :label="t(&quot;Placement&quot;)" @axis="axisInput" @change="flushSoon" />
+          </div>
         </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((activeMode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
-        <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}">
-          <div class="hotw-grid-wrap"><HotwStickSurface ref="wheelGrid" class="hotw-grid" :disabled="!session||actionBusy||sizeBusy" @move="stickMove" @finish="flushSoon" :tabindex="!session || actionBusy || sizeBusy ? -1 : 0" :aria-disabled="!session || actionBusy || sizeBusy" role="group" :aria-label="t(&quot;Hand placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface><div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(activeVector[activeAxes[0]]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(activeVector[activeAxes[1]]))}}</b></span></div></div>
-          <HotwAxes :vector="activeVector" :axes="activeAxes" :directions="activeDirections" :extent="activeExtent" :step="activeStep" :rotation="activeMode==='rotation'" :disabled="!session||actionBusy||sizeBusy||dragging" :format="format" :label="t(&quot;Placement&quot;)" @axis="axisInput" @change="flushSoon" />
-        </div>
+
       </div>
+      <div class="hotw-editor-options" v-bng-ui-nav-scroll.force="splitContent && tab==='hands' && handTarget==='wheel'">
+        <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
+        <div class="hotw-options"><PlacementRow /></div>
+        <ScaleControl scope="hands" :active="tab==='hands' && handTarget==='wheel'" :disabled="locked" @busy="sizeBusy=$event" />
+        <fieldset class="hotw-options" :disabled="locked || !(session || targetOnly.wheel)" :class="{'hotw-disabled':locked || !(session || targetOnly.wheel)}">
+          <SettingRow icon="hand" :title="t(&quot;Editing hand&quot;)" :description="t(&quot;Select the hand you want to place.&quot;)"><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !(session || targetOnly.wheel)" :aria-label="t(&quot;Editing hand&quot;)" /></SettingRow>
+          <div class="hotw-setting hotw-range-row" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the selected hand.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" :aria-label="t(&quot;Wheel hand closure&quot;)" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{t(Math.round((draft[side].closure||0)*100))}}%</output></div></div>
+          <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move the hand or adjust its angle.&quot;)"><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Edit mode&quot;)" /></SettingRow>
+          <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Reduce movement for precision.&quot;)" switch-row><BngSwitch v-model="fine" :disabled="locked || !session" :aria-label="t(&quot;Fine adjustment&quot;)" /></SettingRow>
+        </fieldset>
 
-      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
-      <div class="hotw-options"><PlacementRow /></div>
-      <ScaleControl scope="hands" :active="tab==='hands' && handTarget==='wheel'" :disabled="locked" @busy="sizeBusy=$event" />
-      <fieldset class="hotw-options" :disabled="locked || !(session || targetOnly.wheel)" :class="{'hotw-disabled':locked || !(session || targetOnly.wheel)}">
-        <SettingRow icon="hand" :title="t(&quot;Editing hand&quot;)" :description="t(&quot;Select the hand you want to place.&quot;)"><HotwSelect v-model="side" :options="handOptions" :config="selectConfig" :disabled="locked || !(session || targetOnly.wheel)" :aria-label="t(&quot;Editing hand&quot;)" /></SettingRow>
-        <div class="hotw-setting hotw-range-row" bng-nav-priority-container><div class="hotw-setting-copy"><strong><HotwIcon name="hand" />{{t("Hand closure")}}</strong><span>{{t("Open or close the selected hand.")}}</span></div><div class="hotw-range"><HotwSlider :model-value="Math.round((draft[side].closure||0)*100)" min="-100" max="100" step="1" :disabled="locked || !session" :aria-label="t(&quot;Wheel hand closure&quot;)" @update:model-value="handClosureInput" @change="flushSoon" /><output>{{t(Math.round((draft[side].closure||0)*100))}}%</output></div></div>
-        <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move the hand or adjust its angle.&quot;)"><HotwSelect v-model="mode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Edit mode&quot;)" /></SettingRow>
-        <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Reduce movement for precision.&quot;)" switch-row><BngSwitch v-model="fine" :disabled="locked || !session" :aria-label="t(&quot;Fine adjustment&quot;)" /></SettingRow>
-      </fieldset>
-
+        <SupportProject v-if="splitContent && tab==='hands' && handTarget==='wheel'" :busy="supportBusy" @copy="copySupport" />
+      </div>
     </div>
 
-    <div v-if="state.available && tab==='arms'" class="hotw-body">
-      <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{t(activeMode==='position'?'Position':'Rotation')}}</span></h3>
-      <div class="hotw-setting hotw-placement-card">
-        <div class="hotw-edit-toggle">
-          <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the body position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
+    <div v-if="state.available && tab==='arms'" class="hotw-body hotw-editor-layout">
+      <div class="hotw-editor-primary">
+        <h3 class="hotw-section-title" data-hotw-section="position" tabindex="-1" :data-hotw-icon="activeMode==='position'?'move':'rotate'"><HotwIcon :name="activeMode==='position'?'move':'rotate'" /><span>{{t(activeMode==='position'?'Position':'Rotation')}}</span></h3>
+        <div class="hotw-setting hotw-placement-card">
+          <div class="hotw-edit-toggle">
+            <SettingRow icon="edit" :title="t(&quot;Editing mode&quot;)" :description="t(&quot;Turn on to adjust the body position.&quot;)" switch-row><BngSwitch :model-value="Boolean(session)" :disabled="locked" :aria-label="t(&quot;Enable editing&quot;)" @update:model-value="setEditing" /></SettingRow>
+          </div>
+          <div class="hotw-setting-copy" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((activeMode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
+          <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}">
+            <div class="hotw-grid-wrap"><HotwStickSurface ref="bodyGrid" class="hotw-grid" :disabled="!session||actionBusy||sizeBusy" @move="stickMove" @finish="flushSoon" :tabindex="!session || actionBusy || sizeBusy ? -1 : 0" :aria-disabled="!session || actionBusy || sizeBusy" role="group" :aria-label="t(&quot;Body placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface><div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(activeVector[activeAxes[0]]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(activeVector[activeAxes[1]]))}}</b></span></div></div>
+            <HotwAxes :vector="activeVector" :axes="activeAxes" :directions="activeDirections" :extent="activeExtent" :step="activeStep" :rotation="activeMode==='rotation'" :disabled="!session||actionBusy||sizeBusy||dragging" :format="format" :label="t(&quot;Placement&quot;)" @axis="axisInput" @change="flushSoon" />
+          </div>
         </div>
-        <div class="hotw-setting-copy" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}"><strong>{{t("Adjustment")}}</strong><span>{{t('Drag the grid in any direction. Use the slider for {axis}.',{axis:t((activeMode==='position'?'depth':'twist')==='depth'?'Depth':'Twist')})}}</span></div>
-        <div class="hotw-editor" :class="{'hotw-disabled':!session||actionBusy||sizeBusy}">
-          <div class="hotw-grid-wrap"><HotwStickSurface ref="bodyGrid" class="hotw-grid" :disabled="!session||actionBusy||sizeBusy" @move="stickMove" @finish="flushSoon" :tabindex="!session || actionBusy || sizeBusy ? -1 : 0" :aria-disabled="!session || actionBusy || sizeBusy" role="group" :aria-label="t(&quot;Body placement grid&quot;)" @keydown="keyDown" @pointerdown="startGrid" @pointermove="moveGrid" @pointerup="endGrid" @pointercancel="endGrid" @lostpointercapture="endGrid"><span class="hotw-point" :style="dotStyle"></span></HotwStickSurface><div class="hotw-readout"><span>{{t("Horizontal")}} <b>{{t(format(activeVector[activeAxes[0]]))}}</b></span><span>{{t("Vertical")}} <b>{{t(format(activeVector[activeAxes[1]]))}}</b></span></div></div>
-          <HotwAxes :vector="activeVector" :axes="activeAxes" :directions="activeDirections" :extent="activeExtent" :step="activeStep" :rotation="activeMode==='rotation'" :disabled="!session||actionBusy||sizeBusy||dragging" :format="format" :label="t(&quot;Placement&quot;)" @axis="axisInput" @change="flushSoon" />
-        </div>
+
       </div>
+      <div class="hotw-editor-options" v-bng-ui-nav-scroll.force="splitContent">
+        <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
+        <ScaleControl scope="body" :active="tab==='arms'" :disabled="locked" @busy="sizeBusy=$event" />
+        <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
+          <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move or rotate the seated driver before adjusting the hands.&quot;)"><HotwSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Body edit mode&quot;)" /></SettingRow>
+          <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Use smaller movement steps.&quot;)" switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" :aria-label="t(&quot;Fine body adjustment&quot;)" /></SettingRow>
+        </fieldset>
 
-      <h3 class="hotw-section-title" data-hotw-section="setup" tabindex="-1" data-hotw-icon="settings"><HotwIcon name="settings" /><span>{{t("Setup")}}</span></h3>
-      <ScaleControl scope="body" :active="tab==='arms'" :disabled="locked" @busy="sizeBusy=$event" />
-      <fieldset class="hotw-options" :disabled="locked || !session" :class="{'hotw-disabled':locked || !session}">
-        <SettingRow icon="move" :title="t(&quot;Edit mode&quot;)" :description="t(&quot;Move or rotate the seated driver before adjusting the hands.&quot;)"><HotwSelect v-model="armMode" :options="modeOptions" :config="selectConfig" :disabled="locked || !session" :aria-label="t(&quot;Body edit mode&quot;)" /></SettingRow>
-        <SettingRow icon="fine" :title="t(&quot;Fine adjustment&quot;)" :description="t(&quot;Use smaller movement steps.&quot;)" switch-row><BngSwitch v-model="armFine" :disabled="locked || !session" :aria-label="t(&quot;Fine body adjustment&quot;)" /></SettingRow>
-      </fieldset>
-
-      <h3 class="hotw-section-title" data-hotw-section="posture" tabindex="-1" data-hotw-icon="posture"><HotwIcon name="posture" /><span>{{t("Arm posture")}}</span></h3>
-      <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
-        <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
-          <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-width" />{{t("Elbow width")}}</strong><span>{{t("Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place. Choose a value, then Apply.")}}</span></div>
-          <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="widthDraft"  min="-0.25" max="0.25" step="0.01" :disabled="locked" :aria-label="t(&quot;Elbow width&quot;)" @input="widthInput" /><output>{{t(Math.round(widthDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !widthPending" :aria-label="t(&quot;Apply elbow width&quot;)" @click="applyWidth">{{t("Apply")}}</BngButton><span v-if="widthPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
-        </div>
-        <SettingRow icon="elbow-bend" :title="t(&quot;Natural elbows&quot;)" :description="t(&quot;Keep a bend when the wheel is far from the driver.&quot;)" switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked" :aria-label="t(&quot;Natural elbows&quot;)" @update:model-value="armOptionChanged" /></SettingRow>
-        <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':!draft.arms.natural}">
-          <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-bend" />{{t("Elbow bend")}}</strong><span>{{t("Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.")}}</span></div>
-          <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="bendDraft"  min="-0.25" max="0.25" step="0.01" :disabled="!draft.arms.natural || locked" :aria-label="t(&quot;Elbow bend&quot;)" @input="bendInput" /><output>{{t(Math.round(bendDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !draft.arms.natural || !bendPending" :aria-label="t(&quot;Apply elbow bend&quot;)" @click="applyBend">{{t("Apply")}}</BngButton><span v-if="bendPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
-        </div>
-      </fieldset>
-
-
+        <h3 class="hotw-section-title" data-hotw-section="posture" tabindex="-1" data-hotw-icon="posture"><HotwIcon name="posture" /><span>{{t("Arm posture")}}</span></h3>
+        <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
+          <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
+            <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-width" />{{t("Elbow width")}}</strong><span>{{t("Positive values spread both elbows outward; negative values bring them inward. Shoulders and hands stay in place. Choose a value, then Apply.")}}</span></div>
+            <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="widthDraft"  min="-0.25" max="0.25" step="0.01" :disabled="locked" :aria-label="t(&quot;Elbow width&quot;)" @input="widthInput" /><output>{{t(Math.round(widthDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !widthPending" :aria-label="t(&quot;Apply elbow width&quot;)" @click="applyWidth">{{t("Apply")}}</BngButton><span v-if="widthPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
+          </div>
+          <SettingRow icon="elbow-bend" :title="t(&quot;Natural elbows&quot;)" :description="t(&quot;Keep a bend when the wheel is far from the driver.&quot;)" switch-row><BngSwitch v-model="draft.arms.natural" :disabled="locked" :aria-label="t(&quot;Natural elbows&quot;)" @update:model-value="armOptionChanged" /></SettingRow>
+          <div class="hotw-setting hotw-range-row" bng-nav-priority-container :class="{'hotw-disabled':!draft.arms.natural}">
+            <div class="hotw-setting-copy"><strong><HotwIcon name="elbow-bend" />{{t("Elbow bend")}}</strong><span>{{t("Negative values move the shoulders farther from the wheel; higher values move them closer. Limited by arm reach. Choose a value, then Apply.")}}</span></div>
+            <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="bendDraft"  min="-0.25" max="0.25" step="0.01" :disabled="!draft.arms.natural || locked" :aria-label="t(&quot;Elbow bend&quot;)" @input="bendInput" /><output>{{t(Math.round(bendDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !draft.arms.natural || !bendPending" :aria-label="t(&quot;Apply elbow bend&quot;)" @click="applyBend">{{t("Apply")}}</BngButton><span v-if="bendPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
+          </div>
+        </fieldset>
 
 
-      <h3 class="hotw-section-title" data-hotw-section="legs" tabindex="-1" data-hotw-icon="leg-posture"><HotwIcon name="leg-posture" /><span>{{t("Leg posture")}}</span></h3>
-      <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
-        <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
-          <div class="hotw-setting-copy"><strong><HotwIcon name="leg-extension" />{{t("Leg extension")}}</strong><span>{{t("Allow extra reach toward the pedals. Choose a value, then Apply.")}}</span></div>
-          <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="extensionDraft" min="0" max="1" step="0.01" :disabled="locked" :aria-label="t(&quot;Leg extension&quot;)" @input="extensionInput" /><output>{{t(Math.round(extensionDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !extensionPending" :aria-label="t(&quot;Apply leg extension&quot;)" @click="applyExtension">{{t("Apply")}}</BngButton><span v-if="extensionPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
-        </div>
-      </fieldset>
 
+
+        <h3 class="hotw-section-title" data-hotw-section="legs" tabindex="-1" data-hotw-icon="leg-posture"><HotwIcon name="leg-posture" /><span>{{t("Leg posture")}}</span></h3>
+        <fieldset class="hotw-options" :disabled="locked" :class="{'hotw-disabled':locked}">
+          <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
+            <div class="hotw-setting-copy"><strong><HotwIcon name="leg-extension" />{{t("Leg extension")}}</strong><span>{{t("Allow extra reach toward the pedals. Choose a value, then Apply.")}}</span></div>
+            <div class="hotw-bend-controls"><div class="hotw-range"><HotwSlider :value="extensionDraft" min="0" max="1" step="0.01" :disabled="locked" :aria-label="t(&quot;Leg extension&quot;)" @input="extensionInput" /><output>{{t(Math.round(extensionDraft*100))}}%</output></div><BngButton :accent="ACCENTS.secondary" :disabled="locked || !extensionPending" :aria-label="t(&quot;Apply leg extension&quot;)" @click="applyExtension">{{t("Apply")}}</BngButton><span v-if="extensionPending && session" class="hotw-bend-notice" role="status">{{t("Apply this value before saving.")}}</span></div>
+          </div>
+        </fieldset>
+
+        <SupportProject v-if="splitContent" :busy="supportBusy" @copy="copySupport" />
+      </div>
     </div>
 
-    <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event" />
+    <FeetCalibration :footer-target="editorActions" :confirm-reset="confirmReset" v-show="tab==='feet' && !session && !actionBusy" :active="tab==='feet' && !session && !actionBusy" @busy="feetBusy=$event" @editing="footEditing=$event">
+      <template v-if="splitContent && tab==='feet'" #tail><SupportProject :busy="supportBusy" @copy="copySupport" /></template>
+    </FeetCalibration>
     <CharacterPanel v-if="tab==='character'" :confirm-reset="confirmReset" :disabled="Boolean(session) || actionBusy || playerLoading" @busy="characterBusy=$event" @passenger-state="acceptPassengerLinks">
       <template #settings>
       <h3 class="hotw-section-title" data-hotw-section="visibility" tabindex="-1" data-hotw-icon="eye"><HotwIcon name="eye" /><span>{{t("Visibility")}}</span></h3>
@@ -140,7 +161,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <SettingRow icon="head-straight" :title="t(&quot;Look straight ahead&quot;)" :description="t(&quot;Keep the head upright and level with the vehicle.&quot;)" passenger="animation.headStraight" switch-row><BngSwitch v-model="interfaceSettings.animation.headStraight" :aria-label="t(&quot;Look straight ahead&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Head follows camera&quot;)" :description="t(&quot;Look toward the camera&#x27;s position. With Look straight ahead on, the head only turns sideways.&quot;)" passenger="animation.headMovement" switch-row><BngSwitch v-model="interfaceSettings.animation.headMovement" :aria-label="t(&quot;Head follows camera&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="camera" :title="t(&quot;Follow first-person view&quot;)" :description="t(&quot;Turn the driver&#x27;s head and eyes in the direction you look from the driver camera.&quot;)" switch-row><BngSwitch v-model="interfaceSettings.animation.headView" :aria-label="t(&quot;Follow first-person view&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
-        <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('More immersive. Off by default because it may cause motion sickness.')" bold-description switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
+        <SettingRow icon="camera" :title="t('Anchor driver camera to head')" :description="t('More immersive. Turn off if you feel motion sick or prefer the original camera position.')" bold-description switch-row><BngSwitch v-model="interfaceSettings.animation.cameraAtHead" :aria-label="t('Anchor driver camera to head')" @update:model-value="interfaceChanged" /></SettingRow>
         <SettingRow icon="eye" :title="t(&quot;Eye animation&quot;)" :description="t(&quot;Animate subtle eye movements and follow the camera when enabled. Turn off to keep the eyes looking straight ahead.&quot;)" passenger="animation.eyes" switch-row><BngSwitch v-model="interfaceSettings.animation.eyes" :aria-label="t(&quot;Enable eye animation&quot;)" @update:model-value="interfaceChanged" /></SettingRow>
         <div class="hotw-setting hotw-range-row" bng-nav-priority-container>
           <div class="hotw-setting-copy"><strong><HotwIcon name="head-tilt" />{{t("Head tilt")}}</strong><span>{{t("Look down or up.")}}</span></div>
@@ -161,6 +182,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       </section>
 
       </template>
+      <template v-if="splitContent" #tail><SupportProject :busy="supportBusy" @copy="copySupport" /></template>
     </CharacterPanel>
 
     <div v-if="tab==='debug'" class="hotw-body">
@@ -194,23 +216,11 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
 
     </div>
 
-    <div class="hotw-support">
-      <div class="hotw-support-row">
-        <img class="hotw-coffee-logo" src="/ui/ui-vue/mods/hotw/assets/bmc-logo.png" alt="Buy Me a Coffee" width="512" height="512">
-        <div class="hotw-support-details">
-          <strong>{{t("Support the project")}}</strong>
-          <p>{{t("If you'd like to support the project and its development, you can buy me a coffee. Thank you!")}}</p>
-        </div>
-      </div>
-      <div class="hotw-support-link">
-        <span class="hotw-support-url">https://buymeacoffee.com/1matzh</span>
-        <BngButton class="hotw-copy-link" :accent="ACCENTS.secondary" :aria-label="t(&quot;Copy the Buy Me a Coffee support link&quot;)" @click="copySupport" :disabled="supportBusy">{{t("Copy link")}}</BngButton>
-      </div>
-    </div>
+    <SupportProject v-if="!splitContent" :busy="supportBusy" @copy="copySupport" />
 
     </div>
     </div>
-    <aside v-show="editing" class="hotw-editor-footer" :aria-label="t(&quot;Editing actions&quot;)">
+    <aside ref="editorFooter" v-show="editing" class="hotw-editor-footer" :aria-label="t(&quot;Editing actions&quot;)">
       <div ref="editorActions">
         <TargetPicker v-if="handEditing" :key="menuPlayer" :kind="handTarget" :side="handTarget==='wheel' ? side : undefined"
           :editor="activeHandEditor" :disabled="locked || contactBusy || !interfaceSettings.general.enabled"
@@ -249,6 +259,7 @@ import TargetPicker from './TargetPicker.vue'
 import CharacterPanel from './CharacterPanel.vue'
 import PassengerToggle from './PassengerToggle.vue'
 import ScaleControl from './ScaleControl.vue'
+import SupportProject from './SupportProject.vue'
 
 const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true},animation:{eyes:true,headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
 function acceptPassengerLinks(data){if(data.links&&!passengerLinkBusy.value)passengerLinks.value=data.links}
@@ -314,12 +325,31 @@ const pedalStatus=ref(null)
 async function refreshPedalStatus(){const player=menuPlayer.value;try{const data=check(await lua('getPedalSettings'));if(!disposed&&player===menuPlayer.value)pedalStatus.value=data.available?data:null}catch(e){error(e)}}
 const handOptions=[{label:'Left hand',value:'L'},{label:'Right hand',value:'R'}],modeOptions=[{label:'Move',value:'position'},{label:'Rotate',value:'rotation'}]
 const empty=()=>({L:{position:[0,0,0],rotation:[0,0,0],closure:0},R:{position:[0,0,0],rotation:[0,0,0],closure:0},arms:{position:[0,0,0],rotation:[0,0,0],natural:true,bend:.08,elbowWidth:0,legExtension:0}})
-const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,cameraAtHead:false,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
+const defaultInterface=()=>({general:{enabled:true,limitLimbStretch:false,language:'auto'},visibility:{hands:true,arms:true,body:true,upperBody:true,lowerBody:true,head:true},animation:{eyes:true,headPhysics:true,headMovement:false,headView:true,cameraAtHead:true,headStraight:true,headTilt:0,steering:true,pedals:true,shifting:true,handbrake:true,horn:true,relaxed:false},debug:{enabled:false,values:true,targets:true,skeleton:true,wheel:false}}),copy=value=>JSON.parse(JSON.stringify(value))
 function handClosureInput(value){if(!session.value||locked.value)return;draft.value[side.value].closure=Math.max(-1,Math.min(1,Number(value)/100));schedule()}
 function normalize(value){const result=empty();for(const hand of ['L','R'])for(const field of ['position','rotation'])if(value?.[hand]?.[field])result[hand][field]=[...value[hand][field]];for(const hand of ['L','R'])result[hand].closure=Number(value?.[hand]?.closure??0);if(value?.arms){for(const field of ['position','rotation'])if(value.arms[field])result.arms[field]=[...value.arms[field]];result.arms.natural=value.arms.natural!==false;result.arms.bend=Number(value.arms.bend??.08);result.arms.elbowWidth=Number(value.arms.elbowWidth??0);result.arms.legExtension=Number(value.arms.legExtension??0)}return result}
 
 const state=ref({available:false}),draft=ref(empty()),session=ref(null),message=ref(''),interfaceSettings=ref(defaultInterface())
 const tab=ref('arms'),side=ref('L'),mode=ref('position'),fine=ref(false),armMode=ref('position'),armFine=ref(false),wheelGrid=ref(null),bodyGrid=ref(null),panel=ref(null),content=ref(null),tabList=ref(null)
+const expanded=ref(false),panelWidth=ref(0),panelHeight=ref(0),editorFooter=ref(null),footerHeight=ref(0)
+const twoColumns=computed(()=>expanded.value && panelWidth.value>=680 && panelHeight.value>=550)
+const splitContent=computed(()=>twoColumns.value && tab.value!=='debug' && (tab.value!=='arms' || state.value.available))
+let panelObserver
+onMounted(()=>{
+  panelObserver=new ResizeObserver(entries=>{
+    for(const entry of entries){
+      if(entry.target===editorFooter.value){
+        footerHeight.value=entry.borderBoxSize[0].blockSize
+      }else{
+        panelWidth.value=entry.contentRect.width
+        panelHeight.value=entry.contentRect.height
+      }
+    }
+  })
+  panelObserver.observe(panel.value)
+  panelObserver.observe(editorFooter.value,{box:'border-box'})
+})
+onBeforeUnmount(()=>panelObserver?.disconnect())
 const selectedContact=computed(()=>tab.value==='hands'?contactEditors[handTarget.value]:undefined)
 const activeHandEditor=computed(()=>handTarget.value==='wheel' ? session.value ?? 0 : selectedContact.value?.editor.value?.session ?? 0)
 const handEditing=computed(()=>tab.value==='hands'&&(Boolean(session.value)||Object.keys(targetOnly.value).length>0||Object.values(contactEditors).some(item=>item.editor.value?.session)))
@@ -375,8 +405,31 @@ function collectSections(){const next=sectionElements().map(element=>({id:elemen
 function queueSections(){if(sectionRequest===null)sectionRequest=requestAnimationFrame(()=>{sectionRequest=null;collectSections()})}
 
 function sectionElements(){return [...(content.value?.querySelectorAll('h3[data-hotw-section]')||[])].filter(element=>element.getClientRects().length>0)}
-function updateSection(){if(sectionJump){activeSection.value=sectionJump;return}const area=content.value;if(!area)return;const elements=sectionElements();if(!elements.length)return;const top=area.getBoundingClientRect().top+16;let current=elements[0];for(const element of elements)if(element.getBoundingClientRect().top<=top)current=element;if(area.scrollHeight-area.scrollTop-area.clientHeight<2&&area.scrollTop>0)current=elements[elements.length-1];activeSection.value=current.dataset.hotwSection}
-function goToSection(id){const element=sectionElements().find(e=>e.dataset.hotwSection===id),area=content.value;if(!element||!area)return;sectionJump=id;area.scrollTo({top:area.scrollTop+element.getBoundingClientRect().top-area.getBoundingClientRect().top-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});element.focus({preventScroll:true});activeSection.value=id}
+function scrollArea(){
+  if(!splitContent.value)return content.value
+  return [...(content.value?.querySelectorAll('.hotw-editor-options')||[])].find(element=>element.getClientRects().length)
+}
+function updateSection(event){
+  const area=scrollArea()
+  if(!area || (event && event.target!==area))return
+  if(sectionJump){activeSection.value=sectionJump;return}
+  const elements=sectionElements().filter(element=>area.contains(element))
+  if(!elements.length)return
+  const top=area.getBoundingClientRect().top+16
+  let current=elements[0]
+  for(const element of elements)if(element.getBoundingClientRect().top<=top)current=element
+  if(area.scrollHeight-area.scrollTop-area.clientHeight<2&&area.scrollTop>0)current=elements[elements.length-1]
+  activeSection.value=current.dataset.hotwSection
+}
+function goToSection(id){
+  const element=sectionElements().find(e=>e.dataset.hotwSection===id)
+  if(!element)return
+  const area=splitContent.value ? element.closest('.hotw-editor-options,.hotw-character-list') : content.value
+  sectionJump=id
+  if(area)area.scrollTo({top:area.scrollTop+element.getBoundingClientRect().top-area.getBoundingClientRect().top-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+  element.focus({preventScroll:true})
+  activeSection.value=id
+}
 const bendDraft=ref(.08),bendPending=ref(false),widthDraft=ref(0),widthPending=ref(false),extensionDraft=ref(0),extensionPending=ref(false)
 const sizeBusy=ref(false)
 const actionBusy=ref(false),updating=ref(false),dragging=ref(false),locked=computed(()=>playerLoading.value||confirming.value||actionBusy.value||dragging.value||switchingHandTarget.value||finishingHands.value||sizeBusy.value||targetBusy.value)
@@ -478,8 +531,8 @@ function setEditing(enabled){
 async function changeHandTarget(value){
   if(value===handTarget.value||locked.value||contactBusy.value)return
   const keepEditing=handEditing.value
-  const area=content.value,heading=sectionElements().find(e=>e.dataset.hotwSection==='setup')
-  const offset=heading?heading.getBoundingClientRect().top-area.getBoundingClientRect().top:null,top=area.scrollTop
+  const area=scrollArea(),heading=sectionElements().find(e=>e.dataset.hotwSection==='setup')
+  const offset=area&&heading?heading.getBoundingClientRect().top-area.getBoundingClientRect().top:null,top=area?.scrollTop||0
   switchingHandTarget.value=true
   try{
     await flush()
@@ -494,7 +547,12 @@ async function changeHandTarget(value){
   }catch(e){error(e)}finally{
     await nextTick()
     const next=sectionElements().find(e=>e.dataset.hotwSection==='setup')
-    const restore=()=>{area.scrollTo({top:next&&offset!==null?area.scrollTop+next.getBoundingClientRect().top-area.getBoundingClientRect().top-offset:top,behavior:'auto'});updateSection()}
+    const restore=()=>{
+      const currentArea=scrollArea()
+      if(!currentArea)return
+      currentArea.scrollTo({top:next&&offset!==null?currentArea.scrollTop+next.getBoundingClientRect().top-currentArea.getBoundingClientRect().top-offset:top,behavior:'auto'})
+      updateSection()
+    }
     restore();await new Promise(resolve=>requestAnimationFrame(resolve));restore()
     switchingHandTarget.value=false
   }
@@ -568,7 +626,7 @@ async function resetEditing(){
 }
 async function reset(){if(locked.value||!session.value)return;const id=session.value,scope=tab.value;if(!await confirmReset(scope==='arms'?'body':'hands')||disposed||session.value!==id||tab.value!==scope)return;actionBusy.value=true;pending=null;if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null}try{await paintBusy('Resetting, please wait...');if(inflight)await inflight;if(disposed)return;const data=check(await lua(tab.value==='arms'?'resetArmEditor':'resetHandEditor',session.value));bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);notify('Default settings restored. Save to keep this change.')}catch(e){error(e)}finally{if(!disposed)actionBusy.value=false}}
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
-watch(tab,async value=>{cancelSectionJump();if(value==='debug')refreshPedalStatus();await nextTick();collectSections();content.value?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
+watch(tab,async value=>{cancelSectionJump();if(value==='debug')refreshPedalStatus();await nextTick();collectSections();scrollArea()?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
 watch(()=>state.value.vehicleId,(id,previous)=>{if(previous!=null&&id!==previous&&!finishingHands.value)discardTargetOnly(menuPlayer.value)})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
@@ -601,6 +659,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   --field: #151920;
   --border: rgba(174, 180, 188, .14);
   box-sizing: border-box;
+  position: relative;
   width: 100%;
   padding: 0;
   display: flex;
@@ -616,6 +675,13 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   overflow: hidden;
 }
 .hotw-panel * { box-sizing: border-box; }
+@media (min-width: 900px) {
+  .pause-layout .menu-content .menu-content-main > .menu-content-card-1:has(.hotw-panel.hotw-expanded) { width: min(920px,100%); }
+  .hotw-panel.hotw-expanded { max-width: 920px; }
+}
+@media (max-width: 899px) {
+  .hotw-header .hotw-expand { display: none; }
+}
 .hotw-panel.focus-visible::before,.hotw-panel .focus-visible:not(.bng-select):not(.bng-switch):not(.bng-slider-container):not(.bng-button)::before,.hotw-panel .bng-button[bng-no-nav].focus-visible::before { display: none !important; }
 .hotw-panel.focus-visible,.hotw-panel:focus-visible,.hotw-panel .focus-visible,.hotw-panel :focus-visible { outline: none; }
 .hotw-navigation { flex: none; padding: 18px 18px 0; }
@@ -623,6 +689,10 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 [data-hotw-section]:focus { outline: none; }
 .hotw-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 2px 0 20px; }
 .hotw-header h2 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -.4px; }
+.hotw-expand { display: grid; place-items: center; align-self: center; flex: none; width: 32px; height: 30px; margin-inline-start: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--muted); cursor: pointer; }
+.hotw-expand .hotw-icon { width: 18px; height: 18px; }
+.hotw-expand:hover,.hotw-expand:focus-visible,.hotw-expand.focus-visible { border-color: var(--accent); color: #fff; }
+.hotw-expand:disabled { opacity: .45; cursor: default; }
 .hotw-version { color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 500; white-space: nowrap; }
 .hotw-tab-navigation { display: flex; align-items: stretch; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
 .hotw-tab-hint { flex: 0 0 24px; display: grid; place-items: center; pointer-events: none; user-select: none; }
@@ -644,7 +714,24 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-section-title .hotw-icon { width: 20px; height: 20px; --bng-icon-size: 20px; font-size: 20px; flex: 0 0 20px; color: inherit; --bng-icon-color: currentColor; }
 .hotw-group-title { display: flex; align-items: center; gap: 8px; margin: 16px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hotw-group-title .hotw-icon { width: 18px; height: 18px; }
-.hotw-body > .hotw-section-title:first-child { margin-top: 0; }
+.hotw-body > .hotw-section-title:first-child,.hotw-editor-primary > .hotw-section-title:first-child { margin-top: 0; }
+.hotw-scroll.hotw-split-content { overflow: clip; padding-bottom: 0; }
+.hotw-split-content .hotw-player-content { height: 100%; }
+.hotw-split-content .hotw-editor-layout { display: grid; height: 100%; grid-template: minmax(0,1fr) / repeat(2,minmax(0,1fr)); gap: 18px; }
+.hotw-split-content .hotw-editor-options,
+.hotw-split-content .hotw-character-list { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--accent) var(--field); padding: 0 6px 18px 0; }
+.hotw-split-content .hotw-editor-options > .hotw-section-title:first-child,
+.hotw-split-content .hotw-passengers > .hotw-section-title:first-child { margin-top: 0; }
+.hotw-split-content .hotw-editor-primary:not(.hotw-character-list),
+.hotw-split-content .hotw-placement-card { display: flex; flex-direction: column; min-height: 0; }
+.hotw-split-content .hotw-editor-options { margin-bottom: var(--hotw-footer-space,0px); }
+.hotw-split-content .hotw-placement-card { flex: 1 1 auto; margin-bottom: 10px; }
+.hotw-split-content .hotw-editor {
+  --hotw-grid-size: min(calc(100cqw - 70px),max(75px,calc(100cqh - 38px)));
+  display: flex; justify-content: center; flex: 1 1 auto; min-height: 0; container-type: size;
+}
+.hotw-split-content .hotw-grid-wrap { flex: 0 0 var(--hotw-grid-size); }
+.hotw-split-content .hotw-axes { flex: 0 0 56px; align-self: flex-start; height: calc(var(--hotw-grid-size) + 38px); }
 .hotw-options { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
 .hotw-setting { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
 .hotw-options .hotw-setting { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 16px; align-items: center; }
@@ -699,6 +786,7 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
 .hotw-panel .hotw-footer > .bng-button { flex: 1; min-width: 0; }
 .hotw-editor-footer { flex: none; max-height: 45%; overflow: auto; padding: 12px 18px; background: #1b2028; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px #0003; }
+.hotw-split-content + .hotw-editor-footer { position: absolute; inset-inline-end: 18px; bottom: 10px; width: calc((100% - 54px) / 2); padding: 12px; border: 1px solid var(--border); border-radius: 7px; box-shadow: none; }
 .hotw-editor-footer .hotw-actions { margin: 0; padding: 0; border: 0; }
 .hotw-panel .bng-button { min-width: 0; max-width: 100%; white-space: normal; }
 .hotw-grid-wrap { min-width: 0; }
