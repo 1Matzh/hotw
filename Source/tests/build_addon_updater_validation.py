@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 import json
 ROOT=Path(__file__).resolve().parents[2]
-with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as source,ZipFile(ROOT/'Dist/hotw-updater-test.zip','w',ZIP_DEFLATED)as output:
+with ZipFile(ROOT/'Dist/hotw-100.zip')as source,ZipFile(ROOT/'Dist/hotw-updater-test.zip','w',ZIP_DEFLATED)as output:
     for entry in source.infolist():
         data=source.read(entry)
         if entry.filename=='scripts/hotw/modScript.lua':data+=b"\nextensions.load('hotwAddonUpdateTest')\nsetExtensionUnloadMode('hotwAddonUpdateTest','manual')\n"

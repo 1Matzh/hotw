@@ -11,7 +11,7 @@ layout=json.loads((root/'package-layout.json').read_text())
 files={p.relative_to(mod).as_posix():p for p in mod.rglob('*')if p.is_file()}
 version=json.loads((mod/'mod_info/handsonthewheel/info.json').read_text())['version']
 parser=argparse.ArgumentParser()
-parser.add_argument('--archive',type=Path,default=root.parent/'Dist'/('hotw-'+version+'.zip'))
+parser.add_argument('--archive',type=Path,default=root.parent/'Dist/hotw-100.zip')
 parser.add_argument('--bundle-characters',action='store_true',default=None)
 parser.add_argument('--local-metadata',action='store_true')
 args=parser.parse_args()

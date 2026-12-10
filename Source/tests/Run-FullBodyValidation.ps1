@@ -14,7 +14,6 @@ New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 $started=Get-Date
 $gameProcess=$null
 $report=$null
-$stableArchive='hotw-0.4.1.zip'
 $originalFiles=@{}
 foreach ($relative in @('settings/settings.json','settings/game-settings.json','settings/postfxSettings.postfx','settings/hotw/wheels.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json')) {
   $path=Join-Path $userRoot $relative
@@ -52,7 +51,7 @@ try {
     if ($null -ne $originalFiles[$path]) { [IO.File]::WriteAllBytes($path,$originalFiles[$path]) }
     elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
   }
-  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot -ArchiveName $stableArchive
+  & "$root/Source/tools/Install.ps1" -UserFolder $userRoot
   foreach($name in @('legs_retracted_side','legs_retracted_front','feet_disabled','feet_editor','feet_saved','feet_unknown','interior','external','displaced','steering','bastion','moving','braking','impact','native_pose_mismatch','elbow_wide_bus','elbow_narrow_bus','look_down','neck_external','replay_live','replay_playback','pedals_throttle','pedals_brake','pedals_return','pedals_reset','etkc_throttle','etkc_brake','clutch_1','clutch_2','clutch_3')) {
     $path=Join-Path $userRoot "settings/hotw_fullbody_$name.png"
     if((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path).LastWriteTime -gt $started) {

@@ -5,7 +5,7 @@ from pathlib import Path
 import argparse
 from zipfile import ZipFile,ZIP_DEFLATED
 ROOT=Path(__file__).resolve().parents[2]
-parser=argparse.ArgumentParser();parser.add_argument('--archive',default='hotw-1.0.0.zip');args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--archive',default='hotw-100.zip');args=parser.parse_args()
 with ZipFile(ROOT/'Dist'/args.archive)as source,ZipFile(ROOT/'Dist/hotw-shared-rig-test.zip','w',ZIP_DEFLATED)as target:
  for name in source.namelist():
   data=source.read(name)

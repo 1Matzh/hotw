@@ -15,7 +15,7 @@ paths +=[MOD/entries['senna']['thumbnail'].lstrip('/')]
 overlay={p.relative_to(MOD).as_posix():p.read_bytes()for p in paths if p.is_file()}
 overlay['hotw/characters.json']=json.dumps(catalog).encode()
 overlay['lua/ge/extensions/hotwOriginalValidation.lua']=(ROOT/'Source/tests/game_proportion_validation.lua').read_bytes()
-with ZipFile(ROOT/'Dist/hotw-1.0.0.zip')as source,ZipFile(ROOT/'Dist/hotw-original-driver-test.zip','w',ZIP_DEFLATED)as target:
+with ZipFile(ROOT/'Dist/hotw-100.zip')as source,ZipFile(ROOT/'Dist/hotw-original-driver-test.zip','w',ZIP_DEFLATED)as target:
  for name in source.namelist():
   if name in overlay:continue
   data=source.read(name)

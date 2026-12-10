@@ -81,7 +81,7 @@ end
 allowed=('hotw/','lua/common/hotw/','lua/vehicle/extensions/hotw/',
          'mod_info/handsonthewheel/','scripts/hotw/','ui/ui-vue/mods/hotw/',
          'shaders/common/postFx/hotw/')
-with ZipFile(root.parent/'Dist/hotw-0.4.1.zip') as z:
+with ZipFile(root.parent/'Dist/hotw-100.zip') as z:
     for n in z.namelist():
         assert n=='lua/ge/extensions/hotw.lua' or n.startswith(allowed),n
         assert '..' not in n.split('/') and not n.startswith('/'),n

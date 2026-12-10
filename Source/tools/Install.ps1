@@ -5,8 +5,7 @@
 param([string]$UserFolder, [string]$ArchiveName)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$version = (Get-Content -LiteralPath (Join-Path $projectRoot 'Source/mod/mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
-$releaseName = "hotw-$version.zip"
+$releaseName = 'hotw-100.zip'
 if (-not $ArchiveName) { $ArchiveName = $releaseName }
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 $archivePath = Join-Path (Join-Path $projectRoot 'Dist') $ArchiveName
@@ -29,7 +28,7 @@ if (Test-Path -LiteralPath (Join-Path $userRoot 'current\mods')) {
 } else { throw "Cannot find an existing mods folder under $userRoot" }
 $destination = Join-Path $modsRoot $releaseName
 $legacyArchives = @(Get-ChildItem -LiteralPath $modsRoot -File -Filter '*.zip' | Where-Object {
-  $_.FullName -ne $destination -and $_.Name -match '^(?:handsonthewheels?(?:[-.].*)?|hotw-[0-9].*)\.zip$'
+  $_.FullName -ne $destination -and $_.Name -match '^(?:handsonthewheels?(?:[-.].*)?|hotw(?:-[0-9].*)?)\.zip$'
 })
 $archiveHash = (Get-FileHash -LiteralPath $archivePath).Hash
 $previousArchives = @(@($destination) + @($legacyArchives | ForEach-Object FullName)) | Where-Object { (Test-Path -LiteralPath $_) -and (Get-FileHash -LiteralPath $_).Hash -ne $archiveHash }

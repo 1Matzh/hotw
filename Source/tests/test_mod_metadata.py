@@ -78,8 +78,7 @@ end
 assert(#messages==4) -- One original error plus three stock debug messages.
 assert(states==6 and #notifications==6)
 ''')
-version=info['version']
-archive=root.parent/'Dist'/f'hotw-{version}.zip'
+archive=root.parent/'Dist'/'hotw-100.zip'
 with ZipFile(archive) as z:
     assert not any(name.lower().startswith('mod_info/') for name in z.namelist())
 print('PASS: local metadata resolves through stock activation/deactivation and the repository ZIP omits local metadata.')

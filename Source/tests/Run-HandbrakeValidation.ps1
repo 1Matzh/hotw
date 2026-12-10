@@ -6,7 +6,7 @@ $testProject=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $testUser='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 if(Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue){throw 'Game must be closed before validation'}
 $testArchive=Join-Path $testProject 'Dist/hotw-handbrake-test.zip'
-Copy-Item -LiteralPath (Join-Path $testProject 'Dist/hotw-1.0.0.zip') -Destination $testArchive -Force
+Copy-Item -LiteralPath (Join-Path $testProject 'Dist/hotw-100.zip') -Destination $testArchive -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=[IO.Compression.ZipFile]::Open($testArchive,[IO.Compression.ZipArchiveMode]::Update)
 try {

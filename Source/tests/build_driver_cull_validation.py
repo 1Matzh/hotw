@@ -44,4 +44,4 @@ def build(base,output,variant,characters=None):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('variant',choices=['before','after']);p.add_argument('--characters',nargs='+');a=p.parse_args()
-    build(ROOT/'Dist/hotw-1.0.0.zip',ROOT/('Dist/hotw-cull-'+a.variant+'.zip'),a.variant,a.characters)
+    build(ROOT/'Dist/hotw-100.zip',ROOT/('Dist/hotw-cull-'+a.variant+'.zip'),a.variant,a.characters)

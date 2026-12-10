@@ -6,8 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 import json
 root=Path(__file__).resolve().parents[2]
-version=json.loads((root/'Source/mod/mod_info/handsonthewheel/info.json').read_text())['version']
-with ZipFile(root/f'Dist/hotw-{version}.zip')as source,ZipFile(root/'Dist/hotw-horn-test.zip','w',ZIP_DEFLATED)as target:
+with ZipFile(root/'Dist/hotw-100.zip')as source,ZipFile(root/'Dist/hotw-horn-test.zip','w',ZIP_DEFLATED)as target:
  for entry in source.infolist():
   data=source.read(entry)
   if entry.filename=='scripts/hotw/modScript.lua':data+=b"\nsetExtensionUnloadMode('hotwHornTest','manual')\nextensions.load('hotwHornTest')\n"

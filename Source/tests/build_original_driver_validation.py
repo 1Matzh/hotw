@@ -6,7 +6,7 @@
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parents[2]
-with ZipFile(root/'Dist/hotw-1.0.0.zip')as source,ZipFile(root/'Dist/hotw-original-driver-test.zip','w',ZIP_DEFLATED)as target:
+with ZipFile(root/'Dist/hotw-100.zip')as source,ZipFile(root/'Dist/hotw-original-driver-test.zip','w',ZIP_DEFLATED)as target:
  for name in source.namelist():
   data=source.read(name)
   if name=='scripts/hotw/modScript.lua':data+=b"\nextensions.load('hotwOriginalValidation')\nsetExtensionUnloadMode('hotwOriginalValidation','manual')\n"

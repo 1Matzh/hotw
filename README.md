@@ -2,7 +2,7 @@
 
 Hands on the Wheel adds a configurable full-body driver to BeamNG.drive. The driver's hands and feet follow the steering wheel, pedals, shifter, handbrake, and horn. Open **Pause → Mods → HOTW Settings** to configure the mod.
 
-The build generates a versioned HOTW ZIP in `Dist/`. Install the ZIP in the BeamNG user folder's `mods` directory. For the tested rendering setup, see [Motion blur by material](Source/docs/MOTION-BLUR-BY-MATERIAL.md).
+The build generates `Dist/hotw-100.zip`. Use that filename for every BeamNG repository update. For a manual install, place the ZIP in the BeamNG user folder's `mods` directory. For the tested rendering setup, see [Motion blur by material](Source/docs/MOTION-BLUR-BY-MATERIAL.md).
 
 ## In-game settings
 

@@ -7,8 +7,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $modRoot = Join-Path $projectRoot 'Source\mod'
-$version = (Get-Content -LiteralPath (Join-Path $modRoot 'mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
-if (-not $ArchiveName) { $ArchiveName = "hotw-$version.zip" }
+$releaseName = 'hotw-100.zip'
+if (-not $ArchiveName) { $ArchiveName = $releaseName }
 if ($ArchiveName -ne [IO.Path]::GetFileName($ArchiveName) -or -not $ArchiveName.EndsWith('.zip')) { throw 'ArchiveName must be a ZIP filename.' }
 $distRoot = Join-Path $projectRoot 'Dist'
 $archivePath = Join-Path $distRoot $ArchiveName
@@ -94,4 +94,8 @@ try {
 } finally {
   if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath }
 }
-Get-FileHash -LiteralPath $archivePath -Algorithm SHA256
+$hash = Get-FileHash -LiteralPath $archivePath -Algorithm SHA256
+if ($ArchiveName -eq $releaseName) {
+  "$($hash.Hash.ToLowerInvariant())  $releaseName" | Set-Content -LiteralPath "$archivePath.sha256" -Encoding ASCII
+}
+$hash

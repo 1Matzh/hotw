@@ -8,9 +8,10 @@ $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $userRoot='G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current'
 $evidence=Join-Path $root 'Source/experiments/ui-grip'
 if(Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue){throw 'Close BeamNG before validation.'}
-$version=(Get-Content -LiteralPath (Join-Path $root 'Source/mod/mod_info/handsonthewheel/info.json') -Raw | ConvertFrom-Json).version
-if($InstalledArchiveName -and $InstalledArchiveName -notmatch '^hotw-\d+\.\d+\.\d+\.zip$'){throw 'Invalid installed HOTW archive name.'}
-$installed=if($InstalledArchiveName){Join-Path $userRoot "mods/gameplay/$InstalledArchiveName"}else{Join-Path $userRoot "mods/gameplay/hotw-$version.zip"}
+if($InstalledArchiveName -and $InstalledArchiveName -notmatch '^hotw-(?:100|\d+\.\d+\.\d+)\.zip$'){throw 'Invalid installed HOTW archive name.'}
+$archiveName=if($InstalledArchiveName){$InstalledArchiveName}else{'hotw-100.zip'}
+$installed=Join-Path $userRoot "mods/$archiveName"
+if(-not(Test-Path -LiteralPath $installed)){$installed=Join-Path $userRoot "mods/gameplay/$archiveName"}
 if(-not $InstalledArchiveName -and -not(Test-Path -LiteralPath $installed)){$installed=Join-Path $userRoot 'mods/gameplay/hotw-0.4.1.zip'}
 if(-not(Test-Path -LiteralPath $installed)){throw 'Installed HOTW archive not found.'}
 $backup=Join-Path $evidence 'installed-before-validation.zip'

@@ -7,9 +7,8 @@ import sys
 import json
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parents[2]
-version=json.loads((root/'Source/mod/mod_info/handsonthewheel/info.json').read_text(encoding='utf-8'))['version']
 archive=root/('Source/experiments/ui-grip/installed-before-validation.zip'if '--baseline-installed' in sys.argv else
-              f'Dist/hotw-{version}-bundled-test.zip' if '--bundle-characters' in sys.argv else f'Dist/hotw-{version}.zip')
+              'Dist/hotw-bundled-test.zip' if '--bundle-characters' in sys.argv else 'Dist/hotw-100.zip')
 with ZipFile(archive)as source,ZipFile(root/'Dist/hotw-tab-navigation-test.zip','w',ZIP_DEFLATED)as out:
     for n in source.infolist():
         data=source.read(n)

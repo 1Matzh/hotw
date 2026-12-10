@@ -11,7 +11,7 @@ $gameRoot='G:/SteamLibrary/steamapps/common/BeamNG.drive'
 if(Get-Process -Name 'BeamNG.drive.x64','BeamNG.drive' -ErrorAction SilentlyContinue){throw 'Close BeamNG before validation.'}
 $testArchive=Join-Path $root 'Dist/hotw-hand-refinement-test.zip'
 $testHash=(Get-FileHash -LiteralPath $testArchive).Hash
-$installed=Join-Path $userRoot 'mods/hotw-1.0.0.zip'
+$installed=Join-Path $userRoot 'mods/hotw-100.zip'
 $packages=@{};$snapshot=@{};$game=$null
 foreach($relative in @('settings/hotw_hand_anchor_request.json','mods/db.json','settings/settings.json','settings/game-settings.json','settings/hotw/wheels.json','settings/hotw/body.json','settings/hotw/hands.json','settings/hotw/feet.json','settings/hotw/interface.json','settings/hotw/pedals.json','settings/hotw/character.json','settings/hotw/passengers.json')){
  $path=Join-Path $userRoot $relative
@@ -25,7 +25,7 @@ try{
   foreach($entry in $database.mods.PSObject.Properties){$entry.Value.active=($entry.Value.modID -eq 'HANDSONTHEWHEEL')}
   [IO.File]::WriteAllText($databasePath,($database | ConvertTo-Json -Depth 80),[Text.UTF8Encoding]::new($false))
  }
- foreach($relative in @('mods/hotw-1.0.0.zip','mods/gameplay/hotw-1.0.0.zip')){
+ foreach($relative in @('mods/hotw-100.zip','mods/gameplay/hotw-100.zip')){
   $path=[IO.Path]::GetFullPath((Join-Path $userRoot $relative))
   if(-not $path.StartsWith($userRoot+[IO.Path]::DirectorySeparatorChar)){throw 'Unexpected package path.'}
   if(Test-Path -LiteralPath $path){

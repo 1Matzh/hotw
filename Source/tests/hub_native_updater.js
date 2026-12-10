@@ -6,7 +6,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
 const user=process.argv[2],root=path.resolve('.'),reportPath=path.join(root,'temp/addon-updater/native-http.json')
 const session=JSON.parse(fs.readFileSync(path.join(user,'settings/hotw_auto_update_session.json'))),url=new URL(session.url),token=new URLSearchParams(url.hash.slice(1)).get('session')
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
-const addon=path.join(user,'mods/hotw-hub-addon-1.0.0.zip'),base=path.join(user,'mods/hotw-1.0.0.zip')
+const addon=path.join(user,'mods/hotw-hub-addon-1.0.0.zip'),base=path.join(user,'mods/hotw-100.zip')
 const before={addon:hash(addon),base:hash(base)}
 function request(method,body){return new Promise((resolve,reject)=>{
  const bytes=body===undefined?'':JSON.stringify(body),req=http.request(url.origin+'/addon-update',{method,headers:{Origin:url.origin,Authorization:'Bearer '+token,'Content-Length':Buffer.byteLength(bytes)}},response=>{
