@@ -25,7 +25,8 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
         <BngButton :accent="ACCENTS.secondary" :disabled="busy" @click="run('openCharacterFolder')">{{t('Open characters folder')}}</BngButton>
         <BngButton v-if="folder.canChangeFolder" :accent="ACCENTS.outlined" :aria-expanded="editing" :disabled="busy" @click="editing=!editing">{{t('Change folder')}}</BngButton>
       </div>
-      <p v-if="!folder.canChangeFolder">{{t('Update HOTW Hub to change the characters folder.')}}</p>
+      <p v-if="folder.customFolderUnavailable" class="hub-cache-warning" role="status">{{t('This addon uses the default folder until it is updated.')}}</p>
+      <p v-if="!folder.canChangeFolder">{{t('Open HOTW Hub and select Update addon to enable custom folders.')}}</p>
 
       <div v-if="editing" class="hub-folder-editor">
         <label for="hotw-folder-path">{{t('New folder')}}</label>

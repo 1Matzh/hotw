@@ -46,7 +46,7 @@ local function details(path)
   return {success=true,relative=relative,path=user:gsub('[\\/]+$','')..separator..relative:gsub('/',separator),
     cacheRisk=not relative:lower():match('^settings/'),recommended=recommended:sub(2,-2)}
 end
-function M.state()return details(M.root())end
+function M.state(useDefault) return details(useDefault and legacy or M.root()) end
 function M.preview(value)
   local path=normalize(value)
   return path and details(path) or {success=false,message='Choose a folder inside the BeamNG user folder.'}

@@ -34,6 +34,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.triggerGameEvent=name=>{for(const handler of [...(handlers.get(name)||[])])handler()};
   window.installedCharacterCount=characters.length;
   window.hubAddonInstalled=true;
+  window.hubCanChangeFolder=true;
   let characterFolder='hotw/characters';
   const folderInfo=relative=>({success:true,relative,path:'C:/BeamNG.drive/current/'+relative,cacheRisk:!relative.startsWith('settings/'),recommended:'settings/hotw/characters',canChangeFolder:true});
   const cameraModes=['DynamicDriverCamera','enhanceddriver'];
@@ -78,7 +79,9 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
     else splitPlayers.find(entry=>entry.player===player).character=args[0];
    }
    if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,hubAvailable:hubAddonInstalled,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver,players:splitPlayers.length?splitPlayers.map(player=>({...player,character:player.player===0?driver:player.character})):undefined});
-   if(name==='getCharacterHubInfo')return cb(folderInfo(characterFolder));
+   if(name==='getCharacterHubInfo')return cb(hubCanChangeFolder?folderInfo(characterFolder):{
+    ...folderInfo('hotw/characters'),canChangeFolder:false,customFolderUnavailable:characterFolder!=='hotw/characters'
+   });
    if(name==='previewCharacterFolder')return cb(folderInfo(args[0]));
    if(name==='browseCharacterFolders')return cb({success:true,relative:args[0],parent:'',selectable:args[0]==='settings/hotw/characters',entries:args[0]?[]:['settings/hotw/characters']});
    if(name==='changeCharacterFolder'){characterFolder=args[0];return cb(folderInfo(characterFolder));}
@@ -477,6 +480,15 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await hubDialog.getByRole('button',{name:'Copy connection link'}).click();
  await page.waitForFunction(()=>calls.includes('copyCharacterHubLink'));
  assert(await page.evaluate(()=>!calls.includes('openCharacterHub')));
+ await hubDialog.getByRole('button',{name:'Close',exact:true}).last().click();
+ await hubDialog.waitFor({state:'hidden'});
+ await page.evaluate(()=>{hubCanChangeFolder=false});
+ await page.getByRole('button',{name:'Download more characters'}).click();
+ await hubDialog.getByText('C:/BeamNG.drive/current/hotw/characters',{exact:true}).waitFor();
+ await hubDialog.getByText('Open HOTW Hub and select Update addon to enable custom folders.').waitFor();
+ await hubDialog.getByText('This addon uses the default folder until it is updated.').waitFor();
+ assert.equal(await hubDialog.getByRole('button',{name:'Change folder'}).count(),0);
+ assert(await hubDialog.getByRole('button',{name:'Copy connection link'}).isEnabled());
  await hubDialog.getByRole('button',{name:'Close',exact:true}).last().click();
  await hubDialog.waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Animation',exact:true}).click();

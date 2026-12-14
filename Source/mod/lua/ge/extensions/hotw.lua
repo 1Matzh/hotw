@@ -219,8 +219,9 @@ local function modId(mod)
   return type(mod)=='table' and tostring(mod.modID):upper()
 end
 
-local function refreshHubAddon()
-  characterHub.stop()
+local function refreshHubAddon(updatedArchive)
+  -- The old bridge must deliver the restart notice after its ZIP is remounted.
+  if not characterHub.isUpdateRemount(updatedArchive) then characterHub.stop() end
   guihooks.trigger('HotwCharactersChanged')
 end
 
@@ -246,7 +247,7 @@ end
 
 function M.onModActivated(mod)
   local id=modId(mod)
-  if id=='HOTWHUB' then refreshHubAddon();return end
+  if id=='HOTWHUB' then refreshHubAddon(mod.fullpath);return end
   if id~='HANDSONTHEWHEEL' then return end
   if deactivating then
     deactivating=false

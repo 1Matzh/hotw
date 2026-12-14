@@ -6,22 +6,9 @@ local M={}
 -- Offline capability boundary. Catalog/network/bridge code lives in the addon.
 local client,available
 local storage=require('hotw/characterStorage')
-function M.downloadLocation()
-  return storage.state().path
-end
 M.folderInfo=storage.state
 M.previewFolder=storage.preview
 M.browseFolders=storage.browse
-function M.openFolder()
-  local characterDirectory=storage.root()
-  local ok=pcall(function()
-    if not FS:directoryExists(characterDirectory)then
-      assert(FS:directoryCreate(characterDirectory,true)~=false)
-    end
-    assert(Engine.Platform.exploreFolder(characterDirectory)~=false)
-  end)
-  return {success=ok,message=not ok and 'Could not open the characters folder.'or nil}
-end
 function M.available()
   if available~=nil then return available end
   if not FS or not FS:fileExists('/hotw/hub/addon.json')or not FS:fileExists('/lua/common/hotw/hubAddon.lua')then available=false;return false end
@@ -38,32 +25,43 @@ local function get()
   return client
 end
 local function missing()return {success=false,addonRequired=true,message='Install the HOTW Hub addon to download more characters.'}end
-local function canConnect(addon)
-  if not addon then return false,missing()end
-  if not storage.isLegacy() and not addon.canChangeFolder then
-    return false,{success=false,message='Update HOTW Hub to use the selected characters folder.'}
-  end
-  return true
+local function usesDefaultFolder(addon)
+  return addon~=nil and type(addon.canChangeFolder)~='function'
+end
+function M.downloadLocation()
+  return storage.state(usesDefaultFolder(get())).path
+end
+function M.openFolder()
+  local folder=storage.state(usesDefaultFolder(get()))
+  local characterDirectory='/'..folder.relative..'/'
+  local ok=pcall(function()
+    if not FS:directoryExists(characterDirectory)then
+      assert(FS:directoryCreate(characterDirectory,true)~=false)
+    end
+    assert(Engine.Platform.exploreFolder(characterDirectory)~=false)
+  end)
+  return {success=ok,message=not ok and 'Could not open the characters folder.'or nil}
 end
 function M.connectionInfo()
   local addon=get()
-  local ready,failure=canConnect(addon)
-  if not ready then return failure end
+  if not addon then return missing()end
+  local defaultFolder=usesDefaultFolder(addon)
   local cleanupFailed
-  if storage.needsCleanup() and addon.canChangeFolder and addon.canChangeFolder() then
+  if not defaultFolder and storage.needsCleanup() and addon.canChangeFolder() then
     local ok,finished=pcall(storage.finishMove,require('hotw/characters').state().characters)
     cleanupFailed=not ok or not finished
   end
   local info=addon.connectionInfo and addon.connectionInfo()or {success=true}
-  local folder=storage.state()
+  local folder=storage.state(defaultFolder)
   info.path,info.relative,info.cacheRisk,info.recommended=folder.path,folder.relative,folder.cacheRisk,folder.recommended
-  info.canChangeFolder=type(addon.canChangeFolder)=='function'
+  info.canChangeFolder=not defaultFolder
+  info.customFolderUnavailable=defaultFolder and not storage.isLegacy()
   if cleanupFailed and info.success then info.message='Could not finish moving existing characters.' end
   return info
 end
 function M.changeFolder(value)
   local addon=get()
-  if not addon or not addon.canChangeFolder then
+  if not addon or usesDefaultFolder(addon) then
     return {success=false,message='Update HOTW Hub to change the characters folder.'}
   end
   if not addon.canChangeFolder() then return {success=false,message='Finish the current HOTW Hub operation before changing folders.'}end
@@ -78,8 +76,15 @@ function M.changeFolder(value)
   end
   return result
 end
-function M.open()local addon=get();local ready,failure=canConnect(addon);return ready and addon.open() or failure end
-function M.copyLink()local addon=get();local ready,failure=canConnect(addon);return ready and addon.copyLink() or failure end
+function M.open()local addon=get();return addon and addon.open() or missing()end
+function M.copyLink()local addon=get();return addon and addon.copyLink() or missing()end
 function M.step()local addon=get();if addon then addon.step()end end
+function M.isUpdateRemount(archive)
+  if not client or type(archive)~='string' then return false end
+  local pending=jsonReadFile('/hotw/hub-addon-update.json')
+  if type(pending)~='table' or pending.schema~=1 or pending.archive~=archive or type(pending.version)~='string' then return false end
+  local mounted=jsonReadFile('/hotw/hub/addon.json')
+  return type(mounted)=='table' and mounted.version==pending.version
+end
 function M.stop()if client then client.stop();client=nil end;available=nil end
 return M

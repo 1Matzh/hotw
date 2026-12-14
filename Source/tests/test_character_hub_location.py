@@ -186,5 +186,29 @@ assert(data[target..'ada/textures/jacket.dds'] and data[another..'ada/textures/j
 FS.removeFile=remove
 assert(storage.finishMove({}))
 assert(not data[target..'ada/textures/jacket.dds'] and data[another..'ada/textures/jacket.dds'])
+
+-- The previous addon must be reachable so the player can update it from its own page.
+hub.stop()
+package.loaded['hotw/characterHub']=nil
+hub=require('hotw/characterHub')
+data['/hotw/hub/addon.json']={schema=1,protocol=1,skeleton='hotw-humanoid-v4',version='1.0.3'}
+data['/lua/common/hotw/hubAddon.lua']=true
+local oldAddon={connectionInfo=function()return {success=true,url=url}end,
+ open=function()return {success=true}end,copyLink=function()return {success=true}end,stop=function()end}
+package.loaded['hotw/hubAddon']=oldAddon
+local oldInfo=hub.connectionInfo()
+assert(oldInfo.success and oldInfo.url==url and oldInfo.customFolderUnavailable and not oldInfo.canChangeFolder)
+assert(oldInfo.relative=='hotw/characters' and oldInfo.cacheRisk and oldInfo.path==hub.downloadLocation())
+assert(hub.open().success and hub.copyLink().success and hub.openFolder().success)
+assert(not hub.changeFolder('settings/hotw/custom').success and storage.root()==another)
+local archive='/mods/hotw-hub-addon-1.0.3.zip'
+data['/hotw/hub-addon-update.json']={schema=1,archive=archive,version='1.0.4'}
+assert(not hub.isUpdateRemount(archive))
+data['/hotw/hub/addon.json'].version='1.0.4'
+assert(hub.isUpdateRemount(archive) and not hub.isUpdateRemount('/mods/other.zip'))
+oldAddon.canChangeFolder=function()return false end
+local currentInfo=hub.connectionInfo()
+assert(currentInfo.canChangeFolder and not currentInfo.customFolderUnavailable and currentInfo.relative=='settings/hotw/other')
+assert(currentInfo.path==hub.downloadLocation() and storage.root()==another)
 """,(root/'addons/hotw-hub/mod/lua/common/hotw/hubBridge.lua').as_posix(),lifecycle)
-print('PASS: Hub lifecycle, folder opening, path validation, migration retries, material rebasing and selected download destination.')
+print('PASS: Hub lifecycle, folder migration, material rebasing and update access with the previous addon.')
