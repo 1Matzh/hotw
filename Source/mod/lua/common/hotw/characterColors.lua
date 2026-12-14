@@ -99,7 +99,15 @@ local function catalog(id)
   local entries=data and data.schema==1 and data.characters[id]
   if entries then return entries end
   local character=require('hotw/characters').find(id)
-  return character and character.colors and jsonReadFile(character.colors) or {}
+  local entries=character and character.colors and jsonReadFile(character.colors) or {}
+  if character and character.directory then
+    local storage=require('hotw/characterStorage')
+    for _,entry in ipairs(entries)do
+      entry.map=storage.resolve(character,entry.map)
+      entry.source=storage.resolve(character,entry.source)
+    end
+  end
+  return entries
 end
 local function material(entry,texture)
   assert(entry.material:match('^hotw_'),'Invalid character material')
@@ -232,7 +240,7 @@ function M.apply(group,value,character)
     assert(available,'This character does not have this color group.')
     local initial=attached~=character.id
     if initial then
-      loadJsonMaterialsFile(character.materials);M.attach(character)
+      loadJsonMaterialsFile(require('hotw/characterStorage').materialFile(character));M.attach(character)
       -- attach only scheduled restoration; no coroutine has run yet. Fold
       -- this first edit into that restoration instead of rejecting Apply.
       job=nil

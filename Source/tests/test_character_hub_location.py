@@ -102,5 +102,89 @@ assert(not pcall(folderRequest,'POST','','test-session',origin,1))
 assert(explored==0 and not directoryCreated)
 assert(folderRequest('POST','?path=','test-session',origin,0):find('200 OK')and explored==1 and directoryCreated)
 bridge.stop();bridge.step()
+local storage=require('hotw/characterStorage')
+local old='/hotw/characters/'
+local target='/settings/hotw/characters/'
+local data={
+ [old..'ada/character.json']={id='ada'},
+ [old..'ada/materials.json']={hotw_ada={Stages={{baseColorMap=old..'ada/textures/jacket.dds'}}}},
+ [old..'ada/textures/jacket.dds']='texture'
+}
+local directories={['/settings/']=true,[old]=true,[old..'ada/']=true,[old..'ada/textures/']=true}
+local function dir(path)return path:sub(-1)=='/' and path or path..'/'end
+FS.fileExists=function(_,path)return data[path]~=nil end
+FS.directoryExists=function(_,path)return directories[dir(path)]==true end
+FS.directoryCreate=function(_,path)directories[dir(path)]=true;return true end
+FS.removeFile=function(_,path)data[path]=nil;return true end
+FS.directoryRemove=function(_,path)directories[dir(path)]=nil;return true end
+FS.findFiles=function(_,path,pattern,depth,files,folders)
+ local values={}
+ local function collect(entries)
+  for file in pairs(entries)do
+   local name=file:sub(#path+1):gsub('/$','')
+   if file:sub(1,#path)==path and #name>0 and (depth<0 or not name:find('/',1,true))
+     and (pattern=='*'or name==pattern)then values[#values+1]=file end
+  end
+ end
+ if files then collect(data)end
+ if folders then collect(directories)end
+ return values
+end
+local failCopy=true
+FS.copyFile=function(_,source,path)
+ if failCopy and source:find('%.dds$')then return 1 end
+ data[path]=data[source]
+ return data[path] and 0 or 1
+end
+jsonReadFile=function(path)return data[path]end
+jsonWriteFile=function(path,value)data[path]=value;return true end
+readFile=function(path)return data[path]end
+assert(storage.browse('').success and storage.browse('settings').success)
+assert(storage.state().cacheRisk and not storage.preview('settings/hotw/characters').cacheRisk)
+for _,path in ipairs({'C:/elsewhere','../escape','settings/../escape','mods/repo','settings/NUL','settings/hotw.'})do
+ assert(not storage.preview(path).success,path)
+end
+local source={{id='ada',directory=old..'ada/'}}
+data[old..'ada/notes.txt']='preserve local notes'
+assert(not storage.save('settings/hotw/characters',source).success)
+assert(storage.root()==old and data[target..'ada/hotw-pending.json'])
+failCopy=false
+assert(not storage.save('hotw/characters/inside-current',source).success)
+assert(storage.save(userPath..'settings/hotw/characters',source).success)
+assert(storage.root()==target and data[target..'ada/textures/jacket.dds']=='texture')
+assert(not data[old..'ada/character.json'] and not data[old..'ada/textures/jacket.dds'])
+assert(data[old..'ada/notes.txt']=='preserve local notes' and not data[target..'ada/hotw-pending.json'])
+local configured={id='ada',directory=target..'ada/',materials=target..'ada/materials.json'}
+local result=data[storage.materialFile(configured)]
+assert(result.hotw_ada.Stages[1].baseColorMap==target..'ada/textures/jacket.dds')
+assert(upvalue(headers,'location')('characters/ada/character.json')==target..'ada/character.json')
+assert(upvalue(headers,'location')('hub-transactions/ada/transaction.json')==target..'.hotw-transactions/ada/transaction.json')
+package.loaded['hotw/characterStorage']=nil
+storage=require('hotw/characterStorage')
+assert(storage.root()==target)
+data['/settings/hotw/character-storage.json'].legacyScanned=nil
+data[old..'ada/character.json']=data[target..'ada/character.json']
+data[old..'ada/textures/jacket.dds']=data[target..'ada/textures/jacket.dds']
+directories[old..'ada/textures/']=true
+assert(storage.finishMove({configured}))
+assert(not data[old..'ada/textures/jacket.dds'] and data[old..'ada/notes.txt'])
+local another='/settings/hotw/other/'
+directories[another..'ada/']=true
+data[another..'ada/character.json']='different package'
+assert(not storage.save('settings/hotw/other',{configured}).success)
+assert(storage.root()==target and data[another..'ada/character.json']=='different package')
+data[another..'ada/character.json']=nil
+directories[another..'ada/']=nil
+local remove=FS.removeFile
+FS.removeFile=function(self,path)
+ if path==target..'ada/textures/jacket.dds'then return false end
+ return remove(self,path)
+end
+local moved=storage.save('settings/hotw/other',{configured})
+assert(moved.success and moved.message and storage.root()==another)
+assert(data[target..'ada/textures/jacket.dds'] and data[another..'ada/textures/jacket.dds'])
+FS.removeFile=remove
+assert(storage.finishMove({}))
+assert(not data[target..'ada/textures/jacket.dds'] and data[another..'ada/textures/jacket.dds'])
 """,(root/'addons/hotw-hub/mod/lua/common/hotw/hubBridge.lua').as_posix(),lifecycle)
-print('PASS: Hub session lifecycle on addon toggles, browser fallback, platform paths and opening of the fixed characters folder.')
+print('PASS: Hub lifecycle, folder opening, path validation, migration retries, material rebasing and selected download destination.')

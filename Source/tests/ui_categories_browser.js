@@ -34,6 +34,16 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   window.triggerGameEvent=name=>{for(const handler of [...(handlers.get(name)||[])])handler()};
   window.installedCharacterCount=characters.length;
   window.hubAddonInstalled=true;
+  let characterFolder='hotw/characters';
+  const folderInfo=relative=>({success:true,relative,path:'C:/BeamNG.drive/current/'+relative,cacheRisk:!relative.startsWith('settings/'),recommended:'settings/hotw/characters',canChangeFolder:true});
+  const cameraModes=['DynamicDriverCamera','enhanceddriver'];
+  window.activeCamera='AlternateDriver';
+  window.secondaryCamera='SecondDriver';
+  const cameraInfo=player=>{
+   const current=player===1?secondaryCamera:activeCamera;
+   return {success:true,current,canAdd:current!=='driver'&&!cameraModes.includes(current),
+    canRemove:cameraModes.includes(current),modes:[...cameraModes]};
+  };
   window.passengerHeights={frontHeight:0,rearHeight:0};
   window.useBridge=()=>({api:{engineLua(source,cb){
    let name=source.match(/extensions\.hotw\.(\w+)/)[1],player=0;
@@ -68,7 +78,16 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
     else splitPlayers.find(entry=>entry.player===player).character=args[0];
    }
    if(['getCharacters','selectCharacter','refreshCharacterDownloads'].includes(name))return cb({success:true,hubAvailable:hubAddonInstalled,characters:characters.slice(0,installedCharacterCount).map(c=>({...c,downloaded:c.id!=='default'})),selected:driver,players:splitPlayers.length?splitPlayers.map(player=>({...player,character:player.player===0?driver:player.character})):undefined});
-   if(name==='getCharacterHubInfo')return cb({success:true,url:'http://127.0.0.1:8080/hub/',path:'C:\\BeamNG.drive\\current\\hotw\\characters'});
+   if(name==='getCharacterHubInfo')return cb(folderInfo(characterFolder));
+   if(name==='previewCharacterFolder')return cb(folderInfo(args[0]));
+   if(name==='browseCharacterFolders')return cb({success:true,relative:args[0],parent:'',selectable:args[0]==='settings/hotw/characters',entries:args[0]?[]:['settings/hotw/characters']});
+   if(name==='changeCharacterFolder'){characterFolder=args[0];return cb(folderInfo(characterFolder));}
+   if(name==='getFirstPersonCameras')return cb(cameraInfo(player));
+   if(name==='changeFirstPersonCamera'){
+    if(args[0]==='add')cameraModes.push(args[1]);
+    else cameraModes.splice(cameraModes.indexOf(args[1]),1);
+    return cb(cameraInfo(player));
+   }
    if(name==='openCharacterHub')return cb({success:true,opened:false,url:'http://127.0.0.1:8080/hub/'});
    if(name==='setFrontPassengerHeight'||name==='setRearPassengerHeight'){
     const value=JSON.parse(source.match(/jsonDecode\(\[(=*)\[(.*?)\]\1\]\)/)[2])[0];
@@ -99,6 +118,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   props.HotwSelect=['modelValue','options','config','disabled'];
   props.TargetPicker={kind:String,side:String,editor:[Number,String],disabled:Boolean};
   props.SupportProject={busy:Boolean};
+  props.HubConnection={info:Object};
   props.FeetCalibration={active:Boolean,footerTarget:Object,confirmReset:Function};
   props.LeverCalibration.push('targetOnly');
   const built={BngButton,BngSwitch,BngSlider,BngBinding,BngIcon,BngSelect,HotwSelect,DebugValues};
@@ -436,26 +456,46 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  assert.equal(await grid.getByRole('button',{name:/download more characters|addon required/i}).count(),0);
  assert.equal(await addonNotice.locator('a,button,[tabindex]').count(),0);
  assert(!await page.evaluate(()=>calls.includes('openCharacterHub')||calls.includes('openHubAddonReleases')));
- await page.evaluate(()=>{hubAddonInstalled=true;triggerGameEvent('HotwCharactersChanged');window.popupChoices=['folder']});
+ await page.evaluate(()=>{hubAddonInstalled=true;triggerGameEvent('HotwCharactersChanged')});
  await page.getByRole('button',{name:'Download more characters'}).click();
+ const hubDialog=page.getByRole('dialog',{name:'HOTW Hub'});
+ await hubDialog.getByText('C:/BeamNG.drive/current/hotw/characters',{exact:true}).waitFor();
+ await page.keyboard.press('e');
+ assert.equal((await selected()).trim(),'Character');
+ await hubDialog.getByText('BeamNG may remove characters from this folder when you clear its cache.').waitFor();
+ await hubDialog.getByText(/paste the link into the address bar/).waitFor();
+ await hubDialog.getByRole('button',{name:'Open characters folder'}).click();
  await page.waitForFunction(()=>calls.includes('openCharacterFolder'));
- assert(await page.evaluate(()=>{
-  const content=popup.message.component.render().children;
-  return content[1].children[2].children==='http://127.0.0.1:8080/hub/'&&
-   content[5].children[2].children==='C:\\BeamNG.drive\\current\\hotw\\characters'&&
-   popup.buttons.some(button=>button.value==='folder'&&button.label==='Open characters folder')&&
-   content[0].children.includes('temporary connection')&&
-   content[2].children.includes('paste the link into the address bar')&&
-   content[3].children.includes('Keep BeamNG.drive open')&&
-   content[4].children.includes('only manages HOTW character files')&&
-   content[6].children.includes('appear in the mod automatically');
- }));
- await page.evaluate(()=>window.popupChoices=[true]);
- await page.getByRole('button',{name:'Download more characters'}).click();
+ await hubDialog.getByRole('button',{name:'Change folder'}).click();
+ await hubDialog.getByRole('button',{name:'Browse folders'}).click();
+ await hubDialog.getByRole('button',{name:'characters',exact:true}).click();
+ await hubDialog.getByRole('button',{name:'Select folder',exact:true}).click();
+ assert.equal(await hubDialog.getByLabel('New folder').inputValue(),'settings/hotw/characters');
+ await hubDialog.getByRole('button',{name:'Save folder'}).click();
+ await hubDialog.getByText('C:/BeamNG.drive/current/settings/hotw/characters',{exact:true}).waitFor();
+ assert.equal(await hubDialog.getByText(/when you clear its cache/).count(),0);
+ await hubDialog.getByRole('button',{name:'Copy connection link'}).click();
  await page.waitForFunction(()=>calls.includes('copyCharacterHubLink'));
- assert(await page.evaluate(()=>!calls.includes('openCharacterHub')&&
-  popup.buttons.some(button=>button.value===true&&button.label==='Copy connection link')&&
-  !popup.buttons.some(button=>button.label==='Open HOTW Hub')));
+ assert(await page.evaluate(()=>!calls.includes('openCharacterHub')));
+ await hubDialog.getByRole('button',{name:'Close',exact:true}).last().click();
+ await hubDialog.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Animation',exact:true}).click();
+ const addCamera=page.getByRole('button',{name:'Add current camera'});
+ await addCamera.click();
+ const removeActiveCamera=page.getByRole('button',{name:'Remove current camera'});
+ await removeActiveCamera.click();
+ await addCamera.click();
+ const cameraList=page.getByRole('button',{name:'Added cameras'});
+ await cameraList.click();
+ assert.equal(await cameraList.getAttribute('aria-expanded'),'true');
+ await page.evaluate(()=>{activeCamera='driver';triggerGameEvent('onCameraNameChanged')});
+ assert(await addCamera.isDisabled());
+ const removeCamera=page.getByRole('button',{name:'Remove AlternateDriver'});
+ await removeCamera.click();
+ await removeCamera.waitFor({state:'hidden'});
+ await page.evaluate(()=>{activeCamera='AlternateDriver';triggerGameEvent('onCameraNameChanged')});
+ assert(await addCamera.isEnabled());
+ await cameraList.click();
  const reads=await page.evaluate(()=>calls.filter(name=>name==='refreshCharacterDownloads').length);
  assert.equal(await page.getByRole('button',{name:'Refresh installed characters'}).count(),0);
  assert.equal(await page.locator('.hotw-character-remove').count(),0);
@@ -477,6 +517,14 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
   triggerGameEvent('HotwSplitScreenChanged');
  });
  await players.getByRole('button',{name:'Rafa'}).click();
+ await addCamera.click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='changeFirstPersonCamera'&&r.player===1&&r.args.join('/')==='add/SecondDriver'));
+ await cameraList.click();
+ await page.evaluate(()=>{secondaryCamera='driver';triggerGameEvent('onCameraNameChanged')});
+ await page.getByRole('button',{name:'Remove SecondDriver'}).click();
+ await page.waitForFunction(()=>requests.some(r=>r.name==='changeFirstPersonCamera'&&r.player===1&&r.args.join('/')==='remove/SecondDriver'));
+ await page.getByRole('button',{name:'Remove SecondDriver'}).waitFor({state:'hidden'});
+ await cameraList.click();
  assert.match(await checkmark(hotwDriver).evaluate(e=>getComputedStyle(e).backgroundImage),/192, 65, 54.*50%.*59, 97, 184/);
  await dummyDriver.click();
  await page.waitForFunction(()=>requests.some(r=>r.name==='selectCharacter'&&r.args[0]==='dummy_robot'&&r.player===1));

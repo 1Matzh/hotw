@@ -5,13 +5,15 @@
 local M={}
 -- Offline capability boundary. Catalog/network/bridge code lives in the addon.
 local client,available
-local characterDirectory='/hotw/characters/'
+local storage=require('hotw/characterStorage')
 function M.downloadLocation()
-  local userPath=FS:getUserPath()
-  local separator=userPath:find('\\',1,true)and'\\'or'/'
-  return userPath:gsub('[\\/]+$','')..characterDirectory:sub(1,-2):gsub('/',separator)
+  return storage.state().path
 end
+M.folderInfo=storage.state
+M.previewFolder=storage.preview
+M.browseFolders=storage.browse
 function M.openFolder()
+  local characterDirectory=storage.root()
   local ok=pcall(function()
     if not FS:directoryExists(characterDirectory)then
       assert(FS:directoryCreate(characterDirectory,true)~=false)
@@ -36,15 +38,48 @@ local function get()
   return client
 end
 local function missing()return {success=false,addonRequired=true,message='Install the HOTW Hub addon to download more characters.'}end
+local function canConnect(addon)
+  if not addon then return false,missing()end
+  if not storage.isLegacy() and not addon.canChangeFolder then
+    return false,{success=false,message='Update HOTW Hub to use the selected characters folder.'}
+  end
+  return true
+end
 function M.connectionInfo()
   local addon=get()
-  if not addon then return missing()end
+  local ready,failure=canConnect(addon)
+  if not ready then return failure end
+  local cleanupFailed
+  if storage.needsCleanup() and addon.canChangeFolder and addon.canChangeFolder() then
+    local ok,finished=pcall(storage.finishMove,require('hotw/characters').state().characters)
+    cleanupFailed=not ok or not finished
+  end
   local info=addon.connectionInfo and addon.connectionInfo()or {success=true}
-  info.path=M.downloadLocation()
+  local folder=storage.state()
+  info.path,info.relative,info.cacheRisk,info.recommended=folder.path,folder.relative,folder.cacheRisk,folder.recommended
+  info.canChangeFolder=type(addon.canChangeFolder)=='function'
+  if cleanupFailed and info.success then info.message='Could not finish moving existing characters.' end
   return info
 end
-function M.open()local addon=get();return addon and addon.open()or missing()end
-function M.copyLink()local addon=get();return addon and addon.copyLink()or missing()end
+function M.changeFolder(value)
+  local addon=get()
+  if not addon or not addon.canChangeFolder then
+    return {success=false,message='Update HOTW Hub to change the characters folder.'}
+  end
+  if not addon.canChangeFolder() then return {success=false,message='Finish the current HOTW Hub operation before changing folders.'}end
+  if require('hotw/characterColors').busy()then return {success=false,message='Please wait for the character colors to finish.'}end
+  local characters=require('hotw/characters')
+  local before=storage.root()
+  local result=storage.save(value,characters.state().characters)
+  if result.success and storage.root()~=before then
+    addon.stop()
+    characters.refreshDownloads()
+    guihooks.trigger('HotwCharactersChanged')
+  end
+  return result
+end
+function M.open()local addon=get();local ready,failure=canConnect(addon);return ready and addon.open() or failure end
+function M.copyLink()local addon=get();local ready,failure=canConnect(addon);return ready and addon.copyLink() or failure end
 function M.step()local addon=get();if addon then addon.step()end end
 function M.stop()if client then client.stop();client=nil end;available=nil end
 return M

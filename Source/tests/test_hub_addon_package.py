@@ -7,11 +7,10 @@ from zipfile import ZipFile
 import argparse,json,re
 ROOT=Path(__file__).resolve().parents[2]
 version=json.loads((ROOT/'Source/tools/hub/addon-version.json').read_bytes())['version']
-base_version=json.loads((ROOT/'Source/mod/mod_info/handsonthewheel/info.json').read_bytes())['version']
 parser=argparse.ArgumentParser()
 parser.add_argument('--archive',type=Path,default=ROOT/f'Dist/hotw-hub-addon-{version}.zip')
 args=parser.parse_args()
-with ZipFile(ROOT/'Dist'/f'hotw-{base_version}.zip')as base,ZipFile(args.archive)as addon:
+with ZipFile(ROOT/'Dist'/'hotw-100.zip')as base,ZipFile(args.archive)as addon:
     core,optional=set(base.namelist()),set(addon.namelist())
     assert not core.intersection(optional),'Addon replaces standalone files'
     assert [c['id']for c in json.loads(base.read('hotw/characters.json'))['characters']]==['default']

@@ -4,6 +4,7 @@
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 local function newInstance(require,player)
 local M={}
+local interiorCameras=require('hotw/interiorCameras')
 local occupants={}
 local presenceVehicle,presenceData,savedPresence
 local presenceDirty,changingPresence=false,false
@@ -23,6 +24,7 @@ function M.updateHeadCamera(vehicle,context,position)
   if not (position and core_camera and core_camera.getCameraDataById) then M.clearHeadCamera();return end
   local vehicleId=vehicle:getID()
   local name=core_camera.getActiveCamName(player)
+  if not interiorCameras.contains(name) then M.clearHeadCamera();return end
   local cameras=core_camera.getCameraDataById(vehicleId,context)
   local camera=cameras and (cameras[name] or name=='driver' and cameras['onboard.driver'])
   if not camera or type(camera.update)~='function' then M.clearHeadCamera();return end
@@ -32,10 +34,14 @@ function M.updateHeadCamera(vehicle,context,position)
   headCamera,baseCameraUpdate,eyeOffset=camera,camera.update,offset
   local original=baseCameraUpdate
   headCameraUpdate=function(self,data)
-    local result=original(self,data)
     local live=data.veh
-    if eyeOffset and self==headCamera and result~=false and live and live:getID()==vehicleId and data.res and data.res.pos then
-      data.res.pos:set((data.pos or live:getPosition())+vehicleRotation(live)*eyeOffset)
+    local position
+    if eyeOffset and self==headCamera and live and live:getID()==vehicleId then
+      position=(data.pos or live:getPosition())+vehicleRotation(live)*eyeOffset
+    end
+    local result=original(self,data)
+    if position and data.res and data.res.pos then
+      data.res.pos:set(position)
     end
     return result
   end
@@ -173,12 +179,8 @@ function M.updateOccupants(id,seats,enabled)
   end
   if changed and core_camera.notifyUI then core_camera.notifyUI()end
 end
--- Enhanced Interior Camera's installed cameraModes/enhanceddriver.lua uses
--- this internal name even though its UI events report "driver".
 function M.isInterior()
-  local name=core_camera.getActiveCamName(player)
-  -- 0.40 uses a separate occupant.<seatId> camera for each seat.
-  return name=='driver' or name=='onboard.driver' or name=='enhanceddriver' or (type(name)=='string' and name:find('^occupant%.')~=nil)
+  return interiorCameras.contains(core_camera.getActiveCamName(player))
 end
 function M.isSeatInterior(seatId)
   return type(seatId)=='string'and core_camera.getActiveCamName(player)=='occupant.'..seatId

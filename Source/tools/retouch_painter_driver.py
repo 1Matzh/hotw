@@ -140,29 +140,30 @@ def bake():
  if bpy.context.object and bpy.context.object.mode!='OBJECT':bpy.ops.object.mode_set(mode='OBJECT')
  obj=bpy.data.objects['HOTW_Driver'];rig=bpy.data.objects['HOTW_Driver_Rig'];rig.data.pose_position='REST';mesh=obj.data;mesh.uv_layers.active=mesh.uv_layers['UVMap'];mesh.uv_layers['UVMap'].active_render=True
  bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);bpy.context.view_layer.objects.active=obj
- scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=1;scene.render.bake.margin=8;scene.render.bake.margin_type='EXTEND';scene.render.bake.use_clear=True
+ scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=1;scene.render.bake.margin=16;scene.render.bake.margin_type='EXTEND';scene.render.bake.use_clear=True
  images={};constants={}
  for slot,mat in enumerate(mesh.materials):
   bs=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED');constants[slot]={k:bs.inputs[k].default_value for k in('Metallic','Coat Weight','Coat Roughness','Sheen Roughness','Specular IOR Level','Alpha')}
  for role in('BaseColor','Normal','Roughness'):
   targets=[];saved=[]
   for slot,mat in enumerate(mesh.materials):
-   tree=mat.node_tree;t=Nodes(tree);image=bpy.data.images.new(mat.name+' • detailed '+role,width=1024,height=1024,alpha=False);image.colorspace_settings.name='sRGB'if role=='BaseColor'else'Non-Color'
+   size=2048 if (slot,role) in {(0,'BaseColor'),(0,'Normal'),(4,'BaseColor')} else 1024
+   tree=mat.node_tree;t=Nodes(tree);image=bpy.data.images.new(mat.name+' • detailed '+role,width=size,height=size,alpha=False);image.colorspace_settings.name='sRGB'if role=='BaseColor'else'Non-Color'
    image.filepath_raw=str(WORK/(mat.name+'_'+role+'.png'));image.file_format='PNG';images[slot,role]=image
-   node=t.node('TexImage','Independent 1K texture-set bake target');node.image=image;tree.nodes.active=node;targets.append((tree,node))
+   node=t.node('TexImage','Independent texture-set bake target');node.image=image;tree.nodes.active=node;targets.append((tree,node))
    if role!='Normal':
     bs=next(n for n in tree.nodes if n.type=='BSDF_PRINCIPLED');out=next(n for n in tree.nodes if n.type=='OUTPUT_MATERIAL');old=out.inputs['Surface'].links[0].from_socket;saved.append((tree,out,old))
     emission=t.node('Emission');value=socket_value(bs.inputs['Base Color'if role=='BaseColor'else'Roughness'])
     if role=='Roughness'and not isinstance(value,bpy.types.NodeSocket):value=(value,value,value,1.)
     t.set(emission,'Color',value);t.set(out,'Surface',emission.outputs['Emission'])
-  print('BAKING SIX INDEPENDENT 1K SETS',role,flush=True);bpy.ops.object.bake(type='NORMAL'if role=='Normal'else'EMIT',normal_space='TANGENT')
+  print('BAKING SIX INDEPENDENT SETS',role,flush=True);bpy.ops.object.bake(type='NORMAL'if role=='Normal'else'EMIT',normal_space='TANGENT')
   for slot,mat in enumerate(mesh.materials):
    image=images[slot,role];image.save();image.pack();image.filepath='//packed/'+mat.name+'_'+role+'.png'
   for tree,out,old in saved:
    node=out.inputs['Surface'].links[0].from_node;tree.links.new(old,out.inputs['Surface']);tree.nodes.remove(node)
   for tree,node in targets:tree.nodes.remove(node)
  for slot in(0,1,2,4):
-  mat=mesh.materials[slot];tree=mat.node_tree;tree.nodes.clear();t=Nodes(tree);bs=t.node('BsdfPrincipled','Retouched 1K '+mat.name);out=t.node('OutputMaterial');t.set(out,'Surface',bs.outputs['BSDF']);uv=t.node('UVMap');uv.uv_map='UVMap'
+  mat=mesh.materials[slot];tree=mat.node_tree;tree.nodes.clear();t=Nodes(tree);bs=t.node('BsdfPrincipled','Retouched '+mat.name);out=t.node('OutputMaterial');t.set(out,'Surface',bs.outputs['BSDF']);uv=t.node('UVMap');uv.uv_map='UVMap'
   for name,value in constants[slot].items():bs.inputs[name].default_value=value
   color=None
   for role in('BaseColor','Normal','Roughness'):
@@ -180,7 +181,7 @@ def bake():
  bpy.data.orphans_purge(do_recursive=True)
  for image in list(bpy.data.images):
   if image.type=='IMAGE'and not image.users:bpy.data.images.remove(image)
- assert all(i.packed_file and max(i.size)<=1024 for i in bpy.data.images if i.type=='IMAGE')
+ assert all(i.packed_file and max(i.size)<=2048 for i in bpy.data.images if i.type=='IMAGE')
  bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(FINAL),compress=True)
  print('DETAILED DRIVER READY',FINAL,flush=True)
 

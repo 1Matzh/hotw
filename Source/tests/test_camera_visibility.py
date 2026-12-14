@@ -19,10 +19,10 @@ local visibilityKey;local hidden={};local obj={setMeshHidden=function(_,name,val
 '''+visibility+'''
 local policy=require('hotw/cameraPolicy')
 local preferences={hands=true,arms=true,body=true,head=true}
-for _,camera in ipairs({'driver','enhanceddriver','occupant.FL','occupant.FR','orbit','free','chase','onboard','topDown','other_mod_camera','occupantPreview'}) do
+for _,camera in ipairs({'driver','enhanceddriver','DynamicDriverCamera','occupant.FL','occupant.FR','orbit','free','chase','onboard','topDown','other_mod_camera','occupantPreview'}) do
   core_camera={getActiveCamName=function() return camera end}
   local interior=policy.isInterior();visibility(preferences,interior)
-  assert(interior==(camera=='driver' or camera=='enhanceddriver' or camera:find('^occupant%.')~=nil))
+  assert(interior==(camera=='driver' or camera=='enhanceddriver' or camera=='DynamicDriverCamera' or camera:find('^occupant%.')~=nil))
   assert(hidden.rig_hotw_head_0==interior and hidden.rig_hotw_neck_0==interior and hidden.rig_hotw_collar_0==interior)
   assert(hidden.rig_hotw_neck_cover==not interior)
   assert(not hidden.rig_hotw_body and not hidden.rig_hotw_gloves_0 and not hidden.rig_hotw_sleeves_0)
@@ -90,5 +90,41 @@ data.pos=vec3(0,0,20)
 assert(camera:update(data) and math.abs(pos.z-24)<1e-8)
 policy.clearHeadCamera()
 assert(camera.update==stock and camera:update(data) and math.abs(pos.z-22.08)<1e-8)
+activeCamera='DynamicDriverCamera'
+policy.updateHeadCamera(vehicle,'split',vec3(4,5,14))
+assert(policy.isInterior() and camera:update(data) and math.abs(pos.z-24)<1e-8 and data.res.rot=='look')
+policy.clearHeadCamera()
+assert(camera.update==stock)
+local saved
+FS={directoryCreate=function(_,path)assert(path=='/settings/hotw');return true end}
+jsonWriteFile=function(_,value)saved=value;return true end
+jsonReadFile=function()return saved end
+package.loaded['hotw/interiorCameras']=nil
+local cameras=require('hotw/interiorCameras')
+assert(cameras.state(1).interior and cameras.state(1).canRemove and not cameras.state(1).canAdd)
+assert(not cameras.change(1,'remove','driver').success)
+assert(cameras.change(1,'remove','DynamicDriverCamera').canAdd)
+assert(cameras.change(1,'add','DynamicDriverCamera').interior)
+activeCamera='OtherDriver'
+assert(cameras.change(1,'add','OtherDriver').interior)
+assert(not cameras.change(1,'add','some-inactive-camera').success)
+package.loaded['hotw/interiorCameras']=nil
+assert(require('hotw/interiorCameras').state(1).interior)
+local freshPolicy=require('hotw/cameraPolicy').newInstance(require,1)
+local customUpdate=function(_,frame)
+ frame.res.pos:set(vec3(-15,-15,-15))
+ frame.pos:set(vec3(8,9,10))
+ frame.res.rot='custom look'
+ return false
+end
+camera.update=customUpdate
+freshPolicy.updateHeadCamera(vehicle,'split',vec3(1,2,3))
+data.pos=vec3(0,0,10)
+data.pos.set=pos.set
+assert(freshPolicy.isInterior() and camera:update(data)==false and pos.x==1 and pos.y==2 and pos.z==3)
+assert(data.res.rot=='custom look')
+freshPolicy.clearHeadCamera()
+assert(camera.update==customUpdate)
+assert(not require('hotw/interiorCameras').change(1,'remove','OtherDriver').interior)
 ''')
-print('PASS: replace a driver vehicle from LHD to RHD, keep intentional passengers seated, and attach or detach a player camera without changing look input.')
+print('PASS: RHD driver seat, passenger camera, stock head anchor and persistent custom first-person modes with independent movement.')

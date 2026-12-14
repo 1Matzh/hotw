@@ -27,7 +27,7 @@ local function template(character)
   local path=stem()
   assert(writeFile(path..'.dae',require('hotw/fullBodyRig').shape(character.model,character.nativeReady))~=false)
   local asset=require('hotw/rigCache').nativeShape(path..'.dae')
-  loadJsonMaterialsFile(character.materials)
+  loadJsonMaterialsFile(require('hotw/characterStorage').materialFile(character))
   local value={asset=asset,spec=spec,base=base,meshes=assert(jsonReadFile(character.meshes)).meshes}
   templates[character.id]=value;return value
 end

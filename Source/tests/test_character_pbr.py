@@ -45,16 +45,19 @@ for char in catalog:
   for name,mat in mats.items():
    assert mat['version'] in (1,1.5) and mat['mapTo']==name
    stage=mat['Stages'][0]
-   assert ('baseColorMap' if mat['version']==1.5 else 'diffuseMap') in stage
+   visor=char['id']=='default' and name.endswith('_helmetglass')
+   assert (('baseColorMap' if mat['version']==1.5 else 'diffuseMap') in stage) is not visor
    validate_maps(stage)
    if char['id']=='default':
-    visor=name.endswith('_helmetglass')
-    assert mat['version']==1.5 and mat['translucent']==visor
-    assert ('roughnessMap' in stage)==visor and stage['roughnessFactor']==(1 if visor else 253/255)
+    assert mat['version']==1.5 and mat['translucent'] is False
+    assert 'roughnessMap' not in stage
     if visor:
      assert_subsurface_marker(mat)
-     assert mat['translucentBlendOp']=='Lerp' and mat['translucentZWrite'] is False
-     assert 0<stage['opacityFactor']<1 and 'clearCoatRoughnessFactor' in stage
+     assert mat['dynamicCubemap'] and mat['translucentBlendOp']=='None'
+     assert stage['opacityFactor']==1 and 'clearCoatRoughnessFactor' in stage
+     assert max(stage['baseColorFactor'][:3])<.1
+    else:
+     assert stage['roughnessFactor']==253/255
     if not visor and 'clearCoatFactor' in stage:
      assert stage['clearCoatRoughnessFactor']==1
    elif mat['version']==1:
@@ -118,6 +121,6 @@ for char in catalog:
    assert stage['opacityFactor']==0,'Coplanar reflection shell still z-fights with hair'
   if char['id']=='ada'and name.endswith('_5'):
    assert mat['alphaTest']and stage['opacityFactor']==0,'Transparent mouth overlay became opaque'
-with ZipFile(root.parent/'Dist'/('hotw-'+json.loads((root/'mod/mod_info/handsonthewheel/info.json').read_text())['version']+'.zip'))as z:
+with ZipFile(root.parent/'Dist'/'hotw-100.zip')as z:
  assert not any('/video/'in n or 'hotwVideo'in n for n in z.namelist())
 print('PASS: character material tags, preserved chrome and cutouts, and cooked textures up to 2K.')

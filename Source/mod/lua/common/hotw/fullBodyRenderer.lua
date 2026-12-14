@@ -101,7 +101,9 @@ local function create(character)
   assert(writeFile(stem..'_actor.cs',script)~=false)
   local materials=player>0 and jsonReadFile(character.materials)
   local materialName=type(materials)=='table' and next(materials)
-  if not materialName or not scenetree.findObject(materialName) then loadJsonMaterialsFile(character.materials) end
+  if not materialName or not scenetree.findObject(materialName) then
+    loadJsonMaterialsFile(require('hotw/characterStorage').materialFile(character))
+  end
   TorqueScriptLua.exec(stem..'_actor.cs')
   require('hotw/characterColors').attach(character,player)
   obj=assert(scenetree.findObject(objectName))

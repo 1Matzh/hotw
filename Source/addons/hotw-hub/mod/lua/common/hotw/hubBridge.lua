@@ -9,11 +9,26 @@ local validation=require('hotw/hubValidation')
 local credits=require('hotw/characterCredits')
 local updater=require('hotw/hubUpdater')
 local characterHub=require('hotw/characterHub')
+local hasStorage,storage=pcall(require,'hotw/characterStorage')
 local listener,token,port,lastRequest,socket
 local clients={}
 local created={}
 local origin,website
 local root='/hotw/'
+local function characterRoot()return hasStorage and storage.root() or root..'characters/' end
+local function transactions()return hasStorage and storage.transactions() or root..'hub-transactions/' end
+local function location(path)
+ if path=='characters'then return characterRoot():sub(1,-2) end
+ if path=='hub-transactions'then return transactions():sub(1,-2) end
+ local tail=path:match('^characters/(.+)$')
+ if tail then return characterRoot()..tail end
+ tail=path:match('^hub%-transactions/(.+)$')
+ return tail and transactions()..tail or root..path
+end
+function M.canChangeFolder()
+ for _,client in ipairs(clients)do if client.upload then return false end end
+ return not next(created) and #(FS:findFiles(transactions(),'transaction.json',1,true,false)or{})==0
+end
 local static={['index.html']='text/html; charset=utf-8',['hub.js']='text/javascript; charset=utf-8',
  ['hub.css']='text/css; charset=utf-8',['web-library.js']='text/javascript; charset=utf-8',
  ['game-files.js']='text/javascript; charset=utf-8',['credits.js']='text/javascript; charset=utf-8',['addon-update.js']='text/javascript; charset=utf-8',['addon-version.json']='application/json; charset=utf-8',['update-key.json']='application/json; charset=utf-8',['languages.json']='application/json; charset=utf-8',
@@ -48,18 +63,18 @@ end
 local function mayChange(path)
  local id=path:match('^characters/([^/]+)')
  if not id then return end
- local folder=root..'characters/'..id..'/'
+ local folder=characterRoot()..id..'/'
  if not FS:directoryExists(folder)or created[id]then return end
  local data=jsonReadFile(folder..'hotw-installed.json')
  if type(data)~='table'or data.schema~=1 or data.id~=id or type(data.files)~='table'then
   local p=jsonReadFile(folder..'hotw-pending.json')
-  local journal=jsonReadFile(root..'hub-transactions/'..id..'/transaction.json')
+  local journal=jsonReadFile(transactions()..id..'/transaction.json')
   assert(type(p)=='table'and p.id==id and type(journal)=='table'and journal.id==id and journal.schema==1,'Local character folders cannot be changed by the Hub.')
   return
  end
  local owned={['hotw-installed.json']=true,['hotw-pending.json']=true}
  for _,name in ipairs(data.files)do assert(asset(name),'Invalid owned character file.');owned[name]=true end
- local journal=jsonReadFile(root..'hub-transactions/'..id..'/transaction.json')
+ local journal=jsonReadFile(transactions()..id..'/transaction.json')
  if type(journal)=='table'and journal.id==id and type(journal.allowed)=='table'then for _,name in ipairs(journal.allowed)do if asset(name)then owned[name]=true end end end
  for _,value in ipairs(FS:findFiles(folder,'*',-1,true,false)or{})do
   assert(owned[value:sub(#folder+1)],'The character folder contains files outside its manifest.')
@@ -84,7 +99,7 @@ local function queryValue(uri,name)
  return(value:gsub('%%(%x%x)',function(n)return string.char(tonumber(n,16))end))
 end
 local function inventory()
- local entries={};local folder=root..'characters/'
+ local entries={};local folder=characterRoot()
  for _,value in ipairs(FS:findFiles(folder,'*',0,true,true)or{})do
   local id=value:sub(1,#folder)==folder and value:sub(#folder+1):gsub('/$','')or nil
   if id and slug(id)and FS:directoryExists(folder..id)then
@@ -120,7 +135,7 @@ local function validateUpload(c)
   for _,language in ipairs((jsonReadFile('/hotw/hub/languages.json')or{}).languages or{})do if language.value==data.language then valid=true end end
   assert(valid,'Unsupported Hub language.');return
  end
- local id,name=c.path:match('^/hotw/characters/([^/]+)/(.+)$')
+ local id,name=c.virtualPath:match('^characters/([^/]+)/(.+)$')
  if not id then return end
  if name=='character.json'then
   local data=jsonReadFile(c.temp);assert(type(data)=='table'and data.id==id,'Invalid character metadata.')
@@ -140,9 +155,9 @@ end
 local function quota(path,length)
  local folder=path:match('^(characters/[^/]+)/')or path:match('^(hub%-transactions/[^/]+/backup)/')
  if not folder then assert(length<=65536,'Metadata too large.');return end
- local prefix=root..folder..'/';local count,total=0,length
+ local prefix=location(folder)..'/';local count,total=0,length
  for _,file in ipairs(FS:findFiles(prefix,'*',-1,true,false)or{})do
-  if file~=root..path then
+  if file~=location(path) then
    count=count+1;assert(count<validation.maxFiles,'Too many character files.')
    local f=assert(io.open(file,'rb'));local size=f:seek('end');f:close();total=total+size
    assert(total<=validation.maxCharacter,'Character storage limit exceeded.')
@@ -165,7 +180,7 @@ local function finishWrite(c)
   assert(FS:copyFile(c.temp,c.path)==0,'Could not write character file.')
   FS:removeFile(c.temp)
  end
- local id=c.path:match('^/hotw/characters/([^/]+)/hotw%-installed%.json$');if id then created[id]=nil end
+ local id=c.virtualPath:match('^characters/([^/]+)/hotw%-installed%.json$');if id then created[id]=nil end
  c.temp=nil;respond(c,'200 OK',{success=true})
 end
 local function headers(c)
@@ -192,6 +207,7 @@ local function headers(c)
  if endpoint=='/session'and method=='GET'then
   local downloadLocation=characterHub.downloadLocation and characterHub.downloadLocation()
   respond(c,'200 OK',{success=true,name='BeamNG.drive',protocol=1,downloadLocation=downloadLocation,
+   downloadLocationCacheRisk=hasStorage and storage.state().cacheRisk or false,
    capabilities={inventory=true,copy=true,addonUpdate=true,openCharacterFolder=characterHub.openFolder~=nil}})
   return
  end
@@ -238,21 +254,21 @@ local function headers(c)
   assert(sourceId and sourceId==targetId and sourceName==targetName,'Only the same character file may be backed up or restored.')
   mayChange(source);mayChange(path)
   local temp='/temp/hotw/hub-transfer/';FS:directoryCreate(temp,true)
-  local original=assert(io.open(root..source,'rb'));local size=original:seek('end');original:close();quota(path,size)
-  c.temp=temp..Engine.generateUUID():gsub('[^a-zA-Z0-9]','')..'.tmp';c.path=root..path
-  assert(FS:copyFile(root..source,c.temp)==0,'Could not copy character file.')
+  local original=assert(io.open(location(source),'rb'));local size=original:seek('end');original:close();quota(path,size)
+  c.temp=temp..Engine.generateUUID():gsub('[^a-zA-Z0-9]','')..'.tmp';c.path=location(path);c.virtualPath=path
+  assert(FS:copyFile(location(source),c.temp)==0,'Could not copy character file.')
   c.file=assert(io.open(c.temp,'rb'));finishWrite(c);return
  end
  local isDirectory=endpoint=='/directory'
  assert(c.preference or allowed(path,isDirectory or endpoint=='/list')or(endpoint=='/stat'and allowed(path,true)),'Character path rejected.')
- local full=root..path
+ local full=location(path)
  if method=='PUT'or method=='POST'or method=='DELETE'then mayChange(path)end
  if endpoint=='/stat'and method=='GET'then
   if FS:directoryExists(full)then respond(c,'200 OK',{kind='directory'})elseif FS:fileExists(full)then respond(c,'200 OK',{kind='file'})else respond(c,'404 Not Found',{error='NotFoundError'})end
  elseif endpoint=='/directory'and method=='POST'then
   local id=path:match('^characters/([^/]+)$')or path:match('^hub%-transactions/([^/]+)$')
   if id and not FS:directoryExists(full)then
-   local parent=path:match('^([^/]+)/');assert(#(FS:findFiles(root..parent..'/','*',0,false,true)or{})<250,'Too many character directories.')
+   local parent=path:match('^([^/]+)/');assert(#(FS:findFiles(location(parent)..'/','*',0,false,true)or{})<250,'Too many character directories.')
    if parent=='characters'then created[id]=true end
   end
   assert(FS:directoryCreate(full,true)~=false,'Could not create character directory.');respond(c,'200 OK',{success=true})
@@ -273,7 +289,7 @@ local function headers(c)
   local length=tonumber(h['content-length']);assert(length and length>=0 and length<=80*1024*1024 and length==math.floor(length)and not h['transfer-encoding'],'Invalid upload size.')
   quota(path,length)
   local temp='/temp/hotw/hub-transfer/';FS:directoryCreate(temp,true)
-  c.temp=temp..Engine.generateUUID():gsub('[^a-zA-Z0-9]','')..'.tmp';c.path=full;c.remaining=length
+  c.temp=temp..Engine.generateUUID():gsub('[^a-zA-Z0-9]','')..'.tmp';c.path=full;c.virtualPath=path;c.remaining=length
   c.file=assert(io.open(c.temp,'wb'));c.upload=true
  elseif(endpoint=='/file'or endpoint=='/directory')and method=='DELETE'then
   assert(path~=''and path~='characters'and path~='hub-transactions','Root deletion rejected.')
@@ -281,6 +297,7 @@ local function headers(c)
    -- Only the character/transaction roots owned by this session's catalog may recurse.
    assert(path:match('^characters/[^/]+$')or path:match('^hub%-transactions/[^/]+$')or not uri:find('recursive=1',1,true),'Recursive directory rejected.')
    if FS:directoryExists(full)then assert(FS:directoryRemove(full)~=false,'Could not remove character directory.')end
+   local id=path:match('^characters/([^/]+)$');if id then created[id]=nil end
   elseif FS:fileExists(full)then assert(FS:removeFile(full)~=false,'Could not remove character file.')end
   respond(c,'200 OK',{success=true})
  else respond(c,'404 Not Found',{error='Unknown operation.'})end

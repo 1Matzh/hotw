@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>{{t("Hands on the Wheel")}}</h2>
-      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.1</span>
+      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.2</span>
       <button type="button" class="hotw-expand" v-bng-on-ui-nav:ok.asMouse.focusRequired
         :aria-label="t(expanded ? 'Collapse menu' : 'Expand menu')" :title="t(expanded ? 'Collapse menu' : 'Expand menu')"
         :aria-expanded="expanded" :disabled="navigationBusy" @click="expanded=!expanded">
@@ -168,6 +168,26 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
           <div class="hotw-option-controls hotw-range-target"><div class="hotw-range"><HotwSlider v-model.number="interfaceSettings.animation.headTilt"  min="-30" max="30" step="1" :aria-label="t(&quot;Head tilt&quot;)" @change="interfaceChanged" /><output>{{t(interfaceSettings.animation.headTilt>0?'+':'')}}{{t(interfaceSettings.animation.headTilt)}}&#176;</output></div><PassengerToggle :model-value="passengerLinks.animation.headTilt" :label="t(&quot;Apply Head tilt to passengers&quot;)" :busy="passengerLinkPending==='animation.headTilt'" @update:model-value="value=>changePassengerLink('animation.headTilt',value)" /></div>
         </div>
       </fieldset>
+      <div class="hotw-setting hotw-camera-options" bng-nav-priority-container>
+        <div class="hotw-setting-copy">
+          <strong><HotwIcon name="camera" />{{t("First-person cameras")}}</strong>
+          <span>{{t("Add the active vehicle camera to hide the driver's head in that view.")}}</span>
+        </div>
+        <div class="hotw-camera-controls">
+          <BngButton v-if="firstPersonCameras.canRemove" :accent="ACCENTS.secondary" :disabled="cameraBusy" @click="changeFirstPersonCamera('remove',firstPersonCameras.current)">{{t("Remove current camera")}}</BngButton>
+          <BngButton v-else :accent="ACCENTS.secondary" :disabled="cameraBusy || !firstPersonCameras.canAdd" @click="changeFirstPersonCamera('add',firstPersonCameras.current)">{{t("Add current camera")}}</BngButton>
+          <BngButton :accent="ACCENTS.outlined" :aria-expanded="cameraListOpen" aria-controls="hotw-first-person-camera-list" @click="cameraListOpen=!cameraListOpen">
+            {{t("Added cameras")}} <HotwIcon name="chevron-right" class="hotw-camera-chevron" />
+          </BngButton>
+          <ul v-show="cameraListOpen" id="hotw-first-person-camera-list" :aria-label="t('Added cameras')">
+            <li v-for="name in firstPersonCameras.modes" :key="name" class="hotw-camera-option">
+              <span>{{name}}</span>
+              <BngButton :accent="ACCENTS.outlined" :aria-label="t('Remove {name}',{name})" :title="t('Remove {name}',{name})" :disabled="cameraBusy" @click="changeFirstPersonCamera('remove',name)"><HotwIcon name="trash" /></BngButton>
+            </li>
+            <li v-if="!firstPersonCameras.modes.length" class="hotw-camera-empty">{{t("No cameras added.")}}</li>
+          </ul>
+        </div>
+      </div>
       </section>
       <section class="hotw-animation-group" :aria-label="t(&quot;Driving animation&quot;)">
       <h4 class="hotw-group-title"><HotwIcon name="wheel" />{{t("Driving")}}</h4>
@@ -280,6 +300,32 @@ const SettingRow=defineComponent({props:{icon:String,title:String,description:St
   ])
 }}})
 const {api,events}=useBridge()
+const firstPersonCameras=ref({modes:[]}),cameraBusy=ref(false),cameraListOpen=ref(false)
+let cameraRevision=0
+async function refreshFirstPersonCameras(){
+  if(tab.value!=='character' || cameraBusy.value)return
+  const player=menuPlayer.value
+  const revision=++cameraRevision
+  try{
+    const result=await request(player,'getFirstPersonCameras')
+    if(!disposed && revision===cameraRevision && menuPlayer.value===player && result?.success){
+      result.modes=Array.isArray(result.modes)?result.modes:[]
+      if(JSON.stringify(result)!==JSON.stringify(firstPersonCameras.value))firstPersonCameras.value=result
+    }
+  }catch{}
+}
+async function changeFirstPersonCamera(action,name){
+  if(cameraBusy.value)return
+  const player=menuPlayer.value
+  ++cameraRevision
+  cameraBusy.value=true
+  try{
+    const result=check(await request(player,'changeFirstPersonCamera',action,name))
+    result.modes=Array.isArray(result.modes)?result.modes:[]
+    if(!disposed && menuPlayer.value===player)firstPersonCameras.value=result
+  }catch(e){error(e)}
+  finally{cameraBusy.value=false;if(!disposed)refreshFirstPersonCameras()}
+}
 const supportBusy=ref(false)
 async function copySupport(){if(supportBusy.value)return;supportBusy.value=true;try{check(await lua('copySupportLink'))}catch(e){error(e)}finally{if(!disposed)supportBusy.value=false}}
 const selectConfig={label:option=>option.label,value:option=>option.value}
@@ -441,7 +487,7 @@ function selectTab(value,focus=false){if(disposed||tabDisabled(value)||!tabs.som
 function moveTab(direction){const options=tabs.filter(item=>!tabDisabled(item.value));if(!options.length)return;const index=options.findIndex(item=>item.value===tab.value);selectTab(options[(index+direction+options.length)%options.length].value,true)}
 let tabInputTimer=null,lastTabInput=null
 function textEntry(target){return Boolean(target?.closest?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])'))}
-function tabInputVisible(){const host=panel.value;return !disposed&&Boolean(host?.getClientRects().length)&&window.getComputedStyle(host).visibility!=='hidden'}
+function tabInputVisible(){const host=panel.value;return !disposed&&Boolean(host?.getClientRects().length)&&window.getComputedStyle(host).visibility!=='hidden'&&!document.querySelector('.hotw-hub-dialog[open]')}
 function shortcutTab(direction,source){
   if(!tabInputVisible()||textEntry(document.activeElement))return
   const now=performance.now()
@@ -628,10 +674,16 @@ async function reset(){if(locked.value||!session.value)return;const id=session.v
 watch([side,mode],()=>{if(session.value&&!disposed)editOptionsChanged('hands')})
 watch(tab,async value=>{cancelSectionJump();if(value==='debug')refreshPedalStatus();await nextTick();collectSections();scrollArea()?.scrollTo({top:0,behavior:'auto'});activeSection.value=sections.value[0]?.id||''})
 watch(handTarget,async()=>{cancelSectionJump();await nextTick();collectSections();updateSection()})
+watch([tab,menuPlayer],([ ,player],[ ,previous])=>{
+  if(player!==previous)firstPersonCameras.value={modes:[]}
+  refreshFirstPersonCameras()
+})
+onMounted(()=>events.on('onCameraNameChanged',refreshFirstPersonCameras))
+onBeforeUnmount(()=>events.off('onCameraNameChanged',refreshFirstPersonCameras))
 watch(()=>state.value.vehicleId,(id,previous)=>{if(previous!=null&&id!==previous&&!finishingHands.value)discardTargetOnly(menuPlayer.value)})
 onMounted(()=>{collectSections();sectionObserver=new MutationObserver(queueSections);sectionObserver.observe(content.value,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','data-hotw-icon']})})
 onBeforeUnmount(()=>{sectionObserver?.disconnect();if(sectionRequest!==null)cancelAnimationFrame(sectionRequest)})
-onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('SettingsChanged',gameLanguageChanged);events.on('HotwSplitScreenChanged',refreshMenuPlayers);refreshMenuPlayers();events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(updateTabInput,1000)})
+onMounted(()=>{window.addEventListener('keydown',tabShortcut,true);window.addEventListener('click',guardOutside,true);window.addEventListener('focusin',updateTabInput);events.on('SettingsChanged',gameLanguageChanged);events.on('HotwSplitScreenChanged',refreshMenuPlayers);refreshMenuPlayers();events.on('HotwTabInput',nativeTabInput);events.on('HotwEditorExitBlocked',warnEditing);updateTabInput();tabInputTimer=setInterval(()=>{updateTabInput();refreshFirstPersonCameras()},1000)})
 onBeforeUnmount(()=>{window.removeEventListener('keydown',tabShortcut,true);window.removeEventListener('click',guardOutside,true);window.removeEventListener('focusin',updateTabInput);events.off('SettingsChanged',gameLanguageChanged);events.off('HotwSplitScreenChanged',refreshMenuPlayers);events.off('HotwTabInput',nativeTabInput);events.off('HotwEditorExitBlocked',warnEditing);clearInterval(tabInputTimer);lua('setTabInput',false).catch(()=>{})})
 onMounted(()=>{loadInterface();refresh();pollTimer=setInterval(async()=>{if(disposed||actionBusy.value||playerLoading.value||updating.value||pending||gesture)return;const player=menuPlayer.value;try{if(tab.value==='debug')await refreshPedalStatus();const data=check(await request(player,'getWheelSettings'));if(disposed||player!==menuPlayer.value)return;if(data.key!==state.value.key||data.vehicleKey!==state.value.vehicleKey||data.vehicleId!==state.value.vehicleId||data.available!==state.value.available){const id=session.value;session.value=null;bendPending.value=false;widthPending.value=false;extensionPending.value=false;accept(data);if(id)await lua('closeHandEditor',id,false)}else{state.value={...state.value,hasSavedConfiguration:Boolean(data.hasSavedConfiguration),hasDefaultConfiguration:Boolean(data.hasDefaultConfiguration),hasSavedBodyConfiguration:Boolean(data.hasSavedBodyConfiguration),hasDefaultBodyConfiguration:Boolean(data.hasDefaultBodyConfiguration)}}}catch(e){error(e)}},1000)})
 onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=true;if(frameRequest!==null)cancelAnimationFrame(frameRequest);clearInterval(pollTimer);clearTimeout(interfaceTimer);pending=null;gesture=null;const id=session.value,player=menuPlayer.value;discardTargetOnly(player);if(id)Promise.resolve(inflight).catch(()=>{}).then(()=>request(player,'closeHandEditor',id,false)).catch(()=>{})})
@@ -675,6 +727,16 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
   overflow: hidden;
 }
 .hotw-panel * { box-sizing: border-box; }
+.hotw-camera-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 48%); gap: 14px; align-items: start; margin-bottom: 18px; }
+.hotw-camera-controls { display: grid; gap: 6px; min-width: 0; }
+.hotw-camera-controls > .bng-button { --bng-button-margin: 0; min-width: 0; min-height: 34px; font-size: 13px; line-height: 1.3; font-weight: 600; white-space: normal; }
+.hotw-camera-controls ul { list-style: none; margin: 0; padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--field); }
+.hotw-camera-option { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; overflow-wrap: anywhere; }
+.hotw-camera-option + .hotw-camera-option { border-top: 1px solid var(--border); }
+.hotw-camera-option span { min-width: 0; }
+.hotw-camera-option .bng-button { flex: none; min-width: 30px; padding: 4px; }
+.hotw-camera-empty { padding: 8px 3px; color: var(--muted); }
+.hotw-camera-controls [aria-expanded="true"] .hotw-camera-chevron { transform: rotate(90deg); }
 @media (min-width: 900px) {
   .pause-layout .menu-content .menu-content-main > .menu-content-card-1:has(.hotw-panel.hotw-expanded) { width: min(920px,100%); }
   .hotw-panel.hotw-expanded { max-width: 920px; }

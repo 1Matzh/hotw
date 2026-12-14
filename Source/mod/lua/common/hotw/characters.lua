@@ -6,17 +6,18 @@
 -- independent of passenger choices.
 local M={}
 local credits=require('hotw/characterCredits')
+local storage=require('hotw/characterStorage')
 local catalog,byId,selected,splitCharacters
 local path='/settings/hotw/character.json'
 local fallback={id='default',name='HOTW Driver',author='1Matzh',nativeReady=true,skeleton='hotw-humanoid-v4',rig='/hotw/humanoid/rig.json',model='/hotw/humanoid/driver.xml',meshes='/hotw/humanoid/fullbody.json',feet='/hotw/humanoid/feet.json',materials='/hotw/humanoid/materials.json',thumbnail='/ui/ui-vue/mods/hotw/assets/characters/default.png'}
 local required={'model','meshes','feet','materials','thumbnail'}
 
 local function loadDownloads()
-  local root='/hotw/characters/'
+  local root=storage.root()
   local paths=FS:findFiles(root,'character.json',1,true,false) or {}
   table.sort(paths)
   for _,metadataPath in ipairs(paths) do
-    local id=metadataPath:match('^/hotw/characters/([a-z0-9][a-z0-9_%-]*)/character%.json$')
+    local id=metadataPath:sub(1,#root)==root and metadataPath:sub(#root+1):match('^([a-z0-9][a-z0-9_%-]*)/character%.json$')
     if id and #id<=40 and not byId[id] then
       local folder=root..id..'/'
       local marker=folder..'hotw-installed.json'
@@ -27,7 +28,7 @@ local function loadDownloads()
       if not FS:fileExists(folder..'hotw-pending.json') and (not managed or type(manifest)=='table' and manifest.schema==1 and manifest.id==id) and type(metadata)=='table'
         and metadata.id==id and type(metadata.name)=='string' and authors then
         local character={id=id,name=metadata.name,author=metadata.author,authors=authors,downloaded=managed,localCharacter=not managed,
-          nativeReady=true,revision=manifest and manifest.revision or metadata.revision,
+          nativeReady=true,directory=folder,revision=manifest and manifest.revision or metadata.revision,
           model=folder..'fullbody.xml',meshes=folder..'fullbody.json',feet=folder..'feet.json',
           materials=folder..'materials.json',thumbnail=folder..'thumbnail.png',colors=folder..'colors.json'}
         local complete=true
@@ -156,7 +157,7 @@ function M.refreshDownloads()
   local rebuild=previous~=selected
   for _,old in ipairs(previousCatalog) do
     local current=byId[old.id]
-    if (old.downloaded or old.localCharacter) and (not current or old.revision~=current.revision) then
+    if (old.downloaded or old.localCharacter) and (not current or old.model~=current.model or old.revision~=current.revision) then
       require('hotw/fullBodyRig').invalidateShape(old.model)
       changed=true
       rebuild=rebuild or old.id==previous

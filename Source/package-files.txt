@@ -378,6 +378,7 @@ lua/common/hotw/cameraPolicy.lua
 lua/common/hotw/characterColors.lua
 lua/common/hotw/characterCredits.lua
 lua/common/hotw/characterHub.lua
+lua/common/hotw/characterStorage.lua
 lua/common/hotw/characters.lua
 lua/common/hotw/clipIK.lua
 lua/common/hotw/colorMath.lua
@@ -396,6 +397,7 @@ lua/common/hotw/hornSettings.lua
 lua/common/hotw/humanoidRig.lua
 lua/common/hotw/humanoidSkin.lua
 lua/common/hotw/idleAnimation.lua
+lua/common/hotw/interiorCameras.lua
 lua/common/hotw/language.lua
 lua/common/hotw/legacySeats.lua
 lua/common/hotw/leverSettings.lua
@@ -444,6 +446,7 @@ ui/ui-vue/mods/hotw/HotwIcon.vue
 ui/ui-vue/mods/hotw/HotwSelect.vue
 ui/ui-vue/mods/hotw/HotwSlider.vue
 ui/ui-vue/mods/hotw/HotwStickSurface.vue
+ui/ui-vue/mods/hotw/HubConnection.vue
 ui/ui-vue/mods/hotw/LeverCalibration.vue
 ui/ui-vue/mods/hotw/PassengerToggle.vue
 ui/ui-vue/mods/hotw/ScaleControl.vue

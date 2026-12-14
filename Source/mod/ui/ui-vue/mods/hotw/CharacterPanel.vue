@@ -90,17 +90,18 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
       </section>
       <slot name="tail" />
     </div>
+    <HubConnection v-if="hubInfo" :info="hubInfo" @close="hubInfo=null" />
   </div>
 </template>
 
 <script setup>
 import {t,formatAuthors} from './i18n.js'
-import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick,h} from 'vue'
+import {computed,ref,inject,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {vBngOnUiNav,vBngUiNavScroll} from '@/common/directives'
 import {useBridge} from '@/bridge'
 import HotwIcon from './HotwIcon.vue'
 import CharacterColors from './CharacterColors.vue'
-import {openConfirmation,confirmCancelButtons} from '@/services/popup'
+import HubConnection from './HubConnection.vue'
 import PassengerToggle from './PassengerToggle.vue'
 import HotwSlider from './HotwSlider.vue'
 import {BngButton,ACCENTS} from '@/common/components/base'
@@ -137,7 +138,8 @@ const colorBusy=ref(false)
 const passengers=ref({seats:[],rows:0,allowed:{},frontHeight:0,rearHeight:0}),frontHeight=ref(0),rearHeight=ref(0)
 let frontHeightLoaded=false,rearHeightLoaded=false
 let disposed=false,loadTimer=null,passengerTimer=null,passengerLoading=false,passengerRevision=0
-let hubDialog=null,hubOpening=false
+const hubInfo=ref(null)
+let hubOpening=false
 let charactersPending=false
 const lua=inject('hotwMenuRequest')()
 function notify(msg,type='info',persistent=false){if(!disposed)events.emit('toastrMsg',{label:'hotw-character-status',type,title:'Hands on the Wheel: '+t({success:'Success',warning:'Warning',info:'Status',error:'Error'}[type]||'Status'),msg:t(msg),config:{timeOut:persistent?0:type==='error'?10000:3000,closeButton:true}})}
@@ -169,34 +171,15 @@ async function changePage(direction){
   if(button?.$el)setFocus(button.$el,true,false)
 }
 async function openHub(){
-  if(hubOpening||!hubAvailable.value)return
+  if(hubOpening||hubInfo.value||!hubAvailable.value)return
   hubOpening=true
   try{
     const info=await lua('getCharacterHubInfo')
     if(disposed)return
     if(info?.success!==true)throw Error(info?.message||'Could not connect HOTW Hub to BeamNG.drive.')
-    const [close,copy]=confirmCancelButtons({confirmLabel:t('Copy connection link'),cancelLabel:t('Close')})
-    const buttons=[
-      close,
-      {label:t('Open characters folder'),value:'folder',extras:{accent:ACCENTS.secondary}},
-      copy,
-    ]
-    const message={component:{render:()=>h('div',[
-      h('p',t('The HOTW Hub addon manages additional characters through a temporary connection to the game.')),
-      info.url?h('p',[t('Local address'),h('br'),h('strong',info.url)]):null,
-      h('p',t('Copy the connection link, open your browser, and paste the link into the address bar.')),
-      h('p',t('HOTW Hub uses a temporary connection to this game. Keep BeamNG.drive open while managing characters.')),
-      h('p',t('Characters are saved in hotw/characters in your BeamNG user folder. This connection only manages HOTW character files.')),
-      h('p',[h('strong',t('Download destination')),h('br'),h('code',{style:{overflowWrap:'anywhere'}},info.path)]),
-      h('p',t('Changes made in the Hub appear in the mod automatically.')),
-    ])}}
-    hubDialog=openConfirmation(t('Open HOTW Hub'),message,buttons,'',false)
-    const choice=await hubDialog
-    if(disposed||!choice)return
-    const result=await lua(choice==='folder'?'openCharacterFolder':'copyCharacterHubLink')
-    if(result?.success!==true)throw Error(result?.message||'Could not connect HOTW Hub to BeamNG.drive.')
+    hubInfo.value=info
   }catch(e){notify(e.message||String(e),'error')}
-  finally{hubDialog=null;hubOpening=false}
+  finally{hubOpening=false}
 }
 
 function setBusy(value){busy.value=value;emit('busy',value || colorBusy.value);applyCharacterNotification()}
@@ -226,7 +209,7 @@ function toggleSeat(seat){return passengerAction('setPassengerSeat',[seat.id,!se
 function allowCharacter(character){const enabled=!passengers.value.allowed[character.id];return passengerAction('setPassengerCharacterAllowed',[character.id,enabled],enabled?'Character allowed as passenger.':'Character excluded from passenger selection.')}
 async function select(character){if(busy.value||colorBusy.value||props.disabled||character.id===activeCharacter.value)return;const card=document.activeElement;setBusy(true);notify('Loading character, please wait...','info',true);try{await nextTick();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(disposed)return;accept(await lua('selectCharacter',character.id));notify('Character applied.','success')}catch(e){notify(e.message,'error')}finally{if(!disposed){setBusy(false);await nextTick();if(controller.value&&card?.isConnected)card.focus({preventScroll:true})}}}
 onMounted(()=>{events.on('HotwCharactersChanged',onCharactersChanged);events.on('HotwSplitScreenChanged',onCharactersChanged);load();passengerTimer=setInterval(()=>{if(!busy.value&&!colorBusy.value&&!props.disabled)refreshPassengers().catch(()=>{})},1500)})
-onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharactersChanged);events.off('HotwSplitScreenChanged',onCharactersChanged);hubDialog?.close?.(false);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
+onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharactersChanged);events.off('HotwSplitScreenChanged',onCharactersChanged);clearTimeout(loadTimer);clearInterval(passengerTimer);emit('busy',false);events.emit('toastrClose','hotw-character-status')})
 </script>
 
 <style>

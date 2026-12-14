@@ -17,7 +17,7 @@ local markersEnabled = false
 local failed = false
 local profiles = {}
 local lastStatus = ''
-local version = '1.0.1'
+local version = '1.0.2'
 function M.getVersion() return version end
 local tabInput
 local uiSettings=require('hotw/uiSettings')
@@ -598,6 +598,9 @@ M.openCharacterHub = characterHub.open
 M.copyCharacterHubLink = characterHub.copyLink
 M.getCharacterHubInfo = characterHub.connectionInfo
 M.openCharacterFolder = characterHub.openFolder
+M.previewCharacterFolder = characterHub.previewFolder
+M.browseCharacterFolders = characterHub.browseFolders
+M.changeCharacterFolder = characterHub.changeFolder
 M.getPassengers=passengers.state
 M.setPassengerSeat=passengers.setSeat
 M.setPassengerCharacterAllowed=passengers.setAllowed
@@ -692,13 +695,15 @@ local playerCommands={
   setPassengerOptionLink=function(player,group,key,enabled)return passengers.setOptionLink(group,key,enabled,player)end,
   setFrontPassengerHeight=function(player,value)return passengers.setFrontHeight(value,player)end,
   setRearPassengerHeight=function(player,value)return passengers.setRearHeight(value,player)end,
+  getFirstPersonCameras=function(player)return require('hotw/interiorCameras').state(player)end,
+  changeFirstPersonCamera=function(player,action,name)return require('hotw/interiorCameras').change(player,action,name)end,
   getDebugValues=M.getDebugValues,
 }
-for _,name in ipairs({'openTargetPicker','previewTargetPicker','closeTargetPicker','finishTargetOnly'})do
+for _,name in ipairs({'openTargetPicker','previewTargetPicker','closeTargetPicker','finishTargetOnly','getFirstPersonCameras','changeFirstPersonCamera'})do
   local command=playerCommands[name]
   M[name]=function(...)return command(0,...)end
 end
-local sharedCommands={getCharacters=true,refreshCharacterDownloads=true,openCharacterHub=true,copyCharacterHubLink=true,getCharacterHubInfo=true,openCharacterFolder=true,copySupportLink=true,setTabInput=true}
+local sharedCommands={getCharacters=true,refreshCharacterDownloads=true,openCharacterHub=true,copyCharacterHubLink=true,getCharacterHubInfo=true,openCharacterFolder=true,previewCharacterFolder=true,browseCharacterFolders=true,changeCharacterFolder=true,copySupportLink=true,setTabInput=true}
 function M.getMenuPlayers()return splitDrivers.participants() or {} end
 function M.menuCommand(player,name,...)
   if sharedCommands[name] then return M[name](...) end

@@ -18,7 +18,9 @@ In split screen, use the player selector below the tabs to edit that player's dr
 
 ## Characters and HOTW Hub
 
-The standard ZIP contains the **HOTW Driver** and runs independently. To add downloadable characters, install the current HOTW Hub addon next to the standard ZIP, restart BeamNG.drive, then open **Character → Download more characters**. The Hub manages character packages in `hotw/characters/`. Compatible local packages in that directory also work offline.
+The standard ZIP contains the **HOTW Driver** and runs independently. To add downloadable characters, install the current HOTW Hub addon next to the standard ZIP, restart BeamNG.drive, then open **Character → Download more characters**. The same window shows the download destination and lets you change it. The default is `hotw/characters/` in your BeamNG user folder. Select the recommended `settings/hotw/characters/` folder to keep your downloads with your user settings. Compatible local packages in the selected folder also work offline.
+
+To treat a custom vehicle camera as first person, switch to it and select **Character → Animation → First-person cameras → Add current camera**. HOTW hides the driver's head in that view. With head anchoring on, HOTW also positions the camera at the driver's head and keeps its look controls. You can remove the camera from the list at any time. Enhanced Interior Camera and Dynamic Driver Camera are supported by default.
 
 The HOTW Driver and compatible community submissions use the shared `hotw-humanoid-v4` skeleton. The nine catalog characters retain their authored skin weights on the HOTW motion skeleton. The catalog includes eight models by taikoro3 and Takumi by Zenkay and Neitancrost. Individual credits are shown in the character selector.
 

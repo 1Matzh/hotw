@@ -167,25 +167,23 @@
     "subSurfaceIntensity": 0.011764705882352941,
     "Stages": [
       {
-        "baseColorMap": "/hotw/humanoid/textures/driver_helmetglass_basecolor.color.dds",
         "baseColorFactor": [
-          1,
-          1,
-          1,
+          0.035,
+          0.038,
+          0.043,
           1
         ],
         "normalMap": "/hotw/humanoid/textures/driver_helmetglass_normal.normal.dds",
-        "normalMapStrength": 1,
-        "roughnessFactor": 1,
-        "metallicFactor": 1.0,
-        "clearCoatFactor": 0.11999999731779099,
-        "clearCoatRoughnessFactor": 0.07999999821186066,
-        "opacityFactor": 0.5960784554481506,
-        "roughnessMap": "/hotw/humanoid/textures/driver_helmetglass_roughness.data.dds"
+        "normalMapStrength": 0.25,
+        "roughnessFactor": 0.22,
+        "metallicFactor": 0.25,
+        "clearCoatFactor": 0.6,
+        "clearCoatRoughnessFactor": 0.12,
+        "opacityFactor": 1
       }
     ],
-    "translucent": true,
-    "translucentBlendOp": "Lerp",
+    "translucent": false,
+    "translucentBlendOp": "None",
     "translucentZWrite": false
   }
 }

@@ -4,7 +4,7 @@ The standalone package includes the HOTW Driver. HOTW Hub is an optional addon f
 
 ## Character assets
 
-New submissions use the `hotw-humanoid-v4` deformation rig with 74 nodes, indexed from `hotw_v4_0` through `hotw_v4_73`. Preserve the bind pose, exported mesh metadata, foot contacts, and material names when preparing a character. A local character lives under `hotw/characters/<id>/` in the BeamNG user folder. See the [Hub character guide](../tools/hub/README.md) for the required files and submission process.
+New submissions use the `hotw-humanoid-v4` deformation rig with 74 nodes, indexed from `hotw_v4_0` through `hotw_v4_73`. Preserve the bind pose, exported mesh metadata, foot contacts, and material names when preparing a character. A local character lives in an ID subfolder of the download destination shown in **Character → Download more characters**. Keep the canonical `/hotw/characters/<id>/` prefix in package materials and color maps. HOTW resolves those paths using the active installation folder. See the [Hub character guide](../tools/hub/README.md) for the required files and submission process.
 
 The existing downloadable characters preserve their authored weights on the 57-node HOTW motion rig. These packages declare `hotw-motion-original-skin` and `originalSkin: true` in `fullbody.json` so that the game applies the motion pose directly to their skin.
 

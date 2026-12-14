@@ -18,5 +18,6 @@ function M.copyLink()
   return {success=ok,message=ok and 'HOTW Hub link copied. Keep BeamNG.drive open.'or'Could not copy the HOTW Hub link.'}
 end
 function M.stop()bridge.stop()end
+M.canChangeFolder=bridge.canChangeFolder
 function M.step()bridge.step()end
 return M

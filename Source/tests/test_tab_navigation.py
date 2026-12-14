@@ -25,7 +25,7 @@ function setup(name,exports,properties={}){
  };
  const context={...Vue,console,Promise,JSON,Math,performance,
   BngBinding:{},BngButton:{},BngSwitch:{},ACCENTS:{},HotwIcon:{},HotwSelect:{},FeetCalibration:{},LeverCalibration:{},CharacterPanel:{},DebugValues:{},ScaleControl:{},CharacterColors:{},
-  window:{getComputedStyle:host=>({visibility:host.hidden?'hidden':'visible'})},document:{activeElement:null},
+  window:{getComputedStyle:host=>({visibility:host.hidden?'hidden':'visible'})},document:{activeElement:null,querySelector:()=>null},
   onMounted:f=>mounted.push(f),onBeforeUnmount:f=>unmounted.push(f),provide(){},
   inject:key=>key==='hotwMenuPlayer'?Vue.ref(0):()=>method=>new Promise(resolve=>call(method,resolve)),
   t:text=>text,useHotwLanguage:()=>Vue.ref({locale:'en-US'}),useUINavState:()=>({isControllerUsed:Vue.ref(false)}),

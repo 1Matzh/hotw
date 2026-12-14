@@ -11,6 +11,8 @@ sys.path.insert(0,str(root/'tools/vendor'))
 from lupa.luajit21 import LuaRuntime
 game=Path('G:/SteamLibrary/steamapps/common/BeamNG.drive')
 rls=Path('G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current/mods/rls_career_overhaul_v2.8.0.zip')
+if not rls.is_file():
+    rls=next(rls.parent.rglob(rls.name),rls)
 
 def function(source,name):
     result=re.search(r'local function '+name+r'\([^\n]*\).*?\nend',source,re.S)
@@ -81,9 +83,10 @@ end
 allowed=('hotw/','lua/common/hotw/','lua/vehicle/extensions/hotw/',
          'mod_info/handsonthewheel/','scripts/hotw/','ui/ui-vue/mods/hotw/',
          'shaders/common/postFx/hotw/')
+owned_files={'lua/ge/extensions/hotw.lua','vehicles/common/passengers/hotw_native_occupant_empty.dae'}
 with ZipFile(root.parent/'Dist/hotw-100.zip') as z:
     for n in z.namelist():
-        assert n=='lua/ge/extensions/hotw.lua' or n.startswith(allowed),n
+        assert n in owned_files or n.startswith(allowed),n
         assert '..' not in n.split('/') and not n.startswith('/'),n
 print('PASS: RLS bulk-disable error reproduced with and WITHOUT HOTW; native unmount hides the RLS JSON before callbacks, with no file deletion. HOTW ZIP uses only private namespaces.')
 
@@ -102,7 +105,13 @@ local protected={
 FS={findFiles=function(_,folder)
   local files={folder..name};for _,p in ipairs(protected)do files[#files+1]=p end return files
 end,removeFile=function(_,path)removed[path]=true end}
-require('hotw/characterColors').detach()
+function jsonReadFile(path)
+  if path=='/hotw/characterColors.json'then return {schema=1,characters={default={}}}end
+end
+local colors=require('hotw/characterColors')
+colors.attach({id='default'})
+removed={}
+colors.detach()
 assert(removed['/temp/hotw/appearance/'..name] and removed['/temp/temp/hotw/appearance/'..name])
 for _,p in ipairs(protected)do assert(not removed[p],'Unowned cleanup path: '..p)end
 ''')

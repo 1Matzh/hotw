@@ -1,35 +1,35 @@
 {
   "encoder": "Pillow 13.0.0 native BC encoder",
   "textureSets": 6,
-  "maximumSize": 1024,
+  "maximumSize": 2048,
   "normalConvention": "DirectX -Y BC5, normalized mip chain",
   "ambientOcclusion": "Already included at the approved strength in BaseColor; no second multiplication",
   "textures": {
     "hotw_driver_body_BaseColor": {
-      "sourceSha256": "cd5b94d1fb9a7b80815535931fbdf6ca9b98b806d82a721e1a52ac754d5a5d91",
+      "sourceSha256": "50a62d2b7e8af7b93abcec88db5da95e44d6a72032ee7c463aae8bf9a0b67ac2",
       "size": [
-        1024,
-        1024
+        2048,
+        2048
       ],
       "path": "/hotw/humanoid/textures/driver_body_basecolor.color.dds",
       "dxgiFormat": 78,
       "compression": "BC3_SRGB",
-      "mipLevels": 11,
-      "bytes": 1398276,
-      "decodedMeanAbsoluteError8bit": 1.1014305353164673
+      "mipLevels": 12,
+      "bytes": 5592580,
+      "decodedMeanAbsoluteError8bit": 1.017128348350525
     },
     "hotw_driver_body_Normal": {
-      "sourceSha256": "624aa41869bebad10635c0129e42ed545a6998c5b040b3107ce83f6fc1f93f6b",
+      "sourceSha256": "3cf33c8d07a145c002b583845079a68ff7cc90a71174143893268a54b8edec53",
       "size": [
-        1024,
-        1024
+        2048,
+        2048
       ],
       "path": "/hotw/humanoid/textures/driver_body_normal.normal.dds",
       "dxgiFormat": 83,
       "compression": "BC5_UNORM",
-      "mipLevels": 11,
-      "bytes": 1398276,
-      "decodedMeanAbsoluteError8bit": 1.3913145065307617
+      "mipLevels": 12,
+      "bytes": 5592580,
+      "decodedMeanAbsoluteError8bit": 0.6848529577255249
     },
     "hotw_driver_gloves_BaseColor": {
       "sourceSha256": "5c728194fa3f51283fe13799364568f12ac40cf88d39359084a156e7115a2260",
@@ -110,17 +110,17 @@
       "decodedMeanAbsoluteError8bit": 0.2470722198486328
     },
     "hotw_driver_helmetbody_BaseColor": {
-      "sourceSha256": "99d6baf7d9adc0d28100679118f82b1b566301f9ab461cbcb8ef7ee5108a4c74",
+      "sourceSha256": "d908d853de1a5de811a7c77ec9247ed706a609a58f6752d392dfd26033e4e6a5",
       "size": [
-        1024,
-        1024
+        2048,
+        2048
       ],
       "path": "/hotw/humanoid/textures/driver_helmetbody_basecolor.color.dds",
       "dxgiFormat": 78,
       "compression": "BC3_SRGB",
-      "mipLevels": 11,
-      "bytes": 1398276,
-      "decodedMeanAbsoluteError8bit": 1.8115555047988892
+      "mipLevels": 12,
+      "bytes": 5592580,
+      "decodedMeanAbsoluteError8bit": 1.4928916692733765
     },
     "hotw_driver_helmetbody_Normal": {
       "sourceSha256": "422e57077852c752ccf5d29f5be15e0556f4f96308a6d5c26ed95af19bb04de4",

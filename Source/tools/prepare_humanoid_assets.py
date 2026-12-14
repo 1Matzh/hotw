@@ -344,7 +344,7 @@ def painter_textures_and_materials(raw):
         for role, kind, suffix in roles:
             original = Path(source['maps'][role])
             with Image.open(original) as master:
-                assert max(master.size) <= 1024, (original,master.size)
+                assert max(master.size) <= 2048, (original,master.size)
                 image = master.convert('RGB')
             if role == 'Normal':
                 vectors = np.asarray(image,dtype=np.float32)/127.5-1
@@ -363,17 +363,17 @@ def painter_textures_and_materials(raw):
         constants = source['constants']
         # The opaque driver tag must match depthWeightedMaterialMotionBlur.cs.hlsl.
         stage = {'baseColorMap':maps['BaseColor'],'baseColorFactor':[1,1,1,1],'normalMap':maps['Normal'],'normalMapStrength':1,
-                 'roughnessFactor':1 if slot == 'HelmetGlass' else 253/255,'metallicFactor':constants['Metallic']}
-        if slot == 'HelmetGlass':
-            stage['roughnessMap']=maps['Roughness']
+                 'roughnessFactor':253/255,'metallicFactor':constants['Metallic'],'opacityFactor':1}
         if constants['Coat Weight']:
             stage.update(clearCoatFactor=constants['Coat Weight'],
                          clearCoatRoughnessFactor=constants['Coat Roughness'] if slot == 'HelmetGlass' else 1)
         mat = {'class':'Material','name':name,'mapTo':name,'version':1.5,'doubleSided':False,'alphaTest':False,'castShadows':True,'dynamicCubemap':slot.startswith('Helmet'),'materialTag0':'hotw','Stages':[stage]}
-        if slot == 'HelmetGlass' and constants['Alpha'] < 1:
-            stage['opacityFactor'] = constants['Alpha']
-            mat.update(translucent=True,translucentBlendOp='Lerp',translucentZWrite=False,castShadows=False,
-                       subSurface=True,subSurfaceIntensity=3/255)
+        mat.update(translucent=False,translucentBlendOp='None',translucentZWrite=False)
+        if slot == 'HelmetGlass':
+            stage.pop('baseColorMap')
+            stage.update(baseColorFactor=[.035,.038,.043,1], normalMapStrength=.25, roughnessFactor=.22,
+                         metallicFactor=.25, clearCoatFactor=.6, clearCoatRoughnessFactor=.12)
+            mat.update(castShadows=False,subSurface=True,subSurfaceIntensity=3/255)
         mats[name] = mat
     assert len(mats) == 6 and len(editable) == 5
     dump(OUTPUT/'materials.json',mats)
@@ -381,7 +381,7 @@ def painter_textures_and_materials(raw):
     colors = json.loads(color_path.read_text(encoding='utf-8'))
     colors['characters']['default'] = editable
     dump(color_path,colors)
-    return {'encoder':'Pillow '+PIL.__version__+' native BC encoder','textureSets':6,'maximumSize':1024,'normalConvention':'DirectX -Y BC5, normalized mip chain','ambientOcclusion':'Already included at the approved strength in BaseColor; no second multiplication','textures':textures}
+    return {'encoder':'Pillow '+PIL.__version__+' native BC encoder','textureSets':6,'maximumSize':max(max(texture['size']) for texture in textures.values()),'normalConvention':'DirectX -Y BC5, normalized mip chain','ambientOcclusion':'Already included at the approved strength in BaseColor; no second multiplication','textures':textures}
 
 
 def textures_and_materials(raw, texture_source=None):
