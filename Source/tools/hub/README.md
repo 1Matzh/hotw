@@ -12,6 +12,8 @@ The Hub follows the game's language by default when connected. The standalone Hu
 
 ## Local character
 
+Follow [Create and test a local character](https://github.com/1Matzh/hotw/blob/main/Source/docs/LOCAL-CHARACTERS.md) for the shared rig export, package layout, and JSON examples. The guide covers [sole contacts in `feet.json`](https://github.com/1Matzh/hotw/blob/main/Source/docs/LOCAL-CHARACTERS.md#set-the-sole-contacts-in-feetjson) and [the `sizeRig.lua:68` assertion](https://github.com/1Matzh/hotw/blob/main/Source/docs/LOCAL-CHARACTERS.md#fix-the-sizeriglua-line-68-assertion).
+
 Put your game-ready character in an ID subfolder of the download destination. The default is `<BeamNG user folder>/hotw/characters/`. Change it under **Character → Download more characters → Change folder**. HOTW moves installed packages and checks the destination before removing the source files. A conflicting package must be resolved before the location can change. Save the folder and copy a fresh connection link to use it in the browser. The recommended `settings/hotw/characters/` destination lives with user settings.
 
 Use a unique ID of up to 40 lowercase letters, digits, hyphens, and underscores, starting with a letter or digit. The folder must contain `character.json`, `fullbody.xml`, `fullbody.json`, `feet.json`, `materials.json`, `colors.json`, `thumbnail.png`, and its textures. The rig and canonical material paths must follow the [character submission guide](https://github.com/1Matzh/hotw-hub/blob/characters/README.md).
