@@ -3,7 +3,8 @@
 -- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
 -- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
 -- Hands on the Wheel: shared characters, calibration and shift animation.
-local M = {dependencies={'core_camera','gameplay_seatOccupants'}}
+local M = {dependencies={'core_camera'}}
+local propSignals = require('hotw/propSignals')
 local preview = require('hotw/previewRenderer')
 local splitDrivers = require('hotw/splitScreenDrivers')
 local wheelSettings = require('hotw/wheelSettings')
@@ -81,7 +82,7 @@ local function renderDriver(renderer,steering,vehicle,data,wheel,dt,dtReal)
       end
     end
   end
-  steering.value=signal and signal:getDataValue() or 0
+  steering.value=propSignals.getValue(vehicle,signal,signal and signal.func or 'steering') or 0
   steering.lock=(data.input and data.input.steeringWheelLock) or 450
   steering.wheelKey=wheel.key or autoKey
   local drawn=renderer.draw(vehicle,data,rotation,center,profile,armsEnabled,steering,dt,dtReal,wheel.point,wheel.manualWheel)
@@ -186,6 +187,18 @@ local function diagnostics()
 end
 
 M.onExtensionLoaded = function()
+  local jbeamMeshs=require('jbeam/sections/meshs')
+  if jbeamMeshs and not jbeamMeshs._hotwWrapped then
+    local origProcess=jbeamMeshs.process
+    jbeamMeshs._hotwWrapped=true
+    jbeamMeshs.process=function(objID,vehicleObj,vdata)
+      if not deactivating and extensions.hotw and extensions.hotw.onJbeamLoadingPhase2 then
+        local ok,err=pcall(extensions.hotw.onJbeamLoadingPhase2,1,objID,vdata)
+        if not ok then log('E','hotw','onJbeamLoadingPhase2 hook failed: '..tostring(err)) end
+      end
+      return origProcess(objID,vehicleObj,vdata)
+    end
+  end
   require('hotw/rigCache').cleanLegacySplit()
   if scenetree and not scenetree.MissionGroup then require('hotw/paddleMeshes').clear() end
   loadProfiles()
@@ -298,9 +311,10 @@ startOccupantReload=function()
   local snapshot={}
   for _,player in ipairs(players)do
     local id=be:getPlayerVehicleID(player)
-    local context=core_camera.getContextIdForPlayer(player)
+    local context=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)
     if id and id>=0 then
-      snapshot[player]={id=id,camera=core_camera.getContextCameraState(context)}
+      local camState=core_camera.getContextCameraState and core_camera.getContextCameraState(context) or {cam=core_camera.getActiveCamName and core_camera.getActiveCamName(player)}
+      snapshot[player]={id=id,camera=camState}
     end
   end
   occupantReloadPlayers=snapshot
@@ -331,8 +345,14 @@ local function finishReloadPlayers()
       local vehicle=saved and be:getObjectByID(saved.id)
       if vehicle then
         if be:getPlayerVehicleID(player)~=saved.id then be:enterVehicle(player,vehicle) end
-        local context=core_camera.getContextIdForPlayer(player)
-        if saved.camera and (context or player==0) then core_camera.setContextCameraState(context,saved.camera) end
+        local context=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)
+        if saved.camera then
+          if core_camera.setContextCameraState and (context or player==0) then
+            core_camera.setContextCameraState(context,saved.camera)
+          elseif saved.camera.cam and core_camera.setByName then
+            core_camera.setByName(player,saved.camera.cam,false)
+          end
+        end
         if not uiSettings.get().general.enabled then
           local bundle=core_vehicle_manager.getVehicleData(saved.id)
           local policy=playerCamera(player)
@@ -349,7 +369,8 @@ local function refreshOccupants()
   if occupantCacheDirty then
     -- Phase 2 runs before the native spawn cache is encoded. A reload alone
     -- reuses those substituted meshes and never calls our Phase 2 hook again.
-    require('jbeam/loader').onFileChanged()
+    local loader=require('jbeam/loader')
+    if loader.onFileChanged then loader.onFileChanged() end
     occupantCacheDirty=false
   end
   -- Reloading during playback would replace recorded vehicle state. Keep the
@@ -525,8 +546,9 @@ M.writeRenderDiagnostics = function()
     },true)
   end
 end
+M.onVehicleSignals = propSignals.update
 M.onVehicleResetted = function(id)targetPicker.clear(id);passengers.reset(id);preview.reset(id);splitDrivers.reset(id)end
-M.onVehicleDestroyed = function(id)targetPicker.clear(id);passengers.reset(id);splitDrivers.reset(id)end
+M.onVehicleDestroyed = function(id)propSignals.clearVehicle(id);targetPicker.clear(id);passengers.reset(id);splitDrivers.reset(id)end
 M.onShiftEvent = function(id,kind,direction,token,phase)
   require('hotw/shiftAnimation').event(id,kind,direction,token,phase)
   splitDrivers.shiftEvent(id,kind,direction,token,phase)

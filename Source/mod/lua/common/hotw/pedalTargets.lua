@@ -298,7 +298,7 @@ local function target(vehicle,p,origin,inverse,dt,motionDt)
   -- Broken/missing vehicle meshes can expose invalid live transforms. Keep
   -- that foot resting rather than passing NaNs into the shared character.
   if not vector(point) or not facing or not along or math.abs(dot(facing,along))>.95 then return end
-  local value=obj and tonumber(obj:getDataValue()) or 0
+  local value=require('hotw/propSignals').getValue(vehicle,obj,p.signal or 'throttle') or 0
   local pad=M.adjust({position=point,
     normal=facing,forward=along,
     value=math.max(0,math.min(1,value)),mesh=p.mesh},calibration)

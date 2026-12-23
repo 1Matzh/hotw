@@ -48,7 +48,7 @@ function M.step(vehicle,data,dt,editing,enabled,origin,inverse)
     state.preview=nil;state.phase=0;state.stage=nil;state.active=false
   end
   local prop=signal~=nil and vehicle:getProp(signal)
-  local raw=prop and tonumber(prop:getDataValue())
+  local raw=require('hotw/propSignals').getValue(vehicle,prop,'horn')
   local pressed=finite(raw)and raw>.5 or false
   local replay=core_replay and core_replay.state
   local seek=false

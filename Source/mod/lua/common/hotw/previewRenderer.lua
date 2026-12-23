@@ -145,7 +145,8 @@ function M.draw(vehicle,data,rotation,center,profile,visible,steering,dt,dtReal,
       else prop:setBaseTranslationGlobal(anchor) end
       anchorWheelPid=wheel.pid
     end
-    prop:setAlpha(0) -- Vehicle props.lua restores visibility every physics update.
+    if prop.setAlpha then prop:setAlpha(0) end -- Vehicle props.lua restores visibility every physics update.
+    require('hotw/propSignals').ensureVehicleStream(vehicle)
   end
   if prop then
     if not actorFailed then

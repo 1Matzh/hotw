@@ -119,9 +119,9 @@ function M.updatePresence(vehicle,data,keepSeated)
     end
     if seat and drives(current,id) then
       if replacement.interior or M.isInterior() then
-        local playerContext=core_camera.getContextIdForPlayer(player)
+        local playerContext=core_camera.getContextIdForPlayer and core_camera.getContextIdForPlayer(player)
         local camera=core_camera.getDriverCameraNameById and core_camera.getDriverCameraNameById(id,playerContext)
-        core_camera.setByName(player,camera or 'occupant.'..seat.seatId,false)
+        core_camera.setByName(player,camera or (seat and 'occupant.'..seat.seatId) or 'driver',false)
       end
       replacement=nil
     elseif seat and seat.occupied then

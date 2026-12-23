@@ -12,6 +12,29 @@ local serial=0
 local hasClutch,clutchHeld=false,false
 local brakeController,smartAction,inputAction,watchSmart,watchInput
 local toggleAction,watchToggle,toggleLeft
+local lastSignalSent={}
+local signalKeys={'steering','throttle','brake','clutch','parkingbrake','hotwHandbrakeHeld','horn','hotwShiftReplay','throttle_input','brake_input','clutch_input','steering_input'}
+local function sendSignals(force)
+  local values=electrics and electrics.values
+  if not values then return end
+  local changed=force==true
+  local parts={}
+  for _,k in ipairs(signalKeys) do
+    local v=values[k]
+    if type(v)=='boolean' then v=v and 1 or 0 end
+    if type(v)=='number' then
+      local prev=lastSignalSent[k]
+      if not prev or math.abs(v-prev)>1e-4 then
+        changed=true
+        lastSignalSent[k]=v
+      end
+      parts[#parts+1]=string.format("%s=%.5f",k,v)
+    end
+  end
+  if changed and #parts>0 then
+    obj:queueGameEngineLua(string.format("if extensions.hotw and extensions.hotw.onVehicleSignals then extensions.hotw.onVehicleSignals(%d,{%s}) end",obj:getID(),table.concat(parts,',')))
+  end
+end
 local function setBrakeHeld(value)
   toggleLeft=nil
   electrics.values.hotwHandbrakeHeld=(tonumber(value) or 0)>=.04 and 1 or 0
@@ -76,9 +99,11 @@ function M.renew(clutch,handbrake)
   if handbrake then observeBrake()
   elseif watchInput then stopBrakeObservation() end
 end
+function M.onExtensionLoaded() sendSignals(true) end
 function M.onExtensionUnloaded() if watchInput then stopBrakeObservation() end end
-function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;setBrakeHeld(0) end
+function M.onReset() previous=nil;previousMode=nil;gearbox=nil;kind=nil;resolved=false;operation=nil;previousBusy=nil;previousTarget=nil;px,py,ps=nil,nil,nil;clutchHeld=false;electrics.values.hotwShiftReplay=0;setBrakeHeld(0);lastSignalSent={};sendSignals(true) end
 function M.updateGFX(dt)
+  sendSignals(false)
   lease=lease-(dt or 0)
   if lease<=0 then
     if watchInput then stopBrakeObservation() end

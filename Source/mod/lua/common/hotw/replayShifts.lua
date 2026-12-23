@@ -31,9 +31,9 @@ function M.bind(owner,data)
     end
   end
 end
-local function value(pid)
+local function value(pid,func)
   local p=vehicle and vehicle:getProp(pid)
-  local v=p and tonumber(p:getDataValue())
+  local v=require('hotw/propSignals').getValue(vehicle,p,func)
   return finite(v)and v or nil
 end
 local function decode(v)
@@ -55,7 +55,7 @@ function M.update(dt,emit)
   local delta=finite(now)and time and now-time or nil
   local changed=not playing or file~=state.loadedFile or not delta or delta<0 or delta>math.max(.25,(dt or 0)*4)
   playing=true;time=now;file=state.loadedFile
-  local raw=signal and value(signal)
+  local raw=signal and value(signal,'hotwShiftReplay')
   if changed then
     last=raw;token=nil;started=false
     local _,_,id=decode(raw);token=id

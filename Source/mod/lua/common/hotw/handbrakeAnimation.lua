@@ -97,9 +97,9 @@ end
 
 function M.hasLever() return lever~=nil end
 
-local function sample(vehicle,pid)
+local function sample(vehicle,pid,func)
   local prop=pid~=nil and vehicle:getProp(pid)
-  local value=prop and tonumber(prop:getDataValue())
+  local value=require('hotw/propSignals').getValue(vehicle,prop,func)
   if value and value==value and math.abs(value)<math.huge then return math.max(0,math.min(1,value)) end
 end
 
@@ -122,8 +122,8 @@ function M.step(vehicle,dt,editing,enabled,origin,inverse,cabin,showTarget)
   dt=dt or 0
   local discontinuity
   dt,discontinuity=replayDelta(dt)
-  local value=sample(vehicle,signal or lever.pid)
-  local held=(sample(vehicle,heldSignal) or 0)>=.04
+  local value=sample(vehicle,signal or lever.pid,'parkingbrake')
+  local held=(sample(vehicle,heldSignal,'hotwHandbrakeHeld') or 0)>=.04
   local pressed=held and wasHeld==false
   local released=wasHeld and not held
   wasHeld=held
