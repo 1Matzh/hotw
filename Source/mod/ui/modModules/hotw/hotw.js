@@ -23,25 +23,38 @@ angular.module("hotw", [])
     $stateProvider.state(HOTW_STATE, {
       // Keep Angular and the Vue top bar on the same menu URL.
       url: "^/menu.hotw",
-      template: '<div id="hotw-overlay" hotw-legacy-panel></div>',
+      template: '<div hotw-legacy-panel></div>',
       backState: "BACK_TO_MENU"
     })
   }])
   .directive("hotwLegacyPanel", ["$rootScope", function ($rootScope) {
     return {
-      link(scope, element) {
+      link(scope) {
         let disposed = false
+        let host
         let unmount
         scope.$on("$destroy", () => {
           disposed = true
-          unmount?.()
+          try {
+            unmount?.()
+          } finally {
+            host?.remove()
+          }
         })
 
         const closeMenu = () => $rootScope.$broadcast("MenuToggle")
         ensureStyles()
         import(HOTW_UI_JS).then(mod => {
-          if (!disposed) unmount = mod.mountHotwPanel(element[0], { closeMenu })
-        }).catch(error => console.error("HOTW could not load its settings panel", error))
+          if (disposed) return
+          // Keep fixed positioning relative to the viewport outside the game's menu layout.
+          host = document.createElement("div")
+          host.id = "hotw-overlay"
+          document.body.appendChild(host)
+          unmount = mod.mountHotwPanel(host, { closeMenu })
+        }).catch(error => {
+          host?.remove()
+          console.error("HOTW could not load its settings panel", error)
+        })
       }
     }
   }])

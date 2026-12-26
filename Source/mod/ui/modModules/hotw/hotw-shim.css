@@ -1,8 +1,10 @@
 #hotw-overlay {
+  --hotw-top-gap: 4.5rem;
+  --hotw-bottom-gap: 1.5rem;
   position: fixed;
-  top: 4.5rem;
+  top: var(--hotw-top-gap);
   left: 1.25rem;
-  bottom: 1.5rem;
+  height: calc(100vh - var(--hotw-top-gap) - var(--hotw-bottom-gap));
   z-index: 9500;
   display: flex;
   flex-direction: column;
