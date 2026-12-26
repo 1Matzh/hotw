@@ -32,7 +32,7 @@ function M.participants()
     if not persona and extensions and extensions.core_playerPersonas then
       persona=extensions.core_playerPersonas.get(player+1)
     end
-    result[#result+1]={player=player,label=persona and persona.displayName,icon=persona and persona.icon,color=persona and persona.colorHex}
+    result[#result+1]={player=player,label=(persona and persona.displayName) or ('Player '..(player+1)),icon=persona and persona.icon,color=persona and persona.colorHex}
   end
   return result
 end

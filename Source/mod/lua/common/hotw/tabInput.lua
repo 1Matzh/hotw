@@ -21,7 +21,9 @@ local function protectEditing(value)
   local list=entry.resolved.exitGuards
   if guarded and list==guarded then return end
   releaseGuard()
-  guards=require('ge/extensions/ui/router/managers/guardManager')
+  local ok,gm=pcall(require,'ge/extensions/ui/router/managers/guardManager')
+  if not ok or not gm then return end
+  guards=gm
   guards.addGuard(guardKey,function()
     guihooks.trigger('HotwEditorExitBlocked');return false
   end)

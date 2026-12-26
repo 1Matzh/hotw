@@ -23,7 +23,15 @@ function M.stop(restore)
   if restore and previous and snapshot and contextId()==previous.context and core_camera.getActiveCamName(player)=='free' then
     local vehicle=be:getPlayerVehicle(player)
     if vehicle and vehicle:getID()==previous.vehicleId and not (gameplay_walk and gameplay_walk.isWalking(player)) then
-      core_camera.setContextCameraState(previous.context,snapshot)
+      if core_camera.setContextCameraState then
+        core_camera.setContextCameraState(previous.context,snapshot)
+      elseif snapshot.cam and core_camera.setByName then
+        core_camera.setByName(player,snapshot.cam,false)
+        if snapshot.cam=='free' and snapshot.pos and snapshot.rot then
+          core_camera.setPosRot(vehicle:getID(),snapshot.pos.x,snapshot.pos.y,snapshot.pos.z,snapshot.rot.x,snapshot.rot.y,snapshot.rot.z,snapshot.rot.w)
+          if snapshot.fov and core_camera.setFOV then core_camera.setFOV(vehicle:getID(),snapshot.fov) end
+        end
+      end
     end
   end
 end
@@ -63,7 +71,18 @@ function M.start(id,key,vehicleId,view)
   if active and active.id~=id then M.stop(true) end
   local context=contextId()
   assert(player==0 or context~='main','No split-screen view is available for this player.')
-  if not active then saved=core_camera.getContextCameraState(context) end
+  if not active then
+    if core_camera.getContextCameraState then
+      saved=core_camera.getContextCameraState(context)
+    else
+      saved={
+        cam=core_camera.getActiveCamName and core_camera.getActiveCamName(player) or 'orbit',
+        pos=core_camera.getPosition and core_camera.getPosition(),
+        rot=core_camera.getQuat and core_camera.getQuat(),
+        fov=core_camera.getFovDeg and core_camera.getFovDeg()
+      }
+    end
+  end
   active={id=id,key=key,vehicleId=vehicleId,view=view,context=context}
   if context=='main' then core_camera.setByName(player,'free',false)
   else core_camera.setContextCamera(context,'free',false) end

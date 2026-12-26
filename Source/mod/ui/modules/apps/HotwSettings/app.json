@@ -1,0 +1,17 @@
+{
+  "name": "HOTW Settings",
+  "author": "1Matzh (0.38.4 Backport)",
+  "version": "1.0.3",
+  "description": "Open Hands on the Wheel (HOTW) driver & passenger settings",
+  "directive": "hotwSettingsApp",
+  "domElement": "<hotw-settings-app></hotw-settings-app>",
+  "types": [
+    "ui.apps.categories.utility"
+  ],
+  "css": {
+    "width": "180px",
+    "height": "46px",
+    "top": "10px",
+    "left": "10px"
+  }
+}

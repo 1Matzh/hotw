@@ -60,6 +60,8 @@ const paths={
   code:['M8 6l-6 6 6 6m8-12 6 6-6 6m-3-14-2 16'],
   reset:['M4 8a9 9 0 1 1-1 8','M4 3v5h5'],
   close:['M6 6l12 12M18 6 6 18'],
+  passengers:['M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m0 1a6 6 0 0 1 6 6v2'],
+  'car-top':['M7 2h10l2 4v12l-2 4H7l-2-4V6zM5 8l3 2h8l3-2M5 16l3-2h8l3 2M8 10v4m8-4v4'],
   check:['M4 12l5 5L20 6'],
   download:['M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4'],
   trash:['M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'],

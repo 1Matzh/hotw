@@ -429,18 +429,39 @@ function M.closeEditor(id,save)
   return result
 end
 function M.register()
-  setExtensionUnloadMode('ui_pause_actions','manual')
-  extensions.load('ui_pause_actions')
-  return extensions.ui_pause_actions.registerModButton({
-    id='hotw.calibration',
-    tabId='mods',
-    label='HOTW Settings',
-    icon='steeringWheelCommon',
-    componentName='/ui/ui-vue/mods/hotw/CalibrationMain.vue'
-  })
+  if extensions.ui_pause_actions or (pcall(function() return extensions.load('ui_pause_actions') end) and extensions.ui_pause_actions) then
+    setExtensionUnloadMode('ui_pause_actions','manual')
+    return extensions.ui_pause_actions.registerModButton({
+      id='hotw.calibration',
+      tabId='mods',
+      label='HOTW Settings',
+      icon='steeringWheelCommon',
+      componentName='/ui/ui-vue/mods/hotw/CalibrationMain.vue'
+    })
+  end
+  if extensions.ui_topBar_config and extensions.ui_topBar_config.TopBarEntries then
+    extensions.ui_topBar_config.TopBarEntries['hotw']={
+      id='hotw',
+      label='HOTW Settings',
+      icon='steeringWheelCommon',
+      flags={'inGameOnly'},
+      order=100,
+      targetState='menu.hotw'
+    }
+    if extensions.ui_topBar and extensions.ui_topBar.requestEntries then
+      extensions.ui_topBar.requestEntries()
+    end
+  end
 end
 function M.unregister()
   if extensions.ui_pause_actions then extensions.ui_pause_actions.unregisterModButton('hotw.calibration') end
+  if extensions.ui_topBar_config and extensions.ui_topBar_config.TopBarEntries and extensions.ui_topBar_config.TopBarEntries['hotw'] then
+    guihooks.trigger('HotwCloseMenu')
+    extensions.ui_topBar_config.TopBarEntries['hotw']=nil
+    if extensions.ui_topBar and extensions.ui_topBar.requestEntries then
+      extensions.ui_topBar.requestEntries()
+    end
+  end
 end
 function M.clearSession()
   require('hotw/editorCamera').stop(true)

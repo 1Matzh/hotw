@@ -413,6 +413,7 @@ lua/common/hotw/pedalGeometry.lua
 lua/common/hotw/pedalSettings.lua
 lua/common/hotw/pedalTargets.lua
 lua/common/hotw/previewRenderer.lua
+lua/common/hotw/propSignals.lua
 lua/common/hotw/reachLimits.lua
 lua/common/hotw/replayShifts.lua
 lua/common/hotw/rigCache.lua
@@ -436,6 +437,13 @@ mod_info/handsonthewheel/icon.jpg
 mod_info/handsonthewheel/info.json
 scripts/hotw/modScript.lua
 shaders/common/postFx/hotw/depthWeightedMaterialMotionBlur.cs.hlsl
+ui/modModules/hotw/dist/hotw-ui.css
+ui/modModules/hotw/dist/hotw-ui.js
+ui/modModules/hotw/hotw-shim.css
+ui/modModules/hotw/hotw.js
+ui/modules/apps/HotwSettings/app.html
+ui/modules/apps/HotwSettings/app.js
+ui/modules/apps/HotwSettings/app.json
 ui/ui-vue/mods/hotw/CalibrationMain.vue
 ui/ui-vue/mods/hotw/CharacterColors.vue
 ui/ui-vue/mods/hotw/CharacterPanel.vue
@@ -451,6 +459,7 @@ ui/ui-vue/mods/hotw/LeverCalibration.vue
 ui/ui-vue/mods/hotw/PassengerToggle.vue
 ui/ui-vue/mods/hotw/ScaleControl.vue
 ui/ui-vue/mods/hotw/SupportProject.vue
+ui/ui-vue/mods/hotw/TargetPicker.vue
 ui/ui-vue/mods/hotw/assets/bmc-logo.png
 ui/ui-vue/mods/hotw/assets/characters/ada.png
 ui/ui-vue/mods/hotw/assets/characters/brian.png
@@ -463,5 +472,4 @@ ui/ui-vue/mods/hotw/assets/characters/senna.png
 ui/ui-vue/mods/hotw/assets/characters/t-800.png
 ui/ui-vue/mods/hotw/assets/characters/takumi.png
 ui/ui-vue/mods/hotw/i18n.js
-ui/ui-vue/mods/hotw/TargetPicker.vue
 vehicles/common/passengers/hotw_native_occupant_empty.dae

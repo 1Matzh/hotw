@@ -9,12 +9,18 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>{{t("Hands on the Wheel")}}</h2>
-      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.2</span>
-      <button type="button" class="hotw-expand" v-bng-on-ui-nav:ok.asMouse.focusRequired
-        :aria-label="t(expanded ? 'Collapse menu' : 'Expand menu')" :title="t(expanded ? 'Collapse menu' : 'Expand menu')"
-        :aria-expanded="expanded" :disabled="navigationBusy" @click="expanded=!expanded">
-        <HotwIcon :name="expanded ? 'collapse-panel' : 'expand-panel'" />
-      </button>
+      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.3</span>
+      <div class="hotw-header-actions">
+        <button type="button" class="hotw-header-action hotw-expand" v-bng-on-ui-nav:ok.asMouse.focusRequired
+          :aria-label="t(expanded ? 'Collapse menu' : 'Expand menu')" :title="t(expanded ? 'Collapse menu' : 'Expand menu')"
+          :aria-expanded="expanded" :disabled="navigationBusy" @click="expanded=!expanded">
+          <HotwIcon :name="expanded ? 'collapse-panel' : 'expand-panel'" />
+        </button>
+        <button v-if="props.closeMenu" type="button" class="hotw-header-action hotw-close"
+          v-bng-on-ui-nav:ok.asMouse.focusRequired :aria-label="t('Close')" :title="t('Close')" @click="props.closeMenu">
+          <HotwIcon name="close" />
+        </button>
+      </div>
     </header>
 
     <div class="hotw-tab-navigation">
@@ -281,6 +287,7 @@ import PassengerToggle from './PassengerToggle.vue'
 import ScaleControl from './ScaleControl.vue'
 import SupportProject from './SupportProject.vue'
 
+const props=defineProps({closeMenu:Function})
 const passengerLinks=ref({visibility:{head:true,upperBody:true,lowerBody:true,hands:true,arms:true},animation:{eyes:true,headPhysics:true,headStraight:true,headMovement:true,headTilt:true}}),passengerLinkBusy=ref(false),passengerLinkPending=ref(null)
 function acceptPassengerLinks(data){if(data.links&&!passengerLinkBusy.value)passengerLinks.value=data.links}
 async function changePassengerLink(path,value){
@@ -737,11 +744,9 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 .hotw-camera-option .bng-button { flex: none; min-width: 30px; padding: 4px; }
 .hotw-camera-empty { padding: 8px 3px; color: var(--muted); }
 .hotw-camera-controls [aria-expanded="true"] .hotw-camera-chevron { transform: rotate(90deg); }
-@media (min-width: 900px) {
-  .pause-layout .menu-content .menu-content-main > .menu-content-card-1:has(.hotw-panel.hotw-expanded) { width: min(920px,100%); }
-  .hotw-panel.hotw-expanded { max-width: 920px; }
-}
-@media (max-width: 899px) {
+.pause-layout .menu-content .menu-content-main > .menu-content-card-1:has(.hotw-panel.hotw-expanded) { width: min(920px,100%); }
+.hotw-panel.hotw-expanded { max-width: 920px; }
+@media (max-width: 520px) {
   .hotw-header .hotw-expand { display: none; }
 }
 .hotw-panel.focus-visible::before,.hotw-panel .focus-visible:not(.bng-select):not(.bng-switch):not(.bng-slider-container):not(.bng-button)::before,.hotw-panel .bng-button[bng-no-nav].focus-visible::before { display: none !important; }
@@ -751,22 +756,24 @@ onBeforeUnmount(()=>{events.emit('toastrClose','hotw-editor-status');disposed=tr
 [data-hotw-section]:focus { outline: none; }
 .hotw-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 2px 0 20px; }
 .hotw-header h2 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -.4px; }
-.hotw-expand { display: grid; place-items: center; align-self: center; flex: none; width: 32px; height: 30px; margin-inline-start: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--muted); cursor: pointer; }
-.hotw-expand .hotw-icon { width: 18px; height: 18px; }
-.hotw-expand:hover,.hotw-expand:focus-visible,.hotw-expand.focus-visible { border-color: var(--accent); color: #fff; }
-.hotw-expand:disabled { opacity: .45; cursor: default; }
+.hotw-header-actions { display: flex; align-self: center; gap: 6px; margin-inline-start: auto; }
+.hotw-header-action { display: grid; place-items: center; flex: none; width: 32px; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--muted); cursor: pointer; }
+.hotw-header-action .hotw-icon { width: 18px; height: 18px; }
+.hotw-header-action:hover,.hotw-header-action:focus-visible,.hotw-header-action.focus-visible { border-color: var(--accent); color: #fff; }
+.hotw-header-action:disabled { opacity: .45; cursor: default; }
 .hotw-version { color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 500; white-space: nowrap; }
 .hotw-tab-navigation { display: flex; align-items: stretch; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
 .hotw-tab-hint { flex: 0 0 24px; display: grid; place-items: center; pointer-events: none; user-select: none; }
 .hotw-tab-hint.is-disabled { opacity: .45; }
 .hotw-tab-hint .hotw-icon { width: 20px; height: 20px; }
-.hotw-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; padding: 0; overflow-x: auto; scrollbar-width: thin; }
+.hotw-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; padding: 0; }
 .hotw-tabs button {
   appearance: none; border: 0; border-radius: 6px 6px 0 0;
-  background: transparent; color: var(--muted); min-width: max-content; flex: 1 0 auto;
+  background: transparent; color: var(--muted); min-width: 0; flex: 1 1 auto;
   padding: 12px 5px; display: flex; align-items: center; justify-content: center;
   gap: 5px; font: 600 14px var(--fnt-defs, 'Noto Sans'); cursor: pointer;
 }
+.hotw-tabs button span { min-width: 0; overflow-wrap: anywhere; }
 .hotw-panel:not(.hotw-controller) .hotw-tabs button:hover,.hotw-tabs button.focus-visible { background: rgba(255,255,255,.05); color: #f2f2f2; }
 .hotw-tabs button.active { background: var(--card); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
 
