@@ -33,26 +33,8 @@ async function openMenu() {
   overlayEl = document.createElement("div")
   overlayEl.id = "hotw-overlay"
 
-  const bar = document.createElement("div")
-  bar.id = "hotw-overlay-bar"
-  const title = document.createElement("span")
-  title.textContent = "HOTW — Hands on the Wheel (v0.38.4 Backport)"
-  const closeBtn = document.createElement("button")
-  closeBtn.id = "hotw-overlay-close"
-  closeBtn.type = "button"
-  closeBtn.textContent = "Close"
-  closeBtn.onclick = closeMenu
-  bar.appendChild(title)
-  bar.appendChild(closeBtn)
-
-  const mount = document.createElement("div")
-  mount.id = "hotw-overlay-mount"
-
-  overlayEl.appendChild(bar)
-  overlayEl.appendChild(mount)
   document.body.appendChild(overlayEl)
-
-  unmountFn = mod.mountHotwPanel(mount)
+  unmountFn = mod.mountHotwPanel(overlayEl, { closeMenu })
 }
 
 function closeMenu() {

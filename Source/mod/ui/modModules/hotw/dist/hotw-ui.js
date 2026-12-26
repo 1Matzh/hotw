@@ -169,11 +169,7 @@ const de = {
   outlined: "outlined",
   text: "text",
   attention: "attention"
-}, Tt = {
-  peopleOutline: "people",
-  carTop: "car",
-  person: "person"
-}, ce = qa({
+}, Tt = window.bngVue?.icons || {}, ce = qa({
   name: "BngButton",
   props: {
     accent: { type: String, default: "main" },
@@ -184,7 +180,7 @@ const de = {
     return () => Oe("button", {
       type: "button",
       ...T,
-      class: ["hotw-bng-btn", `hotw-bng-btn--${u.accent}`, T.class],
+      class: ["bng-button", "hotw-bng-btn", `hotw-bng-btn--${u.accent}`, T.class],
       disabled: u.disabled,
       onClick: (B) => {
         u.disabled || m("click", B);
@@ -266,9 +262,13 @@ const de = {
   }
 }), Hl = qa({
   name: "BngIcon",
-  props: { type: String, color: String },
+  props: { type: Object, color: String },
   setup(u, { attrs: j }) {
-    return () => Oe("span", { ...j, class: ["hotw-bng-icon", j.class], style: { color: u.color } }, u.type === "people" ? "👥" : u.type === "car" ? "🚗" : "●");
+    return () => Oe("span", {
+      ...j,
+      class: ["hotw-bng-icon", j.class],
+      style: { color: `var(--bng-icon-color, ${u.color || "currentColor"})` }
+    }, u.type?.glyph || "");
   }
 }), Bl = qa({
   name: "BngBinding",
@@ -346,6 +346,8 @@ const de = {
       code: ["M8 6l-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"],
       reset: ["M4 8a9 9 0 1 1-1 8", "M4 3v5h5"],
       close: ["M6 6l12 12M18 6 6 18"],
+      passengers: ["M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m0 1a6 6 0 0 1 6 6v2"],
+      "car-top": ["M7 2h10l2 4v12l-2 4H7l-2-4V6zM5 8l3 2h8l3-2M5 16l3-2h8l3 2M8 10v4m8-4v4"],
       check: ["M4 12l5 5L20 6"],
       download: ["M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"],
       trash: ["M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"],
@@ -2809,6 +2811,7 @@ const Ko = ["aria-busy"], Go = { class: "hotw-editor-primary hotw-character-list
   class: "hotw-actions"
 }, ku = { class: "hotw-footer" }, _u = {
   __name: "CalibrationMain",
+  props: { closeMenu: Function },
   setup(u) {
     const j = sn(), m = K(() => [{ value: "auto", label: a("Automatic") }, ...j.value.languages]), T = d({ visibility: { head: !0, upperBody: !0, lowerBody: !0, hands: !0, arms: !0 }, animation: { eyes: !0, headPhysics: !0, headStraight: !0, headMovement: !0, headTilt: !0 } }), B = d(!1), w = d(null);
     function y(l) {
@@ -3493,28 +3496,27 @@ const Ko = ["aria-busy"], Go = { class: "hotw-editor-primary hotw-character-list
             class: "hotw-version",
             "aria-label": e(a)("Mod version")
           }, "v1.0.2", 8, Di),
-          we((b(), _("button", {
-            type: "button",
-            class: "hotw-expand",
-            "aria-label": e(a)(ya.value ? "Collapse menu" : "Expand menu"),
-            title: e(a)(ya.value ? "Collapse menu" : "Expand menu"),
-            "aria-expanded": ya.value,
-            disabled: ja.value,
-            onClick: t[0] || (t[0] = (o) => ya.value = !ya.value)
-          }, [
-            i(I, {
-              name: ya.value ? "collapse-panel" : "expand-panel"
-            }, null, 8, ["name"])
-          ], 8, qi)), [
-            [
-              e(fa),
-              void 0,
-              "ok",
-              {
-                asMouse: !0,
-                focusRequired: !0
-              }
-            ]
+          n("div", { class: "hotw-header-actions" }, [
+            we((b(), _("button", {
+              type: "button",
+              class: "hotw-header-action hotw-expand",
+              "aria-label": a(ya.value ? "Collapse menu" : "Expand menu"),
+              title: a(ya.value ? "Collapse menu" : "Expand menu"),
+              "aria-expanded": ya.value,
+              disabled: ja.value,
+              onClick: t[0] || (t[0] = () => ya.value = !ya.value)
+            }, [i(I, { name: ya.value ? "collapse-panel" : "expand-panel" }, null, 8, ["name"])], 8, qi)), [
+              [e(fa), void 0, "ok", { asMouse: true, focusRequired: true }]
+            ]),
+            u.closeMenu ? we((b(), _("button", {
+              type: "button",
+              class: "hotw-header-action hotw-close",
+              "aria-label": a("Close"),
+              title: a("Close"),
+              onClick: () => u.closeMenu()
+            }, [i(I, { name: "close" })], 8, ["aria-label", "title", "onClick"])), [
+              [e(fa), void 0, "ok", { asMouse: true, focusRequired: true }]
+            ]) : null
           ])
         ]),
         n("div", zi, [
@@ -5069,14 +5071,10 @@ const Ko = ["aria-busy"], Go = { class: "hotw-editor-primary hotw-character-list
     ]);
   }
 };
-function wr(u) {
-  const j = window.Vue.createApp(_u);
-  return j.mount(u), () => {
-    try {
-      j.unmount();
-    } catch {
-    }
-  };
+function wr(element, props) {
+  const app = window.Vue.createApp(_u, props);
+  app.mount(element);
+  return () => app.unmount();
 }
 export {
   _u as CalibrationMain,

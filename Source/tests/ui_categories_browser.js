@@ -209,6 +209,9 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await expand.click();
  await sideBySide.waitFor();
  await page.setViewportSize({width:820,height:850});
+ await sideBySide.waitFor();
+ assert(await page.locator('.hotw-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth),'Tabs overflow at 820px');
+ await page.setViewportSize({width:660,height:850});
  await sideBySide.waitFor({state:'detached'});
  assert(await page.locator('.hotw-panel > .hotw-editor-footer').getByRole('button',{name:'Save',exact:true}).isEnabled());
  await page.setViewportSize({width:1000,height:850});
@@ -440,6 +443,7 @@ const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-run
  await page.getByRole('button',{name:'Colors',exact:true}).click();
  for(const width of [480,360,320,280]){
   await page.setViewportSize({width:width+30,height:850});await page.locator('#host').evaluate((e,w)=>e.style.width=w+'px',width);
+  assert(await page.locator('.hotw-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth),'Tabs overflow at '+width+'px');
   for(const tab of ['Body','Hands','Character','Settings']){
    await page.getByRole('tab',{name:tab,exact:true}).click();
    for(const h of await headings.all())await h.click();

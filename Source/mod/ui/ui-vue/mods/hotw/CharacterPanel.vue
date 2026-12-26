@@ -243,6 +243,7 @@ onBeforeUnmount(()=>{disposed=true;events.off('HotwCharactersChanged',onCharacte
 .hotw-seat-map { position: relative; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(var(--seat-rows),minmax(84px,auto)); gap: 26px 6px; padding: 54px 24px; max-width: 320px; margin: 18px auto; }
 .hotw-car-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .hotw-car-outline.hotw-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) scaleX(1.35); width: auto; height: auto; font-size: calc(210px + var(--seat-rows)*80px); --bng-icon-size: 1em; --bng-icon-color: var(--muted); opacity: .18; pointer-events: none; }
+svg.hotw-car-outline.hotw-icon { width: 1em; height: 1em; }
 .hotw-seat-button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 6px 2px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font: inherit; }
 .hotw-seat-button .hotw-icon { width: 32px; height: 32px; --bng-icon-size: 32px; --bng-icon-color: currentColor; }
 .hotw-seat-button.is-occupied svg.hotw-icon { fill: currentColor; fill-opacity: .22; }
