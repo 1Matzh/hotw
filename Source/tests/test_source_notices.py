@@ -1,7 +1,7 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+# See LICENSE or the packaged hotw/code-license.txt for the full terms.
 """Verify source syntax and code usage notices without touching third-party dependencies."""
 import ast
 from pathlib import Path
@@ -23,8 +23,8 @@ for folder in ('mod','addons','tools','tests'):
             assert 'Copyright (c) 2026 1Matzh' in source[:600],path
             assert 'SPDX-License-Identifier: MIT' in source[:600],path
         else:
-            assert 'Copyright (c) 2026 1Matzh. All rights reserved.' in source[:600],path
-            assert 'Written permission from 1Matzh is required.' in source[:600],path
+            assert 'Hands on the Wheel (HOTW)' in source[:600],path
+            assert 'the packaged hotw/code-license.txt' in source[:600],path
         if path.suffix=='.py':ast.parse(source,filename=str(path))
         if path.suffix=='.lua':
             ok,error=compile_lua(source,str(path))

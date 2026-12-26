@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Keep the existing motion samples and evaluate the shared deformation rig."""
 from pathlib import Path
 import json,sys

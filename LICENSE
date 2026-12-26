@@ -1,21 +1,49 @@
-Hands on the Wheel (HOTW) — Code Usage Terms
-Copyright (c) 2026 1Matzh. All rights reserved.
+Hands on the Wheel (HOTW) — Code Use and Contribution License
 
-Permission is granted to install and run official releases of this mod for
-personal gameplay. This permission does not grant rights to reuse its code.
+Copyright © 2026 1Matzh. All rights reserved except as expressly granted below.
 
-Without prior written permission from 1Matzh, you may not copy, modify,
-redistribute, publish, sublicense, sell, or incorporate any part of the HOTW
-source code into another project or product, whether commercial or free.
+1. Personal use
 
+You may download, install, and run official HOTW releases for personal
+gameplay. Official releases are builds distributed by the HOTW project or
+through a channel it authorizes.
+
+2. Contributing to HOTW
+
+You may inspect, clone, and fork the repository on GitHub. You may modify,
+build, and run local copies to develop or test contributions to HOTW. You
+may share proposed changes through GitHub forks, issues, and pull requests
+for review and inclusion in this project.
+
+By submitting a contribution for inclusion in HOTW, you keep ownership of
+your work and grant the HOTW project a non-exclusive, worldwide,
+royalty-free license to review, use, modify, and distribute that
+contribution as part of HOTW and its official releases under these terms.
+You must have permission to submit any code or assets you include and
+identify any separate license terms that apply.
+
+3. Restrictions
+
+Unless the relevant rights holder gives you prior written permission, you
+may not sell, sublicense, or charge for access to HOTW or its covered code.
+You may not republish HOTW or distribute a modified build or standalone
+fork outside the contribution process described above. You may not copy
+or adapt the covered code for use in another mod, project, or product,
+whether paid or free.
+
+These restrictions apply subject to applicable law and the permissions
+granted through GitHub’s Terms of Service for public repositories.
+
+4. Separately licensed material
+
+These terms cover HOTW project code that is not separately licensed. The
 HOTW Hub application code in Source/tools/hub and
-Source/tools/hotw_character_catalog.py is licensed separately under the MIT
-License. See Source/tools/hub/LICENSE for those terms.
+Source/tools/hotw_character_catalog.py remains under the MIT License.
+Third-party code, dependencies, and assets retain their own terms. These
+terms do not claim ownership of BeamNG.drive, vehicles, or third-party
+character assets.
 
-Third-party software and assets retain their respective authors' rights and
-licenses. These terms apply only to code owned by the HOTW project and do not
-claim ownership of BeamNG.drive, vehicle assets, character assets, or bundled
-third-party dependencies. See hotw/third-party-notices.txt in the mod package.
+5. Warranty
 
-The mod is provided as is, without warranties of any kind, to the extent
+HOTW is provided as is, without warranties of any kind, to the extent
 permitted by applicable law.

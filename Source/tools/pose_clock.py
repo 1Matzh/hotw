@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """An unweighted animation clock for refreshing live native node transforms."""
 import xml.etree.ElementTree as E
 NS='http://www.collada.org/2005/11/COLLADASchema'

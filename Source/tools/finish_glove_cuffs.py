@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Create a real planar visibility seam instead of the triangulated cuff edge."""
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED

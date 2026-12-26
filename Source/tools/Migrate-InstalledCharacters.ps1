@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 $ErrorActionPreference='Stop'
 $migrationProject=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $migrationCharacters=(Resolve-Path -LiteralPath 'G:/SteamLibrary/steamapps/userfolder/BeamNG.drive/current/hotw/characters').Path

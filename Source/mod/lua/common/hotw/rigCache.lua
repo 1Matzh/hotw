@@ -1,7 +1,7 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
--- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+-- See LICENSE or the packaged hotw/code-license.txt for the full terms.
 -- Native shape import needs a file. Keep only the loaded shape and, during a
 -- swap, its replacement. Profiles live elsewhere and are never touched here.
 local function newInstance(require,player)

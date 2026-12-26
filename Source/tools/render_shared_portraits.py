@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Use the same crop, background and projection for every catalog portrait."""
 from pathlib import Path
 import argparse,json

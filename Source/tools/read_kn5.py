@@ -1,7 +1,7 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+# See LICENSE or the packaged hotw/code-license.txt for the full terms.
 """Local KN5 v5/v6 inspection. No writes to the game installation.
 Format references: github.com/RaduMC/kn5-converter and github.com/gro-ove/actools.
 """

@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Read shader parameters without changing the authoring materials."""
 def material_info(mat):
     shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')

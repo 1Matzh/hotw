@@ -1,7 +1,7 @@
 // Hands on the Wheel (HOTW)
 // Copyright (c) 2026 1Matzh. All rights reserved.
-// Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+// See LICENSE or the packaged hotw/code-license.txt for the full terms.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),assert=require('node:assert/strict')
 const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
 const root=path.resolve('Dist/hotw-hub-site'),output=path.resolve('Source/experiments/hub-web');fs.mkdirSync(output,{recursive:true})

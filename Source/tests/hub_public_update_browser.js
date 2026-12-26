@@ -1,6 +1,6 @@
 // Hands on the Wheel (HOTW)
 // Copyright (c) 2026 1Matzh. All rights reserved.
-// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('C:/Users/mathe/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
 ;(async()=>{

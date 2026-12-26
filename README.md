@@ -51,6 +51,12 @@ python Source/tools/prepare_runtime_package.py
 
 See [Calibration and controls](Source/docs/CALIBRATION.md), [Characters and materials](Source/docs/CHARACTERS-AND-MATERIALS.md), [Runtime and packaging](Source/docs/RUNTIME-AND-PACKAGING.md), [Wheel catalog](Source/docs/WHEEL-CATALOG.md), and [Release validation](Source/docs/VALIDATION.md). To obtain a support report, run `extensions.hotw.writeRenderDiagnostics()` in the BeamNG GE Lua console.
 
+## Contributing and license
+
+You can fork HOTW on GitHub, build and test your changes locally, and submit a pull request. Describe the change, report how you tested it, and credit any third-party material you include.
+
+The [HOTW license](LICENSE) permits contributions and personal gameplay. It restricts selling the mod, distributing independent builds, and reusing the covered code in other projects. The [HOTW Hub application code](Source/tools/hub/LICENSE) is separately licensed under MIT.
+
 ## Character removal requests
 
 If you own a character included in the catalog and would like it removed, please contact [1Matzh on the BeamNG.drive forum](https://www.beamng.com/members/1matzh.835029/).

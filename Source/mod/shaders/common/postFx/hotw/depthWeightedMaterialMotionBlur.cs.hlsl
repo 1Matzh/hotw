@@ -1,3 +1,5 @@
+// Hands on the Wheel (HOTW)
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 #define PFX_COMPUTE 1
 #include "shaders/common/postFx/postFx.h.hlsl"
 

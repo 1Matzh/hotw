@@ -1,7 +1,7 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+# See LICENSE or the packaged hotw/code-license.txt for the full terms.
 """Validate and synchronize the offline language catalog used by the mod and Hub."""
 import json
 import re

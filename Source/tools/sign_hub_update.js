@@ -1,6 +1,6 @@
 // Hands on the Wheel (HOTW)
 // Copyright (c) 2026 1Matzh. All rights reserved.
-// Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
 const root=path.resolve(__dirname,'../..'),privateFile=path.join(root,'Source/private/hub-update-signing.pem'),publicFile=path.join(__dirname,'hub/update-key.json')
 if(!fs.existsSync(privateFile)){

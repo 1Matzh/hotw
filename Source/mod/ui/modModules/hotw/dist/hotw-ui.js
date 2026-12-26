@@ -1,3 +1,5 @@
+// Hands on the Wheel (HOTW)
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 const an = window.Vue, {
   ref: d,
   reactive: Cu,

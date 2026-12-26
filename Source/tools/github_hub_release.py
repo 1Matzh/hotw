@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Inspect and publish the explicitly authorized HOTW Hub release and catalog."""
 from pathlib import Path
 import argparse,base64,hashlib,json,subprocess,urllib.request,urllib.error,urllib.parse

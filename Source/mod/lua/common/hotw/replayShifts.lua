@@ -1,7 +1,7 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
--- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+-- See LICENSE or the packaged hotw/code-license.txt for the full terms.
 -- Replays restore native prop values, not vehicle-Lua extension callbacks.
 -- One invisible prop carries the live observer's transaction, including its
 -- hold/release phases. Older recordings can use their physical lever props.

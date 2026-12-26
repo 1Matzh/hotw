@@ -1,6 +1,6 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 -- RSA-2048 / PKCS#1 v1.5 SHA-256 verification. Only public arithmetic is used.
 local M={};local B=65536
 local function limbs(hex)

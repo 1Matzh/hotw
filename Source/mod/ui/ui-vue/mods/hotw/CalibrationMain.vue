@@ -1,8 +1,8 @@
 <!--
 Hands on the Wheel (HOTW)
 Copyright (c) 2026 1Matzh. All rights reserved.
-Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
-Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+See LICENSE or the packaged hotw/code-license.txt for the full terms.
 -->
 <template>
   <section ref="panel" class="hotw-panel" :class="{'hotw-controller':controller,'hotw-expanded':expanded,'hotw-two-columns':twoColumns}" @ui_nav.capture="captureTabs" v-bng-scoped-nav="{scopeId:'hotw-settings',activateOnMount:true,trapPolicy:'controller-only',bubbleWhitelistEvents:['tab_l','tab_r','menu'],canDeactivate:()=>!editing}" v-bng-on-ui-nav:subtab_l,subtab_r="controllerTab" v-bng-on-ui-nav:back="controllerBack" :aria-busy="navigationBusy || updating">

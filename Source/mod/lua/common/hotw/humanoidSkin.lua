@@ -1,5 +1,5 @@
 -- Hands on the Wheel (HOTW). Copyright (c) 2026 1Matzh. All rights reserved.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 -- Shared deformation skeleton; motion controls are an independent contract.
 local M={}
 local m=require('hotw/clipIK').rigMath

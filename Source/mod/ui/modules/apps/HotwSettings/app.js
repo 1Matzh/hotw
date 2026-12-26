@@ -1,3 +1,5 @@
+// Hands on the Wheel (HOTW)
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 angular.module('beamng.apps')
 .directive('hotwSettingsApp', ['$state', '$rootScope', function ($state, $rootScope) {
   return {

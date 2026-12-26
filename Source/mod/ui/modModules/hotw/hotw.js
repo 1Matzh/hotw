@@ -1,3 +1,5 @@
+// Hands on the Wheel (HOTW)
+// See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 "use strict"
 
 const HOTW_STATE = "menu.hotw"

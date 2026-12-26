@@ -1,5 +1,6 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
+-- See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 -- Backport compatibility layer for BeamNG.drive v0.38.4:
 -- Reads prop:getDataValue() when available, and falls back to vehicle-streamed electrics.
 local M = {}

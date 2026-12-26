@@ -1,6 +1,6 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 local M={dependencies={'hotw'}}
 local renderer=require('hotw/fullBodyRenderer')
 local stage,time,at,index=0,0,0,1

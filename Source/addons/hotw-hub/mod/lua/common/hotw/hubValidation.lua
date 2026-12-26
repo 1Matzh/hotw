@@ -1,7 +1,7 @@
 -- Hands on the Wheel (HOTW)
 -- Copyright (c) 2026 1Matzh. All rights reserved.
--- Unauthorized copying, modification, redistribution, reuse or sale is prohibited.
--- Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+-- Contributions to HOTW are allowed under the HOTW Code Use and Contribution License.
+-- See LICENSE or the packaged hotw/code-license.txt for the full terms.
 -- The game validates downloaded data independently of the browser.
 local M={maxFile=80*1024*1024,maxCharacter=220*1024*1024,maxFiles=162}
 local materialFields={Stages=true,alphaRef=true,alphaTest=true,castShadows=true,class=true,doubleSided=true,dynamicCubemap=true,mapTo=true,materialTag0=true,name=true,subSurface=true,subSurfaceIntensity=true,version=true}

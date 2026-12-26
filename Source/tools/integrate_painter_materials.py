@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 """Pack the artist's 1K Painter export into the unchanged native rigged blend."""
 import bpy,json,hashlib,sys,math,argparse
 from pathlib import Path

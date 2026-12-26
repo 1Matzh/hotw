@@ -1,6 +1,6 @@
 # Hands on the Wheel (HOTW)
 # Copyright (c) 2026 1Matzh. All rights reserved.
-# Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt.
+# See LICENSE or the packaged hotw/code-license.txt for permissions and restrictions.
 import bpy,json,numpy as np
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];W=ROOT/'temp/skeleton-migration'
