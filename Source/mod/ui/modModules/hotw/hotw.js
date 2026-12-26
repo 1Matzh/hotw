@@ -1,13 +1,11 @@
 "use strict"
 
+const HOTW_STATE = "menu.hotw"
 const HOTW_UI_CSS = "/ui/modModules/hotw/dist/hotw-ui.css"
 const HOTW_SHIM_CSS = "/ui/modModules/hotw/hotw-shim.css"
 const HOTW_UI_JS = "/ui/modModules/hotw/dist/hotw-ui.js"
 
 let stylesInjected = false
-let overlayEl = null
-let unmountFn = null
-let uiModulePromise = null
 
 function ensureStyles() {
   if (stylesInjected) return
@@ -15,53 +13,40 @@ function ensureStyles() {
   for (const href of [HOTW_SHIM_CSS, HOTW_UI_CSS]) {
     const link = document.createElement("link")
     link.rel = "stylesheet"
-    link.type = "text/css"
     link.href = href
     document.head.appendChild(link)
   }
 }
 
-async function openMenu() {
-  if (overlayEl) return
-  ensureStyles()
-  if (!uiModulePromise) {
-    uiModulePromise = import(HOTW_UI_JS)
-  }
-  const mod = await uiModulePromise
-  if (overlayEl) return
-
-  overlayEl = document.createElement("div")
-  overlayEl.id = "hotw-overlay"
-
-  document.body.appendChild(overlayEl)
-  unmountFn = mod.mountHotwPanel(overlayEl, { closeMenu })
-}
-
-function closeMenu() {
-  if (unmountFn) {
-    try { unmountFn() } catch (_) {}
-    unmountFn = null
-  }
-  if (overlayEl) {
-    overlayEl.remove()
-    overlayEl = null
-  }
-}
-
-function toggleMenu() {
-  if (overlayEl) closeMenu()
-  else openMenu()
-}
-
-if (window.vueEventBus) {
-  window.vueEventBus.on("HotwToggleMenu", toggleMenu)
-  window.vueEventBus.on("HotwOpenMenu", openMenu)
-  window.vueEventBus.on("HotwCloseMenu", closeMenu)
-}
-
 angular.module("hotw", [])
-  .run(["$rootScope", function ($rootScope) {
-    $rootScope.$on("HotwToggleMenu", toggleMenu)
-    $rootScope.$on("HotwOpenMenu", openMenu)
-    $rootScope.$on("HotwCloseMenu", closeMenu)
+  .config(["$stateProvider", function ($stateProvider) {
+    $stateProvider.state(HOTW_STATE, {
+      // Keep Angular and the Vue top bar on the same menu URL.
+      url: "^/menu.hotw",
+      template: '<div id="hotw-overlay" hotw-legacy-panel></div>',
+      backState: "BACK_TO_MENU"
+    })
+  }])
+  .directive("hotwLegacyPanel", ["$rootScope", function ($rootScope) {
+    return {
+      link(scope, element) {
+        let disposed = false
+        let unmount
+        scope.$on("$destroy", () => {
+          disposed = true
+          unmount?.()
+        })
+
+        const closeMenu = () => $rootScope.$broadcast("MenuToggle")
+        ensureStyles()
+        import(HOTW_UI_JS).then(mod => {
+          if (!disposed) unmount = mod.mountHotwPanel(element[0], { closeMenu })
+        }).catch(error => console.error("HOTW could not load its settings panel", error))
+      }
+    }
+  }])
+  .run(["$rootScope", "$state", function ($rootScope, $state) {
+    $rootScope.$on("HotwCloseMenu", () => {
+      if ($state.is(HOTW_STATE)) $state.go("play")
+    })
   }])

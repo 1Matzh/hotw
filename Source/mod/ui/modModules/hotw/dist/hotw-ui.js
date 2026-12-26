@@ -3495,7 +3495,7 @@ const Ko = ["aria-busy"], Go = { class: "hotw-editor-primary hotw-character-list
           n("span", {
             class: "hotw-version",
             "aria-label": e(a)("Mod version")
-          }, "v1.0.2", 8, Di),
+          }, "v1.0.3 legacy", 8, Di),
           n("div", { class: "hotw-header-actions" }, [
             we((b(), _("button", {
               type: "button",

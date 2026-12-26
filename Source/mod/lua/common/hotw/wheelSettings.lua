@@ -446,7 +446,7 @@ function M.register()
       icon='steeringWheelCommon',
       flags={'inGameOnly'},
       order=100,
-      action=function() guihooks.trigger('HotwToggleMenu') end
+      targetState='menu.hotw'
     }
     if extensions.ui_topBar and extensions.ui_topBar.requestEntries then
       extensions.ui_topBar.requestEntries()
@@ -456,6 +456,7 @@ end
 function M.unregister()
   if extensions.ui_pause_actions then extensions.ui_pause_actions.unregisterModButton('hotw.calibration') end
   if extensions.ui_topBar_config and extensions.ui_topBar_config.TopBarEntries and extensions.ui_topBar_config.TopBarEntries['hotw'] then
+    guihooks.trigger('HotwCloseMenu')
     extensions.ui_topBar_config.TopBarEntries['hotw']=nil
     if extensions.ui_topBar and extensions.ui_topBar.requestEntries then
       extensions.ui_topBar.requestEntries()

@@ -9,7 +9,7 @@ Written permission from 1Matzh is required. See LICENSE or hotw/code-license.txt
     <div class="hotw-navigation">
     <header class="hotw-header">
       <h2>{{t("Hands on the Wheel")}}</h2>
-      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.2</span>
+      <span class="hotw-version" :aria-label="t(&quot;Mod version&quot;)">v1.0.3</span>
       <div class="hotw-header-actions">
         <button type="button" class="hotw-header-action hotw-expand" v-bng-on-ui-nav:ok.asMouse.focusRequired
           :aria-label="t(expanded ? 'Collapse menu' : 'Expand menu')" :title="t(expanded ? 'Collapse menu' : 'Expand menu')"
