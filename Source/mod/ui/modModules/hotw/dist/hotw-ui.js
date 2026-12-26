@@ -3517,7 +3517,8 @@ const Ko = ["aria-busy"], Go = { class: "hotw-editor-primary hotw-character-list
             }, [i(I, { name: "close" })], 8, ["aria-label", "title", "onClick"])), [
               [e(fa), void 0, "ok", { asMouse: true, focusRequired: true }]
             ]) : null
-          ])
+          ]),
+          n("p", { class: "hotw-legacy-notice" }, s(a("Experimental support for BeamNG.drive 0.38.4 and earlier. Some features may not work as expected.")), 1)
         ]),
         n("div", zi, [
           n("span", {
